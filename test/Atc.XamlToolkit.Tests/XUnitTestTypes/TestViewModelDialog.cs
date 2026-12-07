@@ -24,4 +24,10 @@ internal sealed class TestViewModelDialog : ViewModelDialogBase
             RaisePropertyChanged(() => IsBoolPropertyWithExpression);
         }
     }
+
+    public void Close(bool? dialogResult)
+        => RequestClose(dialogResult);
+
+    public void CloseWithoutResult()
+        => RequestClose();
 }

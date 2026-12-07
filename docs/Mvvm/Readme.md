@@ -26,7 +26,8 @@ The `Atc.XamlToolkit.Wpf`, `Atc.XamlToolkit.WinUI`, or `Atc.XamlToolkit.Avalonia
 |--------------------------------|--------------------------------------------------------------------------------|
 | `ViewModelBase`                | A base class for ViewModels.                                                   |
 | `MainWindowViewModelBase`      | A base class for the main window ViewModel.                                    |
-| `ViewModelDialogBase`          | A base class for dialog ViewModels.                                            |
+| `ViewModelDialogBase`          | A base class for dialog ViewModels; `RequestClose` asks the window to close (`IRequestClose`). |
+| `WindowCloser` (WPF)           | An attached property that closes a window when its view model calls `RequestClose`. |
 | `ObservableValidator`          | A base class with `INotifyPropertyChanged` + `INotifyDataErrorInfo` (no UI-state members or messenger). |
 | `ObservableObject`             | A base class for observable objects implementing `INotifyPropertyChanged`.     |
 | `[INotifyPropertyChanged]`     | An attribute that adds INPC scaffolding to a class you can't make inherit from `ObservableObject`. |
@@ -279,6 +280,65 @@ public class MainWindowViewModel : MainWindowViewModelBase
 ```
 
 Wire `Loaded`, `Closing`, `KeyDown`, `KeyUp` from code-behind exactly like WPF (the event signature differs — `OnLoaded` takes `EventArgs` instead of `RoutedEventArgs`).
+
+---
+
+## 💬 Closing a dialog from its view model
+
+A dialog's view model decides when the dialog is done: after a save, on Cancel, when a background
+task finishes. `ViewModelDialogBase` lets it say so without a reference to the window: it implements
+`IRequestClose`, and `RequestClose` raises its `CloseRequested` event.
+
+```csharp
+public sealed partial class EditCustomerViewModel : ViewModelDialogBase
+{
+    [RelayCommand]
+    private async Task Save()
+    {
+        await repository.SaveAsync(customer);
+        RequestClose(dialogResult: true);
+    }
+
+    [RelayCommand]
+    private void Cancel()
+        => RequestClose(dialogResult: false);
+}
+```
+
+- `RequestClose(bool? dialogResult = null)` raises `CloseRequested` with a `CloseRequestedEventArgs`
+  whose `DialogResult` is the value given. A non-null value is also stored in the view model's
+  `DialogResult` property first.
+- `null` closes without a result, for a window that is not a dialog.
+- Any class can implement `IRequestClose` (one event) when it cannot derive from
+  `ViewModelDialogBase`.
+
+### WPF: `WindowCloser`
+
+In WPF, `WindowCloser.Source` closes the window for you. Bind it to the window's view model:
+
+```xml
+<Window
+    x:Class="MyApp.EditCustomerWindow"
+    xmlns:mvvm="clr-namespace:Atc.XamlToolkit.Mvvm;assembly=Atc.XamlToolkit.Wpf"
+    mvvm:WindowCloser.Source="{Binding}">
+```
+
+- A window shown with `ShowDialog()` gets the request's result, which `ShowDialog()` returns.
+- A window shown with `Show()` just closes (setting `DialogResult` on it would throw).
+- A request from a background thread is handled on the window's thread.
+- A request while the window is closing (for example from a `Closing` handler), or after it closed,
+  is ignored.
+- The window stops listening when `Source` changes and when it closes, so a view model that outlives
+  its window does not keep the window alive.
+
+### WinUI and Avalonia
+
+There is no `WindowCloser` for WinUI and Avalonia yet. Listen to the event in the window's
+code-behind:
+
+```csharp
+viewModel.CloseRequested += (_, _) => Close();
+```
 
 ---
 

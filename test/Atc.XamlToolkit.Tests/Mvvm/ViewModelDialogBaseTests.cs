@@ -33,4 +33,80 @@ public sealed class ViewModelDialogBaseTests
         // Assert
         Assert.Equal(expected, actual);
     }
+
+    [Fact]
+    public void ViewModelDialogBase_ImplementsIRequestClose()
+        => Assert.IsAssignableFrom<IRequestClose>(new TestViewModelDialog());
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RequestClose_WithResult_RaisesCloseRequestedAndSetsDialogResult(
+        bool dialogResult)
+    {
+        // Arrange
+        var sut = new TestViewModelDialog { DialogResult = !dialogResult };
+        object? sender = null;
+        CloseRequestedEventArgs? args = null;
+        sut.CloseRequested += (s, e) =>
+        {
+            sender = s;
+            args = e;
+        };
+
+        // Act
+        sut.Close(dialogResult);
+
+        // Assert
+        Assert.Same(sut, sender);
+        Assert.NotNull(args);
+        Assert.Equal(dialogResult, args.DialogResult);
+        Assert.Equal(dialogResult, sut.DialogResult);
+    }
+
+    [Fact]
+    public void RequestClose_WithoutResult_RaisesCloseRequestedWithNullAndKeepsDialogResult()
+    {
+        // Arrange
+        var sut = new TestViewModelDialog { DialogResult = true };
+        CloseRequestedEventArgs? args = null;
+        sut.CloseRequested += (_, e) => args = e;
+
+        // Act
+        sut.CloseWithoutResult();
+
+        // Assert
+        Assert.NotNull(args);
+        Assert.Null(args.DialogResult);
+        Assert.True(sut.DialogResult);
+    }
+
+    [Fact]
+    public void RequestClose_SetsDialogResultBeforeRaisingCloseRequested()
+    {
+        // Arrange
+        var sut = new TestViewModelDialog();
+        var dialogResultWhenRaised = false;
+        sut.CloseRequested += (_, _) => dialogResultWhenRaised = sut.DialogResult;
+
+        // Act
+        sut.Close(dialogResult: true);
+
+        // Assert
+        Assert.True(dialogResultWhenRaised);
+    }
+
+    [Fact]
+    public void RequestClose_WithoutSubscribers_DoesNotThrow()
+    {
+        // Arrange
+        var sut = new TestViewModelDialog();
+
+        // Act
+        var exception = Record.Exception(() => sut.Close(dialogResult: true));
+
+        // Assert
+        Assert.Null(exception);
+        Assert.True(sut.DialogResult);
+    }
 }
