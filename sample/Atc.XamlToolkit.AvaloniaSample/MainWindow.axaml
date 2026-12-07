@@ -42,15 +42,15 @@
                                     Margin="0,0,5,0"
                                     FontSize="14"
                                     Foreground="#FFA500"
-                                    Text="📁"
-                                    IsVisible="{Binding Path=IsFolder}" />
+                                    IsVisible="{Binding Path=IsFolder}"
+                                    Text="📁" />
                                 <!--  File Icon  -->
                                 <TextBlock
                                     Margin="0,0,5,0"
                                     FontSize="14"
                                     Foreground="#4A90E2"
-                                    Text="📄"
-                                    IsVisible="{Binding Path=!IsFolder}" />
+                                    IsVisible="{Binding Path=!IsFolder}"
+                                    Text="📄" />
                                 <TextBlock Text="{Binding Path=Name}" />
                             </StackPanel>
                         </TreeDataTemplate>
@@ -89,8 +89,8 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Text="Select a view from the tree to display it here"
-                        IsVisible="{Binding Path=CurrentView, Converter={x:Static valueConverters:NullToVisibilityVisibleValueConverter.Instance}}" />
+                        IsVisible="{Binding Path=CurrentView, Converter={x:Static valueConverters:NullToVisibilityVisibleValueConverter.Instance}}"
+                        Text="Select a view from the tree to display it here" />
                     <ScrollViewer
                         Margin="20"
                         HorizontalScrollBarVisibility="Auto"

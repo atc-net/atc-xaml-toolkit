@@ -94,7 +94,10 @@
 
                     <ListBox Grid.Row="2" ItemsSource="{Binding Log}" />
 
-                    <Grid Grid.Row="3" Margin="0,8,0,0" ColumnDefinitions="*,Auto">
+                    <Grid
+                        Grid.Row="3"
+                        Margin="0,8,0,0"
+                        ColumnDefinitions="*,Auto">
                         <TextBlock
                             Grid.Column="0"
                             VerticalAlignment="Center"
@@ -134,7 +137,10 @@
 
                     <ListBox Grid.Row="2" ItemsSource="{Binding Log}" />
 
-                    <Grid Grid.Row="3" Margin="0,8,0,0" ColumnDefinitions="*,Auto">
+                    <Grid
+                        Grid.Row="3"
+                        Margin="0,8,0,0"
+                        ColumnDefinitions="*,Auto">
                         <TextBlock
                             Grid.Column="0"
                             VerticalAlignment="Center"

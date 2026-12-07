@@ -1,33 +1,45 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:ia="using:Avalonia.Xaml.Interactivity"
-             xmlns:behaviors="using:Atc.XamlToolkit.Behaviors"
-             xmlns:vm="using:Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
-             x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors.FocusBehaviorView"
-             x:DataType="vm:FocusBehaviorViewModel">
+<UserControl
+    x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors.FocusBehaviorView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="using:Atc.XamlToolkit.Behaviors"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ia="using:Avalonia.Xaml.Interactivity"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors"
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    x:DataType="vm:FocusBehaviorViewModel"
+    mc:Ignorable="d">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="20">
-            <TextBlock Text="FocusBehavior Examples"
-                       FontSize="24"
-                       FontWeight="Bold"
-                       Margin="0,0,0,20" />
+            <TextBlock
+                Margin="0,0,0,20"
+                FontSize="24"
+                FontWeight="Bold"
+                Text="FocusBehavior Examples" />
 
-            <!-- Example 1: HasInitialFocus -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,20">
+            <!--  Example 1: HasInitialFocus  -->
+            <Border
+                Margin="0,0,0,20"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Example 1: HasInitialFocus"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10" />
-                    <TextBlock Text="The TextBox below receives focus automatically when loaded:"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,10" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontWeight="Bold"
+                        Text="Example 1: HasInitialFocus" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        Text="The TextBox below receives focus automatically when loaded:"
+                        TextWrapping="Wrap" />
 
-                    <TextBox Width="300" HorizontalAlignment="Left"
-                             Text="{Binding InitialFocusText}">
+                    <TextBox
+                        Width="300"
+                        HorizontalAlignment="Left"
+                        Text="{Binding InitialFocusText}">
                         <ia:Interaction.Behaviors>
                             <behaviors:FocusBehavior HasInitialFocus="True" />
                         </ia:Interaction.Behaviors>
@@ -35,18 +47,27 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 2: IsFocused Two-Way Binding -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,20">
+            <!--  Example 2: IsFocused Two-Way Binding  -->
+            <Border
+                Margin="0,0,0,20"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Example 2: IsFocused Two-Way Binding"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10" />
-                    <TextBlock Text="The TextBox focus state is synchronized with the ViewModel:"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,10" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontWeight="Bold"
+                        Text="Example 2: IsFocused Two-Way Binding" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        Text="The TextBox focus state is synchronized with the ViewModel:"
+                        TextWrapping="Wrap" />
 
-                    <TextBox Width="300" HorizontalAlignment="Left"
-                             Text="Click to focus" Margin="0,0,0,10">
+                    <TextBox
+                        Width="300"
+                        Margin="0,0,0,10"
+                        HorizontalAlignment="Left"
+                        Text="Click to focus">
                         <ia:Interaction.Behaviors>
                             <behaviors:FocusBehavior IsFocused="{Binding IsTextBoxFocused, Mode=TwoWay}" />
                         </ia:Interaction.Behaviors>
@@ -54,29 +75,37 @@
 
                     <TextBlock Margin="0,0,0,10">
                         <Run Text="Is Focused:" />
-                        <Run Text="{Binding IsTextBoxFocused}"
-                             FontWeight="Bold" />
+                        <Run FontWeight="Bold" Text="{Binding IsTextBoxFocused}" />
                     </TextBlock>
 
-                    <Button Content="Set Focus Programmatically"
-                            Command="{Binding SetFocusCommand}"
-                            Width="200"
-                            HorizontalAlignment="Left" />
+                    <Button
+                        Width="200"
+                        HorizontalAlignment="Left"
+                        Command="{Binding SetFocusCommand}"
+                        Content="Set Focus Programmatically" />
                 </StackPanel>
             </Border>
 
-            <!-- Example 3: SelectAllOnFocus -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,20">
+            <!--  Example 3: SelectAllOnFocus  -->
+            <Border
+                Margin="0,0,0,20"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Example 3: SelectAllOnFocus"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10" />
-                    <TextBlock Text="Click or tab into the TextBox - all text will be selected automatically:"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,10" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontWeight="Bold"
+                        Text="Example 3: SelectAllOnFocus" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        Text="Click or tab into the TextBox - all text will be selected automatically:"
+                        TextWrapping="Wrap" />
 
-                    <TextBox Width="300" HorizontalAlignment="Left"
-                             Text="This text will be selected on focus">
+                    <TextBox
+                        Width="300"
+                        HorizontalAlignment="Left"
+                        Text="This text will be selected on focus">
                         <ia:Interaction.Behaviors>
                             <behaviors:FocusBehavior SelectAllOnFocus="True" />
                         </ia:Interaction.Behaviors>
@@ -84,24 +113,33 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 4: FocusTrigger -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,20">
+            <!--  Example 4: FocusTrigger  -->
+            <Border
+                Margin="0,0,0,20"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Example 4: FocusTrigger"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10" />
-                    <TextBlock Text="Click the button to trigger focus on the TextBox below:"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,10" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontWeight="Bold"
+                        Text="Example 4: FocusTrigger" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        Text="Click the button to trigger focus on the TextBox below:"
+                        TextWrapping="Wrap" />
 
-                    <Button Content="Trigger Focus"
-                            Command="{Binding TriggerFocusCommand}"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            Margin="0,0,0,10" />
+                    <Button
+                        Width="150"
+                        Margin="0,0,0,10"
+                        HorizontalAlignment="Left"
+                        Command="{Binding TriggerFocusCommand}"
+                        Content="Trigger Focus" />
 
-                    <TextBox Width="300" HorizontalAlignment="Left"
-                             Text="I will receive focus when triggered">
+                    <TextBox
+                        Width="300"
+                        HorizontalAlignment="Left"
+                        Text="I will receive focus when triggered">
                         <ia:Interaction.Behaviors>
                             <behaviors:FocusBehavior FocusTrigger="{Binding FocusTrigger}" />
                         </ia:Interaction.Behaviors>
@@ -109,29 +147,35 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 5: Combined Features -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,20">
+            <!--  Example 5: Combined Features  -->
+            <Border
+                Margin="0,0,0,20"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Example 5: Combined Features"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10" />
-                    <TextBlock Text="This example combines SelectAllOnFocus with IsFocused binding:"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,10" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontWeight="Bold"
+                        Text="Example 5: Combined Features" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        Text="This example combines SelectAllOnFocus with IsFocused binding:"
+                        TextWrapping="Wrap" />
 
-                    <TextBox Width="300" HorizontalAlignment="Left"
-                             Text="Combined features example" Margin="0,0,0,10">
+                    <TextBox
+                        Width="300"
+                        Margin="0,0,0,10"
+                        HorizontalAlignment="Left"
+                        Text="Combined features example">
                         <ia:Interaction.Behaviors>
-                            <behaviors:FocusBehavior
-                                IsFocused="{Binding IsCombinedFocused, Mode=TwoWay}"
-                                SelectAllOnFocus="True" />
+                            <behaviors:FocusBehavior IsFocused="{Binding IsCombinedFocused, Mode=TwoWay}" SelectAllOnFocus="True" />
                         </ia:Interaction.Behaviors>
                     </TextBox>
 
                     <TextBlock>
                         <Run Text="Focus State:" />
-                        <Run Text="{Binding IsCombinedFocused}"
-                             FontWeight="Bold" />
+                        <Run FontWeight="Bold" Text="{Binding IsCombinedFocused}" />
                     </TextBlock>
                 </StackPanel>
             </Border>
