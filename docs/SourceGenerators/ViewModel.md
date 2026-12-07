@@ -1203,9 +1203,17 @@ private IRelayCommand? processCancelCommand;
 public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
     async (CancellationToken cancellationToken) =>
     {
-        await Application.Current.Dispatcher
-            .InvokeAsyncIfRequired(() => IsBusy = true)
-            .ConfigureAwait(false);
+        var dispatcher0 = Application.Current?.Dispatcher;
+        if (dispatcher0 is not null)
+        {
+            await dispatcher0
+                .InvokeAsyncIfRequired(() => IsBusy = true)
+                .ConfigureAwait(false);
+        }
+        else
+        {
+            IsBusy = true;
+        }
 
         try
         {
@@ -1213,9 +1221,17 @@ public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandA
         }
         finally
         {
-            await Application.Current.Dispatcher
-                .InvokeAsyncIfRequired(() => IsBusy = false)
-                .ConfigureAwait(false);
+            var dispatcher1 = Application.Current?.Dispatcher;
+            if (dispatcher1 is not null)
+            {
+                await dispatcher1
+                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                IsBusy = false;
+            }
         }
     });
 

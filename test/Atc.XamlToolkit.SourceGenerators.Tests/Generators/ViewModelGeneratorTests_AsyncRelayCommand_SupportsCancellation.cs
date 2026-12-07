@@ -553,9 +553,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
                     async (CancellationToken cancellationToken) =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -563,9 +571,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
@@ -629,9 +645,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
                     async (CancellationToken cancellationToken) =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -639,9 +663,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     },
                     CanProcess);
@@ -704,9 +736,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>(
                     async (query, cancellationToken) =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -714,9 +754,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
@@ -785,9 +833,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>(
                     async (query, cancellationToken) =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -795,9 +851,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     },
                     CanSearch);
@@ -913,9 +977,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommandAsync DoStuffCommand => doStuffCommand ??= new RelayCommandAsync(
                     async (CancellationToken cancellationToken) =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -923,9 +995,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     },
                     CanDoStuff);
@@ -935,9 +1015,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommandAsync DoStuff2Command => doStuff2Command ??= new RelayCommandAsync(
                     async (CancellationToken cancellationToken) =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher2 = Application.Current?.Dispatcher;
+                        if (dispatcher2 is not null)
+                        {
+                            await dispatcher2
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -945,9 +1033,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher3 = Application.Current?.Dispatcher;
+                            if (dispatcher3 is not null)
+                            {
+                                await dispatcher3
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     },
                     CanDoStuff2);

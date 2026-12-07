@@ -1349,7 +1349,15 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(
                     () =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            dispatcher0.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1357,7 +1365,15 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                dispatcher1.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1403,7 +1419,15 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(
                     () =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            dispatcher0.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1411,7 +1435,15 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                dispatcher1.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1457,7 +1489,15 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand<string> SaveCommand => saveCommand ??= new RelayCommand<string>(
                     x =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            dispatcher0.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1465,7 +1505,15 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                dispatcher1.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1511,7 +1559,15 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand<int> SaveCommand => saveCommand ??= new RelayCommand<int>(
                     x =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            dispatcher0.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1519,7 +1575,15 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                dispatcher1.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1565,7 +1629,15 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand<int> SaveCommand => saveCommand ??= new RelayCommand<int>(
                     x =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            dispatcher0.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1573,7 +1645,15 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                dispatcher1.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1625,7 +1705,15 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new RelayCommand(
                     () =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            dispatcher0.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1633,14 +1721,30 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                dispatcher1.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestTopCommand => myTestTopCommand ??= new RelayCommand(
                     () =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher2 = Application.Current?.Dispatcher;
+                        if (dispatcher2 is not null)
+                        {
+                            dispatcher2.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1648,14 +1752,30 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher3 = Application.Current?.Dispatcher;
+                            if (dispatcher3 is not null)
+                            {
+                                dispatcher3.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestRightCommand => myTestRightCommand ??= new RelayCommand(
                     () =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher4 = Application.Current?.Dispatcher;
+                        if (dispatcher4 is not null)
+                        {
+                            dispatcher4.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1663,14 +1783,30 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher5 = Application.Current?.Dispatcher;
+                            if (dispatcher5 is not null)
+                            {
+                                dispatcher5.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new RelayCommand(
                     () =>
                     {
-                        Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = true);
+                        var dispatcher6 = Application.Current?.Dispatcher;
+                        if (dispatcher6 is not null)
+                        {
+                            dispatcher6.InvokeIfRequired(() => IsBusy = true);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1678,7 +1814,15 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            Application.Current.Dispatcher.InvokeIfRequired(() => IsBusy = false);
+                            var dispatcher7 = Application.Current?.Dispatcher;
+                            if (dispatcher7 is not null)
+                            {
+                                dispatcher7.InvokeIfRequired(() => IsBusy = false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1726,9 +1870,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1738,9 +1890,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1788,9 +1948,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1800,9 +1968,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     },
                     CanSave);
@@ -1851,9 +2027,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand<string> SaveCommand => saveCommand ??= new RelayCommand<string>(
                     async x =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1863,9 +2047,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1913,9 +2105,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand<string> SaveCommand => saveCommand ??= new RelayCommand<string>(
                     async x =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1925,9 +2125,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -1981,9 +2189,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -1993,18 +2209,34 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestTopCommand => myTestTopCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher2 = Application.Current?.Dispatcher;
+                        if (dispatcher2 is not null)
+                        {
+                            await dispatcher2
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2014,18 +2246,34 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher3 = Application.Current?.Dispatcher;
+                            if (dispatcher3 is not null)
+                            {
+                                await dispatcher3
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestRightCommand => myTestRightCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher4 = Application.Current?.Dispatcher;
+                        if (dispatcher4 is not null)
+                        {
+                            await dispatcher4
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2035,18 +2283,34 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher5 = Application.Current?.Dispatcher;
+                            if (dispatcher5 is not null)
+                            {
+                                await dispatcher5
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher6 = Application.Current?.Dispatcher;
+                        if (dispatcher6 is not null)
+                        {
+                            await dispatcher6
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2056,9 +2320,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher7 = Application.Current?.Dispatcher;
+                            if (dispatcher7 is not null)
+                            {
+                                await dispatcher7
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -2112,9 +2384,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2124,18 +2404,34 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestTopCommand => myTestTopCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher2 = Application.Current?.Dispatcher;
+                        if (dispatcher2 is not null)
+                        {
+                            await dispatcher2
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2145,18 +2441,34 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher3 = Application.Current?.Dispatcher;
+                            if (dispatcher3 is not null)
+                            {
+                                await dispatcher3
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestRightCommand => myTestRightCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher4 = Application.Current?.Dispatcher;
+                        if (dispatcher4 is not null)
+                        {
+                            await dispatcher4
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2166,18 +2478,34 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher5 = Application.Current?.Dispatcher;
+                            if (dispatcher5 is not null)
+                            {
+                                await dispatcher5
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
 
                 public IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new RelayCommand(
                     async () =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher6 = Application.Current?.Dispatcher;
+                        if (dispatcher6 is not null)
+                        {
+                            await dispatcher6
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2187,9 +2515,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher7 = Application.Current?.Dispatcher;
+                            if (dispatcher7 is not null)
+                            {
+                                await dispatcher7
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     });
             }
@@ -2252,9 +2588,17 @@ public sealed partial class ViewModelGeneratorTests
                 public IRelayCommand<(string, int, bool, Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new RelayCommand<(string, int, bool, Atc.Data.Models.LogItem)>(
                     async x =>
                     {
-                        await Application.Current.Dispatcher
-                            .InvokeAsyncIfRequired(() => IsBusy = true)
-                            .ConfigureAwait(false);
+                        var dispatcher0 = Application.Current?.Dispatcher;
+                        if (dispatcher0 is not null)
+                        {
+                            await dispatcher0
+                                .InvokeAsyncIfRequired(() => IsBusy = true)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            IsBusy = true;
+                        }
 
                         try
                         {
@@ -2264,9 +2608,17 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            await Application.Current.Dispatcher
-                                .InvokeAsyncIfRequired(() => IsBusy = false)
-                                .ConfigureAwait(false);
+                            var dispatcher1 = Application.Current?.Dispatcher;
+                            if (dispatcher1 is not null)
+                            {
+                                await dispatcher1
+                                    .InvokeAsyncIfRequired(() => IsBusy = false)
+                                    .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                IsBusy = false;
+                            }
                         }
                     },
                     x => CanSave(x.Item1, x.Item2, x.Item3, x.Item4));
