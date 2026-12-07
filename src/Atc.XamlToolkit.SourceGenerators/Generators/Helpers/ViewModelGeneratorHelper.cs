@@ -207,8 +207,12 @@ internal static class ViewModelGeneratorHelper
         ComputedPropertyInspector.LinkToObservableProperties(allObservableProperties, allComputedProperties);
 
         // Only AutoSetIsBusy code uses the view model's IUiDispatcher.
-        var uiDispatcherMember = allRelayCommands.Exists(x => x.AutoSetIsBusy)
-            ? UiDispatcherMemberInspector.Inspect(classSymbol, context.SemanticModel.Compilation)
+        var autoSetIsBusyCommands = allRelayCommands.FindAll(x => x.AutoSetIsBusy);
+        var uiDispatcherMember = autoSetIsBusyCommands.Count > 0
+            ? UiDispatcherMemberInspector.Inspect(
+                classSymbol,
+                context.SemanticModel.Compilation,
+                autoSetIsBusyCommands.SelectMany(x => x.ParameterNames))
             : UiDispatcherMemberInspectorResult.None;
 
         return new ViewModelToGenerate(

@@ -417,7 +417,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
     }
 
     [Fact]
-    public void AutoSetIsBusy_WithAStaticField_ReadsItByName()
+    public void AutoSetIsBusy_WithAStaticField_ReadsItThroughItsClass()
     {
         const string inputCode =
             """
@@ -438,7 +438,69 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
 
         var generatedCode = GetGeneratedCode(inputCode);
 
-        Assert.Contains("IUiDispatcher? uiDispatcher0 = Dispatcher;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("IUiDispatcher? uiDispatcher0 = global::TestNamespace.TestViewModel.Dispatcher;", generatedCode, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AutoSetIsBusy_WithAPrimaryConstructorParameterNamedLikeACommandParameter_DoesNotUseIt()
+    {
+        // Inside the command's lambda the name means the lambda's parameter.
+        const string inputCode =
+            """
+            using System.Threading;
+            using System.Threading.Tasks;
+            using Atc.XamlToolkit.Threading;
+
+            namespace TestNamespace;
+
+            public partial class TestViewModel(IUiDispatcher query) : ViewModelBase
+            {
+                [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
+                public Task SearchAsync(string query, CancellationToken cancellationToken)
+                    => Task.CompletedTask;
+            }
+            """;
+
+        var generatedCode = GetGeneratedCode(inputCode);
+
+        Assert.DoesNotContain("IUiDispatcher", generatedCode, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("private static readonly IUiDispatcher x = new InlineUiDispatcher();", "")]
+    [InlineData("private static readonly IUiDispatcher query = new InlineUiDispatcher();", "")]
+    [InlineData("private static readonly IUiDispatcher cancellationToken = new InlineUiDispatcher();", "")]
+    [InlineData("", "(IUiDispatcher x)")]
+    [InlineData("", "(IUiDispatcher query)")]
+    public void AutoSetIsBusy_WithAMemberNamedLikeALambdaParameter_CompilesOnAvalonia(
+        string member,
+        string primaryConstructor)
+    {
+        var inputCode =
+            $$"""
+              using Atc.XamlToolkit.Threading;
+
+              namespace TestNamespace;
+
+              public partial class TestViewModel{{primaryConstructor}} : ViewModelBase
+              {
+                  {{member}}
+
+                  [RelayCommand(AutoSetIsBusy = true)]
+                  public Task FindAsync(string text)
+                      => Task.CompletedTask;
+
+                  [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
+                  public Task SearchAsync(string query, CancellationToken cancellationToken)
+                      => Task.CompletedTask;
+
+                  [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
+                  public Task RefreshAsync(CancellationToken cancellationToken)
+                      => Task.CompletedTask;
+              }
+              """;
+
+        AssertCompilesWithAllGenerators(inputCode);
     }
 
     [Fact]
@@ -596,6 +658,10 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
                   public void Work(string text)
                   {
                   }
+
+                  [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
+                  public Task SearchAsync(string query, CancellationToken cancellationToken)
+                      => Task.CompletedTask;
               }
               """;
 
