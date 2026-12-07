@@ -10,9 +10,18 @@ internal static class UiDispatcherMemberInspector
 {
     private const string UiDispatcherInterfaceName = "Atc.XamlToolkit.Threading.IUiDispatcher";
 
+    // The parameter names of the lambdas the generated command code declares, besides the
+    // parameter names of the command methods.
+    private static readonly string[] GeneratedLambdaParameterNames = ["x", "cancellationToken"];
+
+    // The prefixes of the locals the generated AutoSetIsBusy code declares, each followed by a number.
+    private static readonly string[] GeneratedLocalPrefixes = ["dispatcher", "dispatcherQueue", "uiDispatcher"];
+
+    // commandParameterNames are the parameter names of the view model's AutoSetIsBusy command methods.
     internal static UiDispatcherMemberInspectorResult Inspect(
         INamedTypeSymbol classSymbol,
-        Compilation compilation)
+        Compilation compilation,
+        IEnumerable<string> commandParameterNames)
     {
         var uiDispatcherType = compilation.GetTypeByMetadataName(UiDispatcherInterfaceName);
         if (uiDispatcherType is null)
@@ -34,7 +43,7 @@ internal static class UiDispatcherMemberInspector
             return FromMembers(properties);
         }
 
-        var parameters = GetPrimaryConstructorParameters(classSymbol, uiDispatcherType);
+        var parameters = GetPrimaryConstructorParameters(classSymbol, uiDispatcherType, commandParameterNames);
 
         return parameters.Count switch
         {
@@ -101,8 +110,11 @@ internal static class UiDispatcherMemberInspector
         var member = members[0];
         var name = member.Name.EscapeKeyword();
 
+        // A bare name could mean a parameter of the generated command's lambda instead.
         return new UiDispatcherMemberInspectorResult(
-            member.IsStatic ? name : $"this.{name}",
+            member.IsStatic
+                ? $"{member.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{name}"
+                : $"this.{name}",
             EquatableArray<string>.Empty);
     }
 
@@ -119,14 +131,19 @@ internal static class UiDispatcherMemberInspector
         => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, classSymbol) ||
            compilation.IsSymbolAccessibleWithin(symbol, classSymbol, symbol.IsStatic ? null : classSymbol);
 
-    // A parameter that is also passed to the base class or read in a field or property
-    // initializer is left out: reading it in the generated code as well would make the compiler
-    // capture it and warn (CS9107, CS9124).
+    // A parameter is read by its plain name. One that is also passed to the base class or read in
+    // a field or property initializer is left out, because reading it in the generated code as
+    // well would make the compiler capture it and warn about that. One with the name of a
+    // parameter or local of the generated command code is left out too, because there the name
+    // means that parameter or local.
     private static List<IParameterSymbol> GetPrimaryConstructorParameters(
         INamedTypeSymbol classSymbol,
-        INamedTypeSymbol uiDispatcherType)
+        INamedTypeSymbol uiDispatcherType,
+        IEnumerable<string> commandParameterNames)
     {
         var parameters = new List<IParameterSymbol>();
+        var reservedNames = new HashSet<string>(GeneratedLambdaParameterNames, StringComparer.Ordinal);
+        reservedNames.UnionWith(commandParameterNames);
 
         foreach (var constructor in classSymbol.InstanceConstructors)
         {
@@ -139,6 +156,8 @@ internal static class UiDispatcherMemberInspector
             foreach (var parameter in constructor.Parameters)
             {
                 if (IsUiDispatcher(parameter.Type, uiDispatcherType) &&
+                    !reservedNames.Contains(parameter.Name) &&
+                    !IsGeneratedLocalName(parameter.Name) &&
                     !IsReadOutsideMemberBodies(classSymbol, parameter.Name))
                 {
                     parameters.Add(parameter);
@@ -148,6 +167,12 @@ internal static class UiDispatcherMemberInspector
 
         return parameters;
     }
+
+    private static bool IsGeneratedLocalName(string name)
+        => GeneratedLocalPrefixes.Any(prefix =>
+            name.Length > prefix.Length &&
+            name.StartsWith(prefix, StringComparison.Ordinal) &&
+            name.Substring(prefix.Length).All(char.IsDigit));
 
     private static bool IsReadOutsideMemberBodies(
         INamedTypeSymbol classSymbol,
