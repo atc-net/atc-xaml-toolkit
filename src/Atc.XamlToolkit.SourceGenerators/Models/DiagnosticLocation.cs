@@ -39,6 +39,25 @@ internal sealed record DiagnosticLocation(
             lineSpan.EndLinePosition.Character);
     }
 
+    public static DiagnosticLocation? From(Location location)
+    {
+        if (!location.IsInSource)
+        {
+            return null;
+        }
+
+        var lineSpan = location.GetLineSpan();
+
+        return new DiagnosticLocation(
+            lineSpan.Path,
+            location.SourceSpan.Start,
+            location.SourceSpan.Length,
+            lineSpan.StartLinePosition.Line,
+            lineSpan.StartLinePosition.Character,
+            lineSpan.EndLinePosition.Line,
+            lineSpan.EndLinePosition.Character);
+    }
+
     public Location ToLocation()
         => Location.Create(
             FilePath,

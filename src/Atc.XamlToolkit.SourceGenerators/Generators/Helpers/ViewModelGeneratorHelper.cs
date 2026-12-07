@@ -206,6 +206,11 @@ internal static class ViewModelGeneratorHelper
 
         ComputedPropertyInspector.LinkToObservableProperties(allObservableProperties, allComputedProperties);
 
+        // Only AutoSetIsBusy code uses the view model's IUiDispatcher.
+        var uiDispatcherMember = allRelayCommands.Exists(x => x.AutoSetIsBusy)
+            ? UiDispatcherMemberInspector.Inspect(classSymbol, context.SemanticModel.Compilation)
+            : UiDispatcherMemberInspectorResult.None;
+
         return new ViewModelToGenerate(
             NamespaceName: classSymbol.GetNamespaceName(),
             ClassName: classSymbol.Name,
@@ -217,6 +222,11 @@ internal static class ViewModelGeneratorHelper
             TypeParameterList = classSymbol.GetTypeParameterList(),
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
+            UiDispatcherMemberAccess = uiDispatcherMember.MemberAccess,
+            ConflictingUiDispatcherMemberNames = uiDispatcherMember.ConflictingMemberNames,
+            ClassLocation = uiDispatcherMember.ConflictingMemberNames.IsEmpty
+                ? null
+                : DiagnosticLocation.From(classSymbol.Locations[0]),
         };
     }
 

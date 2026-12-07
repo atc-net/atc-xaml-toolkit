@@ -6,6 +6,13 @@ namespace Atc.XamlToolkit.SourceGenerators.Builders;
 [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
 internal abstract class CommandBuilderBase : BuilderBase
 {
+    /// <summary>
+    /// Gets or sets the expression that reads the view model's <c>IUiDispatcher</c>, e.g.
+    /// <c>this.uiDispatcher</c>. When set, <c>AutoSetIsBusy</c> code sets <c>IsBusy</c> through it
+    /// whenever it is not null; null keeps the platform's dispatcher.
+    /// </summary>
+    public string? UiDispatcherMemberAccess { get; set; }
+
     public virtual void GenerateRelayCommands(
         CommandBuilderBase builder,
         EquatableArray<RelayCommandToGenerate> relayCommandsToGenerate)
@@ -585,6 +592,65 @@ internal abstract class CommandBuilderBase : BuilderBase
         string action,
         string? capturedDispatcherVar = null)
     {
+        if (builder.UiDispatcherMemberAccess is not { } uiDispatcherMember)
+        {
+            AppendPlatformDispatcherInvokeAsync(builder, action, capturedDispatcherVar);
+            return;
+        }
+
+        // Read at each update, so a member assigned later is used from then on
+        var uiDispatcherVar = builder.GetUniqueVariableName("uiDispatcher");
+        builder.AppendLine($"global::Atc.XamlToolkit.Threading.IUiDispatcher? {uiDispatcherVar} = {uiDispatcherMember};");
+        builder.AppendLine($"if ({uiDispatcherVar} is not null)");
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+        builder.AppendLine($"await {uiDispatcherVar}");
+        builder.IncreaseIndent();
+        builder.AppendLine($".InvokeAsync(() => {action})");
+        builder.AppendLine(".ConfigureAwait(false);");
+        builder.DecreaseIndent();
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+        builder.AppendLine("else");
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+        AppendPlatformDispatcherInvokeAsync(builder, action, capturedDispatcherVar);
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+    }
+
+    protected static void AppendDispatcherInvoke(
+        CommandBuilderBase builder,
+        string action,
+        string? capturedDispatcherVar = null)
+    {
+        if (builder.UiDispatcherMemberAccess is not { } uiDispatcherMember)
+        {
+            AppendPlatformDispatcherInvoke(builder, action, capturedDispatcherVar);
+            return;
+        }
+
+        var uiDispatcherVar = builder.GetUniqueVariableName("uiDispatcher");
+        builder.AppendLine($"global::Atc.XamlToolkit.Threading.IUiDispatcher? {uiDispatcherVar} = {uiDispatcherMember};");
+        builder.AppendLine($"if ({uiDispatcherVar} is not null)");
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+        builder.AppendLine($"{uiDispatcherVar}.Invoke(() => {action});");
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+        builder.AppendLine("else");
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+        AppendPlatformDispatcherInvoke(builder, action, capturedDispatcherVar);
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+    }
+
+    private static void AppendPlatformDispatcherInvokeAsync(
+        CommandBuilderBase builder,
+        string action,
+        string? capturedDispatcherVar)
+    {
         switch (builder.XamlPlatform)
         {
             case XamlPlatform.Wpf:
@@ -643,10 +709,10 @@ internal abstract class CommandBuilderBase : BuilderBase
         }
     }
 
-    protected static void AppendDispatcherInvoke(
+    private static void AppendPlatformDispatcherInvoke(
         CommandBuilderBase builder,
         string action,
-        string? capturedDispatcherVar = null)
+        string? capturedDispatcherVar)
     {
         switch (builder.XamlPlatform)
         {
