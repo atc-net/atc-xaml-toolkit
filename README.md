@@ -50,7 +50,7 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
 
 - **ViewModelBase** - Base class with INotifyPropertyChanged + Data-Annotations validation
 - **[MainWindowViewModelBase](docs/Mvvm/Readme.md#-mainwindowviewmodelbase)** - Main-window lifecycle (Loaded / Closing / KeyDown / KeyUp), F11 fullscreen toggle, `ApplicationExitCommand`
-- **ViewModelDialogBase** - Dialog-specific ViewModels
+- **[ViewModelDialogBase](docs/Mvvm/Readme.md#-closing-a-dialog-from-its-view-model)** - Dialog-specific ViewModels that close their own window (`RequestClose`, WPF `WindowCloser`)
 - **ObservableObject** - Lightweight observable pattern
 
 ### ⚡ Commands
