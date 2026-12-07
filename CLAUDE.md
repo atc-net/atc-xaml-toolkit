@@ -35,6 +35,7 @@ dotnet test test/Atc.XamlToolkit.Wpf.Tests/
 dotnet test test/Atc.XamlToolkit.WinUI.Tests/
 dotnet test test/Atc.XamlToolkit.Avalonia.Tests/
 dotnet test test/Atc.XamlToolkit.SourceGenerators.Tests/
+dotnet test test/Atc.XamlToolkit.XamlStyler.Tests/
 
 # Run sample applications (for testing/debugging)
 dotnet run --project sample/Atc.XamlToolkit.WpfSample/
@@ -77,6 +78,11 @@ The repository is organized into distinct platform-specific and shared packages:
   - ViewModelGenerator - Processes `[ObservableProperty]`, `[ComputedProperty]`, `[RelayCommand]`, `[INotifyPropertyChanged]`
   - ObservableDtoViewModelGenerator - Processes `[ObservableDtoViewModel]`
   - FrameworkElementGenerator - Processes `[DependencyProperty]`, `[StyledProperty]` (Avalonia), `[AttachedProperty]`, `[RoutedEvent]` (WPF only), `[DefaultStyleKey]` (WPF, Avalonia), `[TemplatePartField]`, `[UseDependencyPropertyTemplate]` / `[DependencyPropertyTemplate]`, and `[RelayCommand]` in controls, behaviors and helpers
+
+- **Atc.XamlToolkit.XamlStyler** - XAML formatting engine (netstandard2.0 + net10.0), compatible with the XAML Styler extension for Visual Studio and its `Settings.XamlStyler` files; no dependency on the other packages:
+  - `XamlStylerService` - formats a document or a file with the options given
+  - `Processing/` - `XamlFileFormatter` and `XamlStylerSettingsResolver`: settings per file from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, writes through a temporary file; used by the atc-auto-formatter CLI
+  - Test input under `test/Atc.XamlToolkit.XamlStyler.Tests/TestData` is left unformatted on purpose; exclude it when formatting the repository
 
 ### Test Projects (`./test/`)
 
@@ -336,5 +342,6 @@ Comprehensive documentation is in the `./docs/` folder:
 - MVVM documentation in `docs/Mvvm/`
 - Source generator documentation in `docs/SourceGenerators/`
 - Value converters documentation in `docs/ValueConverters/`
+- XAML styling engine documentation in `docs/XamlStyler/`
 
 Refer to these when implementing new features or fixing bugs.
