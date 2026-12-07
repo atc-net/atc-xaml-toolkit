@@ -4,6 +4,25 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.0.0...v4.1.0) (2026-12-07)
+
+
+### New features
+
+* add an API for formatting XAML files in Atc.XamlToolkit.XamlStyler ([948bef8](https://github.com/atc-net/atc-xaml-toolkit/commit/948bef8e0e989f0a4ebbf8e54a0632929c85df77))
+* add IUiDispatcher with WPF, WinUI and Avalonia implementations ([ba6bbc1](https://github.com/atc-net/atc-xaml-toolkit/commit/ba6bbc142bd4cfa6838ef034af826c53222a709b))
+* let a dialog view model close its window ([16c1cd0](https://github.com/atc-net/atc-xaml-toolkit/commit/16c1cd09bdcb66f23ee46d126a12c12bc7980d9c))
+* use the view model's IUiDispatcher in generated AutoSetIsBusy code ([7c57cd7](https://github.com/atc-net/atc-xaml-toolkit/commit/7c57cd774a54a58e80e998df1c50675a91241dcc))
+
+
+### Bug fixes
+
+* also skip a keyword-named primary-constructor dispatcher parameter that a command parameter shadows ([336977a](https://github.com/atc-net/atc-xaml-toolkit/commit/336977a6f9b25aee93972b360c4bae5c90fcf07a))
+* ignore a close request queued before WindowCloser.Source changed ([4d7fd52](https://github.com/atc-net/atc-xaml-toolkit/commit/4d7fd52bb932fb74087f670ca3ddb5f5a07baa23))
+* keep generated AutoSetIsBusy code compiling when a dispatcher member is named like a lambda parameter ([42e35c1](https://github.com/atc-net/atc-xaml-toolkit/commit/42e35c184650b64fe4c8631ffac280555436b60a))
+* make Normal the default UiDispatcherPriority ([ea007e7](https://github.com/atc-net/atc-xaml-toolkit/commit/ea007e7f427cfd86d849c76e389fe252160b67f3))
+* set IsBusy inline in generated WPF commands when there is no Application ([0a88745](https://github.com/atc-net/atc-xaml-toolkit/commit/0a887453296a4d66f91f28e9a52fa74308818da9))
+
 ## [4.0.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v3.2.1...v4.0.0) (2026-11-17)
 
 
