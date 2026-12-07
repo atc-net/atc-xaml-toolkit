@@ -9,3 +9,4 @@ global using Atc.XamlToolkit.Messaging;
 global using Atc.XamlToolkit.Metadata;
 global using Atc.XamlToolkit.Mvvm;
 global using Atc.XamlToolkit.Tests.XUnitTestTypes;
+global using Atc.XamlToolkit.Threading;

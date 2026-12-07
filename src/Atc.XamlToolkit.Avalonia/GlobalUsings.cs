@@ -1,6 +1,7 @@
 global using System.ComponentModel;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;
+global using System.Runtime.CompilerServices;
 global using System.Text;
 global using System.Windows.Input;
 
@@ -16,3 +17,4 @@ global using Avalonia.Controls.ApplicationLifetimes;
 global using Avalonia.Input;
 global using Avalonia.Media;
 global using Avalonia.Metadata;
+global using Avalonia.Threading;
