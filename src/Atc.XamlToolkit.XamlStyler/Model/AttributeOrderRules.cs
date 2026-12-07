@@ -10,6 +10,7 @@ internal sealed class AttributeOrderRules
         rules = new List<AttributeOrderRule>();
 
         var groupIndex = 1;
+
         foreach (var group in options.AttributeOrderingRuleGroups)
         {
             if (!string.IsNullOrWhiteSpace(group))

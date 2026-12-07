@@ -12,6 +12,7 @@ public sealed class AnimationBehaviorTests
             // Arrange - a scale animation gives the element a ScaleTransform when it plays
             var border = new System.Windows.Controls.Border();
             var window = StaThreadRunner.ShowInWindow(border);
+
             try
             {
                 Assert.True(border.IsLoaded);
@@ -50,6 +51,7 @@ public sealed class AnimationBehaviorTests
 
             // Act
             var window = StaThreadRunner.ShowInWindow(border);
+
             try
             {
                 // Assert

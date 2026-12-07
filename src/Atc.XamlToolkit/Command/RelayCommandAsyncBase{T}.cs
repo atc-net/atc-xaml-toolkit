@@ -134,6 +134,7 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
         // registered on the token, and those must not block other runs from starting or
         // finishing. A run that ends meanwhile disposes its own source.
         CancellationTokenSource[] tokenSources;
+
         lock (runningTokenSources)
         {
             tokenSources = runningTokenSources.ToArray();
@@ -283,6 +284,7 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
         // Every run gets its own token source, so a canceled token is never reused.
         // Cancel() cancels all runs that are in progress.
         CancellationTokenSource? runTokenSource = null;
+
         if (executeWithCancellation is not null)
         {
             runTokenSource = new CancellationTokenSource();

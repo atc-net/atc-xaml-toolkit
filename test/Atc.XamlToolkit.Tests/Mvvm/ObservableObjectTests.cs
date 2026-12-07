@@ -73,6 +73,7 @@ public sealed class ObservableObjectTests
         sut.PropertyChanged += (_, e) =>
         {
             raises++;
+
             if (raises == 1)
             {
                 firstArgs = e;

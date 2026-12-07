@@ -109,6 +109,7 @@ public static class DispatcherExtensions
         // The work never runs when the dispatcher shuts down first or the operation is
         // aborted. Without this the task would never complete.
         operation.Aborted += (_, _) => completion.TrySetCanceled();
+
         if (operation.Status == DispatcherOperationStatus.Aborted)
         {
             completion.TrySetCanceled();

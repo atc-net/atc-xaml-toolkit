@@ -131,6 +131,7 @@ public abstract class ObservableValidator : ObservableObject, INotifyDataErrorIn
         // listeners never see the property as valid in between and are only notified
         // when its errors actually change.
         List<string>? newErrors = null;
+
         foreach (var attribute in validationAttributes)
         {
             var result = attribute.GetValidationResult(value, validationContext);

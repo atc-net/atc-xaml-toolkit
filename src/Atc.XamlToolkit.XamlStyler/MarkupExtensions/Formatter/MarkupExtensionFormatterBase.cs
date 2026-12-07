@@ -12,8 +12,8 @@ internal abstract class MarkupExtensionFormatterBase
 
     public IEnumerable<string> FormatArguments(
         MarkupExtension markupExtension,
-        bool isNested = false) =>
-        markupExtension.Arguments.Any()
+        bool isNested = false)
+        => markupExtension.Arguments.Any()
             ? Format($"{{{markupExtension.TypeName} ", FormatArguments(markupExtension.Arguments, isNested), "}")
             : new[] { $"{{{markupExtension.TypeName}}}" };
 
@@ -52,6 +52,7 @@ internal abstract class MarkupExtensionFormatterBase
         var lineList = lines.ToList();
 
         var queued = prefix + lineList[0];
+
         foreach (var line in lineList.Skip(1))
         {
             list.Add(queued);

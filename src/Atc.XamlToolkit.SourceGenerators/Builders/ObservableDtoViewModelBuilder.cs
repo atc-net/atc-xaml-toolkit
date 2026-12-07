@@ -9,6 +9,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
         AppendLine("#nullable enable");
 
         var namespaces = GetCommandUsings(XamlPlatform, viewModelToGenerate.CustomCommands);
+
         foreach (var property in viewModelToGenerate.Properties)
         {
             namespaces.AddRange(property.RequiredNamespaces);
@@ -219,6 +220,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
         }
 
         var isFirst = true;
+
         foreach (var propertyToGenerate in viewModelToGenerate.CustomProperties)
         {
             GenerateCustomProperty(propertyToGenerate, viewModelToGenerate.UseIsDirty, isFirst);
@@ -245,6 +247,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
         AppendLine("{");
         IncreaseIndent();
         AppendLine($"get => {p.BackingFieldName};");
+
         if (p.IsReadOnly)
         {
             DecreaseIndent();
@@ -280,6 +283,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
 
         AppendLine($"{p.BackingFieldName} = value;");
         AppendLine($"RaisePropertyChanged({nameofName});");
+
         if (!p.PropertyNamesToInvalidate.IsEmpty)
         {
             foreach (var propertyNameToInvalidate in p.PropertyNamesToInvalidate)

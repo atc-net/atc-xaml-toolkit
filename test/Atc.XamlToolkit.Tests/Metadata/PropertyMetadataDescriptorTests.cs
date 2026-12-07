@@ -262,6 +262,7 @@ public sealed class PropertyMetadataDescriptorTests
 
         // Assert
         Assert.Equal(generic.Count, nonGeneric.Count);
+
         for (var i = 0; i < generic.Count; i++)
         {
             Assert.Equal(generic[i].PropertyName, nonGeneric[i].PropertyName);

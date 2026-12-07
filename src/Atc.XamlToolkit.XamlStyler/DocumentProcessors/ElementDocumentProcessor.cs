@@ -64,6 +64,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
                 && inlineTypes.Any(t => IsNameOfType(elementName, t)))
             {
                 parent.IsSignificantWhiteSpace = true;
+
                 if (output.Length == 0 || output.IsNewLine())
                 {
                     output.Append(currentIndentString);
@@ -226,6 +227,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
         AttributeInfo? lastAttributeInfo = null;
 
         var firstLine = string.Empty;
+
         foreach (var attrInfo in firstLineList)
         {
             firstLine = $"{firstLine} {attributeInfoFormatter.ToSingleLineString(attrInfo, xamlLanguageOptions)}";

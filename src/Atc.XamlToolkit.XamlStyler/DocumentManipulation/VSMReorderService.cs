@@ -52,6 +52,7 @@ internal sealed class VSMReorderService : IProcessElementService
                 var childName = ((XElement)child).Name;
 
                 collectionAdded = false;
+
                 if (vsmNode.IsMatch(childName))
                 {
                     vsmNodeCollection = currentNodeCollection;

@@ -119,6 +119,7 @@ internal static class ComputedPropertyInspector
         var dependencies = new HashSet<string>(StringComparer.Ordinal);
 
         var allProperties = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var member in memberSymbols)
         {
             if (member is IPropertySymbol prop && prop.Name != propertySymbol.Name)

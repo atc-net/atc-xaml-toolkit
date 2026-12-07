@@ -99,6 +99,7 @@ public sealed class BuilderBaseTests
     public void IndentCache_WorksBeyondCacheLimit()
     {
         var builder = new TestBuilder();
+
         for (var i = 0; i < 20; i++)
         {
             builder.IncreaseIndent();

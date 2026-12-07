@@ -46,6 +46,7 @@ internal abstract class BuilderBase
     private static string[] CreateIndentCache()
     {
         var cache = new string[MaxCachedIndentLevel];
+
         for (var i = 0; i < MaxCachedIndentLevel; i++)
         {
             cache[i] = new string(' ', i * IndentSpaces);

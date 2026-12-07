@@ -130,6 +130,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
 
         // A nested class is emitted inside partial declarations of its containing types.
         var depth = 0;
+
         foreach (var containingTypeDeclaration in target.ContainingTypeDeclarations)
         {
             var containingTypeIndent = new string(' ', depth * 4);

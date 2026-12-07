@@ -74,6 +74,7 @@ internal sealed class IndentService
             {
                 case ' ':
                     runningSpaces++;
+
                     if (runningSpaces == indentSize)
                     {
 #pragma warning disable CA1845 // Use span-based string.Concat - not available on netstandard2.0

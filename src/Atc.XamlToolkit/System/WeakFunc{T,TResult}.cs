@@ -80,9 +80,10 @@ public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObject
     /// <summary>
     /// Gets the name of the method that this WeakFunc represents.
     /// </summary>
-    public override string MethodName => staticFunc is null
-        ? Method!.Name
-        : staticFunc.Method.Name;
+    public override string MethodName
+        => staticFunc is null
+            ? Method!.Name
+            : staticFunc.Method.Name;
 
     /// <summary>
     /// Gets a value indicating whether the Func owner is still alive, or if it was collected

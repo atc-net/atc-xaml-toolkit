@@ -112,6 +112,7 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
         // The base implementation writes a header, the message and one line per trace option.
         // They are collected, so the event is raised once with the complete text.
         isTracingEvent = true;
+
         try
         {
             base.TraceEvent(eventCache, source, eventType, id, message);

@@ -188,6 +188,7 @@ public sealed class XamlStylerService
         }
 
         var ignoredNamespacesPrefixes = new List<string>();
+
         do
         {
             var prefix = xmlReader.LocalName;

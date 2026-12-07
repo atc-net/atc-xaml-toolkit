@@ -23,6 +23,7 @@ internal static class FrameworkElementInspectorHelper
             var argumentValues = propertyAttribute.ExtractConstructorArgumentValues();
 
             string? propertyName = null;
+
             if (argumentValues.TryGetValue(NameConstants.Name, out var nameValue))
             {
                 propertyName = nameValue!
@@ -241,6 +242,7 @@ internal static class FrameworkElementInspectorHelper
             generateDocumentation);
 
         propertyToGenerate.IsNullableValueType = fieldSymbol.Type.IsNullableValueTypeOrUnknown();
+
         if (!isPropertyNameUsable)
         {
             AddIgnoredOption(propertyToGenerate, NameConstants.PropertyName, "the name is not a valid C# identifier; the name of the field is used");
@@ -674,6 +676,7 @@ internal static class FrameworkElementInspectorHelper
         }
 
         propertyChangedCallback = null;
+
         if (argumentValues.TryGetValue(NameConstants.PropertyChangedCallback, out var propertyChangedCallbackValue))
         {
             // The value is null when the attribute says '= null'
@@ -681,6 +684,7 @@ internal static class FrameworkElementInspectorHelper
         }
 
         coerceValueCallback = null;
+
         if (argumentValues.TryGetValue(NameConstants.CoerceValueCallback, out var coerceValueCallbackValue))
         {
             // The value is null when the attribute says '= null'
@@ -688,6 +692,7 @@ internal static class FrameworkElementInspectorHelper
         }
 
         validateValueCallback = null;
+
         if (argumentValues.TryGetValue(NameConstants.ValidateValueCallback, out var validateValueCallbackValue))
         {
             // The value is null when the attribute says '= null'
@@ -695,30 +700,35 @@ internal static class FrameworkElementInspectorHelper
         }
 
         flags = null;
+
         if (argumentValues.TryGetValue(NameConstants.Flags, out var flagsValue))
         {
             flags = flagsValue;
         }
 
         defaultUpdateSourceTrigger = null;
+
         if (argumentValues.TryGetValue(NameConstants.DefaultUpdateSourceTrigger, out var defaultUpdateSourceTriggerValue))
         {
             defaultUpdateSourceTrigger = defaultUpdateSourceTriggerValue;
         }
 
         isAnimationProhibited = null;
+
         if (argumentValues.TryGetValue(NameConstants.IsAnimationProhibited, out var isAnimationProhibitedValue))
         {
             isAnimationProhibited = isAnimationProhibitedValue!.Equals("true", StringComparison.OrdinalIgnoreCase);
         }
 
         category = null;
+
         if (argumentValues.TryGetValue(NameConstants.Category, out var categoryValue))
         {
             category = categoryValue;
         }
 
         description = null;
+
         if (argumentValues.TryGetValue(NameConstants.Description, out var descriptionValue))
         {
             description = descriptionValue;

@@ -13,9 +13,10 @@ public class WeakFunc<TResult>
     /// <summary>
     /// Gets the name of the method that this WeakFunc represents.
     /// </summary>
-    public virtual string MethodName => staticFunc is null
-        ? Method!.Name
-        : staticFunc.Method.Name;
+    public virtual string MethodName
+        => staticFunc is null
+            ? Method!.Name
+            : staticFunc.Method.Name;
 
     /// <summary>
     /// Gets a value indicating whether the Func owner is still alive, or if it was collected

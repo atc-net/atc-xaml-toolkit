@@ -373,6 +373,7 @@ public sealed class MessengerTests
         // concurrently with Send without throwing.
         var messenger = new Messenger();
         var recipients = new List<object>(32);
+
         for (var i = 0; i < 32; i++)
         {
             recipients.Add(new object());
@@ -392,6 +393,7 @@ public sealed class MessengerTests
             try
             {
                 var index = 0;
+
                 while (!cts.IsCancellationRequested)
                 {
                     var recipient = recipients[index % recipients.Count];

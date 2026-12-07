@@ -28,6 +28,7 @@ public sealed class MarkupExtensionParser
             // Anything left after the closing brace means the value is not a single markup
             // extension (e.g. "{0} of {1}"); treating it as one would discard the remainder.
             reader.SkipWhitespace();
+
             if (!reader.IsAtEnd)
             {
                 graph = null;
@@ -130,6 +131,7 @@ public sealed class MarkupExtensionParser
             reader.SkipWhitespace();
 
             Value? value;
+
             if (reader.Peek() == '{')
             {
                 var nested = ParseMarkupExtension(reader);
@@ -200,6 +202,7 @@ public sealed class MarkupExtensionParser
         public string ReadTypeName()
         {
             var start = position;
+
             while (!IsAtEnd)
             {
                 var c = source[position];
@@ -273,6 +276,7 @@ public sealed class MarkupExtensionParser
             position++; // skip opening quote
             var sb = new StringBuilder();
             sb.Append(quote); // preserve opening quote
+
             while (!IsAtEnd)
             {
                 var c = source[position];
@@ -288,6 +292,7 @@ public sealed class MarkupExtensionParser
                     // Keep the escape character: the value is written back verbatim.
                     sb.Append(c);
                     position++;
+
                     if (!IsAtEnd)
                     {
                         sb.Append(source[position]);
@@ -347,6 +352,7 @@ public sealed class MarkupExtensionParser
 
                     case '\\':
                         position++; // skip escape char
+
                         if (!IsAtEnd)
                         {
                             position++;
@@ -357,6 +363,7 @@ public sealed class MarkupExtensionParser
 
                     default:
                         position++;
+
                         if (!char.IsWhiteSpace(c))
                         {
                             lastNonWhitespace = position;

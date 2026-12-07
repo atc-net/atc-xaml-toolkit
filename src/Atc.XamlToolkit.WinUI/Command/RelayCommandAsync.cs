@@ -139,6 +139,7 @@ public class RelayCommandAsync : RelayCommandAsyncBase
     {
         // Always marshal PropertyChanged to UI thread for WinUI x:Bind compatibility
         DispatcherQueue? queue = null;
+
         try
         {
             queue = DispatcherQueue.GetForCurrentThread() ?? dispatcherQueue;

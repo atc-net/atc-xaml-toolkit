@@ -9,6 +9,7 @@ internal static class PropertySymbolExtensions
         this IPropertySymbol propertySymbol)
     {
         var attributes = new List<string>();
+
         foreach (var syntaxRef in propertySymbol.DeclaringSyntaxReferences)
         {
             var syntax = syntaxRef.GetSyntax();
@@ -32,6 +33,7 @@ internal static class PropertySymbolExtensions
         this IPropertySymbol propertySymbol)
     {
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
+
         foreach (var attribute in propertySymbol.GetAttributes())
         {
             attribute.AddRequiredNamespacesTo(requiredNamespaces);
@@ -44,6 +46,7 @@ internal static class PropertySymbolExtensions
         this IPropertySymbol propertySymbol)
     {
         var documentationComments = new List<string>();
+
         foreach (var syntaxRef in propertySymbol.DeclaringSyntaxReferences)
         {
             var syntax = syntaxRef.GetSyntax();

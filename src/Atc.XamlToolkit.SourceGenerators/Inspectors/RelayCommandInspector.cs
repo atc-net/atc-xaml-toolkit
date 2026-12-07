@@ -110,6 +110,7 @@ internal static class RelayCommandInspector
         }
 
         var parameterValues = new List<string>();
+
         if (relayCommandArgumentValues.TryGetValue(NameConstants.ParameterValue, out var parameterValueValue))
         {
             parameterValues.Add(parameterValueValue!);
@@ -156,6 +157,7 @@ internal static class RelayCommandInspector
         }
 
         string? canExecuteName = null;
+
         if (relayCommandArgumentValues.TryGetValue(NameConstants.CanExecute, out var canExecuteNameValue))
         {
             canExecuteName = canExecuteNameValue!.ExtractInnerContent();
@@ -165,6 +167,7 @@ internal static class RelayCommandInspector
                                "true".Equals(invertCanExecuteValue, StringComparison.OrdinalIgnoreCase);
 
         var usePropertyForCanExecute = false;
+
         if (canExecuteName is not null)
         {
             usePropertyForCanExecute = memberSymbols.HasPropertyName(canExecuteName) ||
@@ -176,6 +179,7 @@ internal static class RelayCommandInspector
 
         List<string>? parameterTypes = null;
         List<string>? parameterNames = null;
+
         if (methodSymbol.Parameters.Length > 0)
         {
             parameterTypes = methodSymbol.Parameters
@@ -191,6 +195,7 @@ internal static class RelayCommandInspector
             or NameConstants.ValueTask;
 
         var executeOnBackgroundThread = false;
+
         if (relayCommandArgumentValues.TryGetValue(NameConstants.ExecuteOnBackgroundThread, out var executeOnBackgroundThreadValue) &&
             bool.TryParse(executeOnBackgroundThreadValue, out var executeOnBackgroundThreadValueAsBool))
         {
@@ -198,6 +203,7 @@ internal static class RelayCommandInspector
         }
 
         var autoSetIsBusy = false;
+
         if (relayCommandArgumentValues.TryGetValue(NameConstants.AutoSetIsBusy, out var autoSetIsBusyValue) &&
             bool.TryParse(autoSetIsBusyValue, out var autoSetIsBusyValueAsBool))
         {
@@ -205,6 +211,7 @@ internal static class RelayCommandInspector
         }
 
         var supportsCancellation = false;
+
         if (relayCommandArgumentValues.TryGetValue(NameConstants.SupportsCancellation, out var supportsCancellationValue) &&
             bool.TryParse(supportsCancellationValue, out var supportsCancellationValueAsBool))
         {
@@ -214,6 +221,7 @@ internal static class RelayCommandInspector
         // Three-state resolution mirrors ObservablePropertyInspector: explicit per-attribute
         // value wins; otherwise fall back to assembly-level [GenerateDocumentationDefault].
         bool generateDocumentation;
+
         if (relayCommandArgumentValues.TryGetValue(NameConstants.GenerateDocumentation, out var generateDocumentationValue) &&
             bool.TryParse(generateDocumentationValue, out var generateDocumentationValueAsBool))
         {

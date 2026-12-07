@@ -30,25 +30,7 @@ internal sealed class CommentDocumentProcessor : IDocumentProcessor
 
         if (content.ContainsOrdinal('<') && content.ContainsOrdinal('>'))
         {
-            output.Append(currentIndentString).Append("<!--");
-
-            if (content.ContainsOrdinal('\n'))
-            {
-                output.Append(string.Join(
-                    Environment.NewLine,
-                    content.GetLines().Select(l => l.TrimEnd(' '))));
-
-                if (content.TrimEnd(' ').EndsWith("\n", StringComparison.Ordinal))
-                {
-                    output.Append(currentIndentString);
-                }
-            }
-            else
-            {
-                output.Append(content);
-            }
-
-            output.Append("-->");
+            AppendCommentedOutMarkup(output, currentIndentString, content);
         }
         else if (content.ContainsOrdinal("#region")
             || content.ContainsOrdinal("#endregion"))
@@ -60,6 +42,7 @@ internal sealed class CommentDocumentProcessor : IDocumentProcessor
             output.Append(currentIndentString).Append("<!--");
 
             var contentIndentString = indentService.GetIndentString(xmlReader.Depth + 1);
+
             foreach (var line in content.Trim().GetLines())
             {
                 output.Append(Environment.NewLine).Append(contentIndentString).Append(line.Trim());
@@ -77,5 +60,35 @@ internal sealed class CommentDocumentProcessor : IDocumentProcessor
                 .Append(' ', options.CommentSpaces)
                 .Append("-->");
         }
+    }
+
+    /// <summary>
+    /// Writes a comment that holds markup (commented-out XAML) without re-indenting its
+    /// lines, so the markup can be uncommented again unchanged.
+    /// </summary>
+    private static void AppendCommentedOutMarkup(
+        StringBuilder output,
+        string currentIndentString,
+        string content)
+    {
+        output.Append(currentIndentString).Append("<!--");
+
+        if (content.ContainsOrdinal('\n'))
+        {
+            output.Append(string.Join(
+                Environment.NewLine,
+                content.GetLines().Select(l => l.TrimEnd(' '))));
+
+            if (content.TrimEnd(' ').EndsWith("\n", StringComparison.Ordinal))
+            {
+                output.Append(currentIndentString);
+            }
+        }
+        else
+        {
+            output.Append(content);
+        }
+
+        output.Append("-->");
     }
 }

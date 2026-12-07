@@ -107,6 +107,7 @@ internal sealed class DocumentManipulationService
         reorderService.ParentNodeNames.Add(new NameSelector("MultiTrigger", null));
         reorderService.ParentNodeNames.Add(new NameSelector("Style", null));
         reorderService.ParentNodeNames.Add(new NameSelector("Trigger", null));
+
         foreach (var setterNamespace in FormatThicknessService.SetterNamespaces)
         {
             reorderService.ChildNodeNames.Add(new NameSelector("Setter", setterNamespace));

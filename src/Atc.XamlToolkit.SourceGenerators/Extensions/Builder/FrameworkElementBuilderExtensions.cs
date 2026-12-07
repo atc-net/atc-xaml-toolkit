@@ -393,6 +393,7 @@ internal static class FrameworkElementBuilderExtensions
         // The object the callback receives: the owner for a styled property on Avalonia
         // (AddClassHandler<Owner>), otherwise the platform's base object.
         string senderType;
+
         if (!isAvalonia)
         {
             senderType = "DependencyObject";
@@ -413,6 +414,7 @@ internal static class FrameworkElementBuilderExtensions
         var newValue = isAvalonia ? $"e.GetNewValue<{p.Type}>()" : $"({p.Type})e.NewValue";
 
         string hookCall;
+
         if (isAttached)
         {
             hookCall = $"{hookName}({senderName}, {oldValue}, {newValue})";
@@ -711,6 +713,7 @@ internal static class FrameworkElementBuilderExtensions
             {
                 case true when p.HasAnyValidateValueCallback:
                     builder.AppendLine($"typeof({p.OwnerType.RemoveNullableSuffix()}),");
+
                     if (p.UsesPropertyKey)
                     {
                         // RegisterReadOnly has no overload without metadata
@@ -838,6 +841,7 @@ internal static class FrameworkElementBuilderExtensions
             p.IsAnimationProhibited.HasValue;
 
         var arguments = new List<string>();
+
         if (defaultValue is not null)
         {
             arguments.Add($"defaultValue: {defaultValue}");
@@ -882,6 +886,7 @@ internal static class FrameworkElementBuilderExtensions
     {
         builder.AppendLine("new PropertyMetadata(");
         builder.IncreaseIndent();
+
         if (p.DefaultValue is not null && !"null".Equals(p.DefaultValue))
         {
             builder.AppendLine($"defaultValue: {p.DefaultValue},");
@@ -930,6 +935,7 @@ internal static class FrameworkElementBuilderExtensions
 
         builder.AppendLine("new FrameworkPropertyMetadata(");
         builder.IncreaseIndent();
+
         if (p.DefaultValue is not null && !"null".Equals(p.DefaultValue))
         {
             builder.AppendLine($"defaultValue: {p.DefaultValue},");
@@ -950,6 +956,7 @@ internal static class FrameworkElementBuilderExtensions
         }
 
         var hasAddedLine = false;
+
         if (!string.IsNullOrEmpty(p.Flags))
         {
             builder.Append($"flags: {p.Flags}");
@@ -1047,6 +1054,7 @@ internal static class FrameworkElementBuilderExtensions
 
         builder.AppendLine("new FrameworkPropertyMetadata(");
         builder.IncreaseIndent();
+
         for (var i = 0; i < arguments.Count - 1; i++)
         {
             builder.AppendLine($"{arguments[i]},");
@@ -1276,6 +1284,7 @@ internal static class FrameworkElementBuilderExtensions
 
         var isReplaced = false;
         var result = new List<string>();
+
         foreach (var comment in documentationComments)
         {
             var index = isReplaced ? -1 : comment.IndexOf(getsOrSets, StringComparison.Ordinal);

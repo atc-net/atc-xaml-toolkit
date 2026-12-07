@@ -13,22 +13,34 @@ internal sealed class SortableNumericAttribute : ISortableAttribute
             : defaultValue;
     }
 
-    public static bool operator ==(SortableNumericAttribute? left, SortableNumericAttribute? right) =>
+    public static bool operator ==(
+        SortableNumericAttribute? left,
+        SortableNumericAttribute? right) =>
         left is null ? right is null : left.Equals(right);
 
-    public static bool operator !=(SortableNumericAttribute? left, SortableNumericAttribute? right) =>
+    public static bool operator !=(
+        SortableNumericAttribute? left,
+        SortableNumericAttribute? right) =>
         !(left == right);
 
-    public static bool operator <(SortableNumericAttribute? left, SortableNumericAttribute? right) =>
+    public static bool operator <(
+        SortableNumericAttribute? left,
+        SortableNumericAttribute? right) =>
         left is null ? right is not null : left.CompareTo(right) < 0;
 
-    public static bool operator >(SortableNumericAttribute? left, SortableNumericAttribute? right) =>
+    public static bool operator >(
+        SortableNumericAttribute? left,
+        SortableNumericAttribute? right) =>
         left is not null && left.CompareTo(right) > 0;
 
-    public static bool operator <=(SortableNumericAttribute? left, SortableNumericAttribute? right) =>
+    public static bool operator <=(
+        SortableNumericAttribute? left,
+        SortableNumericAttribute? right) =>
         left is null || left.CompareTo(right) <= 0;
 
-    public static bool operator >=(SortableNumericAttribute? left, SortableNumericAttribute? right) =>
+    public static bool operator >=(
+        SortableNumericAttribute? left,
+        SortableNumericAttribute? right) =>
         left is null ? right is null : left.CompareTo(right) >= 0;
 
     public int CompareTo(object? obj)

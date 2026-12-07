@@ -17,6 +17,7 @@ internal static class NamedTypeSymbolExtensions
 
         // Get primary constructor parameters for records
         var primaryConstructorParameters = new HashSet<string>(StringComparer.Ordinal);
+
         if (isRecord)
         {
             var primaryConstructor = namedTypeSymbol.Constructors.FirstOrDefault(c =>
@@ -327,6 +328,7 @@ internal static class NamedTypeSymbolExtensions
         string propertyName)
     {
         var pascalName = propertyName.EnsureFirstCharacterToUpper();
+
         for (var baseType = declaringType.BaseType;
              baseType is not null;
              baseType = baseType.BaseType)

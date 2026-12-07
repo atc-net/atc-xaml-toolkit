@@ -26,6 +26,7 @@ public sealed class FocusBehaviorTests
             behavior.Attach(textBox);
 
             TaskScheduler.UnobservedTaskException += handler;
+
             try
             {
                 // Act - the focus request is queued on the dispatcher and the behavior is detached before it runs
@@ -59,6 +60,7 @@ public sealed class FocusBehaviorTests
             behavior.Attach(textBox);
 
             var window = HeadlessRunner.ShowInWindow(panel);
+
             try
             {
                 other.Focus();
@@ -93,6 +95,7 @@ public sealed class FocusBehaviorTests
             behavior.Attach(textBox);
 
             var window = HeadlessRunner.ShowInWindow(panel);
+
             try
             {
                 other.Focus();
@@ -126,6 +129,7 @@ public sealed class FocusBehaviorTests
             behavior.Attach(textBox);
 
             var window = HeadlessRunner.ShowInWindow(panel);
+
             try
             {
                 behavior.FocusTrigger = trigger;

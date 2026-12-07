@@ -17,6 +17,7 @@ internal sealed class CdataDocumentProcessor : IDocumentProcessor
         if (output.IsNewLine())
         {
             elementProcessContext.UpdateParentElementProcessStatus(ContentTypes.MultiLineTextOnly);
+
             if (!elementProcessContext.Current.IsPreservingSpace)
             {
                 output.Append(indentService.GetIndentString(xmlReader.Depth));
