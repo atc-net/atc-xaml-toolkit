@@ -1,0 +1,348 @@
+namespace Atc.XamlToolkit.XamlStyler.Tests.Processing;
+
+public sealed class XamlFileFormatterTests
+{
+    private const string UnformattedXaml =
+        "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Title=\"Test\" Height=\"450\" Width=\"800\">\n" +
+        "<Grid><TextBlock Text=\"Hello\" Margin=\"10\" /></Grid>\n" +
+        "</Window>";
+
+    [Fact]
+    public void FormatText_UnformattedXaml_ReturnsChanged()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var result = formatter.FormatText(UnformattedXaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Changed);
+        result.FormattedText.Should().NotBe(UnformattedXaml);
+        result.Written.Should().BeFalse();
+    }
+
+    [Fact]
+    public void FormatText_FormattedOutput_IsUnchangedOnTheNextRun()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var settings = new XamlStylerSettings(new XamlStylerOptions());
+        var formatted = formatter.FormatText(UnformattedXaml, settings).FormattedText!;
+
+        // Act
+        var result = formatter.FormatText(formatted, settings);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Unchanged);
+    }
+
+    [Fact]
+    public void FormatText_InvalidXaml_ReturnsErrorWithLineAndColumn()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var result = formatter.FormatText("<Grid>\n  <Button>\n</Grid>", new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().NotBeNullOrEmpty();
+        result.ErrorLine.Should().Be(3);
+        result.ErrorColumn.Should().BeGreaterThan(0);
+        result.FormattedText.Should().BeNull();
+    }
+
+    [Fact]
+    public void FormatText_LfInput_KeepsLfLineEndings()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var result = formatter.FormatText(UnformattedXaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.FormattedText.Should().Contain("\n").And.NotContain("\r\n");
+    }
+
+    [Fact]
+    public void FormatText_CrlfInput_KeepsCrlfLineEndings()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var crlfInput = UnformattedXaml.Replace("\n", "\r\n", StringComparison.Ordinal);
+
+        // Act
+        var result = formatter.FormatText(crlfInput, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.FormattedText!.Replace("\r\n", string.Empty, StringComparison.Ordinal).Should().NotContain("\n");
+    }
+
+    [Fact]
+    public void FormatText_FinalNewlinePreserve_KeepsTheTrailingNewline()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var withNewline = formatter.FormatText(UnformattedXaml + "\n", new XamlStylerSettings(new XamlStylerOptions()));
+        var withoutNewline = formatter.FormatText(UnformattedXaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        withNewline.FormattedText.Should().EndWith(">\n");
+        withoutNewline.FormattedText.Should().EndWith(">");
+    }
+
+    [Fact]
+    public void FormatText_FinalNewlineInsertAndRemove_AreApplied()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var insert = new XamlStylerSettings(new XamlStylerOptions()) { FinalNewline = FinalNewlineHandling.Insert };
+        var remove = new XamlStylerSettings(new XamlStylerOptions()) { FinalNewline = FinalNewlineHandling.Remove };
+
+        // Act
+        var inserted = formatter.FormatText(UnformattedXaml, insert);
+        var removed = formatter.FormatText(UnformattedXaml + "\n\n", remove);
+
+        // Assert
+        inserted.FormattedText.Should().EndWith(">\n");
+        removed.FormattedText.Should().EndWith(">");
+    }
+
+    [Fact]
+    public void FormatFile_CheckMode_DoesNotWrite()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: false);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Changed);
+        result.Written.Should().BeFalse();
+        File.ReadAllText(path).Should().Be(UnformattedXaml);
+    }
+
+    [Fact]
+    public void FormatFile_WriteMode_WritesAndTheNextRunIsUnchanged()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var first = formatter.FormatFile(path, write: true);
+        var second = formatter.FormatFile(path, write: false);
+
+        // Assert
+        first.Written.Should().BeTrue();
+        File.ReadAllText(path).Should().Be(first.FormattedText);
+        second.Status.Should().Be(XamlFormatStatus.Unchanged);
+        Directory.GetFiles(temp.Root).Should().HaveCount(2, "only the XAML file and .editorconfig remain; no temp file is left behind");
+    }
+
+    [Fact]
+    public void FormatFile_CharsetUtf8_RemovesTheBom()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot("[*]\ncharset = utf-8\n");
+        var path = temp.WriteBytes("MainWindow.xaml", WithBom(UnformattedXaml));
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Written.Should().BeTrue();
+        HasBom(File.ReadAllBytes(path)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void FormatFile_CharsetUtf8Bom_AddsTheBom()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot("[*]\ncharset = utf-8-bom\n");
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+
+        // Act
+        new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        HasBom(File.ReadAllBytes(path)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void FormatFile_OnlyTheBomIsWrong_ReportsChanged()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot("[*]\ncharset = utf-8\n");
+        var formatter = new XamlFileFormatter();
+        var formatted = formatter.FormatText(UnformattedXaml, new XamlStylerSettings(new XamlStylerOptions())).FormattedText!;
+        var path = temp.WriteBytes("MainWindow.xaml", WithBom(formatted));
+
+        // Act
+        var result = formatter.FormatFile(path, write: false);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Changed);
+    }
+
+    [Fact]
+    public void FormatFile_PreserveEncoding_KeepsTheBom()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteBytes("MainWindow.xaml", WithBom(UnformattedXaml));
+
+        // Act
+        new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        HasBom(File.ReadAllBytes(path)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void FormatFile_NotUtf8_ReturnsErrorAndDoesNotWrite()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var latin1 = Encoding.Latin1.GetBytes("<TextBlock Text=\"Blåbær\"   />");
+        var path = temp.WriteBytes("MainWindow.xaml", latin1);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.Written.Should().BeFalse();
+        File.ReadAllBytes(path).Should().Equal(latin1);
+    }
+
+    [Fact]
+    public void FormatFile_InvalidConfig_ReturnsError()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText("Settings.XamlStyler", "{ not json");
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().Contain("Settings.XamlStyler");
+        File.ReadAllText(path).Should().Be(UnformattedXaml);
+    }
+
+    [Fact]
+    public void FormatFile_InvalidEditorConfig_ReturnsErrorInsteadOfThrowing()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot("[*.[z-a]]\nindent_size = 2\n");
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().Contain("[*.[z-a]]");
+        File.ReadAllText(path).Should().Be(UnformattedXaml);
+    }
+
+    [Fact]
+    public void FormatFile_SuppressProcessing_LeavesTheFileUntouched()
+    {
+        // Arrange: without SuppressProcessing, .editorconfig would remove both the byte order
+        // mark and the final newline.
+        using var temp = new TempDirectory().AsRepositoryRoot("[*]\ncharset = utf-8\ninsert_final_newline = false\n");
+        temp.WriteText("Settings.XamlStyler", "{ \"SuppressProcessing\": true }");
+        var original = WithBom(UnformattedXaml + "\n");
+        var path = temp.WriteBytes("MainWindow.xaml", original);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Unchanged, result.ErrorMessage);
+        result.Written.Should().BeFalse();
+        File.ReadAllBytes(path).Should().Equal(original);
+    }
+
+    [Fact]
+    public void FormatText_SuppressProcessing_ReturnsTheTextUnchanged()
+    {
+        // Arrange
+        var options = new XamlStylerOptions { SuppressProcessing = true };
+        var settings = new XamlStylerSettings(options) { FinalNewline = FinalNewlineHandling.Insert };
+
+        // Act
+        var result = new XamlFileFormatter().FormatText(UnformattedXaml, settings);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Unchanged);
+        result.FormattedText.Should().Be(UnformattedXaml);
+    }
+
+    [Fact]
+    public async Task FormatFile_FileBrieflyOpenInAnotherProgram_IsWrittenAfterARetry()
+    {
+        // Arrange: an editor, file watcher or virus scanner that opens the file without delete
+        // sharing makes File.Replace fail for as long as it holds the file.
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows blocks a replace while the file is open.");
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+        await using var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var release = Task.Run(
+            async () =>
+            {
+                await Task.Delay(200, TestContext.Current.CancellationToken);
+                await holder.DisposeAsync();
+            },
+            TestContext.Current.CancellationToken);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+        await release;
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Changed, result.ErrorMessage);
+        result.Written.Should().BeTrue();
+        (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Should().Be(result.FormattedText);
+        Directory.GetFiles(temp.Root, "*.tmp").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FormatFile_FileOpenInAnotherProgramThroughout_ReturnsErrorAndKeepsTheFile()
+    {
+        // Arrange
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows blocks a replace while the file is open.");
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+        var original = File.ReadAllBytes(path);
+        using var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.Written.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("could not be written");
+        File.ReadAllBytes(path).Should().Equal(original);
+        Directory.GetFiles(temp.Root, "*.tmp").Should().BeEmpty();
+    }
+
+    private static byte[] WithBom(string text)
+        => [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(text)];
+
+    private static bool HasBom(byte[] bytes)
+        => bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+}
