@@ -90,6 +90,29 @@ public sealed class WindowCloserTests
         });
 
     [Fact]
+    public void ChangingSource_IgnoresARequestAlreadyQueuedFromABackgroundThread()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var oldViewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, oldViewModel);
+            window.Show();
+            StaThreadRunner.PumpDispatcher();
+            Task.Run(() => oldViewModel.Close(dialogResult: null)).Wait(TestContext.Current.CancellationToken);
+
+            // Act
+            WindowCloser.SetSource(window, new CloseRequestingViewModel());
+            StaThreadRunner.PumpDispatcher();
+
+            // Assert
+            Assert.False(closed);
+            window.Close();
+        });
+
+    [Fact]
     public void ClearingSource_UnsubscribesFromTheViewModel()
         => StaThreadRunner.Run(() =>
         {
