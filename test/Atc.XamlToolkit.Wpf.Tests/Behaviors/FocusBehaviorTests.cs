@@ -30,6 +30,7 @@ public sealed class FocusBehaviorTests
             behavior.Attach(textBox);
 
             var window = StaThreadRunner.ShowInWindow(textBox);
+
             try
             {
                 var focusRequests = 0;
@@ -59,6 +60,7 @@ public sealed class FocusBehaviorTests
             behavior.Attach(textBox);
 
             var window = StaThreadRunner.ShowInWindow(textBox);
+
             try
             {
                 // The preview event is raised for every focus request, also when the window is not the active one.

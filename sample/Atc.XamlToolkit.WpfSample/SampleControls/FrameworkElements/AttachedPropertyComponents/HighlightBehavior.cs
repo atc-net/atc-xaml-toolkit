@@ -74,6 +74,7 @@ public static partial class HighlightBehavior
 
         // Restore original values
         var orgBackground = GetOriginalBackground(element);
+
         if (element is Border or Panel)
         {
             SetBackgroundBrush(element, orgBackground);

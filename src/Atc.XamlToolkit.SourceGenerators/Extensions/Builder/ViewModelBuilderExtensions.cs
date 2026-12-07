@@ -11,6 +11,7 @@ internal static class ViewModelBuilderExtensions
         builder.AppendLine("#nullable enable");
 
         var namespaces = CommandBuilderBase.GetCommandUsings(builder.XamlPlatform, viewModelToGenerate.RelayCommandsToGenerate);
+
         foreach (var propertyToGenerate in viewModelToGenerate.PropertiesToGenerate)
         {
             namespaces.AddRange(propertyToGenerate.RequiredNamespaces);
@@ -73,6 +74,7 @@ internal static class ViewModelBuilderExtensions
         builder.AppendLine("{");
         builder.IncreaseIndent();
         builder.AppendLine($"get => {p.BackingFieldName};");
+
         if (p.IsReadOnly)
         {
             builder.DecreaseIndent();
@@ -92,6 +94,7 @@ internal static class ViewModelBuilderExtensions
         builder.DecreaseIndent();
         builder.AppendLine("}");
         builder.AppendLine();
+
         if (p.GeneratePartialHooks)
         {
             builder.AppendLine($"On{p.Name}Changing(value);");
@@ -127,6 +130,7 @@ internal static class ViewModelBuilderExtensions
         }
 
         builder.AppendLine($"RaisePropertyChanged({nameofName});");
+
         if (!p.PropertyNamesToInvalidate.IsEmpty)
         {
             foreach (var propertyNameToInvalidate in p.PropertyNamesToInvalidate)

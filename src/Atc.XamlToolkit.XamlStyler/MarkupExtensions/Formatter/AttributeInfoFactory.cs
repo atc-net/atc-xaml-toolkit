@@ -31,6 +31,7 @@ internal sealed class AttributeInfoFactory
             attributeHasIgnoredNamespace ? attributeNameWithoutNamespace : attributeName);
 
         MarkupExtension? markupExtension = null;
+
         if (attributeValue.ContainsOrdinal('{'))
         {
             _ = MarkupExtensionParser.TryParse(attributeValue, out markupExtension);

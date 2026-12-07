@@ -18,6 +18,7 @@ public sealed class KeyboardNavigationBehaviorTests
             behavior.Attach(container);
 
             var window = HeadlessRunner.ShowInWindow(container);
+
             try
             {
                 // Act
@@ -49,6 +50,7 @@ public sealed class KeyboardNavigationBehaviorTests
             behavior.Attach(container);
 
             var window = HeadlessRunner.ShowInWindow(container);
+
             try
             {
                 // Act

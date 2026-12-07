@@ -17,6 +17,7 @@ internal sealed class TextDocumentProcessor : IDocumentProcessor
         elementProcessContext.UpdateParentElementProcessStatus(ContentTypes.SingleLineTextOnly);
 
         var xmlEncodedContent = xmlReader.Value.ToXmlEncodedString(ignoreCarrier: true);
+
         if (elementProcessContext.Current.IsPreservingSpace)
         {
             output.Append(xmlEncodedContent.ReplaceOrdinal("\n", Environment.NewLine));

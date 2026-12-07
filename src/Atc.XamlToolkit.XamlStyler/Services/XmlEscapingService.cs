@@ -45,9 +45,11 @@ internal sealed class XmlEscapingService
         }
 
         var openQuote = '\0';
+
         for (var i = start; i < index; i++)
         {
             var c = source[i];
+
             if (openQuote == '\0')
             {
                 if (c is '"' or '\'')

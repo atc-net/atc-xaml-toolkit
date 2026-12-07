@@ -59,6 +59,7 @@ internal static class RelayCommandToGenerateExtensions
         var parameterNames = relayCommandToGenerate.ParameterNames;
 
         var result = new List<string>();
+
         for (var i = 0; i < parameterTypes.Count; i++)
         {
             if (!parameterTypes[i].EndsWith(NameConstants.CancellationToken, StringComparison.Ordinal))

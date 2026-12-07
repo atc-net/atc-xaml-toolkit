@@ -48,6 +48,7 @@ public sealed class MainWindowViewModelBaseTests
             // Arrange
             var window = new global::Avalonia.Controls.Window();
             window.Show();
+
             try
             {
                 HeadlessTestApplication.Lifetime.MainWindow.Returns(window);

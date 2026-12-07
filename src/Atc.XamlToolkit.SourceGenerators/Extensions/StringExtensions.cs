@@ -390,6 +390,7 @@ public static class StringExtensions
 
         var count = 0;
         var endIndex = -1;
+
         for (var i = startIndex; i < value.Length; i++)
         {
             if (value[i] == '(')
@@ -399,6 +400,7 @@ public static class StringExtensions
             else if (value[i] == ')')
             {
                 count--;
+
                 if (count != 0)
                 {
                     continue;
@@ -419,6 +421,7 @@ public static class StringExtensions
         Dictionary<string, string?> result)
     {
         var unnamedIndex = 0;
+
         foreach (var arg in arguments)
         {
             var trimmedArg = arg.Trim();
@@ -479,6 +482,7 @@ public static class StringExtensions
             if (inQuotes)
             {
                 currentArg.Append(c);
+
                 if (c == quoteChar)
                 {
                     inQuotes = false;

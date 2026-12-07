@@ -46,6 +46,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         EquatableArray<RelayCommandToGenerate> commands)
     {
         var namespaces = new List<string>();
+
         if (commands.IsEmpty)
         {
             return namespaces;
@@ -69,6 +70,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 break;
             case XamlPlatform.WinUI:
                 namespaces.Add("Microsoft.UI.Dispatching");
+
                 if (commands.Any(c => c.UseTask))
                 {
                     // INotifyPropertyChanged
@@ -88,6 +90,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         EquatableArray<RelayCommandToGenerate> commands)
     {
         var emittedAdapters = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var cmd in commands)
         {
             // Overloads of one method each need an adapter with their own parameters.
@@ -98,6 +101,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             }
 
             var parameters = new List<string>();
+
             for (var i = 0; i < cmd.ParameterNames.Count; i++)
             {
                 parameters.Add($"{cmd.ParameterTypes[i]} {cmd.ParameterNames[i]}");
@@ -270,6 +274,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 var cancelCommandPropName = propName.Replace("Command", "CancelCommand");
                 var cancelCommandFieldName = fieldName.Replace("Command", "CancelCommand");
                 var cancelMethodName = $"Cancel{methodName}";
+
                 if (cmd.GenerateDocumentation)
                 {
                     builder.AppendLine("/// <summary>");
@@ -292,6 +297,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         EquatableArray<RelayCommandToGenerate> commands)
     {
         var first = true;
+
         foreach (var cmd in commands)
         {
             if (!cmd.SupportsCancellation || !cmd.UseTask)
@@ -337,6 +343,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         // All async commands (IRelayCommandAsync) implement IDisposable,
         // so we need to generate DisposeCommands() for all of them
         var hasAsyncCommands = false;
+
         foreach (var cmd in commands)
         {
             if (cmd.UseTask)
@@ -356,6 +363,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         // DisposeCommands() has no source member to copy docs from, so it gets a fixed summary
         // whenever the class opts into documented commands (copied docs or GenerateDocumentation).
         var hasDocumentedCommands = false;
+
         foreach (var cmd in commands)
         {
             if (cmd.GenerateDocumentation || !cmd.DocumentationComments.IsEmpty)
@@ -480,6 +488,7 @@ internal abstract class CommandBuilderBase : BuilderBase
 
         // For WinUI with dispatcher invocation, capture the DispatcherQueue once at the start
         string? capturedDispatcherVar = null;
+
         if ((useDispatcherInvokeAsync || useDispatcherInvoke) && builder.XamlPlatform == XamlPlatform.WinUI)
         {
             capturedDispatcherVar = builder.GetUniqueVariableName("dispatcherQueue");
@@ -551,6 +560,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         builder.AppendLine("finally");
         builder.AppendLine("{");
         builder.IncreaseIndent();
+
         if (useDispatcherInvokeAsync)
         {
             AppendDispatcherInvokeAsync(builder, "IsBusy = false", capturedDispatcherVar);
@@ -919,6 +929,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         var filteredParameterTypes = cmd.GetParameterTypesWithoutCancellationToken();
 
         string? expr;
+
         if (cmd.UsePropertyForCanExecute)
         {
             if (paramCount == 0 || isCancellationOnly)

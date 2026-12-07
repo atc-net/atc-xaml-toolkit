@@ -104,6 +104,7 @@ internal static class ObservablePropertyInspector
                 .EnsureFirstCharacterToUpper();
 
         List<string>? propertyNamesToInvalidate = null;
+
         if (fieldArgumentValues.TryGetValue(NameConstants.DependentPropertyNames, out var dependentPropertiesValue))
         {
             propertyNamesToInvalidate = [];
@@ -140,6 +141,7 @@ internal static class ObservablePropertyInspector
         }
 
         string[]? commandNamesToInvalidate = null;
+
         if (fieldArgumentValues.TryGetValue(NameConstants.DependentCommandNames, out var dependentCommandsValue))
         {
             commandNamesToInvalidate = dependentCommandsValue?
@@ -149,12 +151,14 @@ internal static class ObservablePropertyInspector
         }
 
         string? beforeChangedCallback = null;
+
         if (fieldArgumentValues.TryGetValue(NameConstants.BeforeChangedCallback, out var beforeChangedCallbackValue))
         {
             beforeChangedCallback = beforeChangedCallbackValue;
         }
 
         string? afterChangedCallback = null;
+
         if (fieldArgumentValues.TryGetValue(NameConstants.AfterChangedCallback, out var afterChangedCallbackValue))
         {
             afterChangedCallback = afterChangedCallbackValue;
@@ -173,6 +177,7 @@ internal static class ObservablePropertyInspector
         //   - explicit per-property `= false` → off (overrides assembly default)
         //   - not specified                   → fall back to assembly-level default
         bool generateDocumentation;
+
         if (fieldArgumentValues.TryGetValue(NameConstants.GenerateDocumentation, out var generateDocumentationValue))
         {
             generateDocumentation = "true".Equals(generateDocumentationValue, StringComparison.OrdinalIgnoreCase);
@@ -209,6 +214,7 @@ internal static class ObservablePropertyInspector
         // [NotifyCanExecuteChangedFor("FooCommand")] — companion attribute that
         // augments the existing DependentCommandNames list.
         List<string>? extraCommandNames = null;
+
         foreach (var attr in fieldSymbolAttributes)
         {
             if (attr.GetToolkitAttributeName()
@@ -241,6 +247,7 @@ internal static class ObservablePropertyInspector
         // into inline validation. The generator emits a ValidateProperty(...)
         // call after the field assignment in the setter.
         var validatesOnChange = false;
+
         foreach (var attr in fieldSymbolAttributes)
         {
             if (attr.GetToolkitAttributeName()
@@ -256,6 +263,7 @@ internal static class ObservablePropertyInspector
 
         // The copied attributes are written as in the user's file, so their namespaces are imported.
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
+
         if (customAttributes is not null)
         {
             foreach (var attr in fieldSymbolAttributes)

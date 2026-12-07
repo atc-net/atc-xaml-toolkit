@@ -284,6 +284,7 @@ public class Messenger : IMessenger
         lock (lists)
         {
             List<Type>? listsToRemove = null;
+
             foreach (var (key, value) in lists)
             {
                 // In-place reverse removal — avoids allocating a temporary
@@ -436,6 +437,7 @@ public class Messenger : IMessenger
         // enumerating .Keys without locking can throw if another thread
         // registers/unregisters mid-iteration.
         List<Type>? typesToCheck = null;
+
         lock (recipientsOfSubclassesAction)
         {
             if (recipientsOfSubclassesAction.Count > 0)
@@ -461,33 +463,33 @@ public class Messenger : IMessenger
             // iterations where no type matched — which re-sent the *previous*
             // matching list and double-fired handlers when more than one
             // subclass type was registered.
-            List<WeakActionAndToken>? subclassList = null;
-            lock (recipientsOfSubclassesAction)
-            {
-                if (recipientsOfSubclassesAction.TryGetValue(type, out var recipients))
-                {
-                    subclassList = new List<WeakActionAndToken>(recipients);
-                }
-            }
-
+            var subclassList = SnapshotRecipients(recipientsOfSubclassesAction, type);
             foundDeadRecipient |= SendToList(message, subclassList, messageTargetType, token);
         }
 
-        List<WeakActionAndToken>? strictList = null;
-        lock (recipientsStrictAction)
-        {
-            if (recipientsStrictAction.TryGetValue(messageType, out var recipients))
-            {
-                strictList = new List<WeakActionAndToken>(recipients);
-            }
-        }
-
+        var strictList = SnapshotRecipients(recipientsStrictAction, messageType);
         foundDeadRecipient |= SendToList(message, strictList, messageTargetType, token);
 
         // Sending only needs a cleanup when it came across a dead recipient.
         if (foundDeadRecipient)
         {
             RequestCleanup();
+        }
+    }
+
+    /// <summary>
+    /// Copies the recipients registered for <paramref name="messageType"/> under the lock of
+    /// <paramref name="recipientLists"/>, so they can be called without holding it.
+    /// </summary>
+    private static List<WeakActionAndToken>? SnapshotRecipients(
+        Dictionary<Type, List<WeakActionAndToken>> recipientLists,
+        Type messageType)
+    {
+        lock (recipientLists)
+        {
+            return recipientLists.TryGetValue(messageType, out var recipients)
+                ? new List<WeakActionAndToken>(recipients)
+                : null;
         }
     }
 }

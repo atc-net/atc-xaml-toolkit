@@ -27,6 +27,7 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         EventHandler<BindingErrorEventArgs> handler = (_, args) => captured = args;
 
         BindingErrorTraceListener.BindingErrorOccurred += handler;
+
         try
         {
             BindingErrorTraceListener.StartTrace();
@@ -54,6 +55,7 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         EventHandler<BindingErrorEventArgs> handler = (_, args) => captured = args;
 
         BindingErrorTraceListener.BindingErrorOccurred += handler;
+
         try
         {
             BindingErrorTraceListener.StartTrace();
@@ -94,6 +96,7 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         EventHandler<BindingErrorEventArgs> handler = (_, args) => captured = args;
 
         BindingErrorTraceListener.BindingErrorOccurred += handler;
+
         try
         {
             BindingErrorTraceListener.StartTrace();
@@ -123,6 +126,7 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         EventHandler<BindingErrorEventArgs> handler = (_, _) => raisedCount++;
 
         BindingErrorTraceListener.BindingErrorOccurred += handler;
+
         try
         {
             BindingErrorTraceListener.StartTrace();
@@ -148,6 +152,7 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         EventHandler<BindingErrorEventArgs> handler = (_, _) => raisedCount++;
 
         BindingErrorTraceListener.BindingErrorOccurred += handler;
+
         try
         {
             BindingErrorTraceListener.StartTrace(AvaloniaLogEventLevel.Error);

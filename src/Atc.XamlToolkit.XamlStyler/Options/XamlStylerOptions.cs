@@ -224,6 +224,7 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         {
             isDeserializing = true;
             XamlStylerOptions? loaded;
+
             try
             {
                 loaded = JsonSerializer.Deserialize<XamlStylerOptions>(json, JsonOptions);

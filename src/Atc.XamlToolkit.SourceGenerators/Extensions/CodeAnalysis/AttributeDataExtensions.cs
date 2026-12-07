@@ -285,6 +285,7 @@ internal static class AttributeDataExtensions
         isNullableValueType = null;
 
         var type = "int";
+
         if (propertyAttribute.AttributeClass is not { TypeArguments.Length: 1 })
         {
             return type;
@@ -364,6 +365,7 @@ internal static class AttributeDataExtensions
             var isDefaultValue = namedArgument.Key == NameConstants.DefaultValue;
 
             string? literal = null;
+
             if (namedArgument.Value.Value is string stringValue &&
                 (namedArgument.Key is NameConstants.Category or NameConstants.Description ||
                  (isDefaultValue && type is "string" or "object")))
@@ -395,8 +397,8 @@ internal static class AttributeDataExtensions
             : value?.ToString();
 
     private static IDictionary<string, string?> SyntaxExtractConstructorArgumentValues(
-        this AttributeData attributeData) =>
-        attributeData.ApplicationSyntaxReference is not null
+        this AttributeData attributeData)
+        => attributeData.ApplicationSyntaxReference is not null
             ? attributeData
                 .ApplicationSyntaxReference
                 .GetSyntax()
@@ -412,6 +414,7 @@ internal static class AttributeDataExtensions
         var result = new Dictionary<string, string?>(StringComparer.Ordinal);
 
         var arrayIndex = 0;
+
         foreach (var arg in attributeData.ConstructorArguments)
         {
             if (arg.Kind == TypedConstantKind.Array)

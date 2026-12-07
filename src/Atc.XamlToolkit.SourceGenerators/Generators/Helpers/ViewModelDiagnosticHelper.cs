@@ -585,6 +585,7 @@ internal static class ViewModelDiagnosticHelper
         // count as a tracked dependency: declared properties + properties
         // generated from [ObservableProperty] fields.
         var knownPropertyNames = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var member in classSymbol.GetMembers())
         {
             if (member is IPropertySymbol propertySymbol)
@@ -604,6 +605,7 @@ internal static class ViewModelDiagnosticHelper
         // OTHER [ComputedProperty] names referenced in its getter — used for
         // cycle detection below.
         var computedPropertyDeclarations = new Dictionary<string, PropertyDeclarationSyntax>(StringComparer.Ordinal);
+
         foreach (var member in classDeclaration.Members)
         {
             if (member is PropertyDeclarationSyntax propertyDeclaration &&
@@ -630,9 +632,11 @@ internal static class ViewModelDiagnosticHelper
         // sub-graph. Linear dependency chains and references to
         // [ObservableProperty] don't participate.
         var computedDependencyEdges = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
         foreach (var entry in computedPropertyDeclarations)
         {
             var edges = new HashSet<string>(StringComparer.Ordinal);
+
             foreach (var referenced in CollectIdentifierReferences(entry.Value))
             {
                 if (referenced != entry.Key &&
@@ -717,6 +721,7 @@ internal static class ViewModelDiagnosticHelper
     {
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var stack = new Stack<string>();
+
         if (!edges.TryGetValue(start, out var initialEdges))
         {
             return false;
@@ -759,6 +764,7 @@ internal static class ViewModelDiagnosticHelper
         // BFS to find the shortest cycle starting and ending at `start`,
         // for a more useful diagnostic message.
         var queue = new Queue<List<string>>();
+
         if (edges.TryGetValue(start, out var startEdges))
         {
             foreach (var first in startEdges)
@@ -907,6 +913,7 @@ internal static class ViewModelDiagnosticHelper
             }
 
             var hasNotifyDataErrorInfo = false;
+
             foreach (var attributeList in fieldDeclaration.AttributeLists)
             {
                 foreach (var attribute in attributeList.Attributes)

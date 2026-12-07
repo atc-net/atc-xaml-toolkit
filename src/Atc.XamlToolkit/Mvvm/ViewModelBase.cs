@@ -207,6 +207,7 @@ public abstract class ViewModelBase : ObservableValidator, IViewModelBase
         }
 
         RaisePropertyChanged(propertyName);
+
         if (broadcast)
         {
             Broadcast(propertyName, oldValue, newValue);

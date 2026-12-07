@@ -221,6 +221,7 @@ internal abstract record BaseFrameworkElementPropertyToGenerate(
         where T : BaseFrameworkElementPropertyToGenerate
     {
         BaseFrameworkElementPropertyToGenerate result;
+
         if (typeof(T) == typeof(AttachedPropertyToGenerate))
         {
             result = new AttachedPropertyToGenerate(

@@ -127,6 +127,7 @@ internal static class PropertyTemplateInspector
         foreach (var comment in documentationComments)
         {
             var line = comment;
+
             for (var i = 0; i < values.Length; i++)
             {
                 // The value is text in an XML comment

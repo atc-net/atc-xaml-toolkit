@@ -13,6 +13,7 @@ internal sealed class SingleLineMarkupExtensionFormatter : MarkupExtensionFormat
         bool isNested = false)
     {
         var sb = new StringBuilder();
+
         foreach (var argument in arguments)
         {
             if (sb.Length > 0)

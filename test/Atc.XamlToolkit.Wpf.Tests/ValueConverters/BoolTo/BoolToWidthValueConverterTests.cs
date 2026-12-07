@@ -33,6 +33,7 @@ public sealed class BoolToWidthValueConverterTests
         // Arrange
         var originalCulture = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+
         try
         {
             // Act

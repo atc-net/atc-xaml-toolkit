@@ -85,6 +85,7 @@ internal static class ObservableDtoViewModelInspector
 
         // Link computed properties to both DTO properties and custom observable properties
         var allProperties = new List<ObservablePropertyToGenerate>();
+
         if (properties is not null)
         {
             foreach (var property in properties)

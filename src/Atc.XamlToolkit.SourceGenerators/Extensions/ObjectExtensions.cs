@@ -46,6 +46,7 @@ internal static class ObjectExtensions
         if (type.Contains("<"))
         {
             var sa = strDefaultValue.Split(';');
+
             if (type.Contains("List"))
             {
                 var listElements = string.Join(", ", sa.Select(x => $"\"{x.Trim()}\""));

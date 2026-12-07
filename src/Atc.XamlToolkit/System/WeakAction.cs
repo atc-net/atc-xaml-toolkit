@@ -88,9 +88,10 @@ public class WeakAction
     /// <summary>
     /// Gets the name of the method that this WeakAction represents.
     /// </summary>
-    public virtual string MethodName => staticAction is null
-        ? Method!.Name
-        : staticAction.Method.Name;
+    public virtual string MethodName
+        => staticAction is null
+            ? Method!.Name
+            : staticAction.Method.Name;
 
     /// <summary>
     /// Gets a value indicating whether the Action's owner is still alive, or if it was collected

@@ -16,6 +16,7 @@ public sealed class KeyboardNavigationBehaviorTests
 
             // The behavior is attached after the element is loaded, so that it has not focused the element yet
             var window = StaThreadRunner.ShowInWindow(container);
+
             try
             {
                 var behavior = new Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior();
@@ -47,6 +48,7 @@ public sealed class KeyboardNavigationBehaviorTests
 
             // The behavior is attached after the element is loaded, so that it has not focused the element yet
             var window = StaThreadRunner.ShowInWindow(container);
+
             try
             {
                 var behavior = new Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior();

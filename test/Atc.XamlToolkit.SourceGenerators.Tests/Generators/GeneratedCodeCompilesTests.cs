@@ -583,6 +583,7 @@ public sealed class GeneratedCodeCompilesTests : GeneratorTestBase
             """;
 
         var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+
         try
         {
             // sv-SE formats negative numbers with U+2212 and uses a decimal comma.

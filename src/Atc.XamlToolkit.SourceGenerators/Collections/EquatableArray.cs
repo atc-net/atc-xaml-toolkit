@@ -55,6 +55,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, Syst
         }
 
         var comparer = EqualityComparer<T>.Default;
+
         for (var i = 0; i < leftLength; i++)
         {
             if (!comparer.Equals(left![i], right![i]))
@@ -80,6 +81,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, Syst
         unchecked
         {
             var hash = (int)2166136261;
+
             foreach (var item in array)
             {
                 hash = (hash ^ (item?.GetHashCode() ?? 0)) * 16777619;
@@ -105,9 +107,13 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, Syst
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
         => GetEnumerator();
 
-    public static bool operator ==(EquatableArray<T> left, EquatableArray<T> right) => left.Equals(right);
+    public static bool operator ==(
+        EquatableArray<T> left,
+        EquatableArray<T> right) => left.Equals(right);
 
-    public static bool operator !=(EquatableArray<T> left, EquatableArray<T> right) => !left.Equals(right);
+    public static bool operator !=(
+        EquatableArray<T> left,
+        EquatableArray<T> right) => !left.Equals(right);
 
     public static implicit operator EquatableArray<T>(T[] array) => new(array);
 }

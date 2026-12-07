@@ -81,6 +81,7 @@ internal static class TemplatePartInspector
         List<TemplatePartToGenerate> templateParts)
     {
         var classAttributes = new List<string>();
+
         if (templateParts.Count == 0)
         {
             return classAttributes;

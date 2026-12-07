@@ -28,6 +28,7 @@ public sealed class AnimationBehaviorTests
             // Arrange - a scale animation gives the element a ScaleTransform when it plays
             var border = new global::Avalonia.Controls.Border();
             var window = HeadlessRunner.ShowInWindow(border);
+
             try
             {
                 var behavior = new Atc.XamlToolkit.Behaviors.AnimationBehavior
@@ -65,6 +66,7 @@ public sealed class AnimationBehaviorTests
 
             // Act
             var window = HeadlessRunner.ShowInWindow(border);
+
             try
             {
                 // Assert
