@@ -588,11 +588,25 @@ internal abstract class CommandBuilderBase : BuilderBase
         switch (builder.XamlPlatform)
         {
             case XamlPlatform.Wpf:
-                builder.AppendLine("await Application.Current.Dispatcher");
+                // Read at each update and run inline without an Application (unit tests, shutdown)
+                var dispatcherVar = builder.GetUniqueVariableName("dispatcher");
+                builder.AppendLine($"var {dispatcherVar} = Application.Current?.Dispatcher;");
+                builder.AppendLine($"if ({dispatcherVar} is not null)");
+                builder.AppendLine("{");
+                builder.IncreaseIndent();
+                builder.AppendLine($"await {dispatcherVar}");
                 builder.IncreaseIndent();
                 builder.AppendLine($".InvokeAsyncIfRequired(() => {action})");
                 builder.AppendLine(".ConfigureAwait(false);");
                 builder.DecreaseIndent();
+                builder.DecreaseIndent();
+                builder.AppendLine("}");
+                builder.AppendLine("else");
+                builder.AppendLine("{");
+                builder.IncreaseIndent();
+                builder.AppendLine($"{action};");
+                builder.DecreaseIndent();
+                builder.AppendLine("}");
                 break;
             case XamlPlatform.WinUI:
                 // Use the captured dispatcher variable if provided, otherwise get a new one
@@ -637,7 +651,21 @@ internal abstract class CommandBuilderBase : BuilderBase
         switch (builder.XamlPlatform)
         {
             case XamlPlatform.Wpf:
-                builder.AppendLine($"Application.Current.Dispatcher.InvokeIfRequired(() => {action});");
+                // Read at each update and run inline without an Application (unit tests, shutdown)
+                var dispatcherVar = builder.GetUniqueVariableName("dispatcher");
+                builder.AppendLine($"var {dispatcherVar} = Application.Current?.Dispatcher;");
+                builder.AppendLine($"if ({dispatcherVar} is not null)");
+                builder.AppendLine("{");
+                builder.IncreaseIndent();
+                builder.AppendLine($"{dispatcherVar}.InvokeIfRequired(() => {action});");
+                builder.DecreaseIndent();
+                builder.AppendLine("}");
+                builder.AppendLine("else");
+                builder.AppendLine("{");
+                builder.IncreaseIndent();
+                builder.AppendLine($"{action};");
+                builder.DecreaseIndent();
+                builder.AppendLine("}");
                 break;
             case XamlPlatform.WinUI:
                 // Use the captured dispatcher variable if provided, otherwise get a new one
