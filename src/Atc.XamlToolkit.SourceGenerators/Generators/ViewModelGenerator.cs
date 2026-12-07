@@ -79,7 +79,17 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         var viewModelBuilder = new ViewModelBuilder
         {
             XamlPlatform = viewModelToGenerate.XamlPlatform,
+            UiDispatcherMemberAccess = viewModelToGenerate.UiDispatcherMemberAccess,
         };
+
+        if (!viewModelToGenerate.ConflictingUiDispatcherMemberNames.IsEmpty)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateMoreThanOneUiDispatcherMember(
+                    viewModelToGenerate.ClassName,
+                    string.Join(", ", viewModelToGenerate.ConflictingUiDispatcherMemberNames),
+                    viewModelToGenerate.ClassLocation?.ToLocation() ?? Location.None));
+        }
 
         viewModelBuilder.GenerateStart(viewModelToGenerate);
 

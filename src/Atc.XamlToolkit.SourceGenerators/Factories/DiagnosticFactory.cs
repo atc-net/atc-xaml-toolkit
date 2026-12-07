@@ -192,6 +192,22 @@ internal static class DiagnosticFactory
             isEnabledByDefault: true,
             description: "The generated property calls RaisePropertyChanged, which comes from ObservableObject or from [INotifyPropertyChanged]. A class that implements INotifyPropertyChanged by hand, or derives from something else, has no such method the generator knows of, so it generates nothing for the class.");
 
+    private static readonly DiagnosticDescriptor MoreThanOneUiDispatcherMemberDescriptor =
+        new(
+            id: "AtcXamlToolkit0015",
+            title: "The view model has more than one IUiDispatcher member",
+            messageFormat: "Class '{0}' has more than one IUiDispatcher member ({1}), so the generated AutoSetIsBusy code cannot tell which one to use and sets IsBusy through the platform's dispatcher. Keep one IUiDispatcher field, property or primary-constructor parameter.",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "Generated AutoSetIsBusy code sets IsBusy through the view model's IUiDispatcher when it has exactly one: a field first, then a property, then a primary-constructor parameter. With two or more at that level it cannot choose, and sets IsBusy as it does without one.");
+
+    public static Diagnostic CreateMoreThanOneUiDispatcherMember(
+        string className,
+        string memberNames,
+        Location location)
+        => Diagnostic.Create(MoreThanOneUiDispatcherMemberDescriptor, location, className, memberNames);
+
     public static Diagnostic CreateObservablePropertyWithoutNotification(
         string fieldName,
         string className,

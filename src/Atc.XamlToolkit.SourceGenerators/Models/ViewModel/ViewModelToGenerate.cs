@@ -10,6 +10,24 @@ internal sealed record ViewModelToGenerate(
     EquatableArray<RelayCommandToGenerate> RelayCommandsToGenerate)
     : GenerateBase(NamespaceName, ClassName, ClassAccessModifier, IsStatic: false)
 {
+    /// <summary>
+    /// Gets or sets the expression that reads the view model's <c>IUiDispatcher</c> in generated
+    /// <c>AutoSetIsBusy</c> code, e.g. <c>this.uiDispatcher</c>; null without one.
+    /// </summary>
+    public string? UiDispatcherMemberAccess { get; set; }
+
+    /// <summary>
+    /// Gets or sets the names of the <c>IUiDispatcher</c> members when there is more than one, for
+    /// diagnostic AtcXamlToolkit0015; empty otherwise.
+    /// </summary>
+    public EquatableArray<string> ConflictingUiDispatcherMemberNames { get; set; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    /// Gets or sets where the class is declared, for a diagnostic about the class; null when there
+    /// is none to report.
+    /// </summary>
+    public DiagnosticLocation? ClassLocation { get; set; }
+
     public bool ContainsRelayCommandNameDuplicates
     {
         get
