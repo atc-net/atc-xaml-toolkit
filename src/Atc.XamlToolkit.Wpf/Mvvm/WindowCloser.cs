@@ -93,6 +93,7 @@ public static class WindowCloser
         private readonly Window window;
         private readonly IRequestClose source;
         private bool isWindowClosing;
+        private bool isUnsubscribed;
 
         public Subscription(
             Window window,
@@ -110,6 +111,8 @@ public static class WindowCloser
 
         public void Unsubscribe()
         {
+            // A request queued from another thread before this must not close the window.
+            isUnsubscribed = true;
             source.CloseRequested -= OnCloseRequested;
             window.Closing -= OnWindowClosing;
             window.Closed -= OnWindowClosed;
@@ -131,7 +134,7 @@ public static class WindowCloser
 
         private void Close(bool? dialogResult)
         {
-            if (isWindowClosing || IsWindowClosed)
+            if (isUnsubscribed || isWindowClosing || IsWindowClosed)
             {
                 return;
             }
