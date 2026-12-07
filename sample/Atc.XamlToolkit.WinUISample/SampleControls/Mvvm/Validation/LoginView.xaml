@@ -50,7 +50,10 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Text="Username *" />
-            <TextBox Grid.Row="0" Grid.Column="1" Text="{x:Bind ViewModel.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox
+                Grid.Row="0"
+                Grid.Column="1"
+                Text="{x:Bind ViewModel.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock
                 Grid.Row="0"
                 Grid.Column="2"
@@ -65,7 +68,10 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Text="Email *" />
-            <TextBox Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox
+                Grid.Row="1"
+                Grid.Column="1"
+                Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock
                 Grid.Row="1"
                 Grid.Column="2"
@@ -80,7 +86,10 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Text="Password *" />
-            <TextBox Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox
+                Grid.Row="2"
+                Grid.Column="1"
+                Text="{x:Bind ViewModel.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock
                 Grid.Row="2"
                 Grid.Column="2"

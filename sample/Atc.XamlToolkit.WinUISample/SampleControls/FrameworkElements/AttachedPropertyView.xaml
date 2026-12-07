@@ -26,9 +26,7 @@
                         FontSize="16"
                         FontWeight="SemiBold"
                         Text="Example 1: Class-Level Attribute - Watermark Behavior" />
-                    <TextBlock
-                        Text="The WatermarkBehavior is defined using [AttachedProperty&lt;string&gt;(&quot;Watermark&quot;)] at the class level."
-                        TextWrapping="Wrap" />
+                    <TextBlock Text="The WatermarkBehavior is defined using [AttachedProperty&lt;string&gt;(&quot;Watermark&quot;)] at the class level." TextWrapping="Wrap" />
 
                     <TextBlock
                         FontStyle="Italic"
@@ -36,9 +34,7 @@
                         Text="Code: [AttachedProperty&lt;string&gt;(&quot;Watermark&quot;, DefaultValue = &quot;&quot;, PropertyChangedCallback = nameof(OnWatermarkChanged))]"
                         TextWrapping="Wrap" />
 
-                    <TextBlock
-                        Text="Enter text in the TextBoxes below. The watermark text will disappear when focused and reappear if empty:"
-                        TextWrapping="Wrap" />
+                    <TextBlock Text="Enter text in the TextBoxes below. The watermark text will disappear when focused and reappear if empty:" TextWrapping="Wrap" />
 
                     <TextBox
                         Width="300"
@@ -73,9 +69,7 @@
                         FontSize="16"
                         FontWeight="SemiBold"
                         Text="Example 2: Field-Level Attribute - Highlight Behavior" />
-                    <TextBlock
-                        Text="The HighlightBehavior is defined using [AttachedProperty] on private fields, which infers property names and types."
-                        TextWrapping="Wrap" />
+                    <TextBlock Text="The HighlightBehavior is defined using [AttachedProperty] on private fields, which infers property names and types." TextWrapping="Wrap" />
 
                     <TextBlock
                         FontStyle="Italic"
@@ -83,16 +77,12 @@
                         Text="Code: [AttachedProperty(PropertyChangedCallback = nameof(OnIsHighlightEnabledChanged))] private static bool isHighlightEnabled;"
                         TextWrapping="Wrap" />
 
-                    <TextBlock
-                        Text="Hover over the buttons and borders below to see the highlight effect (buttons dim, borders change color):"
-                        TextWrapping="Wrap" />
+                    <TextBlock Text="Hover over the buttons and borders below to see the highlight effect (buttons dim, borders change color):" TextWrapping="Wrap" />
 
                     <!--  Example 2a: Basic Highlight  -->
                     <TextBlock FontWeight="SemiBold" Text="Basic Highlight:" />
 
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
                         <Button
                             Padding="15,8"
                             attachedPropertyComponents:HighlightBehavior.IsHighlightEnabled="True"

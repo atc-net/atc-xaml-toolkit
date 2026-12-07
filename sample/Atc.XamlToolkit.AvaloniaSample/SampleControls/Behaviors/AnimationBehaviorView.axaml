@@ -2,41 +2,65 @@
     x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors.AnimationBehaviorView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
     xmlns:b="clr-namespace:Atc.XamlToolkit.Behaviors;assembly=Atc.XamlToolkit.Avalonia"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors"
-    mc:Ignorable="d"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
     x:DataType="vm:AnimationBehaviorViewModel"
-    d:DesignHeight="800" d:DesignWidth="800">
+    mc:Ignorable="d">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="10">
-            <!-- Example 1: Fade Animations -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+            <!--  Example 1: Fade Animations  -->
+            <Border
+                Margin="0,0,0,10"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Fade Animations" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
-                    <TextBlock Text="Fade In / Fade Out" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Spacing="5">
-                        <Button Content="Fade In" Command="{Binding TriggerFadeInCommand}"/>
-                        <Button Content="Fade Out" Command="{Binding TriggerFadeOutCommand}"/>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Fade Animations" />
+                    <TextBlock
+                        Margin="0,0,0,5"
+                        FontWeight="SemiBold"
+                        Text="Fade In / Fade Out" />
+                    <StackPanel
+                        Margin="0,0,0,10"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button Command="{Binding TriggerFadeInCommand}" Content="Fade In" />
+                        <Button Command="{Binding TriggerFadeOutCommand}" Content="Fade Out" />
                     </StackPanel>
-                    <Border Background="LightBlue" Padding="20" HorizontalAlignment="Left">
+                    <Border
+                        Padding="20"
+                        HorizontalAlignment="Left"
+                        Background="LightBlue">
                         <StackPanel Spacing="5">
-                            <TextBlock Text="Watch me fade!" FontSize="16" Foreground="DarkBlue">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="DarkBlue"
+                                Text="Watch me fade!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding FadeInTrigger}"
                                         AnimationType="FadeIn"
-                                        Duration="500"/>
+                                        Duration="500" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
-                            <TextBlock Text="I fade too!" FontSize="16" Foreground="DarkBlue">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="DarkBlue"
+                                Text="I fade too!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding FadeOutTrigger}"
                                         AnimationType="FadeOut"
-                                        Duration="500"/>
+                                        Duration="500" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </StackPanel>
@@ -44,33 +68,59 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 2: Slide Animations - Horizontal -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+            <!--  Example 2: Slide Animations - Horizontal  -->
+            <Border
+                Margin="0,0,0,10"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Slide Animations - Horizontal" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
-                    <TextBlock Text="Slide from Left / Right" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Spacing="5">
-                        <Button Content="Slide from Left" Command="{Binding TriggerSlideLeftCommand}"/>
-                        <Button Content="Slide from Right" Command="{Binding TriggerSlideRightCommand}"/>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Slide Animations - Horizontal" />
+                    <TextBlock
+                        Margin="0,0,0,5"
+                        FontWeight="SemiBold"
+                        Text="Slide from Left / Right" />
+                    <StackPanel
+                        Margin="0,0,0,10"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button Command="{Binding TriggerSlideLeftCommand}" Content="Slide from Left" />
+                        <Button Command="{Binding TriggerSlideRightCommand}" Content="Slide from Right" />
                     </StackPanel>
-                    <UniformGrid Rows="1" Columns="2">
-                        <Border Background="LightGreen" Padding="20" Margin="0,0,5,0">
-                            <TextBlock Text="Sliding from left!" FontSize="16" Foreground="DarkGreen">
+                    <UniformGrid Columns="2" Rows="1">
+                        <Border
+                            Margin="0,0,5,0"
+                            Padding="20"
+                            Background="LightGreen">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="DarkGreen"
+                                Text="Sliding from left!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding SlideLeftTrigger}"
                                         AnimationType="SlideInFromLeft"
-                                        Duration="600"/>
+                                        Duration="600" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </Border>
-                        <Border Background="LightCoral" Padding="20" Margin="5,0,0,0">
-                            <TextBlock Text="Sliding from right!" FontSize="16" Foreground="DarkRed">
+                        <Border
+                            Margin="5,0,0,0"
+                            Padding="20"
+                            Background="LightCoral">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="DarkRed"
+                                Text="Sliding from right!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding SlideRightTrigger}"
                                         AnimationType="SlideInFromRight"
-                                        Duration="600"/>
+                                        Duration="600" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </Border>
@@ -78,33 +128,59 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 3: Slide Animations - Vertical -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+            <!--  Example 3: Slide Animations - Vertical  -->
+            <Border
+                Margin="0,0,0,10"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Slide Animations - Vertical" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
-                    <TextBlock Text="Slide from Top / Bottom" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Spacing="5">
-                        <Button Content="Slide from Top" Command="{Binding TriggerSlideTopCommand}"/>
-                        <Button Content="Slide from Bottom" Command="{Binding TriggerSlideBottomCommand}"/>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Slide Animations - Vertical" />
+                    <TextBlock
+                        Margin="0,0,0,5"
+                        FontWeight="SemiBold"
+                        Text="Slide from Top / Bottom" />
+                    <StackPanel
+                        Margin="0,0,0,10"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button Command="{Binding TriggerSlideTopCommand}" Content="Slide from Top" />
+                        <Button Command="{Binding TriggerSlideBottomCommand}" Content="Slide from Bottom" />
                     </StackPanel>
-                    <UniformGrid Rows="1" Columns="2">
-                        <Border Background="LightYellow" Padding="20" Margin="0,0,5,0">
-                            <TextBlock Text="Sliding from top!" FontSize="16" Foreground="DarkGoldenrod">
+                    <UniformGrid Columns="2" Rows="1">
+                        <Border
+                            Margin="0,0,5,0"
+                            Padding="20"
+                            Background="LightYellow">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="DarkGoldenrod"
+                                Text="Sliding from top!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding SlideTrigger}"
                                         AnimationType="SlideInFromTop"
-                                        Duration="600"/>
+                                        Duration="600" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </Border>
-                        <Border Background="LightPink" Padding="20" Margin="5,0,0,0">
-                            <TextBlock Text="Sliding from bottom!" FontSize="16" Foreground="DarkMagenta">
+                        <Border
+                            Margin="5,0,0,0"
+                            Padding="20"
+                            Background="LightPink">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="DarkMagenta"
+                                Text="Sliding from bottom!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding SlideBottomTrigger}"
                                         AnimationType="SlideInFromBottom"
-                                        Duration="600"/>
+                                        Duration="600" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </Border>
@@ -112,33 +188,59 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 4: Scale Animations -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+            <!--  Example 4: Scale Animations  -->
+            <Border
+                Margin="0,0,0,10"
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Scale Animations" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
-                    <TextBlock Text="Scale In / Scale Out" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10" Spacing="5">
-                        <Button Content="Scale In" Command="{Binding TriggerScaleInCommand}"/>
-                        <Button Content="Scale Out" Command="{Binding TriggerScaleOutCommand}"/>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Scale Animations" />
+                    <TextBlock
+                        Margin="0,0,0,5"
+                        FontWeight="SemiBold"
+                        Text="Scale In / Scale Out" />
+                    <StackPanel
+                        Margin="0,0,0,10"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button Command="{Binding TriggerScaleInCommand}" Content="Scale In" />
+                        <Button Command="{Binding TriggerScaleOutCommand}" Content="Scale Out" />
                     </StackPanel>
-                    <UniformGrid Rows="1" Columns="2">
-                        <Border Background="Lavender" Padding="20" Margin="0,0,5,0">
-                            <TextBlock Text="Scaling in!" FontSize="16" Foreground="Indigo">
+                    <UniformGrid Columns="2" Rows="1">
+                        <Border
+                            Margin="0,0,5,0"
+                            Padding="20"
+                            Background="Lavender">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="Indigo"
+                                Text="Scaling in!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding ScaleInTrigger}"
                                         AnimationType="ScaleIn"
-                                        Duration="400"/>
+                                        Duration="400" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </Border>
-                        <Border Background="PeachPuff" Padding="20" Margin="5,0,0,0">
-                            <TextBlock Text="Scaling out!" FontSize="16" Foreground="OrangeRed">
+                        <Border
+                            Margin="5,0,0,0"
+                            Padding="20"
+                            Background="PeachPuff">
+                            <TextBlock
+                                FontSize="16"
+                                Foreground="OrangeRed"
+                                Text="Scaling out!">
                                 <i:Interaction.Behaviors>
                                     <b:AnimationBehavior
                                         AnimationTrigger="{Binding ScaleOutTrigger}"
                                         AnimationType="ScaleOut"
-                                        Duration="400"/>
+                                        Duration="400" />
                                 </i:Interaction.Behaviors>
                             </TextBlock>
                         </Border>
@@ -146,18 +248,34 @@
                 </StackPanel>
             </Border>
 
-            <!-- Example 5: Auto-Start Animation -->
-            <Border BorderBrush="Gray" BorderThickness="1" Padding="10">
+            <!--  Example 5: Auto-Start Animation  -->
+            <Border
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Auto-Start Animation" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
-                    <TextBlock Text="This element automatically fades in when loaded" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                    <Border Background="PaleGreen" Padding="20" HorizontalAlignment="Left">
-                        <TextBlock Text="I fade in automatically!" FontSize="16" Foreground="DarkGreen">
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Auto-Start Animation" />
+                    <TextBlock
+                        Margin="0,0,0,5"
+                        FontWeight="SemiBold"
+                        Text="This element automatically fades in when loaded" />
+                    <Border
+                        Padding="20"
+                        HorizontalAlignment="Left"
+                        Background="PaleGreen">
+                        <TextBlock
+                            FontSize="16"
+                            Foreground="DarkGreen"
+                            Text="I fade in automatically!">
                             <i:Interaction.Behaviors>
                                 <b:AnimationBehavior
                                     AnimationType="FadeIn"
-                                    Duration="1000"
-                                    AutoStart="True"/>
+                                    AutoStart="True"
+                                    Duration="1000" />
                             </i:Interaction.Behaviors>
                         </TextBlock>
                     </Border>

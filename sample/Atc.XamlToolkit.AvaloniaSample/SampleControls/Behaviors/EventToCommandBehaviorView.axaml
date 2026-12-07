@@ -2,11 +2,11 @@
     x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors.EventToCommandBehaviorView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ia="using:Avalonia.Xaml.Interactivity"
     xmlns:behaviors="using:Atc.XamlToolkit.Behaviors"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ia="using:Avalonia.Xaml.Interactivity"
     xmlns:local="using:Atc.XamlToolkit.AvaloniaSample.SampleControls.Behaviors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     d:DesignHeight="450"
     d:DesignWidth="800"
     x:DataType="local:EventToCommandBehaviorViewModel"
@@ -28,23 +28,17 @@
                 BorderThickness="1"
                 CornerRadius="5">
                 <StackPanel Spacing="10">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Text="Example 1: Button Click Event" />
+                    <TextBlock FontWeight="SemiBold" Text="Example 1: Button Click Event" />
 
-                    <TextBlock
-                        TextWrapping="Wrap"
-                        Text="Click the button to execute a command via EventToCommandBehavior:" />
+                    <TextBlock Text="Click the button to execute a command via EventToCommandBehavior:" TextWrapping="Wrap" />
 
                     <Button
                         Width="200"
-                        HorizontalAlignment="Left"
                         Padding="10,5"
+                        HorizontalAlignment="Left"
                         Content="Click Me">
                         <ia:Interaction.Behaviors>
-                            <behaviors:EventToCommandBehavior
-                                EventName="Click"
-                                Command="{Binding ButtonClickCommand}" />
+                            <behaviors:EventToCommandBehavior Command="{Binding ButtonClickCommand}" EventName="Click" />
                         </ia:Interaction.Behaviors>
                     </Button>
 
@@ -63,13 +57,9 @@
                 BorderThickness="1"
                 CornerRadius="5">
                 <StackPanel Spacing="10">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Text="Example 2: ListBox SelectionChanged with EventArgs" />
+                    <TextBlock FontWeight="SemiBold" Text="Example 2: ListBox SelectionChanged with EventArgs" />
 
-                    <TextBlock
-                        TextWrapping="Wrap"
-                        Text="Select items to see the selection changed event passed to the command:" />
+                    <TextBlock Text="Select items to see the selection changed event passed to the command:" TextWrapping="Wrap" />
 
                     <ListBox
                         Width="300"
@@ -79,8 +69,8 @@
                         SelectionMode="Single">
                         <ia:Interaction.Behaviors>
                             <behaviors:EventToCommandBehavior
-                                EventName="SelectionChanged"
                                 Command="{Binding SelectionChangedCommand}"
+                                EventName="SelectionChanged"
                                 PassEventArgsToCommand="True" />
                         </ia:Interaction.Behaviors>
                     </ListBox>
@@ -99,22 +89,16 @@
                 BorderThickness="1"
                 CornerRadius="5">
                 <StackPanel Spacing="10">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Text="Example 3: TextBox TextChanged with CommandParameter" />
+                    <TextBlock FontWeight="SemiBold" Text="Example 3: TextBox TextChanged with CommandParameter" />
 
-                    <TextBlock
-                        TextWrapping="Wrap"
-                        Text="Type in the textbox to trigger the command with a custom parameter:" />
+                    <TextBlock Text="Type in the textbox to trigger the command with a custom parameter:" TextWrapping="Wrap" />
 
-                    <TextBox
-                        Width="300"
-                        HorizontalAlignment="Left">
+                    <TextBox Width="300" HorizontalAlignment="Left">
                         <ia:Interaction.Behaviors>
                             <behaviors:EventToCommandBehavior
-                                EventName="TextChanged"
                                 Command="{Binding TextChangedCommand}"
-                                CommandParameter="From TextBox" />
+                                CommandParameter="From TextBox"
+                                EventName="TextChanged" />
                         </ia:Interaction.Behaviors>
                     </TextBox>
 
@@ -137,13 +121,9 @@
                 BorderThickness="1"
                 CornerRadius="5">
                 <StackPanel Spacing="10">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Text="Example 4: PointerEnter and PointerLeave Events" />
+                    <TextBlock FontWeight="SemiBold" Text="Example 4: PointerEnter and PointerLeave Events" />
 
-                    <TextBlock
-                        TextWrapping="Wrap"
-                        Text="Hover over the border to trigger pointer events:" />
+                    <TextBlock Text="Hover over the border to trigger pointer events:" TextWrapping="Wrap" />
 
                     <Border
                         Width="300"
@@ -154,12 +134,8 @@
                         BorderThickness="2"
                         CornerRadius="5">
                         <ia:Interaction.Behaviors>
-                            <behaviors:EventToCommandBehavior
-                                EventName="PointerEntered"
-                                Command="{Binding MouseEnterCommand}" />
-                            <behaviors:EventToCommandBehavior
-                                EventName="PointerExited"
-                                Command="{Binding MouseLeaveCommand}" />
+                            <behaviors:EventToCommandBehavior Command="{Binding MouseEnterCommand}" EventName="PointerEntered" />
+                            <behaviors:EventToCommandBehavior Command="{Binding MouseLeaveCommand}" EventName="PointerExited" />
                         </ia:Interaction.Behaviors>
 
                         <TextBlock
