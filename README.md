@@ -270,6 +270,8 @@ Learn more about each generator:
 - **Compliant** with [Xavalon/XamlStyler](https://github.com/Xavalon/XamlStyler) — drop-in compatible with existing `Settings.XamlStyler` configuration files
 - **Multi-target** — `netstandard2.0` + `net10.0` for broad compatibility
 
+See the [XAML Styling Engine documentation](docs/XamlStyler/Readme.md)
+
 ### 🔧 Utilities
 
 - **DesignModeHelper** - Detect design-time vs runtime for better designer experience
@@ -365,7 +367,7 @@ public partial class MainViewModel : ViewModelBase
 
 ### XAML Styling
 
-- [XAML Styling Engine](#️-xaml-styling-engine) - Format and style XAML files programmatically
+- [XAML Styling Engine](docs/XamlStyler/Readme.md) - Format XAML from code or a tool, with the settings from `Settings.XamlStyler` and `.editorconfig`
 
 ### Advanced Topics
 
