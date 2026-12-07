@@ -217,64 +217,96 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         TryLoadConfiguration(json);
     }
 
-    [SuppressMessage("Critical Code Smell", "S2696:Instance members should not write to static fields", Justification = "Thread-static recursion guard for JSON deserialization.")]
+    /// <summary>
+    /// Creates options from the JSON text of a <c>Settings.XamlStyler</c> file. Settings the
+    /// text leaves out keep their default value.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="XamlStylerOptions(string)"/>, which falls back to the defaults, this
+    /// throws when the text is not a valid configuration, so a tool can report the file.
+    /// </remarks>
+    /// <param name="json">The JSON text.</param>
+    /// <returns>The loaded options.</returns>
+    /// <exception cref="JsonException">The text is not valid JSON or a value has the wrong type.</exception>
+    public static XamlStylerOptions Parse(string json)
+    {
+        if (json is null)
+        {
+            throw new ArgumentNullException(nameof(json));
+        }
+
+        var options = new XamlStylerOptions();
+        if (!options.ApplyConfiguration(json))
+        {
+            throw new JsonException("The configuration is empty (null).");
+        }
+
+        return options;
+    }
+
     private bool TryLoadConfiguration(string json)
     {
         try
         {
-            isDeserializing = true;
-            XamlStylerOptions? loaded;
-
-            try
-            {
-                loaded = JsonSerializer.Deserialize<XamlStylerOptions>(json, JsonOptions);
-            }
-            finally
-            {
-                isDeserializing = false;
-            }
-
-            if (loaded is null)
-            {
-                return false;
-            }
-
-            IndentSize = loaded.IndentSize > 0 ? loaded.IndentSize : FallbackIndentSize;
-            IndentWithTabs = loaded.IndentWithTabs;
-            AttributesTolerance = loaded.AttributesTolerance;
-            KeepFirstAttributeOnSameLine = loaded.KeepFirstAttributeOnSameLine;
-            FirstLineAttributes = loaded.FirstLineAttributes;
-            MaxAttributeCharactersPerLine = loaded.MaxAttributeCharactersPerLine;
-            MaxAttributesPerLine = loaded.MaxAttributesPerLine;
-            NoNewLineElements = loaded.NoNewLineElements;
-            PutAttributeOrderRuleGroupsOnSeparateLines = loaded.PutAttributeOrderRuleGroupsOnSeparateLines;
-            AttributeIndentation = loaded.AttributeIndentation;
-            RemoveDesignTimeReferences = loaded.RemoveDesignTimeReferences;
-            AttributeIndentationStyle = loaded.AttributeIndentationStyle;
-            IgnoreDesignTimeReferencePrefix = loaded.IgnoreDesignTimeReferencePrefix;
-            EnableAttributeReordering = loaded.EnableAttributeReordering;
-            AttributeOrderingRuleGroups = loaded.AttributeOrderingRuleGroups;
-            OrderAttributesByName = loaded.OrderAttributesByName;
-            PutEndingBracketOnNewLine = loaded.PutEndingBracketOnNewLine;
-            RemoveEndingTagOfEmptyElement = loaded.RemoveEndingTagOfEmptyElement;
-            SpaceBeforeClosingSlash = loaded.SpaceBeforeClosingSlash;
-            RootElementLineBreakRule = loaded.RootElementLineBreakRule;
-            ReorderVSM = loaded.ReorderVSM;
-            ReorderGridChildren = loaded.ReorderGridChildren;
-            ReorderCanvasChildren = loaded.ReorderCanvasChildren;
-            ReorderSetters = loaded.ReorderSetters;
-            FormatMarkupExtension = loaded.FormatMarkupExtension;
-            NoNewLineMarkupExtensions = loaded.NoNewLineMarkupExtensions;
-            ThicknessStyle = loaded.ThicknessStyle;
-            ThicknessAttributes = loaded.ThicknessAttributes;
-            CommentSpaces = loaded.CommentSpaces;
-            SuppressProcessing = loaded.SuppressProcessing;
-
-            return true;
+            return ApplyConfiguration(json);
         }
         catch (JsonException)
         {
             return false;
         }
+    }
+
+    [SuppressMessage("Critical Code Smell", "S2696:Instance members should not write to static fields", Justification = "Thread-static recursion guard for JSON deserialization.")]
+    private bool ApplyConfiguration(string json)
+    {
+        isDeserializing = true;
+        XamlStylerOptions? loaded;
+
+        try
+        {
+            loaded = JsonSerializer.Deserialize<XamlStylerOptions>(json, JsonOptions);
+        }
+        finally
+        {
+            isDeserializing = false;
+        }
+
+        if (loaded is null)
+        {
+            return false;
+        }
+
+        IndentSize = loaded.IndentSize > 0 ? loaded.IndentSize : FallbackIndentSize;
+        IndentWithTabs = loaded.IndentWithTabs;
+        AttributesTolerance = loaded.AttributesTolerance;
+        KeepFirstAttributeOnSameLine = loaded.KeepFirstAttributeOnSameLine;
+        FirstLineAttributes = loaded.FirstLineAttributes;
+        MaxAttributeCharactersPerLine = loaded.MaxAttributeCharactersPerLine;
+        MaxAttributesPerLine = loaded.MaxAttributesPerLine;
+        NoNewLineElements = loaded.NoNewLineElements;
+        PutAttributeOrderRuleGroupsOnSeparateLines = loaded.PutAttributeOrderRuleGroupsOnSeparateLines;
+        AttributeIndentation = loaded.AttributeIndentation;
+        RemoveDesignTimeReferences = loaded.RemoveDesignTimeReferences;
+        AttributeIndentationStyle = loaded.AttributeIndentationStyle;
+        IgnoreDesignTimeReferencePrefix = loaded.IgnoreDesignTimeReferencePrefix;
+        EnableAttributeReordering = loaded.EnableAttributeReordering;
+        AttributeOrderingRuleGroups = loaded.AttributeOrderingRuleGroups;
+        OrderAttributesByName = loaded.OrderAttributesByName;
+        PutEndingBracketOnNewLine = loaded.PutEndingBracketOnNewLine;
+        RemoveEndingTagOfEmptyElement = loaded.RemoveEndingTagOfEmptyElement;
+        SpaceBeforeClosingSlash = loaded.SpaceBeforeClosingSlash;
+        RootElementLineBreakRule = loaded.RootElementLineBreakRule;
+        ReorderVSM = loaded.ReorderVSM;
+        ReorderGridChildren = loaded.ReorderGridChildren;
+        ReorderCanvasChildren = loaded.ReorderCanvasChildren;
+        ReorderSetters = loaded.ReorderSetters;
+        FormatMarkupExtension = loaded.FormatMarkupExtension;
+        NoNewLineMarkupExtensions = loaded.NoNewLineMarkupExtensions;
+        ThicknessStyle = loaded.ThicknessStyle;
+        ThicknessAttributes = loaded.ThicknessAttributes;
+        CommentSpaces = loaded.CommentSpaces;
+        SuppressProcessing = loaded.SuppressProcessing;
+
+        return true;
     }
 }

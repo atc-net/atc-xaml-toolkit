@@ -266,6 +266,7 @@ Learn more about each generator:
   - 🧩 Markup extension parsing (hand-written parser — zero external dependencies, no Irony)
   - ⚙️ Per-project `Settings.XamlStyler` config file discovery
   - 🔤 BOM-preserving file I/O
+- **XamlFileFormatter** - The engine for command-line tools and editors: settings from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, and writes through a temporary file
 - **Compliant** with [Xavalon/XamlStyler](https://github.com/Xavalon/XamlStyler) — drop-in compatible with existing `Settings.XamlStyler` configuration files
 - **Multi-target** — `netstandard2.0` + `net10.0` for broad compatibility
 
@@ -498,6 +499,11 @@ All commands support:
 | `XamlStylerService` | Format XAML documents or files in-place |
 | `XamlStylerOptions` | Configure formatting rules; loads `Settings.XamlStyler` files |
 | `MarkupExtensionParser` | Hand-written parser for `{Binding}`, `{StaticResource}`, etc. |
+| `XamlFileFormatter` | Format a file or text with the settings that apply to it; returns `XamlFormatResult` (unchanged, changed or error with line and column) |
+| `XamlStylerSettingsResolver` | Settings for a file: nearest `Settings.XamlStyler` (up to the solution or repository folder), then `.editorconfig`, then defaults; tells where each value came from |
+| `EditorConfigResolver` | `.editorconfig` properties for a file |
+| `XamlContentGuard` | Detects a formatting result that lost an element, attribute, text or comment |
+| `XamlStylerConfigFile` | Writes a `Settings.XamlStyler` with the upstream key names |
 
 ```csharp
 using Atc.XamlToolkit.XamlStyler;
@@ -508,6 +514,24 @@ var service = new XamlStylerService(options);
 
 bool wasModified = service.StyleFile("Views/MainWindow.xaml");
 ```
+
+For a tool that formats a whole repository, use `XamlFileFormatter` from `Atc.XamlToolkit.XamlStyler.Processing`:
+
+```csharp
+using Atc.XamlToolkit.XamlStyler.Processing;
+
+var formatter = new XamlFileFormatter(new XamlStylerSettingsResolver());
+
+// write: false only reports; the file keeps its line endings and byte order mark unless .editorconfig says otherwise
+var result = formatter.FormatFile("Views/MainWindow.xaml", write: false);
+
+if (result.Status == XamlFormatStatus.Error)
+{
+    Console.WriteLine($"({result.ErrorLine},{result.ErrorColumn}) {result.ErrorMessage}");
+}
+```
+
+The [atc-auto-formatter](https://github.com/atc-net/atc-auto-formatter) CLI is built on it: `format`, `check`, `--json` and `--stdin`.
 
 The engine is compatible with existing `Settings.XamlStyler` configuration files from [Xavalon/XamlStyler](https://github.com/Xavalon/XamlStyler). Place a `Settings.XamlStyler` file in your project or solution root to customize formatting rules.
 
