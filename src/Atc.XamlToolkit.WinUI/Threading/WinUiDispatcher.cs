@@ -9,7 +9,8 @@ namespace Atc.XamlToolkit.Threading;
 /// Without a queue argument it uses the queue of the thread it is created on, so create it on the
 /// UI thread; created on another thread, where there is no queue, it throws
 /// <see cref="InvalidOperationException"/>. Once the queue has shut down and accepts no more work,
-/// work runs on the calling thread. Unit tests use <see cref="InlineUiDispatcher"/>.
+/// work runs on the calling thread, while <see cref="CheckAccess"/> still returns
+/// <see langword="false"/> off the UI thread. Unit tests use <see cref="InlineUiDispatcher"/>.
 /// </para>
 /// <para>
 /// Unlike <c>DispatcherQueueExtensions.InvokeIfRequired</c>, <see cref="Invoke"/> waits for the
