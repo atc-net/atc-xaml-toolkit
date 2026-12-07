@@ -24,7 +24,7 @@ public interface IUiDispatcher
     /// <summary>
     /// Determines whether the calling thread can update the UI directly.
     /// </summary>
-    /// <returns><see langword="true"/> on the UI thread, or when there is no UI.</returns>
+    /// <returns><see langword="true"/> on the UI thread, or when there is no UI (<c>WinUiDispatcher</c>: only on the UI thread).</returns>
     bool CheckAccess();
 
     /// <summary>

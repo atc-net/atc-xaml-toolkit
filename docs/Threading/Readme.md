@@ -17,7 +17,7 @@ All of them are in the `Atc.XamlToolkit.Threading` namespace.
 
 | Member | What it does |
 |--------|--------------|
-| `CheckAccess()` | `true` on the UI thread, or when there is no UI |
+| `CheckAccess()` | `true` on the UI thread, or when there is no UI (on WinUI only on the UI thread, also after the queue shut down) |
 | `Invoke(Action)`, `Invoke<T>(Func<T>)` | Runs the work on the UI thread and waits for it |
 | `InvokeAsync(Action)`, `InvokeAsync<T>(Func<T>)` | Runs the work on the UI thread; the task completes when it ran |
 | `InvokeAsync(Func<Task>)`, `InvokeAsync<T>(Func<Task<T>>)` | Starts asynchronous work on the UI thread; the task completes when the work's task completed |
@@ -60,7 +60,8 @@ public sealed partial class CustomersViewModel(
 - **Without a UI** the work runs on the calling thread instead of failing: in unit tests, and once the UI has shut down. Work that was queued with `Invoke` or `InvokeAsync` when the UI shut down still runs, once. Work queued with `Post` may be dropped: WPF and Avalonia drop it, WinUI's queue still runs what was queued before it shut down.
 - **Cancellation:** a token cancelled before the work started cancels the task, and the work does not run; work that started runs to the end. A token that is already cancelled gives a cancelled task, also on the UI thread.
 - **Exceptions:** `Invoke` throws the work's exception. `InvokeAsync` does not throw for the work (only `ArgumentNullException` for a `null` argument); its task carries the exception.
-- **`Post` always queues** when there is a UI, also from the UI thread, so the work never runs inside the caller. It reports an exception to the `IErrorHandler` given to the constructor, also one thrown after an `await` in `Post(Func<Task>)`. Without an error handler the exception goes to the platform's unhandled-exception handling, as from an `async void` method, or, without a UI, to the caller of `Post`.
+- **`Post` always queues** when there is a UI, also from the UI thread, so the work never runs inside the caller. It reports an exception to the `IErrorHandler` given to the constructor, also one thrown after an `await` in `Post(Func<Task>)`. Without an error handler the exception goes to the platform's unhandled-exception handling. Without a UI, an exception thrown before the work's first `await` goes to the caller of `Post`, and one thrown after it is raised on the caller's `SynchronizationContext`; where there is none, as in most unit tests, it is lost. Give `InlineUiDispatcher` an `IErrorHandler` in tests that should see it.
+- **Deadlocks:** `Invoke`, and waiting for the task of `InvokeAsync`, cannot finish while the UI thread is blocked waiting for the caller, as with `Dispatcher.Invoke`. For example, a hosted service that calls `Invoke` while the UI thread stops the host with `host.StopAsync().GetAwaiter().GetResult()` hangs the application. Use `Post` there, or do not block the UI thread.
 - **Priorities:**
 
   | `UiDispatcherPriority` | WPF `DispatcherPriority` | WinUI `DispatcherQueuePriority` | Avalonia `DispatcherPriority` |
@@ -86,7 +87,7 @@ Without an `Application` (unit tests) or once its dispatcher has started to shut
 services.AddSingleton<IUiDispatcher>(new WinUiDispatcher());
 ```
 
-Once the queue has shut down and accepts no more work, the work runs on the calling thread. Unlike the `InvokeIfRequired` extension method, `Invoke` waits for the work, as on WPF and Avalonia.
+Once the queue has shut down and accepts no more work, the work runs on the calling thread; `CheckAccess` still returns `false` off the UI thread. Unlike the `InvokeIfRequired` extension method, `Invoke` waits for the work, as on WPF and Avalonia.
 
 **Avalonia.**
 
@@ -134,7 +135,11 @@ The generator looks for a member of type `IUiDispatcher`, or of a class that imp
 
 1. Exactly one field, declared in the class or reachable in a base class (not `private` there).
 2. With no such field, exactly one property.
-3. With neither, exactly one primary-constructor parameter. A parameter that is also passed to the base class or read in a field or property initializer is not used, because reading it in the generated code as well would make the compiler warn (CS9107, CS9124); store it in a field or property instead.
+3. With neither, exactly one primary-constructor parameter. These parameters are not used; store the dispatcher in a field or property instead:
+   - a parameter that is also passed to the base class or read in a field or property initializer, because reading it in the generated code as well would make the compiler warn (CS9107, CS9124);
+   - a parameter named `x` or `cancellationToken`, or like a parameter of an `AutoSetIsBusy` command method, because in the generated command code that name means the command's parameter.
+
+A static member is read through its class, for example `global::MyApp.ShellViewModel.UiDispatcher`. In a base class in the same project, the property generated for an `[ObservableProperty]` field is not visible to the generator, and the `private` field is not used: make the field `protected`, or write the property.
 
 ```csharp
 global::Atc.XamlToolkit.Threading.IUiDispatcher? uiDispatcher0 = this.uiDispatcher;
