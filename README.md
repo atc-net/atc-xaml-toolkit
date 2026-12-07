@@ -19,6 +19,7 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
       - [Bool Converters](#bool-converters)
       - [String Converters](#string-converters)
       - [Null Converters](#null-converters)
+    - [🧵 UI Dispatcher](#-ui-dispatcher)
     - [⚙️ Source Generators](#️-source-generators)
     - [🚀 Performance Optimizations](#-performance-optimizations)
     - [🔧 Utilities](#-utilities)
@@ -216,6 +217,15 @@ Extensive collection of ready-to-use XAML converters for WPF, WinUI, and Avaloni
 
 See detailed [Value Converters documentation](docs/ValueConverters/Readme.md)
 
+### 🧵 UI Dispatcher
+
+- **IUiDispatcher** - Run work on the UI thread from a view model without referring to a platform's dispatcher: `Invoke`, `InvokeAsync`, `Post`, `CheckAccess`
+- **WpfUiDispatcher** / **WinUiDispatcher** / **AvaloniaUiDispatcher** - One per platform; without a UI (unit tests, shutdown) the work runs on the calling thread
+- **InlineUiDispatcher** - Runs everything on the calling thread, for unit tests
+- **Generated `AutoSetIsBusy` code** sets `IsBusy` through the view model's `IUiDispatcher` when it has one
+
+See the [UI Dispatcher documentation](docs/Threading/Readme.md)
+
 ### ⚙️ Source Generators
 
 Eliminate boilerplate with powerful code generation:
@@ -363,6 +373,7 @@ public partial class MainViewModel : ViewModelBase
 - [Async Command Cancellation](docs/Command/AsyncCommandCancellation.md) - CancellationToken support, `AutoSetIsBusy`, `IsExecuting`
 - [Messaging System](docs/Messaging/Readme.md) - Decoupled communication between components
 - [Behaviors](docs/Behaviors/Readme.md) - EventToCommandBehavior and declarative behaviors
+- [UI Dispatcher](docs/Threading/Readme.md) - `IUiDispatcher`: update bound state on the UI thread from view models, testable with `InlineUiDispatcher`
 - [Source Generators](docs/SourceGenerators/Readme.md) - Decision tree, platform matrix, generator deep-dives
 
 ### XAML Styling

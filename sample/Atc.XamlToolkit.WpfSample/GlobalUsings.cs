@@ -17,6 +17,7 @@ global using Atc.XamlToolkit.Controls.Attributes;
 global using Atc.XamlToolkit.Diagnostics;
 global using Atc.XamlToolkit.Messaging;
 global using Atc.XamlToolkit.Mvvm;
+global using Atc.XamlToolkit.Threading;
 global using Atc.XamlToolkit.WpfSample.Models;
 
 global using Microsoft.Extensions.DependencyInjection;

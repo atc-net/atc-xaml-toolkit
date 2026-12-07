@@ -55,24 +55,28 @@ The repository is organized into distinct platform-specific and shared packages:
   - Messaging system (Messenger, GenericMessage, etc.)
   - Data converters base classes
   - Performance utilities (BooleanBoxes, WeakAction)
+  - `Threading/`: `IUiDispatcher` (run work on the UI thread from a view model), `UiDispatcherPriority`, `InlineUiDispatcher` (runs inline, for tests)
 
 - **Atc.XamlToolkit.Wpf** - WPF-specific implementation:
   - WPF command implementations (RelayCommand, RelayCommandAsync)
   - WPF-specific behaviors (EventToCommandBehavior, AnimationBehavior, FocusBehavior, KeyboardNavigationBehavior)
   - WPF value converters
   - MainWindowViewModelBase for WPF lifecycle management
+  - `WpfUiDispatcher`
 
 - **Atc.XamlToolkit.WinUI** - WinUI 3-specific implementation:
   - WinUI command implementations
   - WinUI behaviors
   - WinUI value converters
   - MainWindowViewModelBase for WinUI lifecycle
+  - `WinUiDispatcher` (create it on the UI thread, or pass the `DispatcherQueue`)
 
 - **Atc.XamlToolkit.Avalonia** - Avalonia-specific implementation:
   - Avalonia command implementations
   - Avalonia behaviors
   - Avalonia value converters
   - MainWindowViewModelBase for Avalonia lifecycle
+  - `AvaloniaUiDispatcher`
 
 - **Atc.XamlToolkit.SourceGenerators** - Roslyn source generators (netstandard2.0):
   - ViewModelGenerator - Processes `[ObservableProperty]`, `[ComputedProperty]`, `[RelayCommand]`, `[INotifyPropertyChanged]`
@@ -322,6 +326,7 @@ Async commands support cancellation tokens:
   - `Cancel{CommandName}()` method for programmatic cancellation
   - Thread-safe UI updates via `Dispatcher.InvokeAsyncIfRequired()`
 - Works with parameterized commands: generator creates correct lambda signatures (e.g., `async (query, cancellationToken) =>`)
+- When a view model has exactly one `IUiDispatcher` member (a field, else a property, else a primary-constructor parameter), the `IsBusy` updates go through it, falling back to the platform's dispatcher while it is null; two or more report `AtcXamlToolkit0015`. Found by `UiDispatcherMemberInspector`, emitted by `CommandBuilderBase.AppendDispatcherInvokeAsync()` / `AppendDispatcherInvoke()`; only `ViewModelGenerator` sets it. See `docs/Threading/Readme.md`
 - See `docs/Command/AsyncCommandCancellation.md` for details and comprehensive examples
 
 ### ObservableDtoViewModel
@@ -339,6 +344,7 @@ Comprehensive documentation is in the `./docs/` folder:
 - Behaviors documentation in `docs/Behaviors/`
 - Command documentation in `docs/Command/`
 - Messaging documentation in `docs/Messaging/`
+- UI dispatcher (`IUiDispatcher`) documentation in `docs/Threading/`
 - MVVM documentation in `docs/Mvvm/`
 - Source generator documentation in `docs/SourceGenerators/`
 - Value converters documentation in `docs/ValueConverters/`
