@@ -17,7 +17,8 @@ internal static class UiDispatcherMemberInspector
     // The prefixes of the locals the generated AutoSetIsBusy code declares, each followed by a number.
     private static readonly string[] GeneratedLocalPrefixes = ["dispatcher", "dispatcherQueue", "uiDispatcher"];
 
-    // commandParameterNames are the parameter names of the view model's AutoSetIsBusy command methods.
+    // commandParameterNames are the parameter names of the view model's AutoSetIsBusy command
+    // methods, escaped as the generated code writes them (@event).
     internal static UiDispatcherMemberInspectorResult Inspect(
         INamedTypeSymbol classSymbol,
         Compilation compilation,
@@ -156,7 +157,7 @@ internal static class UiDispatcherMemberInspector
             foreach (var parameter in constructor.Parameters)
             {
                 if (IsUiDispatcher(parameter.Type, uiDispatcherType) &&
-                    !reservedNames.Contains(parameter.Name) &&
+                    !reservedNames.Contains(parameter.Name.EscapeKeyword()) &&
                     !IsGeneratedLocalName(parameter.Name) &&
                     !IsReadOutsideMemberBodies(classSymbol, parameter.Name))
                 {

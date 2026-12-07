@@ -472,6 +472,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
     [InlineData("private static readonly IUiDispatcher cancellationToken = new InlineUiDispatcher();", "")]
     [InlineData("", "(IUiDispatcher x)")]
     [InlineData("", "(IUiDispatcher query)")]
+    [InlineData("", "(IUiDispatcher @event)")]
     public void AutoSetIsBusy_WithAMemberNamedLikeALambdaParameter_CompilesOnAvalonia(
         string member,
         string primaryConstructor)
@@ -496,6 +497,10 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
 
                   [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
                   public Task RefreshAsync(CancellationToken cancellationToken)
+                      => Task.CompletedTask;
+
+                  [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
+                  public Task OpenAsync(string @event, CancellationToken cancellationToken)
                       => Task.CompletedTask;
               }
               """;
