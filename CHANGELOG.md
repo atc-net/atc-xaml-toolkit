@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.1.0...v4.1.1) (2026-12-08)
+
+
+### Bug fixes
+
+* map the value-converters XAML schema to the namespace the converters are in ([c0411f7](https://github.com/atc-net/atc-xaml-toolkit/commit/c0411f776e5be01f0ce25de94ca6c03954aeb7d2))
+
 ## [4.1.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.0.0...v4.1.0) (2026-12-07)
 
 
