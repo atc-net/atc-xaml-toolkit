@@ -46,6 +46,12 @@ For Avalonia:
 xmlns:atcToolkitValueConverters="clr-namespace:Atc.XamlToolkit.ValueConverters;assembly=Atc.XamlToolkit.Avalonia"
 ```
 
+WPF and Avalonia also accept the schema URL, which names no assembly (from version 4.1.1):
+
+```xml
+xmlns:atcToolkitValueConverters="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/value-converters"
+```
+
 ---
 
 ## 🧹 Usage
