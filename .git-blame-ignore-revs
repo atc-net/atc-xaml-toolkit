@@ -1,0 +1,9 @@
+# Commits that only change layout or formatting: git blame skips them when
+# blame.ignoreRevsFile names this file (GitHub reads it by default):
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: apply the Atc.Analyzer 0.2.0 layout rules
+8bed23d1532786a810d22c9bf940efea9b01a0bd
+
+# style: format the sample XAML files with Settings.XamlStyler
+ec35cdbcdcdf9acc3c02345a3bc71065c4f0c16d
