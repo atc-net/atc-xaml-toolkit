@@ -19,9 +19,11 @@ namespace Atc.XamlToolkit.Threading;
 /// </remarks>
 public sealed class AvaloniaUiDispatcher : IUiDispatcher
 {
-    // Avalonia's HasShutdownStarted is internal: shutdown is tracked through ShutdownStarted, with
-    // one subscription per dispatcher however many AvaloniaUiDispatcher instances use it.
+    // Avalonia's HasShutdownStarted is internal: shutdown is tracked through ShutdownStarted and
+    // ShutdownFinished, with one subscription per dispatcher however many AvaloniaUiDispatcher
+    // instances use it.
     private static readonly ConditionalWeakTable<Dispatcher, ShutdownFlag> ShutdownFlags = new();
+    private static readonly Lock ShutdownFlagsLock = new();
 
     private readonly Dispatcher? dispatcher;
     private readonly InlineUiDispatcher inline;
@@ -289,14 +291,41 @@ public sealed class AvaloniaUiDispatcher : IUiDispatcher
            !cancellationToken.IsCancellationRequested;
 
     private static ShutdownFlag GetShutdownFlag(Dispatcher dispatcher)
-        => ShutdownFlags.GetValue(
-            dispatcher,
-            static d =>
-            {
-                var flag = new ShutdownFlag();
-                d.ShutdownStarted += (_, _) => flag.HasStarted = true;
-                return flag;
-            });
+    {
+        if (ShutdownFlags.TryGetValue(dispatcher, out var flag))
+        {
+            return flag;
+        }
+
+        // GetValue may call the factory on two threads at once; the lock makes it subscribe once.
+        lock (ShutdownFlagsLock)
+        {
+            return ShutdownFlags.GetValue(dispatcher, CreateShutdownFlag);
+        }
+    }
+
+    private static ShutdownFlag CreateShutdownFlag(Dispatcher dispatcher)
+    {
+        var flag = new ShutdownFlag();
+
+        // ShutdownFinished also catches a shutdown that had started before this subscription.
+        dispatcher.ShutdownStarted += (_, _) => flag.HasStarted = true;
+        dispatcher.ShutdownFinished += (_, _) => flag.HasStarted = true;
+
+        // A dispatcher that has shut down aborts new work straight away; one that has not gets a
+        // no-op queued, which is aborted again here.
+        var probe = dispatcher.InvokeAsync(static () => { }, DispatcherPriority.Background);
+        if (probe.Status == DispatcherOperationStatus.Aborted)
+        {
+            flag.HasStarted = true;
+        }
+        else
+        {
+            probe.Abort();
+        }
+
+        return flag;
+    }
 
     private Dispatcher? GetUiDispatcher()
     {
