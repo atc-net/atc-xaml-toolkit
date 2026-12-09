@@ -228,7 +228,12 @@ internal static class ViewModelBuilderExtensions
             .Min();
 
         // Track the last non-empty line for semicolon handling
-        var lastNonEmptyLine = lines.Last(l => !string.IsNullOrWhiteSpace(l));
+        var lastNonEmptyLine = lines.LastOrDefault(l => !string.IsNullOrWhiteSpace(l));
+        if (lastNonEmptyLine is null)
+        {
+            // Only empty lines: no code to run.
+            return;
+        }
 
         foreach (var line in lines)
         {

@@ -137,7 +137,11 @@ internal static class RelayCommandInspector
     {
         var relayCommandArgumentValues = relayCommandAttribute.ExtractConstructorArgumentValues();
 
-        var commandName = relayCommandArgumentValues.TryGetValue(NameConstants.Name, out var nameValue)
+        // A name that is empty or only white space is no name: the method's name is used.
+        var hasName = relayCommandArgumentValues.TryGetValue(NameConstants.Name, out var nameValue) &&
+                      !string.IsNullOrWhiteSpace(nameValue);
+
+        var commandName = hasName
             ? nameValue!.EnsureFirstCharacterToUpper()
             : methodSymbol.Name.EnsureFirstCharacterToUpper();
 
@@ -158,7 +162,9 @@ internal static class RelayCommandInspector
 
         string? canExecuteName = null;
 
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.CanExecute, out var canExecuteNameValue))
+        // CanExecute = null, or only white space, names nothing.
+        if (relayCommandArgumentValues.TryGetValue(NameConstants.CanExecute, out var canExecuteNameValue) &&
+            !string.IsNullOrWhiteSpace(canExecuteNameValue))
         {
             canExecuteName = canExecuteNameValue!.ExtractInnerContent();
         }

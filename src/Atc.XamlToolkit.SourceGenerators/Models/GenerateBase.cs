@@ -31,6 +31,12 @@ internal abstract record GenerateBase(
     /// </summary>
     public EquatableArray<string> ClassAttributes { get; set; } = EquatableArray<string>.Empty;
 
+    /// <summary>
+    /// Gets the file name stem of the class: <see cref="HintName"/>, else namespace and class name.
+    /// </summary>
+    public string HintNameOrDefault
+        => HintName ?? $"{NamespaceName}.{ClassName}";
+
     public string GeneratedFileName
-        => $"{HintName ?? $"{NamespaceName}.{ClassName}"}.g.cs";
+        => $"{HintNameOrDefault}.g.cs";
 }

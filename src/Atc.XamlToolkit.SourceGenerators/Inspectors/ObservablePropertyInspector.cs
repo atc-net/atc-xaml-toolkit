@@ -95,7 +95,11 @@ internal static class ObservablePropertyInspector
 
         var fieldArgumentValues = fieldPropertyAttribute.ExtractConstructorArgumentValues();
 
-        var propertyName = fieldArgumentValues.TryGetValue(NameConstants.Name, out var nameValue)
+        // A name that is empty or only white space is no name: the field's name is used.
+        var hasName = fieldArgumentValues.TryGetValue(NameConstants.Name, out var nameValue) &&
+                      !string.IsNullOrWhiteSpace(nameValue);
+
+        var propertyName = hasName
             ? nameValue!
                 .RemovePrefixFromField()
                 .EnsureFirstCharacterToUpper()
@@ -150,16 +154,19 @@ internal static class ObservablePropertyInspector
                 .ToArray();
         }
 
+        // A callback that is empty or only white space has no code to run.
         string? beforeChangedCallback = null;
 
-        if (fieldArgumentValues.TryGetValue(NameConstants.BeforeChangedCallback, out var beforeChangedCallbackValue))
+        if (fieldArgumentValues.TryGetValue(NameConstants.BeforeChangedCallback, out var beforeChangedCallbackValue) &&
+            !string.IsNullOrWhiteSpace(beforeChangedCallbackValue))
         {
             beforeChangedCallback = beforeChangedCallbackValue;
         }
 
         string? afterChangedCallback = null;
 
-        if (fieldArgumentValues.TryGetValue(NameConstants.AfterChangedCallback, out var afterChangedCallbackValue))
+        if (fieldArgumentValues.TryGetValue(NameConstants.AfterChangedCallback, out var afterChangedCallbackValue) &&
+            !string.IsNullOrWhiteSpace(afterChangedCallbackValue))
         {
             afterChangedCallback = afterChangedCallbackValue;
         }

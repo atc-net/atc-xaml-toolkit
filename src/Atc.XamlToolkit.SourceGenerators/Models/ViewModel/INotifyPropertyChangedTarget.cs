@@ -21,6 +21,12 @@ internal sealed record INotifyPropertyChangedTarget(
     public string? HintName { get; set; }
 
     /// <summary>
+    /// Gets the file name stem of the class: <see cref="HintName"/>, else namespace and class name.
+    /// </summary>
+    public string HintNameOrDefault
+        => HintName ?? $"{NamespaceName}.{ClassName}";
+
+    /// <summary>
     /// Gets or sets a value indicating whether the class is sealed. Its helper methods are
     /// then private: a protected member in a sealed class is reported by the compiler.
     /// </summary>
