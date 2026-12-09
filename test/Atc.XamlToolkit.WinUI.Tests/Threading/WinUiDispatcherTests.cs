@@ -243,14 +243,22 @@ public sealed class WinUiDispatcherTests
         using var ui = new DispatcherQueueThread();
         var sut = new WinUiDispatcher(ui.Queue);
         await ui.ShutdownAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
-        Thread? ranOn = null;
 
-        // Act
-        var task = sut.InvokeAsync(() => { ranOn = Thread.CurrentThread; }, cancellationToken: TestContext.Current.CancellationToken);
+        // Act - from a thread pool thread: the shutdown completes on the queue thread, where
+        // HasThreadAccess stays true, so the work would run inline before the queue is asked.
+        var (callingThread, task, ranOn) = await Task.Run(
+            () =>
+            {
+                Assert.False(ui.Queue.HasThreadAccess);
+                Thread? ranOnThread = null;
+                var invoked = sut.InvokeAsync(() => { ranOnThread = Thread.CurrentThread; }, cancellationToken: TestContext.Current.CancellationToken);
+                return (Thread.CurrentThread, invoked, ranOnThread);
+            },
+            TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(task.IsCompletedSuccessfully);
-        Assert.Same(Thread.CurrentThread, ranOn);
+        Assert.Same(callingThread, ranOn);
     }
 
     [Fact]
