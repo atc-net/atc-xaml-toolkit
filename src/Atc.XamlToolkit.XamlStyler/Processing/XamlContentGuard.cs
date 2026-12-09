@@ -3,8 +3,10 @@ namespace Atc.XamlToolkit.XamlStyler.Processing;
 /// <summary>
 /// Checks that formatting changed only the layout of a XAML document: the same elements,
 /// attributes (ignoring spaces, tabs, line breaks, commas and quotes in their values), text and
-/// comments. A no-break space counts as content, except in a comment. Order is not compared,
-/// because the styler can reorder Grid and Canvas children, setters and visual state groups.
+/// comments. A no-break space counts as content, except in a comment. Text inside
+/// <c>xml:space="preserve"</c> is shown as written, so it is compared exactly, white space included.
+/// Order is not compared, because the styler can reorder Grid and Canvas children, setters and
+/// visual state groups.
 /// </summary>
 /// <remarks>
 /// It is a safety net for tools that rewrite many files: a defect in the styler that loses
@@ -109,8 +111,18 @@ public static class XamlContentGuard
         => document
             .DescendantNodes()
             .OfType<XText>()
-            .Select(text => Normalize(text.Value))
+            .Select(text => IsPreserved(text) ? text.Value : Normalize(text.Value))
             .Where(text => text.Length > 0);
+
+    // The nearest xml:space, on the parent or further up, says whether white space is kept.
+    private static bool IsPreserved(XText text)
+        => string.Equals(
+            text.Parent?
+                .AncestorsAndSelf()
+                .Select(element => element.Attribute(XNamespace.Xml + "space")?.Value)
+                .FirstOrDefault(value => value is not null),
+            "preserve",
+            StringComparison.Ordinal);
 
     private static IEnumerable<string> Comments(XDocument document)
         => document
@@ -174,8 +186,26 @@ public static class XamlContentGuard
             : null;
     }
 
+    // Preserved text can hold line breaks and tabs; they are shown escaped, on one line.
     private static string Describe(string item)
-        => item.Length <= 80
-            ? item
-            : item.Remove(77) + "...";
+    {
+        var builder = new StringBuilder(item.Length);
+
+        foreach (var c in item)
+        {
+            _ = c switch
+            {
+                '\r' => builder.Append("\\r"),
+                '\n' => builder.Append("\\n"),
+                '\t' => builder.Append("\\t"),
+                _ => builder.Append(c),
+            };
+        }
+
+        var escaped = builder.ToString();
+
+        return escaped.Length <= 80
+            ? escaped
+            : escaped.Remove(77) + "...";
+    }
 }

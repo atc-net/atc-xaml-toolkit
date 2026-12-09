@@ -135,6 +135,77 @@ public sealed class XamlContentGuardTests
         difference.Should().BeNull();
     }
 
+    // Text inside xml:space="preserve" is shown as written, white space included.
+    [Fact]
+    public void FindDifference_PreservedTextGotALineBreak_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation} xml:space=\"preserve\"><Run Text=\"a\" /> <!-- c --> <Run Text=\"b\" /></TextBlock>";
+        var formatted = $"<TextBlock {Presentation} xml:space=\"preserve\"><Run Text=\"a\" /> \n    <!--  c  --> <Run Text=\"b\" /></TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("text");
+    }
+
+    [Fact]
+    public void FindDifference_PreservedTextReindented_IsReportedOnOneLine()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation} xml:space=\"preserve\">a\n  b</TextBlock>";
+        var formatted = $"<TextBlock {Presentation} xml:space=\"preserve\">a\n    b</TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert - the line break is shown escaped
+        difference.Should().Contain("a\\n  b").And.NotContain("\n");
+    }
+
+    [Fact]
+    public void FindDifference_PreservedSpaceBetweenElementsRemoved_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation} xml:space=\"preserve\"><Run Text=\"a\" /> <Run Text=\"b\" /></TextBlock>";
+        var formatted = $"<TextBlock {Presentation} xml:space=\"preserve\"><Run Text=\"a\" /><Run Text=\"b\" /></TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("text");
+    }
+
+    [Fact]
+    public void FindDifference_PreservedTextKeptInANewLayout_ReturnsNull()
+    {
+        // Arrange
+        var original = $"<Grid {Presentation}><TextBlock xml:space=\"preserve\" Margin=\"1\">a  b\n c</TextBlock><Button Width=\"10\" Content=\"A\" /></Grid>";
+        var formatted = $"<Grid {Presentation}>\n    <TextBlock Margin=\"1\" xml:space=\"preserve\">a  b\n c</TextBlock>\n    <Button Content=\"A\"\n            Width=\"10\" />\n</Grid>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().BeNull();
+    }
+
+    [Fact]
+    public void FindDifference_XmlSpaceDefaultInsidePreservedContent_IgnoresWhiteSpaceThere()
+    {
+        // Arrange
+        var original = $"<StackPanel {Presentation} xml:space=\"preserve\"><TextBlock xml:space=\"default\">a   b</TextBlock></StackPanel>";
+        var formatted = $"<StackPanel {Presentation} xml:space=\"preserve\"><TextBlock xml:space=\"default\">a b</TextBlock></StackPanel>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().BeNull();
+    }
+
     [Fact]
     public void FindDifference_CommentRemoved_IsReported()
     {
