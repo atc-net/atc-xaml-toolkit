@@ -304,9 +304,64 @@ internal static class ViewModelDiagnosticHelper
             ];
         }
 
-        return RelayCommandInspector.ReturnsTask(methodSymbol)
+        var supportsCancellationDiagnostics = RelayCommandInspector.ReturnsTask(methodSymbol)
             ? null
             : GetIgnoredSupportsCancellationDiagnostics(context, methodSymbol, relayCommandAttributes);
+
+        var canExecuteDiagnostics = GetIgnoredCanExecuteDiagnostics(context, methodSymbol, relayCommandAttributes);
+
+        if (supportsCancellationDiagnostics is null)
+        {
+            return canExecuteDiagnostics;
+        }
+
+        if (canExecuteDiagnostics is not null)
+        {
+            supportsCancellationDiagnostics.AddRange(canExecuteDiagnostics);
+        }
+
+        return supportsCancellationDiagnostics;
+    }
+
+    // CanExecute that names only members of base classes the class cannot use: the location is
+    // the argument. The same check makes RelayCommandInspector leave it out.
+    private static List<Diagnostic>? GetIgnoredCanExecuteDiagnostics(
+        GeneratorSyntaxContext context,
+        IMethodSymbol methodSymbol,
+        List<AttributeData> relayCommandAttributes)
+    {
+        List<Diagnostic>? diagnostics = null;
+        var classSymbol = methodSymbol.ContainingType;
+
+        foreach (var attribute in relayCommandAttributes)
+        {
+            if (attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList })
+            {
+                continue;
+            }
+
+            foreach (var argument in argumentList.Arguments)
+            {
+                if (argument.NameEquals?.Name.Identifier.Text != NameConstants.CanExecute ||
+                    context.SemanticModel.GetConstantValue(argument.Expression) is not { HasValue: true, Value: string name } ||
+                    string.IsNullOrWhiteSpace(name) ||
+                    !RelayCommandInspector.NamesOnlyMembersTheClassCannotUse(classSymbol, classSymbol.GetMembers(), name))
+                {
+                    continue;
+                }
+
+                diagnostics ??= [];
+                diagnostics.Add(
+                    DiagnosticFactory.CreateIgnoredOption(
+                        NameConstants.CanExecute,
+                        methodSymbol.Name,
+                        classSymbol.Name,
+                        $"'{name}' is declared only in a base class, where '{classSymbol.Name}' cannot use it",
+                        argument.GetLocation()));
+            }
+        }
+
+        return diagnostics;
     }
 
     // SupportsCancellation = true on a method that returns no Task: the location is the argument.

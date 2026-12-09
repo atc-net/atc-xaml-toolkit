@@ -22,6 +22,14 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
     private static string GeneratedCode(params string[] inputCodes)
         => string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCodes));
 
+    // The expression that creates SaveCommand, which can span lines.
+    private static string SaveCommandExpression(string generatedCode)
+    {
+        var start = generatedCode.IndexOf(" SaveCommand => ", StringComparison.Ordinal);
+        Assert.True(start >= 0, "SaveCommand is not generated.");
+        return generatedCode[start..generatedCode.IndexOf(';', start)];
+    }
+
     private static string LocatedText(Diagnostic diagnostic)
         => diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
 
@@ -300,6 +308,82 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
                   private void Save() { }
               }
               """);
+
+    // A CanExecute that names only members of a base class the class cannot use has no effect:
+    // it is reported, and the command is generated without it.
+    [Theory]
+    [InlineData("private bool canSave = true;")]
+    [InlineData("private bool canSave() => true;")]
+    [InlineData("[ObservableProperty] private bool canSave;")]
+    public void CanExecute_PrivateMemberOfABaseClass_IsReportedAndIgnored(
+        string member)
+    {
+        var inputCode =
+            $$"""
+              namespace Contoso.App;
+
+              public partial class ShapeViewModelBase : ViewModelBase
+              {
+                  {{member}}
+              }
+
+              public partial class ShapeViewModel : ShapeViewModelBase
+              {
+                  [RelayCommand(CanExecute = "canSave")]
+                  private void Save() { }
+              }
+              """;
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var diagnostic = Assert.Single(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.Equal(IgnoredOptionDiagnosticId, diagnostic.Id);
+        Assert.Equal("CanExecute = \"canSave\"", LocatedText(diagnostic));
+
+        Assert.DoesNotContain("canSave", SaveCommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
+    }
+
+    // A member the class can use is called, also when a base class has a private one of that name.
+    [Theory]
+    [InlineData("", "private bool canSave = true;", "private bool canSave() => true;", "canSave", " canSave")]
+    [InlineData("", "[ObservableProperty] private bool canSave;", "", "CanSave", "() => CanSave")]
+    [InlineData("private bool CanSave() => true;", "[ObservableProperty] private bool canSave;", "", "CanSave", "() => CanSave")]
+    [InlineData("", "private protected bool canSave = true;", "", "canSave", "() => canSave")]
+    [InlineData("", "internal bool canSave = true;", "", "canSave", "() => canSave")]
+    public void CanExecute_MemberTheClassCanUse_IsNotReported(
+        string grandBaseMember,
+        string baseMember,
+        string member,
+        string canExecute,
+        string expectedCanExecute)
+    {
+        var inputCode =
+            $$"""
+              namespace Contoso.App;
+
+              public partial class ShapeViewModelGrandBase : ViewModelBase
+              {
+                  {{grandBaseMember}}
+              }
+
+              public partial class ShapeViewModelBase : ShapeViewModelGrandBase
+              {
+                  {{baseMember}}
+              }
+
+              public partial class ShapeViewModel : ShapeViewModelBase
+              {
+                  {{member}}
+
+                  [RelayCommand(CanExecute = "{{canExecute}}")]
+                  private void Save() { }
+              }
+              """;
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.EndsWith(expectedCanExecute + ")", SaveCommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
+    }
 
     // A delegate field is passed on as the CanExecute delegate, as before.
     [Theory]

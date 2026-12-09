@@ -680,7 +680,7 @@ The `RelayCommand` attribute generates `IRelayCommand` properties, eliminating m
 **RelayCommand options:**
 
 - `CommandName` for customization.
-- `CanExecute` a `bool` property or field, or a method that returns `bool`, to control when the command is executable. The method takes the command's parameters, or no parameters at all.
+- `CanExecute` a `bool` property or field, or a method that returns `bool`, to control when the command is executable. The method takes the command's parameters, or no parameters at all. A member of a base class must be one the class can use: a `CanExecute` that names only private members of base classes is reported as `AtcXamlToolkit0013` and the command is generated without it.
 - `ParameterValue` or `ParameterValues` for 1 or many parameter values. The values fill the method's parameters; a `CancellationToken` parameter after them is still passed.
 
 **The method:** it can take parameters, and a `CancellationToken` as its last parameter. A generic method, a method with a `ref`, `out` or `in` parameter, and a method whose `CancellationToken` parameter is not the last, or that has more than one, cannot be called by a command: the generator reports `AtcXamlToolkit0016` and generates no command for it.
