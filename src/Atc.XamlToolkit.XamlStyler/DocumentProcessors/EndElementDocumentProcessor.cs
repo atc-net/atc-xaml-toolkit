@@ -48,7 +48,7 @@ internal sealed class EndElementDocumentProcessor : IDocumentProcessor
             var bracketIndex = elementProcessContext.Current.StartTagEndIndex >= 0
                 ? elementProcessContext.Current.StartTagEndIndex
                 : output.LastIndexOf('>');
-            var text = output.Substring(bracketIndex + 1, output.Length - bracketIndex - 1).Trim();
+            var text = output.Substring(bracketIndex + 1, output.Length - bracketIndex - 1).TrimXmlWhitespace();
 
             output.Length = bracketIndex + 1;
             output.Append(text).Append("</").Append(xmlReader.Name).Append('>');

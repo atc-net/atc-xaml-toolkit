@@ -163,5 +163,6 @@ The file then sets `IndentSize` and `IndentWithTabs`, so `.editorconfig` no long
 
 - `XamlFileFormatter` and `XamlStylerSettingsResolver` are not thread-safe. Use one instance per thread.
 - Files are read as UTF-8, or in the encoding their byte order mark names. Other files are reported, not changed.
-- The content guard compares elements, attributes, text and comments, with whitespace, commas and quotes in their values ignored. It does not compare namespace declarations or text that is only whitespace.
+- The content guard compares elements, attributes, text and comments, with whitespace (a no-break space too), commas and quotes in their values ignored. It does not compare namespace declarations or text that is only whitespace.
+- A comment is written on a line of its own, also between two inline elements (`<Run Text="a" /><!-- c --><Run Text="b" />`) and in `xml:space="preserve"` content, where the line break is shown as a space or kept as text.
 - On Linux and macOS, writing through a temporary file replaces a symbolic link with a regular file, and the file gets default permissions.

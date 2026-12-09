@@ -174,6 +174,62 @@ public sealed class ElementFormattingTests
         result.Should().Contain("<TextBlock><Run Text=\"a\" /> <Run Text=\"b\" /></TextBlock>");
     }
 
+    // A space before an element or a comment that goes on a line of its own is not left at the
+    // end of the line: the line break is shown as the space. A comment is written on a line of
+    // its own, so what follows it is not attached to it either.
+    [Theory]
+    [InlineData("<Button /> <Button />", "    <TextBlock>|        <Button />|        <Button /></TextBlock>")]
+    [InlineData("<LineBreak /> <Button />", "    <TextBlock><LineBreak />|        <Button /></TextBlock>")]
+    [InlineData("<Run Text=\"x\" />  <Button />", "    <TextBlock><Run Text=\"x\" />|        <Button /></TextBlock>")]
+    [InlineData("<Button /><!-- c -->", "    <TextBlock>|        <Button />|        <!--  c  -->|    </TextBlock>")]
+    [InlineData("<Button /><!-- c --> ", "    <TextBlock>|        <Button />|        <!--  c  -->|    </TextBlock>")]
+    [InlineData("<Button /> <!-- c -->", "    <TextBlock>|        <Button />|        <!--  c  -->|    </TextBlock>")]
+    [InlineData("<Run Text=\"x\" /><!-- c -->world", "    <TextBlock><Run Text=\"x\" />|        <!--  c  -->|        world|    </TextBlock>")]
+    public void InlineContent_WithASpaceOrACommentBeforeALineOfItsOwn_IsFormattedTheSameTheSecondTime(
+        string content,
+        string expectedLines)
+    {
+        ArgumentNullException.ThrowIfNull(expectedLines);
+
+        var result = StyleWith(WrapXaml("\n    <TextBlock>" + content + "</TextBlock>\n"));
+
+        result.Should().Be(ExpectedDocument(expectedLines));
+        StyleWith(result).Should().Be(result, "formatting should be idempotent");
+    }
+
+    // XAML only collapses spaces, tabs and line breaks. A no-break space is text, also at the
+    // start or end of the text and next to an inline element.
+    [Theory]
+    [InlineData("a\u00A0", "    <TextBlock>a\u00A0</TextBlock>")]
+    [InlineData("\u00A0b", "    <TextBlock>\u00A0b</TextBlock>")]
+    [InlineData("\u00A0", "    <TextBlock>\u00A0</TextBlock>")]
+    [InlineData(" \u00A0a\u00A0 ", "    <TextBlock>\u00A0a\u00A0</TextBlock>")]
+    [InlineData("Hello\u00A0<Run Text=\"x\" />", "    <TextBlock>|        Hello\u00A0<Run Text=\"x\" /></TextBlock>")]
+    [InlineData("<Run Text=\"x\" />\u00A0b", "    <TextBlock><Run Text=\"x\" />\u00A0b</TextBlock>")]
+    [InlineData("a&#160;", "    <TextBlock>a&#160;</TextBlock>")]
+    public void Text_WithANoBreakSpace_KeepsIt(
+        string content,
+        string expectedLines)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(expectedLines);
+
+        const char noBreakSpace = (char)0x00A0;
+
+        var result = StyleWith(WrapXaml("\n    <TextBlock>" + content + "</TextBlock>\n"));
+
+        result.Should().Be(ExpectedDocument(expectedLines));
+        result.Count(x => x == noBreakSpace).Should().Be(content.Count(x => x == noBreakSpace));
+        StyleWith(result).Should().Be(result, "formatting should be idempotent");
+    }
+
+    private static string ExpectedDocument(string lines)
+        => string.Join(
+            Environment.NewLine,
+            new[] { "<Root xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">" }
+                .Concat(lines.Split('|'))
+                .Append("</Root>"));
+
     [Fact]
     public void ElementsWhoseNamesOnlyContainAnInlineTypeName_AreNotTreatedAsInlineContent()
     {
