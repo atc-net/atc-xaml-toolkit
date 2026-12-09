@@ -91,6 +91,8 @@ public partial class LabelDrivePicker : UserControl
 }
 ```
 
+A name in `Exclude` that is not a member of the template leaves nothing out, and is reported as `AtcXamlToolkit0013`, with the members the template has.
+
 A member is generated once. When the class declares a field that generates the same name as a template's member, the class's field is generated, and so is the member of the first of two templates that have one of the same name. The other is left out and reported as `AtcXamlToolkit0019`; leave it out with `Exclude` to make that explicit.
 
 ## 🎯 Routed events in a generic template
@@ -109,8 +111,8 @@ The generator closes it with the type arguments the template is used with. This 
 - **Same project only.** The generator reads the template's fields from source. A template in another assembly shows it no fields, because private members are not visible to a referencing project. Share a template between projects by linking the source file into each.
 - A type that is not marked `[DependencyPropertyTemplate]`, or that has no attributed fields, is reported as `AtcXamlToolkit0012` and nothing is generated for it.
 - The template's fields are unused as far as the compiler can see, like any field the generators read. If your project reports them (CS0169, CS0649, IDE0051), suppress those for the template class. The same goes for an analyzer that warns about a static field in a generic type (Sonar S2743), which a `[RoutedEvent]` field in a generic template is.
-- `[RelayCommand]`, `[DefaultStyleKey]` and `[TemplatePartField]` in a template are not applied; only property and routed-event fields are. A `[RelayCommand]` method in a template that is not `partial` is also reported as `AtcXamlToolkit0002`, as for any class.
-- Only **fields** of the template are applied. A class-level `[DependencyProperty<T>("Name")]`, `[StyledProperty<T>("Name")]` or `[AttachedProperty<T>("Name")]` on the template class is not.
+- Only the property and routed-event **fields** of the template are applied. A class-level `[DependencyProperty<T>("Name")]`, `[StyledProperty<T>("Name")]` or `[AttachedProperty<T>("Name")]` on the template class is not, nor are `[DefaultStyleKey]`, `[RelayCommand]` and `[TemplatePartField]`, nor `[UseDependencyPropertyTemplate]`: a template does not take the members of another template, so name both on the classes. Each of these is reported once, in the template, as `AtcXamlToolkit0020`.
+- A template field that is not `private`, or starts with an upper-case letter, is skipped and reported once, in the template, as `AtcXamlToolkit0003` / `0004`.
 
 ## 🧱 Platform support
 

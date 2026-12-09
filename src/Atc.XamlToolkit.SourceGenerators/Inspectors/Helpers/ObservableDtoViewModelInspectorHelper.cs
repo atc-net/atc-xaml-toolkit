@@ -5,6 +5,12 @@ internal static class ObservableDtoViewModelInspectorHelper
     private const string ValidationNotSupportedReason = "the class does not inherit ObservableValidator, which has the InitializeValidation method it calls";
 
     /// <summary>
+    /// Why UseIsDirty has no effect in a class that does not inherit ViewModelBase. An IsDirty
+    /// property the class declares itself is not set either.
+    /// </summary>
+    public const string IsDirtyNotSupportedReason = "IsDirty is only set in a class that inherits ViewModelBase";
+
+    /// <summary>
     /// Leaves out the DTO members whose name the view model already has. The view model's own
     /// members, written by the user or generated from its [ObservableProperty] fields and
     /// [RelayCommand] methods, win without a warning. A name taken by the generated InnerModel
@@ -75,6 +81,24 @@ internal static class ObservableDtoViewModelInspectorHelper
 
         return ignoredOptions;
     }
+
+    /// <summary>
+    /// Gets UseIsDirty when it is set to true on a class that does not inherit ViewModelBase,
+    /// which has the IsDirty property it sets. Its default, true, is not reported.
+    /// </summary>
+    /// <param name="attribute">The [ObservableDtoViewModel] attribute.</param>
+    /// <param name="inheritFromViewModel">Whether the class inherits ViewModelBase.</param>
+    /// <returns>The option that has no effect, or null.</returns>
+    public static DtoIgnoredOption? GetIgnoredUseIsDirtyOption(
+        AttributeData attribute,
+        bool inheritFromViewModel)
+        => !inheritFromViewModel &&
+           attribute.NamedArguments.Any(x => x is { Key: NameConstants.UseIsDirty, Value.Value: true })
+            ? new DtoIgnoredOption(
+                NameConstants.UseIsDirty,
+                IsDirtyNotSupportedReason,
+                GetArgumentLocation(attribute, NameConstants.UseIsDirty))
+            : null;
 
     private static DiagnosticLocation? GetArgumentLocation(
         AttributeData attribute,

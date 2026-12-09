@@ -5,6 +5,7 @@ internal static class NameConstants
     public const string AfterChangedCallback = nameof(AfterChangedCallback);
     public const string Attach = nameof(Attach);
     public const string AttachedProperty = nameof(AttachedProperty);
+    public const string Attribute = nameof(Attribute);
     public const string AttachedPropertyAttribute = nameof(AttachedPropertyAttribute);
     public const string AutoSetIsBusy = nameof(AutoSetIsBusy);
     public const string BeforeChangedCallback = nameof(BeforeChangedCallback);
@@ -29,6 +30,7 @@ internal static class NameConstants
     public const string Description = nameof(Description);
     public const string DtoType = nameof(DtoType);
     public const string EnableValidationOnPropertyChanged = nameof(EnableValidationOnPropertyChanged);
+    public const string Event = nameof(Event);
     public const string EnableValidationOnInit = nameof(EnableValidationOnInit);
     public const string ExecuteOnBackgroundThread = nameof(ExecuteOnBackgroundThread);
     public const string Flags = nameof(Flags);

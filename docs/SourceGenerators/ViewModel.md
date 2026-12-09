@@ -304,7 +304,7 @@ The source generator automatically detects dependencies in:
 - Conditional expressions: `FirstName ?? "Unknown"`
 - Complex expressions: `(FirstName?.Length ?? 0) + (LastName?.Length ?? 0)`
 
-**Note:** The generator only analyzes properties defined in the same class. External method calls or properties from other objects are not tracked as dependencies.
+**Note:** The generator only analyzes properties defined in the same class. External method calls or properties from other objects are not tracked as dependencies. A property generated from an `[ObservableProperty]` field of a base class is not either: its setter is generated in the base class, which does not know the computed property. Reading one is reported as `AtcXamlToolkit0021`. Declare the field in the class of the computed property; otherwise raise `PropertyChanged` for the computed property yourself, for example from a `PropertyChanged` handler, and remove `[ComputedProperty]`, or keep it for the properties of the class itself and suppress the warning on the property with `#pragma warning disable AtcXamlToolkit0021`.
 
 ### 🔮 Callbacks
 
@@ -2743,7 +2743,7 @@ public partial class PersonViewModel : ViewModelBase
 **When is UseIsDirty available?**
 
 - ✅ **Enabled by default** when your ViewModel inherits from `ViewModelBase`
-- ❌ **Not available** when using `ObservableObject` or custom base classes without `IsDirty` property
+- ❌ **Not available** in a class that does not inherit `ViewModelBase`, such as one on `ObservableObject`, even when it declares an `IsDirty` property of its own; `UseIsDirty = true` written there has no effect and is reported as `AtcXamlToolkit0013`, on `[ObservableDtoViewModel]` and on `[ObservableProperty]`
 - 🔧 **Can be disabled** by setting `UseIsDirty = false` in the attribute
 
 **Use cases for IsDirty:**

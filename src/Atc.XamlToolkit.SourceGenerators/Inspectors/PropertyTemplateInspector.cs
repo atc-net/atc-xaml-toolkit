@@ -22,7 +22,7 @@ internal static class PropertyTemplateInspector
     public static ImmutableArray<ISymbol> GetTemplateMembers(
         INamedTypeSymbol classSymbol,
         List<string> unusableTemplates)
-        => GetTemplateMembers(classSymbol, unusableTemplates, documentationValues: null);
+        => GetTemplateMembers(classSymbol, unusableTemplates, documentationValues: null, ignoredOptions: null);
 
     /// <summary>
     /// Gets the attributed fields of every template the class uses, and the documentation
@@ -31,11 +31,13 @@ internal static class PropertyTemplateInspector
     /// <param name="classSymbol">The class that uses the templates.</param>
     /// <param name="unusableTemplates">Receives the name of each template that cannot be applied.</param>
     /// <param name="documentationValues">Receives, per generated member name, the values for the placeholders in its documentation.</param>
+    /// <param name="ignoredOptions">Receives each name in Exclude that is not a member of its template.</param>
     /// <returns>The fields, in the order the templates are listed and the fields are declared.</returns>
     public static ImmutableArray<ISymbol> GetTemplateMembers(
         INamedTypeSymbol classSymbol,
         List<string> unusableTemplates,
-        Dictionary<string, string[]>? documentationValues)
+        Dictionary<string, string[]>? documentationValues,
+        ICollection<IgnoredOptionToReport>? ignoredOptions)
     {
         var result = ImmutableArray.CreateBuilder<ISymbol>();
 
@@ -75,6 +77,7 @@ internal static class PropertyTemplateInspector
             var excludedNames = GetExcludedNames(attribute);
             var appliedMembers = members.Where(x => !excludedNames.Contains(GetGeneratedName(x))).ToList();
             result.AddRange(appliedMembers);
+            AddExcludedNamesThatAreNotMembers(attribute, templateType, members, ignoredOptions);
 
             var values = GetStringArray(attribute, NameConstants.DocumentationValues);
             if (documentationValues is not null && values.Length > 0)
@@ -92,6 +95,42 @@ internal static class PropertyTemplateInspector
         }
 
         return result.ToImmutable();
+    }
+
+    // A name in Exclude that no field of the template generates leaves nothing out.
+    private static void AddExcludedNamesThatAreNotMembers(
+        AttributeData attribute,
+        INamedTypeSymbol templateType,
+        List<ISymbol> members,
+        ICollection<IgnoredOptionToReport>? ignoredOptions)
+    {
+        if (ignoredOptions is null)
+        {
+            return;
+        }
+
+        var memberNames = members
+            .Where(HasMemberAttribute)
+            .Select(GetGeneratedName)
+            .ToList();
+
+        foreach (var excludedName in GetStringArray(attribute, NameConstants.Exclude))
+        {
+            if (memberNames.Contains(GetGeneratedName(excludedName), StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            var reason = memberNames.Count == 0
+                ? $"the template has no member '{excludedName}'."
+                : $"the template has no member '{excludedName}'. Its members are {string.Join(", ", memberNames.Select(x => $"'{x}'"))}.";
+
+            ignoredOptions.Add(new IgnoredOptionToReport(
+                NameConstants.Exclude,
+                templateType.Name,
+                reason,
+                DiagnosticLocation.From(attribute)));
+        }
     }
 
     private static HashSet<string> GetExcludedNames(AttributeData attribute)
@@ -164,11 +203,15 @@ internal static class PropertyTemplateInspector
     private static bool GeneratesAMember(ISymbol member)
         => member is IFieldSymbol { IsImplicitlyDeclared: false, DeclaredAccessibility: Accessibility.Private } field &&
            !char.IsUpper(field.Name[0]) &&
-           field.GetAttributes().Any(x => x.GetToolkitAttributeName()
-               is NameConstants.DependencyPropertyAttribute or NameConstants.DependencyProperty
-               or NameConstants.StyledPropertyAttribute or NameConstants.StyledProperty
-               or NameConstants.AttachedPropertyAttribute or NameConstants.AttachedProperty
-               or NameConstants.RoutedEventAttribute or NameConstants.RoutedEvent);
+           HasMemberAttribute(field);
+
+    // A field with one of the attributes a property or a routed event is generated from.
+    private static bool HasMemberAttribute(ISymbol member)
+        => member.GetAttributes().Any(x => x.GetToolkitAttributeName()
+            is NameConstants.DependencyPropertyAttribute or NameConstants.DependencyProperty
+            or NameConstants.StyledPropertyAttribute or NameConstants.StyledProperty
+            or NameConstants.AttachedPropertyAttribute or NameConstants.AttachedProperty
+            or NameConstants.RoutedEventAttribute or NameConstants.RoutedEvent);
 
     // The name of the member generated from a template field: the PropertyName its
     // attribute states, otherwise the name derived from the field.

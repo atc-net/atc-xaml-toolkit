@@ -15,11 +15,13 @@ internal static class DependencyPropertyInspector<T>
 
         var properties = InspectFromClass(xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates);
 
-        // A field named like a property of an attribute on the class is left out, as it
-        // always was, without a warning.
-        var fields = InspectFromFields(xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName)
-            .Where(x => !properties.Exists(property => property.Name == x.Member.Name))
-            .ToList();
+        // A field named like a property of an attribute on the class is left out.
+        var fields = DuplicateMemberHelper.LeaveOutNamesOfTheClass(
+            classSymbol,
+            InspectFromFields(xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName),
+            x => x.Name,
+            new HashSet<string>(properties.Select(x => x.Name), StringComparer.Ordinal),
+            duplicates);
 
         properties.AddRange(
             DuplicateMemberHelper.KeepFirstOfEachName(

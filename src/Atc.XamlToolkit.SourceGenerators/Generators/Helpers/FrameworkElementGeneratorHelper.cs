@@ -144,7 +144,8 @@ internal static class FrameworkElementGeneratorHelper
         // The symbol covers every partial declaration of the class, so one inspection is enough.
         var unusableTemplates = new List<string>();
         var documentationValues = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var templateMembers = PropertyTemplateInspector.GetTemplateMembers(classSymbol, unusableTemplates, documentationValues);
+        var ignoredTemplateOptions = new List<IgnoredOptionToReport>();
+        var templateMembers = PropertyTemplateInspector.GetTemplateMembers(classSymbol, unusableTemplates, documentationValues, ignoredTemplateOptions);
 
         var result = FrameworkElementInspector.Inspect(xamlPlatform, classSymbol, templateMembers);
 
@@ -194,7 +195,8 @@ internal static class FrameworkElementGeneratorHelper
             allRelayCommands.Count == 0 &&
             defaultStyleKey is null &&
             templateParts.Count == 0 &&
-            unusableTemplates.Count == 0)
+            unusableTemplates.Count == 0 &&
+            ignoredTemplateOptions.Count == 0)
         {
             return null;
         }
@@ -218,6 +220,7 @@ internal static class FrameworkElementGeneratorHelper
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
             UnusablePropertyTemplates = new EquatableArray<string>(unusableTemplates.ToArray()),
             DuplicateMembers = new EquatableArray<DuplicateMemberToReport>(duplicateMembers.ToArray()),
+            IgnoredTemplateOptions = new EquatableArray<IgnoredOptionToReport>(ignoredTemplateOptions.ToArray()),
             ClassAttributes = new EquatableArray<string>(
                 TemplatePartInspector.GetClassAttributes(xamlPlatform, classSymbol, templateParts).ToArray()),
         };

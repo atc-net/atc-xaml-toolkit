@@ -39,6 +39,8 @@ internal sealed record FrameworkElementToGenerate(
     /// </summary>
     public EquatableArray<DuplicateMemberToReport> DuplicateMembers { get; set; } = EquatableArray<DuplicateMemberToReport>.Empty;
 
+    public EquatableArray<IgnoredOptionToReport> IgnoredTemplateOptions { get; set; } = EquatableArray<IgnoredOptionToReport>.Empty;
+
     /// <summary>
     /// Gets a value indicating whether there is any code to emit for the class.
     /// </summary>

@@ -72,6 +72,8 @@ public partial class CustomButton : Button
 }
 ```
 
+The field must be `private`, start with a lower-case letter, be a `RoutedEvent`, and its name must not end with `Event`, which the generated field adds (`tap` gives `TapEvent`). A field that breaks one of these rules is skipped and reported: `AtcXamlToolkit0003` when it is not `private`, `0004` when it starts with an upper-case letter, and `0013` otherwise.
+
 ### ⚙️ Auto-Generated Code
 
 The source generator will produce code equivalent to:
