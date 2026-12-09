@@ -97,6 +97,22 @@ public sealed class DispatcherQueueExtensionsTests
     }
 
     [Fact(Timeout = TestTimeout)]
+    public async Task InvokeAsyncIfRequired_AwaitedFromAnotherThread_TheCallerGoesOnOffTheUiThread()
+    {
+        // Arrange - the UI thread is busy until the caller awaits, so the task is still running then
+        using var ui = new DispatcherQueueThread();
+        using var gate = ui.Block();
+
+        // Act
+        var continuedOn = AwaitAndGetThreadAsync(ui.Queue.InvokeAsyncIfRequired(() => { }));
+        gate.Set();
+        var thread = await continuedOn.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotSame(ui.Thread, thread);
+    }
+
+    [Fact(Timeout = TestTimeout)]
     public async Task InvokeAsyncIfRequired_FromAnotherThread_ActionThrows_FaultsTheTask()
     {
         // Arrange
@@ -168,6 +184,22 @@ public sealed class DispatcherQueueExtensionsTests
     }
 
     [Fact(Timeout = TestTimeout)]
+    public async Task BeginInvokeIfRequired_AwaitedFromAnotherThread_TheCallerGoesOnOffTheUiThread()
+    {
+        // Arrange - the UI thread is busy until the caller awaits, so the task is still running then
+        using var ui = new DispatcherQueueThread();
+        using var gate = ui.Block();
+
+        // Act
+        var continuedOn = AwaitAndGetThreadAsync(ui.Queue.BeginInvokeIfRequired(() => { }));
+        gate.Set();
+        var thread = await continuedOn.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotSame(ui.Thread, thread);
+    }
+
+    [Fact(Timeout = TestTimeout)]
     public async Task BeginInvokeIfRequired_FromAnotherThread_ActionThrows_FaultsTheTask()
     {
         // Arrange
@@ -205,8 +237,20 @@ public sealed class DispatcherQueueExtensionsTests
         Assert.False(ran);
     }
 
-    // The task of an extension method completes on the UI thread, and an awaiting caller without a
-    // synchronization context goes on there; disposing the queue thread there would deadlock.
+    // Awaits the task as a caller without a synchronization context does, and tells which thread
+    // the caller went on on.
+    private static async Task<Thread> AwaitAndGetThreadAsync(Task task)
+    {
+        await task;
+        var thread = Thread.CurrentThread;
+
+        // Leave the UI thread before the test goes on, also when the check fails.
+        await Task.Yield();
+        return thread;
+    }
+
+    // A task that completes on the UI thread, such as the shutdown, resumes an awaiting caller
+    // without a synchronization context there; disposing the queue thread there would deadlock.
     private static async Task WaitOffTheUiThreadAsync(
         Task task,
         CancellationToken cancellationToken)

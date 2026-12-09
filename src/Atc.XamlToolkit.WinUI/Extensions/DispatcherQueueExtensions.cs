@@ -51,6 +51,11 @@ public static class DispatcherQueueExtensions
     /// <param name="priority">The priority at which the action is invoked, if required. The default is <see cref="DispatcherQueuePriority.Normal"/>.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="dispatcherQueue"/> or <paramref name="action"/> is null.</exception>
+    /// <remarks>
+    /// From another thread the action is queued, and the task completes when it has run. A caller
+    /// that awaits the task goes on on the thread pool, not on the UI thread, unless it has a
+    /// synchronization context of its own.
+    /// </remarks>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "OK")]
     public static async Task InvokeAsyncIfRequired(
         this DispatcherQueue dispatcherQueue,
@@ -66,7 +71,8 @@ public static class DispatcherQueueExtensions
         }
         else
         {
-            var tcs = new TaskCompletionSource<bool>();
+            // Completed on the UI thread: a caller that awaits the task must not go on there.
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var enqueued = dispatcherQueue.TryEnqueue(priority, () =>
             {
                 try
@@ -98,6 +104,11 @@ public static class DispatcherQueueExtensions
     /// <param name="priority">The priority at which the action is invoked, if required. The default is <see cref="DispatcherQueuePriority.Normal"/>.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="dispatcherQueue"/> or <paramref name="action"/> is null.</exception>
+    /// <remarks>
+    /// From another thread the action is queued, and the task completes when it has run. A caller
+    /// that awaits the task goes on on the thread pool, not on the UI thread, unless it has a
+    /// synchronization context of its own.
+    /// </remarks>
     public static Task BeginInvokeIfRequired(
         this DispatcherQueue dispatcherQueue,
         Action action,
@@ -112,7 +123,8 @@ public static class DispatcherQueueExtensions
             return Task.CompletedTask;
         }
 
-        var tcs = new TaskCompletionSource<bool>();
+        // Completed on the UI thread: a caller that awaits the task must not go on there.
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var enqueued = dispatcherQueue.TryEnqueue(priority, () =>
         {
             try
