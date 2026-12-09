@@ -318,8 +318,84 @@ internal static class ViewModelGeneratorHelper
             HintName = classSymbol.GetHintName(),
             IsSealed = classSymbol.IsSealed,
             GenerateDocumentation = FrameworkElementInspectorHelper.HasGenerateDocumentationDefaultAttribute(classSymbol),
+            HidingMembers = GetHidingMembers(classSymbol),
         };
     }
+
+    // The generated members that hide a member of a base class, which implements the interface
+    // by hand: the PropertyChanged event hides any member of that name, a method hides the
+    // members of that name that are not methods and the methods with its signature.
+    private static EquatableArray<string> GetHidingMembers(
+        INamedTypeSymbol classSymbol)
+    {
+        var hidingMembers = new List<string>();
+
+        if (HidesABaseMember(classSymbol, NameConstants.PropertyChanged, hasTheSignature: null))
+        {
+            hidingMembers.Add(NameConstants.PropertyChanged);
+        }
+
+        foreach (var name in new[] { NameConstants.RaisePropertyChanged, NameConstants.OnPropertyChanged })
+        {
+            if (HidesABaseMember(classSymbol, name, TakesAPropertyName))
+            {
+                hidingMembers.Add(name);
+            }
+        }
+
+        if (HidesABaseMember(classSymbol, NameConstants.Set, IsSetMethod))
+        {
+            hidingMembers.Add(NameConstants.Set);
+        }
+
+        return new EquatableArray<string>(hidingMembers.ToArray());
+    }
+
+    private static bool HidesABaseMember(
+        INamedTypeSymbol classSymbol,
+        string name,
+        Func<IMethodSymbol, bool>? hasTheSignature)
+    {
+        for (var baseType = classSymbol.BaseType; baseType is not null; baseType = baseType.BaseType)
+        {
+            foreach (var member in baseType.GetMembers(name))
+            {
+                if (!member.IsVisibleToDerivedClass(classSymbol.ContainingAssembly))
+                {
+                    continue;
+                }
+
+                if (hasTheSignature is null ||
+                    member is not IMethodSymbol method ||
+                    hasTheSignature(method))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // RaisePropertyChanged(string) and OnPropertyChanged(string).
+    private static bool TakesAPropertyName(IMethodSymbol method)
+        => method.Arity == 0 &&
+           method.Parameters.Length == 1 &&
+           IsPropertyNameParameter(method.Parameters[0]);
+
+    // Set<T>(ref T, T, string).
+    private static bool IsSetMethod(IMethodSymbol method)
+        => method.Arity == 1 &&
+           method.Parameters.Length == 3 &&
+           method.Parameters[0].RefKind != RefKind.None &&
+           SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, method.TypeParameters[0]) &&
+           method.Parameters[1].RefKind == RefKind.None &&
+           SymbolEqualityComparer.Default.Equals(method.Parameters[1].Type, method.TypeParameters[0]) &&
+           IsPropertyNameParameter(method.Parameters[2]);
+
+    private static bool IsPropertyNameParameter(IParameterSymbol parameter)
+        => parameter.RefKind == RefKind.None &&
+           parameter.Type.SpecialType == SpecialType.System_String;
 
     /// <summary>
     /// Syntax-only check for the <c>[INotifyPropertyChanged]</c> attribute. Used by both the

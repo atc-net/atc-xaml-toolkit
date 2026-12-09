@@ -62,14 +62,17 @@ internal static class NameConstants
     public const string ObservableDtoViewModelAttribute = nameof(ObservableDtoViewModelAttribute);
     public const string ObservableObject = nameof(ObservableObject);
     public const string ObservableProperty = nameof(ObservableProperty);
+    public const string OnPropertyChanged = nameof(OnPropertyChanged);
     public const string ObservablePropertyAttribute = nameof(ObservablePropertyAttribute);
     public const string ObservableValidator = nameof(ObservableValidator);
     public const string ParameterValue = nameof(ParameterValue);
     public const string ParameterValues = nameof(ParameterValues);
     public const string PropertyChangedCallback = nameof(PropertyChangedCallback);
+    public const string PropertyChanged = nameof(PropertyChanged);
     public const string PropertyName = nameof(PropertyName);
     public const string Register = nameof(Register);
     public const string RegisterAttached = nameof(RegisterAttached);
+    public const string RaisePropertyChanged = nameof(RaisePropertyChanged);
     public const string RelayCommand = nameof(RelayCommand);
     public const string RelayCommandAttribute = nameof(RelayCommandAttribute);
     public const string TemplatePartField = nameof(TemplatePartField);
@@ -104,6 +107,7 @@ internal static class NameConstants
     public const string GenerateHandlerMethods = nameof(GenerateHandlerMethods);
     public const string IsReadOnly = nameof(IsReadOnly);
     public const string RoutedEvent = nameof(RoutedEvent);
+    public const string Set = nameof(Set);
     public const string SetterAccessModifier = nameof(SetterAccessModifier);
     public const string RoutedEventAttribute = nameof(RoutedEventAttribute);
     public const string RoutedEventHandler = nameof(RoutedEventHandler);

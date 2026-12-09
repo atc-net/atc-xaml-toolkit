@@ -106,7 +106,7 @@ A class that derives from an `[INotifyPropertyChanged]` class inherits its membe
 The attribute is reported as `AtcXamlToolkit0017` where it does not apply as written:
 
 - **The base class already implements `INotifyPropertyChanged`** through `ObservableObject`, `ViewModelBase` or `[INotifyPropertyChanged]`: nothing is generated for the attribute, and the class uses the base's members. Remove the attribute.
-- **The base class implements `INotifyPropertyChanged` by hand:** the members are still generated, so code that calls them keeps compiling, but the generated `PropertyChanged` event hides the base's, and the changes the base raises do not reach subscribers. Let the base class derive from `ObservableObject` or carry `[INotifyPropertyChanged]`, then remove the attribute.
+- **The base class implements `INotifyPropertyChanged` by hand:** the members are still generated, so code that calls them keeps compiling, but the generated `PropertyChanged` event hides the base's, and the changes the base raises do not reach subscribers. A generated member that hides a member of the base is declared with `new`, so the generated code has no CS0108 or CS0114 warning. Let the base class derive from `ObservableObject` or carry `[INotifyPropertyChanged]`, then remove the attribute.
 - **A static class or a record:** nothing is generated. The attribute supports classes only, and a static class cannot implement an interface.
 
 ### When to choose what

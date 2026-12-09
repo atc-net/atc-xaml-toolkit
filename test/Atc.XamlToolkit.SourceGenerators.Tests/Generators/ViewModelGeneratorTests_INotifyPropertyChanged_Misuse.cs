@@ -105,6 +105,44 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
         ImplementsINotifyPropertyChangedInGeneratedCode("Item", inputCode).Should().BeTrue();
     }
 
+    // A generated member that hides a member of the base class is declared with 'new', so the
+    // generated code has no warning (CS0108, CS0114); one that hides nothing is declared without
+    // it (CS0109).
+    [Theory]
+    [InlineData("public event PropertyChangedEventHandler? PropertyChanged;")]
+    [InlineData("public virtual event PropertyChangedEventHandler? PropertyChanged;")]
+    [InlineData("public event PropertyChangedEventHandler? PropertyChanged; protected void OnPropertyChanged([CallerMemberName] string? propertyName = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));")]
+    [InlineData("public event PropertyChangedEventHandler? PropertyChanged; protected virtual void RaisePropertyChanged(string propertyName) { }")]
+    [InlineData("public event PropertyChangedEventHandler? PropertyChanged; protected bool Set<TValue>(ref TValue field, TValue value, string? propertyName = null) => false;")]
+    [InlineData("public event PropertyChangedEventHandler? PropertyChanged; protected int OnPropertyChanged => 0;")]
+    [InlineData("event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged { add { } remove { } }")]
+    [InlineData("event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged { add { } remove { } } private void OnPropertyChanged(string? propertyName) { }")]
+    [InlineData("event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged { add { } remove { } } protected void OnPropertyChanged(int value) { } protected bool Set<TValue>(ref TValue field, TValue value) => false;")]
+    public void INotifyPropertyChanged_OnAClassWhoseBaseImplementsItByHand_GeneratesCodeWithoutWarnings(
+        string baseMembers)
+    {
+        var inputCode = Code(
+            $$"""
+              using System.ComponentModel;
+              using System.Runtime.CompilerServices;
+
+              public class ItemBase : INotifyPropertyChanged
+              {
+                  {{baseMembers}}
+              }
+
+              [INotifyPropertyChanged]
+              public partial class Item : ItemBase
+              {
+                  [ObservableProperty]
+                  private string name = string.Empty;
+              }
+              """);
+
+        AssertCompilesWithAllGenerators(inputCode);
+        ImplementsINotifyPropertyChangedInGeneratedCode("Item", inputCode).Should().BeTrue();
+    }
+
     [Theory]
     [InlineData("[INotifyPropertyChanged] public static partial class Item { }")]
     [InlineData("[INotifyPropertyChanged] public partial record Item { }")]

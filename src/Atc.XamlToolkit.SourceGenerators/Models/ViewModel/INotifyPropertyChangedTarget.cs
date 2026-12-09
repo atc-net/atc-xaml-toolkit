@@ -37,4 +37,11 @@ internal sealed record INotifyPropertyChangedTarget(
     /// as asked for with <c>[assembly: GenerateDocumentationDefault]</c>.
     /// </summary>
     public bool GenerateDocumentation { get; set; }
+
+    /// <summary>
+    /// Gets or sets the names of the generated members that hide a member of a base class
+    /// that implements <c>INotifyPropertyChanged</c> by hand. They are declared with
+    /// <c>new</c>, so the generated code has no warning.
+    /// </summary>
+    public EquatableArray<string> HidingMembers { get; set; } = EquatableArray<string>.Empty;
 }
