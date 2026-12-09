@@ -37,6 +37,15 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(
             viewModelsToGenerate,
             static (spc, source) => Execute(spc, source));
+
+        // The diagnostics point into the syntax trees of the compilation, so that #pragma
+        // applies to them. Only the classes with something to report are combined with it,
+        // so an edit does not regenerate the files of the others.
+        context.RegisterSourceOutput(
+            viewModelsToGenerate
+                .Where(static x => x is { HasAnythingToReport: true })
+                .Combine(context.CompilationProvider),
+            static (spc, pair) => ReportDiagnostics(spc, pair.Left!, pair.Right));
     }
 
     private static void Execute(
@@ -47,8 +56,6 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         {
             return;
         }
-
-        ReportDiagnostics(context, viewModelToGenerate);
 
         var builder = new ObservableDtoViewModelBuilder
         {
@@ -86,7 +93,8 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
 
     private static void ReportDiagnostics(
         SourceProductionContext context,
-        ObservableDtoViewModelToGenerate viewModelToGenerate)
+        ObservableDtoViewModelToGenerate viewModelToGenerate,
+        Compilation compilation)
     {
         foreach (var memberNotWrapped in viewModelToGenerate.MembersNotWrapped)
         {
@@ -95,7 +103,7 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
                     memberNotWrapped.MemberName,
                     viewModelToGenerate.ClassName,
                     memberNotWrapped.Reason,
-                    viewModelToGenerate.AttributeLocation?.ToLocation()));
+                    viewModelToGenerate.AttributeLocation?.ToLocation(compilation)));
         }
 
         foreach (var ignoredOption in viewModelToGenerate.IgnoredOptions)
@@ -106,7 +114,7 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
                     "[ObservableDtoViewModel]",
                     viewModelToGenerate.ClassName,
                     ignoredOption.Reason,
-                    ignoredOption.Location?.ToLocation()));
+                    ignoredOption.Location?.ToLocation(compilation)));
         }
     }
 }

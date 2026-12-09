@@ -38,6 +38,7 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
             .ContainSingle(x => x.Id == DuplicateNameDiagnosticId)
             .Subject;
 
+        diagnostic.Location.Kind.Should().Be(LocationKind.SourceFile);
         diagnostic.Location.SourceSpan.Start.Should().Be(inputCode.LastIndexOf(expectedLocatedText, StringComparison.Ordinal));
         inputCode.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).Should().Be(expectedLocatedText);
 

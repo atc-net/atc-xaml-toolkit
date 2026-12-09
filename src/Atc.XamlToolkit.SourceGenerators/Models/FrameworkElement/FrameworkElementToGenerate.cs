@@ -29,10 +29,10 @@ internal sealed record FrameworkElementToGenerate(
     public EquatableArray<TemplatePartToGenerate> TemplatePartsToGenerate { get; set; } = EquatableArray<TemplatePartToGenerate>.Empty;
 
     /// <summary>
-    /// Gets or sets the names of the types given to <c>[UseDependencyPropertyTemplate]</c>
-    /// that cannot be applied as a property template.
+    /// Gets or sets the types given to <c>[UseDependencyPropertyTemplate]</c> that cannot be
+    /// applied as a property template.
     /// </summary>
-    public EquatableArray<string> UnusablePropertyTemplates { get; set; } = EquatableArray<string>.Empty;
+    public EquatableArray<UnusableTemplateToReport> UnusablePropertyTemplates { get; set; } = EquatableArray<UnusableTemplateToReport>.Empty;
 
     /// <summary>
     /// Gets or sets the members that are left out because another member generates the same name.
@@ -51,4 +51,16 @@ internal sealed record FrameworkElementToGenerate(
            RelayCommandsToGenerate.Count > 0 ||
            DefaultStyleKey is not null ||
            TemplatePartsToGenerate.Count > 0;
+
+    /// <summary>
+    /// Gets a value indicating whether there is any diagnostic to report for the class.
+    /// </summary>
+    public bool HasAnythingToReport
+        => !UnusablePropertyTemplates.IsEmpty ||
+           !IgnoredTemplateOptions.IsEmpty ||
+           !DuplicateMembers.IsEmpty ||
+           DefaultStyleKey?.OverrideNotCalledLocation is not null ||
+           AttachedPropertiesToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty) ||
+           DependencyPropertiesToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty) ||
+           RoutedEventsToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty);
 }

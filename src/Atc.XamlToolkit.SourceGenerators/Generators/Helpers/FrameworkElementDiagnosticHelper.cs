@@ -20,13 +20,14 @@ internal static class FrameworkElementDiagnosticHelper
                 transform: static (ctx, cancellationToken) => GetFieldProblems(ctx, cancellationToken))
             .Where(static problems => problems.Count > 0)
             .WithTrackingName("FrameworkElementGenerator.FieldProblems")
-            .Combine(context.CompilationProvider.Select(static (c, _) => c.GetXamlPlatform()));
+            .Combine(context.CompilationProvider);
 
         context.RegisterSourceOutput(
             fieldProblems,
             static (spc, pair) =>
             {
-                var (problems, platform) = pair;
+                var (problems, compilation) = pair;
+                var platform = compilation.GetXamlPlatform();
 
                 foreach (var problem in problems)
                 {
@@ -36,7 +37,7 @@ internal static class FrameworkElementDiagnosticHelper
                         continue;
                     }
 
-                    spc.ReportDiagnostic(CreateDiagnostic(problem));
+                    spc.ReportDiagnostic(CreateDiagnostic(problem, compilation));
                 }
             });
     }
@@ -55,12 +56,15 @@ internal static class FrameworkElementDiagnosticHelper
                 predicate: static (syntaxNode, _) => IsPropertyTemplateCandidate(syntaxNode),
                 transform: static (ctx, cancellationToken) => GetPropertyTemplateProblems(ctx, cancellationToken))
             .Where(static problems => problems.Count > 0)
-            .WithTrackingName("FrameworkElementGenerator.PropertyTemplateProblems");
+            .WithTrackingName("FrameworkElementGenerator.PropertyTemplateProblems")
+            .Combine(context.CompilationProvider);
 
         context.RegisterSourceOutput(
             templateProblems,
-            static (spc, problems) =>
+            static (spc, pair) =>
             {
+                var (problems, compilation) = pair;
+
                 foreach (var problem in problems)
                 {
                     spc.ReportDiagnostic(
@@ -68,7 +72,7 @@ internal static class FrameworkElementDiagnosticHelper
                             problem.AttributeName,
                             problem.TemplateName,
                             problem.Reason,
-                            problem.Location?.ToLocation()));
+                            problem.Location?.ToLocation(compilation)));
                 }
             });
     }
@@ -283,9 +287,11 @@ internal static class FrameworkElementDiagnosticHelper
         return null;
     }
 
-    private static Diagnostic CreateDiagnostic(FieldProblemToReport problem)
+    private static Diagnostic CreateDiagnostic(
+        FieldProblemToReport problem,
+        Compilation compilation)
     {
-        var location = problem.Location?.ToLocation();
+        var location = problem.Location?.ToLocation(compilation);
 
         return problem.Problem switch
         {

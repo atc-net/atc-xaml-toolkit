@@ -4,9 +4,11 @@ internal static class RelayCommandInspector
 {
     public static List<RelayCommandToGenerate> Inspect(
         INamedTypeSymbol classSymbol,
-        ImmutableArray<ISymbol> memberSymbols)
+        ImmutableArray<ISymbol> memberSymbols,
+        ICollection<DuplicateCommandToReport>? duplicateCommands = null)
     {
         var result = new List<RelayCommandToGenerate>();
+        var commandNames = new HashSet<string>(StringComparer.Ordinal);
 
         // Project-level default for the GenerateDocumentation flag, opted in via
         // [assembly: GenerateDocumentationDefault]. When present, methods that
@@ -31,6 +33,8 @@ internal static class RelayCommandInspector
                     continue;
                 }
 
+                var count = result.Count;
+
                 AppendRelayCommandToGenerate(
                     classSymbol,
                     methodSymbol,
@@ -38,6 +42,16 @@ internal static class RelayCommandInspector
                     attr,
                     generateDocumentationDefault,
                     result);
+
+                // Each [RelayCommand] after the first that generates a command of the same name.
+                if (duplicateCommands is not null &&
+                    result.Count > count &&
+                    !commandNames.Add(result[result.Count - 1].CommandName))
+                {
+                    duplicateCommands.Add(new DuplicateCommandToReport(
+                        result[result.Count - 1].CommandName,
+                        DiagnosticLocation.From(attr)));
+                }
             }
         }
 

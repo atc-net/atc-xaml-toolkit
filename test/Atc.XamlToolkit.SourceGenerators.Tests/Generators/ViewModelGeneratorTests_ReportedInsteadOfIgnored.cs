@@ -19,6 +19,7 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .ContainSingle(x => x.Id == id)
             .Subject;
 
+        diagnostic.Location.Kind.Should().Be(LocationKind.SourceFile);
         diagnostic.Location.SourceSpan.Start.Should().Be(inputCode.LastIndexOf(expectedLocatedText, StringComparison.Ordinal));
         inputCode.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).Should().Be(expectedLocatedText);
     }

@@ -11,6 +11,11 @@ internal sealed class ViewModelInspectorResult(
 
     public List<ComputedPropertyToGenerate> ComputedPropertiesToGenerate { get; } = computedPropertiesToGenerate;
 
+    /// <summary>
+    /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the same name.
+    /// </summary>
+    public List<DuplicateCommandToReport> DuplicateCommands { get; set; } = [];
+
     public bool FoundAnythingToGenerate
         => PropertiesToGenerate.Count > 0 ||
            RelayCommandsToGenerate.Count > 0;

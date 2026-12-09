@@ -997,7 +997,8 @@ public sealed partial class ViewModelGeneratorTests
             }
             """;
 
-        var expectedErrorCodes = new[] { "AtcXamlToolkit0001" };
+        // Each [RelayCommand] after the first generates the same command name.
+        var expectedErrorCodes = new[] { "AtcXamlToolkit0001", "AtcXamlToolkit0001", "AtcXamlToolkit0001" };
 
         var generatorResult = RunGenerator<ViewModelGenerator>(inputCode);
 

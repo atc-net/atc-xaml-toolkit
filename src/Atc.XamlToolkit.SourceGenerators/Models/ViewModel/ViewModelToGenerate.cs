@@ -28,6 +28,19 @@ internal sealed record ViewModelToGenerate(
     /// </summary>
     public DiagnosticLocation? ClassLocation { get; set; }
 
+    /// <summary>
+    /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the
+    /// same name, reported as <c>AtcXamlToolkit0001</c>.
+    /// </summary>
+    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether there is any diagnostic to report for the class.
+    /// </summary>
+    public bool HasAnythingToReport
+        => !ConflictingUiDispatcherMemberNames.IsEmpty ||
+           !DuplicateCommands.IsEmpty;
+
     public bool ContainsRelayCommandNameDuplicates
     {
         get

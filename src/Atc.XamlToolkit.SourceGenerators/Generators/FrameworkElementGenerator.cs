@@ -38,6 +38,15 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
             viewModelsToGenerate,
             static (spc, source) => Execute(spc, source));
 
+        // The diagnostics point into the syntax trees of the compilation, so that #pragma
+        // applies to them. Only the classes with something to report are combined with it,
+        // so an edit does not regenerate the files of the others.
+        context.RegisterSourceOutput(
+            viewModelsToGenerate
+                .Where(static x => x is { HasAnythingToReport: true })
+                .Combine(context.CompilationProvider),
+            static (spc, pair) => ReportProblems(spc, pair.Left!, pair.Right));
+
         FrameworkElementGeneratorHelper.RegisterRoutedEventOnNonWpfDiagnostic(context);
         FrameworkElementDiagnosticHelper.RegisterFieldDiagnostics(context);
         FrameworkElementDiagnosticHelper.RegisterPropertyTemplateDiagnostics(context);
@@ -53,8 +62,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         SourceProductionContext context,
         FrameworkElementToGenerate? frameworkElementToGenerate)
     {
-        if (frameworkElementToGenerate is null ||
-            !ReportProblems(context, frameworkElementToGenerate))
+        if (frameworkElementToGenerate is not { HasAnythingToGenerate: true })
         {
             return;
         }
@@ -66,7 +74,10 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
 
         frameworkElementBuilder.GenerateStart(frameworkElementToGenerate);
 
-        GenerateDefaultStyleKey(context, frameworkElementBuilder, frameworkElementToGenerate);
+        if (frameworkElementToGenerate.DefaultStyleKey is not null)
+        {
+            frameworkElementBuilder.GenerateDefaultStyleKey(frameworkElementToGenerate);
+        }
 
         if (frameworkElementToGenerate.AttachedPropertiesToGenerate.Count > 0)
         {
@@ -112,17 +123,30 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
     }
 
     // Reports what was asked for but cannot be generated.
-    // Returns whether there is still code to emit for the class.
-    private static bool ReportProblems(
+    private static void ReportProblems(
         SourceProductionContext context,
-        FrameworkElementToGenerate frameworkElementToGenerate)
+        FrameworkElementToGenerate frameworkElementToGenerate,
+        Compilation compilation)
     {
         var className = frameworkElementToGenerate.ClassName;
 
-        foreach (var templateName in frameworkElementToGenerate.UnusablePropertyTemplates)
+        foreach (var unusableTemplate in frameworkElementToGenerate.UnusablePropertyTemplates)
         {
             context.ReportDiagnostic(
-                DiagnosticFactory.CreateUnusablePropertyTemplate(templateName, className));
+                DiagnosticFactory.CreateUnusablePropertyTemplate(
+                    unusableTemplate.TemplateName,
+                    className,
+                    unusableTemplate.Location?.ToLocation(compilation)));
+        }
+
+        // The class has a static constructor of its own, so only a method was generated.
+        // Unless that constructor calls it, the style key is never overridden.
+        if (frameworkElementToGenerate.DefaultStyleKey?.OverrideNotCalledLocation is { } overrideNotCalledLocation)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateDefaultStyleKeyOverrideNotCalled(
+                    className,
+                    overrideNotCalledLocation.ToLocation(compilation)));
         }
 
         foreach (var ignoredOption in frameworkElementToGenerate.IgnoredTemplateOptions)
@@ -133,7 +157,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
                     ignoredOption.MemberName,
                     className,
                     ignoredOption.Reason,
-                    ignoredOption.Location?.ToLocation()));
+                    ignoredOption.Location?.ToLocation(compilation)));
         }
 
         foreach (var duplicate in frameworkElementToGenerate.DuplicateMembers)
@@ -143,9 +167,18 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
                     duplicate.Name,
                     className,
                     duplicate.Reason,
-                    duplicate.Location?.ToLocation()));
+                    duplicate.Location?.ToLocation(compilation)));
         }
 
+        ReportIgnoredMemberOptions(context, frameworkElementToGenerate, compilation);
+    }
+
+    // Reports the options of the members' attributes that have no effect.
+    private static void ReportIgnoredMemberOptions(
+        SourceProductionContext context,
+        FrameworkElementToGenerate frameworkElementToGenerate,
+        Compilation compilation)
+    {
         var ignoredOptions = frameworkElementToGenerate
             .AttachedPropertiesToGenerate
             .SelectMany(x => x.IgnoredOptions.Select(option => (x.Name, option, x.DiagnosticLocation)))
@@ -164,33 +197,9 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
                 DiagnosticFactory.CreateIgnoredOption(
                     ignoredOption.Substring(0, separator),
                     memberName,
-                    className,
+                    frameworkElementToGenerate.ClassName,
                     ignoredOption.Substring(separator + 1),
-                    location?.ToLocation()));
-        }
-
-        return frameworkElementToGenerate.HasAnythingToGenerate;
-    }
-
-    private static void GenerateDefaultStyleKey(
-        SourceProductionContext context,
-        FrameworkElementBuilder frameworkElementBuilder,
-        FrameworkElementToGenerate frameworkElementToGenerate)
-    {
-        if (frameworkElementToGenerate.DefaultStyleKey is not { } defaultStyleKey)
-        {
-            return;
-        }
-
-        frameworkElementBuilder.GenerateDefaultStyleKey(frameworkElementToGenerate);
-
-        // The class has a static constructor of its own, so only a method was generated.
-        // Unless that constructor calls it, the style key is never overridden.
-        if (frameworkElementToGenerate.XamlPlatform == XamlPlatform.Wpf &&
-            defaultStyleKey is { HasOwnStaticConstructor: true, OwnStaticConstructorCallsOverride: false })
-        {
-            context.ReportDiagnostic(
-                DiagnosticFactory.CreateDefaultStyleKeyOverrideNotCalled(frameworkElementToGenerate.ClassName));
+                    location?.ToLocation(compilation)));
         }
     }
 }

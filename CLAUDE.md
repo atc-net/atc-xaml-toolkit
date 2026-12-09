@@ -276,6 +276,7 @@ When working on source generators:
    - Builders construct code using StringBuilder and CodeAnalysis utilities
    - Models store metadata extracted by inspectors
    - Extensions provide reusable CodeAnalysis operations
+   - A diagnostic with a `DiagnosticLocation` is reported from an output of its own, combined with `context.CompilationProvider` (only the models with something to report), through `DiagnosticLocation.ToLocation(compilation)`: then it points into the syntax tree and `#pragma` and `[SuppressMessage]` apply to it. The code generation output is not combined with the compilation, so it stays cached
    - Generated code writes every type it uses with `global::` and its namespace, so a type or namespace in the consumer's code with the same name cannot take its place: fixed names come from `QualifiedNames.cs`, symbol types from `ToFullyQualifiedTypeName()`. `ToGeneratedCodeTypeName()` (the short name) is only for working out default values. The `using` directives stay, because user text copied from attributes (default values, callbacks) relies on them. Attributes copied from a field or a DTO property go through `CopiedAttributeExtensions.AddAttributesToCopy()`: kept as written when all arguments are literals, else rebuilt from `AttributeData` with `global::` names. The `ShadowedNames` folders under each sample's `SourceGeneratorTesting` declare such clashing types, so a short name in generated code breaks the sample builds
 
 5. **Source Generator Architecture**:

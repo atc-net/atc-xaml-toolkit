@@ -21,7 +21,7 @@ internal static class PropertyTemplateInspector
     /// <returns>The fields, in the order the templates are listed and the fields are declared.</returns>
     public static ImmutableArray<ISymbol> GetTemplateMembers(
         INamedTypeSymbol classSymbol,
-        List<string> unusableTemplates)
+        List<UnusableTemplateToReport> unusableTemplates)
         => GetTemplateMembers(classSymbol, unusableTemplates, documentationValues: null, ignoredOptions: null);
 
     /// <summary>
@@ -35,7 +35,7 @@ internal static class PropertyTemplateInspector
     /// <returns>The fields, in the order the templates are listed and the fields are declared.</returns>
     public static ImmutableArray<ISymbol> GetTemplateMembers(
         INamedTypeSymbol classSymbol,
-        List<string> unusableTemplates,
+        List<UnusableTemplateToReport> unusableTemplates,
         Dictionary<string, string[]>? documentationValues,
         ICollection<IgnoredOptionToReport>? ignoredOptions)
     {
@@ -70,7 +70,7 @@ internal static class PropertyTemplateInspector
             // part of what the compiler lets a referencing project see.
             if (!IsTemplate(templateType.OriginalDefinition) || members.Count == 0)
             {
-                unusableTemplates.Add(templateType.Name);
+                unusableTemplates.Add(new UnusableTemplateToReport(templateType.Name, DiagnosticLocation.From(attribute)));
                 continue;
             }
 
