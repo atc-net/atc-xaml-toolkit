@@ -7,7 +7,8 @@ internal static class PropertySymbolExtensions
 {
     public static List<string> ExtractPropertyAttributes(
         this IPropertySymbol propertySymbol,
-        ISet<string> requiredNamespaces)
+        ISet<string> requiredNamespaces,
+        INamedTypeSymbol? targetClass = null)
     {
         var attributes = new List<string>();
 
@@ -18,7 +19,8 @@ internal static class PropertySymbolExtensions
                 propertySymbol.AddAttributesToCopy(
                     propertyDeclaration.AttributeLists,
                     attributes,
-                    requiredNamespaces);
+                    requiredNamespaces,
+                    targetClass: targetClass);
             }
         }
 

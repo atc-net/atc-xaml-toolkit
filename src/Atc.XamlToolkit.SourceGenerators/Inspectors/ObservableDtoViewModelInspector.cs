@@ -76,7 +76,7 @@ internal static class ObservableDtoViewModelInspector
         var isRecord = dtoTypeSymbol.IsRecord;
         var hasCustomToString = HasCustomToString(dtoTypeSymbol);
         var membersNotWrapped = new List<DtoMemberNotWrapped>();
-        var properties = dtoTypeSymbol.ExtractProperties(ignorePropertyNames, viewModelClassSymbol.ContainingAssembly, membersNotWrapped);
+        var properties = dtoTypeSymbol.ExtractProperties(ignorePropertyNames, viewModelClassSymbol.ContainingAssembly, membersNotWrapped, viewModelClassSymbol);
 
         // Counted before a property is left out: a DTO whose properties are all left out
         // still gets the constructor and InnerModel that the user's code calls. Only the DTO's

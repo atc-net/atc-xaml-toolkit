@@ -2249,7 +2249,7 @@ public partial class PersonViewModel
 
 The attributes of a DTO property, and of an `[ObservableProperty]` field, are put on the generated property, which is in another file and maybe another namespace:
 
-- An attribute whose arguments are all literals, written with its own name, is copied as written, and the generated file imports its namespace: `[Required]`, `[MinLength(2, ErrorMessage = "...")]`, `[Range(-1, 100)]`.
+- An attribute whose arguments are all literals, written with its own name, is copied as written, and the generated file imports its namespace: `[Required]`, `[MinLength(2, ErrorMessage = "...")]`, `[Range(-1, 100)]`. For a DTO property, the view model's scope must not give that name another type, as the name would find it before the `using` directives: a type nested in the view model, the classes that contain it or their base classes, or a type in the view model's namespace or an enclosing one. Otherwise the attribute is written as below.
 - Any other is written from its values, with `global::` names, so that it does not depend on the `using` directives, the namespace or the aliases of the file it was written in. A constant, `nameof`, `typeof`, an enum member, `using static` and a `using` alias all work:
 
 ```csharp
