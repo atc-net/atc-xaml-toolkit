@@ -5,7 +5,34 @@ internal static class RoutedEventInspector
     public static List<RoutedEventToGenerate> Inspect(
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
-        ICollection<DuplicateMemberToReport>? duplicates = null)
+        ICollection<DuplicateMemberToReport>? duplicates = null,
+        Func<string, (string Name, string Owner)?>? findClash = null)
+    {
+        duplicates ??= new List<DuplicateMemberToReport>();
+        var candidates = GetCandidates(classSymbol, memberSymbols);
+
+        if (findClash is not null)
+        {
+            candidates = DuplicateMemberHelper.LeaveOutNamesOfEarlierKinds(
+                classSymbol,
+                candidates,
+                x => x.Name,
+                findClash,
+                "Rename the field.",
+                duplicates);
+        }
+
+        return DuplicateMemberHelper.KeepFirstOfEachName(
+            classSymbol,
+            candidates,
+            x => x.Name,
+            "Rename one of the fields.",
+            duplicates);
+    }
+
+    private static List<(IFieldSymbol Field, RoutedEventToGenerate Member)> GetCandidates(
+        INamedTypeSymbol classSymbol,
+        ImmutableArray<ISymbol> memberSymbols)
     {
         var candidates = new List<(IFieldSymbol Field, RoutedEventToGenerate Member)>();
 
@@ -59,12 +86,7 @@ internal static class RoutedEventInspector
             candidates.AddRange(found.Select(x => (fieldSymbol, x)));
         }
 
-        return DuplicateMemberHelper.KeepFirstOfEachName(
-            classSymbol,
-            candidates,
-            x => x.Name,
-            "Rename one of the fields.",
-            duplicates ?? new List<DuplicateMemberToReport>());
+        return candidates;
     }
 
     private static readonly SymbolDisplayFormat ClosedHandlerTypeFormat = SymbolDisplayFormat

@@ -9,11 +9,12 @@ internal static class DependencyPropertyInspector<T>
         ImmutableArray<ISymbol> memberSymbols,
         string primaryAttributeName,
         string secondaryAttributeName,
-        ICollection<DuplicateMemberToReport>? duplicates = null)
+        ICollection<DuplicateMemberToReport>? duplicates = null,
+        Func<string, (string Name, string Owner)?>? findClash = null)
     {
         duplicates ??= new List<DuplicateMemberToReport>();
 
-        var properties = InspectFromClass(xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates);
+        var properties = InspectFromClass(xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates, findClash);
 
         // A field named like a property of an attribute on the class is left out.
         var fields = DuplicateMemberHelper.LeaveOutNamesOfTheClass(
@@ -22,6 +23,17 @@ internal static class DependencyPropertyInspector<T>
             x => x.Name,
             new HashSet<string>(properties.Select(x => x.Name), StringComparer.Ordinal),
             duplicates);
+
+        if (findClash is not null)
+        {
+            fields = DuplicateMemberHelper.LeaveOutNamesOfEarlierKinds(
+                classSymbol,
+                fields,
+                x => x.Name,
+                findClash,
+                "Rename the field, or give it another PropertyName.",
+                duplicates);
+        }
 
         properties.AddRange(
             DuplicateMemberHelper.KeepFirstOfEachName(
@@ -39,7 +51,8 @@ internal static class DependencyPropertyInspector<T>
         INamedTypeSymbol classSymbol,
         string primaryAttributeName,
         string secondaryAttributeName,
-        ICollection<DuplicateMemberToReport> duplicates)
+        ICollection<DuplicateMemberToReport> duplicates,
+        Func<string, (string Name, string Owner)?>? findClash)
     {
         var properties = new List<T>();
 
@@ -64,6 +77,15 @@ internal static class DependencyPropertyInspector<T>
                     duplicates.Add(new DuplicateMemberToReport(
                         property.Name,
                         "the attribute is left out, because an attribute before it on the class generates it already. Remove one of them.",
+                        DiagnosticLocation.From(propertyAttribute)));
+                    continue;
+                }
+
+                if (findClash?.Invoke(property.Name) is { } clash)
+                {
+                    duplicates.Add(new DuplicateMemberToReport(
+                        clash.Name,
+                        $"the attribute is left out, because {clash.Owner} generates it already. Remove one of them, or give one of them another name.",
                         DiagnosticLocation.From(propertyAttribute)));
                     continue;
                 }
