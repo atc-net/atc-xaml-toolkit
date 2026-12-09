@@ -4,6 +4,54 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.1.1...v4.2.0) (2026-12-09)
+
+
+### New features
+
+* let a main window view model override OnKeyDown and OnKeyUp ([45c5063](https://github.com/atc-net/atc-xaml-toolkit/commit/45c50635c0a0fa55b87bf7065ef6707de0c4d0b5))
+
+
+### Bug fixes
+
+* apply every [ObservableProperty] option to the properties of an [ObservableDtoViewModel] class ([edfd36a](https://github.com/atc-net/atc-xaml-toolkit/commit/edfd36a45f0715b9157e84150dda2b10f0778e39))
+* call Broadcast for BroadcastOnChange only when the class has one it can call ([2e6bd81](https://github.com/atc-net/atc-xaml-toolkit/commit/2e6bd8191e79f14b53757ff7164778e8f84b687f))
+* close the window on a request that comes right after a cancelled close ([09fad78](https://github.com/atc-net/atc-xaml-toolkit/commit/09fad78968770e5101f42b949431e70cda03a3f1))
+* compare text inside xml:space="preserve" exactly in the XAML content guard ([ca57da1](https://github.com/atc-net/atc-xaml-toolkit/commit/ca57da1f823958a35f7dce781b1673c911e0a799))
+* continue an awaiting caller off the UI thread after the WinUI InvokeAsyncIfRequired and BeginInvokeIfRequired ([ce67dd9](https://github.com/atc-net/atc-xaml-toolkit/commit/ce67dd90acce16e27b8cb2281f138905a51c6b41))
+* copy the attributes of fields and DTO properties so that they compile in the generated file ([7e8addc](https://github.com/atc-net/atc-xaml-toolkit/commit/7e8addca270e79a18f90110655e574bf0851d51c))
+* declare the INotifyPropertyChanged members with new where they hide a member of a hand-written base ([190992c](https://github.com/atc-net/atc-xaml-toolkit/commit/190992c2b9ab6ff099e04b0bdb949602a40389af))
+* find an IUiDispatcher member typed as a type parameter constrained to one ([524ce0b](https://github.com/atc-net/atc-xaml-toolkit/commit/524ce0b6e90abd5704dde1786c2b5884153eb4ae))
+* format inline XAML content the same the second time and keep no-break spaces ([9760384](https://github.com/atc-net/atc-xaml-toolkit/commit/976038491ff8e8db00ee44a0405c8c4302c4ee42))
+* generate compiling commands for fixed parameter values with a token, float constants and parameterless or field CanExecute, and report command methods that cannot be commands ([7d5a030](https://github.com/atc-net/atc-xaml-toolkit/commit/7d5a03016b51298438eb4dd71453ce358ddf7724))
+* generate framework-element code that compiles for every property type, default value and name ([41cded2](https://github.com/atc-net/atc-xaml-toolkit/commit/41cded2a3f8a1582ed514fc58bb882d622c9b76e))
+* generate the first of two [RelayCommand] with the same name and report the rest, in controls too ([8d25fd9](https://github.com/atc-net/atc-xaml-toolkit/commit/8d25fd99d8ec89cd56acd89a7c673526ef85422b))
+* keep a no-break space at the ends of a markup extension value ([3dd707f](https://github.com/atc-net/atc-xaml-toolkit/commit/3dd707f1457a806021da47b9934eeb63b3e07900))
+* keep the source generators working on empty attribute values and class names that differ only in case ([39604fd](https://github.com/atc-net/atc-xaml-toolkit/commit/39604fd27510eb3cf700898f4338448d383d5f27))
+* leave an attribute value with spaces around a markup extension as written ([9d5a4c2](https://github.com/atc-net/atc-xaml-toolkit/commit/9d5a4c2d2498495dfbdade674fc824dcd49c8e33))
+* let a WindowCloser request wait while a Closing handler shows a message box ([967486d](https://github.com/atc-net/atc-xaml-toolkit/commit/967486d22669db87b6aea90985297149fe58fa9d))
+* let the content guard notice a lost no-break space in text and attribute values ([aeb54f3](https://github.com/atc-net/atc-xaml-toolkit/commit/aeb54f363ff7ffa028da78c9a6c27018a40c64ca))
+* let WindowCloser handle a request before the window is shown and from any Closing handler ([c18f09f](https://github.com/atc-net/atc-xaml-toolkit/commit/c18f09fc0b5051607c61babb1b966411e2c302f8))
+* make [ObservableDtoViewModel] compile for every DTO shape and report the members it cannot wrap ([0237132](https://github.com/atc-net/atc-xaml-toolkit/commit/023713219ac49f2165005a44a3ed2c5c70aa8912))
+* make a command asynchronous only for the Task and ValueTask of System.Threading.Tasks ([55c8fb4](https://github.com/atc-net/atc-xaml-toolkit/commit/55c8fb474b79ce0b292d60c620af1ce78cfc7e50))
+* make the dispatcher, focus and trace tests prove what they name ([f1354a4](https://github.com/atc-net/atc-xaml-toolkit/commit/f1354a4f4b8c15db052509b819ca7e3a8520e11c))
+* notice an Avalonia dispatcher that shut down before AvaloniaUiDispatcher first used it ([764bf17](https://github.com/atc-net/atc-xaml-toolkit/commit/764bf17338ed88845fcd4d4f81bfb1abbf0835d9))
+* point the generator warnings at the code so #pragma and [SuppressMessage] apply ([214fbf8](https://github.com/atc-net/atc-xaml-toolkit/commit/214fbf8328f76cfb20bc4bc4c2f1a21e972c42fb))
+* release the file from a thread of its own in the XamlStyler retry test ([893b5ec](https://github.com/atc-net/atc-xaml-toolkit/commit/893b5ecded86490b95d7fac0b4d7f1dee1601645))
+* report [INotifyPropertyChanged] where it does not apply and BroadcastOnChange without a Broadcast method ([5caf9a7](https://github.com/atc-net/atc-xaml-toolkit/commit/5caf9a7efe1885e8a1d8110a4e8dc6b1d0e13556))
+* report a CanExecute that names only base class members the class cannot use ([befb161](https://github.com/atc-net/atc-xaml-toolkit/commit/befb161aabe7f09ac3c7aad2a15201ee8c86e58e))
+* report a duplicate [RelayCommand] in an [ObservableDtoViewModel] class ([f3e66c2](https://github.com/atc-net/atc-xaml-toolkit/commit/f3e66c2cc5bdb744140b05ae78f1d74aa8ea1737))
+* report AtcXamlToolkit0021 only for a base class property read on the view model itself ([ef9192b](https://github.com/atc-net/atc-xaml-toolkit/commit/ef9192bbe435fd787f6acbcacea2c3805404f6a4))
+* report members of different kinds that generate the same name as AtcXamlToolkit0019 ([acccb16](https://github.com/atc-net/atc-xaml-toolkit/commit/acccb16cebcad5b1fa3a6a633946bf39a25b7344))
+* report the generator input that was left out without a word ([6b436e3](https://github.com/atc-net/atc-xaml-toolkit/commit/6b436e328fb2dc1ba3e5908ac3eb9debbbb18038))
+* test Invoke on the UI thread and an async Post failure without an error handler ([957a52e](https://github.com/atc-net/atc-xaml-toolkit/commit/957a52ea20243c001b587b7eff6d3e553ba0413b))
+* test the WinUI behaviors and MainWindowViewModelBase in real windows ([203ac1f](https://github.com/atc-net/atc-xaml-toolkit/commit/203ac1f9728e3ae2c8c34150a6194714a84eec91))
+* wait for the Avalonia dispatcher to finish shutting down in two tests ([1b71540](https://github.com/atc-net/atc-xaml-toolkit/commit/1b7154022cc0f0ac0c64f3815c9612d26854e8bf))
+* wait until a window has loaded, not until it has a handle, before closing it on request ([4a11201](https://github.com/atc-net/atc-xaml-toolkit/commit/4a11201500ce073854578ebfca3971e6577d1059))
+* wrap the members a DTO inherits from base classes in its own assembly ([05edb94](https://github.com/atc-net/atc-xaml-toolkit/commit/05edb949edc95cdb1da4e79cd2559d2430550247))
+* write a DTO attribute with global:: names when the view model gives its name another type ([b530bb5](https://github.com/atc-net/atc-xaml-toolkit/commit/b530bb5a1c7d3e410e3dd7d5f819e68491182cbf))
+* write every type in generated code with global:: so a type or namespace of the consumer cannot take its place ([c15050f](https://github.com/atc-net/atc-xaml-toolkit/commit/c15050f70c6601c98a05024f033a1172e940a8e6))
+
 ## [4.1.1](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.1.0...v4.1.1) (2026-12-08)
 
 
