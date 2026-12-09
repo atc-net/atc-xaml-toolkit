@@ -20,6 +20,13 @@ namespace Atc.XamlToolkit.Mvvm;
 /// milliseconds, below input and rendering. A request after the window closed is ignored.
 /// </para>
 /// <para>
+/// WPF cannot be asked whether it is closing a window that is not visible, a maximized window with
+/// <see cref="Window.ShowActivated"/> <see langword="false"/>, a transparent window with a
+/// <see cref="Window.WindowStyle"/>, or a window class that coerces <c>Visibility</c> itself. On such a
+/// window a request from a <c>Closing</c> handler that runs before the closer's is carried out at
+/// once, and WPF refuses to close a window shown with <see cref="Window.Show"/> while it is closing.
+/// </para>
+/// <para>
 /// The window stops listening when <c>Source</c> changes and when the window closes, so a view model
 /// that lives longer than its window does not keep the window alive.
 /// </para>
@@ -151,7 +158,8 @@ public static class WindowCloser
                 return;
             }
 
-            if (new WindowInteropHelper(window).Handle == nint.Zero)
+            // Not shown yet; the window can have a handle already (WindowInteropHelper.EnsureHandle).
+            if (!window.IsLoaded)
             {
                 CloseWhenLoaded(dialogResult);
                 return;
