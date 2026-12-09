@@ -678,6 +678,140 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
         Assert.Contains("global::Avalonia.Threading.Dispatcher.UIThread", generatedCode, StringComparison.Ordinal);
     }
 
+    // A member typed as a type parameter is an IUiDispatcher when one of its constraints is.
+    [Theory]
+    [InlineData("<TDispatcher>", "where TDispatcher : IUiDispatcher")]
+    [InlineData("<TDispatcher>", "where TDispatcher : class, IUiDispatcher")]
+    [InlineData("<TDispatcher>", "where TDispatcher : struct, IUiDispatcher")]
+    [InlineData("<TDispatcher>", "where TDispatcher : IAppDispatcher")]
+    [InlineData("<TDispatcher>", "where TDispatcher : AppDispatcher")]
+    [InlineData("<TDispatcher, TBase>", "where TDispatcher : TBase where TBase : IUiDispatcher")]
+    public void AutoSetIsBusy_WithAFieldOfATypeParameterThatIsAUiDispatcher_UsesIt(
+        string typeParameters,
+        string constraints)
+    {
+        var inputCode =
+            $$"""
+              using Atc.XamlToolkit.Threading;
+
+              namespace TestNamespace;
+
+              public interface IAppDispatcher : IUiDispatcher
+              {
+              }
+
+              public abstract class AppDispatcher : IAppDispatcher
+              {
+                  public abstract bool CheckAccess();
+
+                  public abstract void Invoke(Action action, UiDispatcherPriority priority = UiDispatcherPriority.Normal);
+
+                  public abstract T Invoke<T>(Func<T> func, UiDispatcherPriority priority = UiDispatcherPriority.Normal);
+
+                  public abstract Task InvokeAsync(Action action, UiDispatcherPriority priority = UiDispatcherPriority.Normal, CancellationToken cancellationToken = default);
+
+                  public abstract Task<T> InvokeAsync<T>(Func<T> func, UiDispatcherPriority priority = UiDispatcherPriority.Normal, CancellationToken cancellationToken = default);
+
+                  public abstract Task InvokeAsync(Func<Task> func, UiDispatcherPriority priority = UiDispatcherPriority.Normal, CancellationToken cancellationToken = default);
+
+                  public abstract Task<T> InvokeAsync<T>(Func<Task<T>> func, UiDispatcherPriority priority = UiDispatcherPriority.Normal, CancellationToken cancellationToken = default);
+
+                  public abstract void Post(Action action, UiDispatcherPriority priority = UiDispatcherPriority.Normal);
+
+                  public abstract void Post(Func<Task> func, UiDispatcherPriority priority = UiDispatcherPriority.Normal);
+              }
+
+              public partial class TestViewModel{{typeParameters}}(TDispatcher dispatcher) : ViewModelBase
+                  {{constraints}}
+              {
+                  private readonly TDispatcher dispatcher = dispatcher;
+
+                  [RelayCommand(AutoSetIsBusy = true)]
+                  public void Save()
+                  {
+                  }
+
+                  [RelayCommand(AutoSetIsBusy = true)]
+                  public Task LoadAsync(CancellationToken cancellationToken)
+                      => Task.CompletedTask;
+              }
+              """;
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var generatedCode = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
+
+        Assert.Contains("IUiDispatcher? uiDispatcher0 = this.dispatcher;", generatedCode, StringComparison.Ordinal);
+    }
+
+    // A type parameter without such a constraint is not one, also when its constraints name
+    // each other, which does not compile.
+    [Theory]
+    [InlineData("<TDispatcher>", "where TDispatcher : class")]
+    [InlineData("<TDispatcher, TOther>", "where TDispatcher : TOther where TOther : TDispatcher")]
+    public void AutoSetIsBusy_WithAFieldOfATypeParameterThatIsNotAUiDispatcher_DoesNotUseIt(
+        string typeParameters,
+        string constraints)
+    {
+        var inputCode =
+            $$"""
+              using Atc.XamlToolkit.Threading;
+
+              namespace TestNamespace;
+
+              public partial class TestViewModel{{typeParameters}}(TDispatcher dispatcher) : ViewModelBase
+                  {{constraints}}
+              {
+                  private readonly TDispatcher dispatcher = dispatcher;
+
+                  [RelayCommand(AutoSetIsBusy = true)]
+                  public void Save()
+                  {
+                  }
+              }
+              """;
+
+        var generatedCode = GetGeneratedCode(inputCode);
+
+        Assert.DoesNotContain("uiDispatcher0", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("global::System.Windows.Application.Current?.Dispatcher", generatedCode, StringComparison.Ordinal);
+    }
+
+    // It counts with the other fields: two are a conflict.
+    [Fact]
+    public void AutoSetIsBusy_WithAFieldOfATypeParameterAndAnotherField_ReportsAtcXamlToolkit0015()
+    {
+        const string inputCode =
+            """
+            using Atc.XamlToolkit.Threading;
+
+            namespace TestNamespace;
+
+            public partial class TestViewModel<TDispatcher>(TDispatcher dispatcher) : ViewModelBase
+                where TDispatcher : IUiDispatcher
+            {
+                private readonly TDispatcher dispatcher = dispatcher;
+                private readonly IUiDispatcher other = new InlineUiDispatcher();
+
+                [RelayCommand(AutoSetIsBusy = true)]
+                public void Save()
+                {
+                }
+            }
+            """;
+
+        var generatorResult = RunGenerator<ViewModelGenerator>(inputCode);
+
+        AssertGeneratorRunResultHasDiagnostics(["AtcXamlToolkit0015"], generatorResult);
+        generatorResult.Diagnostics
+            .Single()
+            .GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+            .Should()
+            .Contain("dispatcher")
+            .And
+            .Contain("other");
+    }
+
     private static string GetGeneratedCode(string inputCode)
         => string.Join(
             Environment.NewLine,
