@@ -1587,6 +1587,7 @@ public partial class PersonViewModel
 - **Regular properties** on records can be mutated directly, so they use standard assignment
 - The `dto` field is **not readonly** when the record has primary constructor parameters, allowing reassignment with `with` expressions
 - The `dto` field **is readonly** for regular classes or records with only regular properties
+- The `dto` field is **never readonly** for a struct or a record struct, so that its setters change the view model's copy
 
 ### 🖨️ ToString Generation
 
@@ -1610,7 +1611,7 @@ public class Person
 
 ```csharp
 public override string ToString()
-    => dto?.ToString() ?? base.ToString();
+    => dto?.ToString() ?? base.ToString() ?? string.Empty;
 ```
 
 **When the DTO doesn't have a custom ToString:**
@@ -1977,6 +1978,19 @@ public partial class PersonViewModel : ViewModelBase
 
 **Note:** Property and method names are matched using **case-sensitive** comparison. Use `nameof()` expressions to avoid typos.
 
+### 🧩 DTO Members That Are Not Wrapped
+
+Each public instance property and method of the DTO gets a member of the same name in the view model. Some cannot:
+
+- **An indexer** has no name to bind to, so it is left out.
+- **A property without a get accessor the view model can call**, such as a write-only property or one with a `private get`, is left out and reported as `AtcXamlToolkit0018`.
+- **A member whose name the view model already declares** is left out, without a warning: a member you wrote in the view model, or one generated from its own `[ObservableProperty]` fields and `[RelayCommand]` methods. Your member wins.
+- **A member whose name the view model already has otherwise** is left out and reported as `AtcXamlToolkit0018`: `InnerModel`, the `dto` field, the class name, or a member of a base class, such as `IsDirty` or `IsBusy` of `ViewModelBase`. A wrapper would not compile, or would hide the base class member.
+
+A DTO method is only left out for a member that is not a method, or for a method with the same parameters; otherwise it is wrapped as an overload. List a reported member in `IgnorePropertyNames` or `IgnoreMethodNames` to leave it out without the warning.
+
+An `[Obsolete]` DTO member stays obsolete in the view model, and the generated `ToString()` does not read an obsolete property. A struct DTO is held in a field that is not `readonly`, so that its setters and methods change the view model's copy.
+
 ### Accessing the Underlying DTO
 
 The generated ViewModel automatically includes an `InnerModel` property that provides direct access to the wrapped DTO instance:
@@ -2206,6 +2220,8 @@ public partial class PersonViewModel
 ```
 
 #### Validation Configuration Options
+
+Both options need a class that derives from `ObservableValidator`, as `ViewModelBase` does: `InitializeValidation` is one of its methods. In a class that does not, the options are ignored and reported as `AtcXamlToolkit0013`.
 
 **`EnableValidationOnPropertyChanged`**
 

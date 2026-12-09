@@ -19,4 +19,10 @@ internal sealed record DtoPropertyInfo(
     /// Gets or sets the namespaces the generated file must import for the copied attributes.
     /// </summary>
     public EquatableArray<string> RequiredNamespaces { get; set; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the property is <c>[Obsolete]</c>, so the
+    /// generated <c>ToString</c> does not read it.
+    /// </summary>
+    public bool IsObsolete { get; set; }
 }

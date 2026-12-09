@@ -28,8 +28,12 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
     public void GenerateDtoFieldAndCommandBackingFields(
         ObservableDtoViewModelToGenerate viewModelToGenerate)
     {
+        // A struct is not readonly, so that its setters and methods change the view model's
+        // copy instead of a copy of it. A record with parameters is replaced with 'with'.
         var hasAnyRecordParameter = viewModelToGenerate.Properties.Any(p => p.IsRecordParameter);
-        var readonlyModifier = !viewModelToGenerate.IsDtoRecord || !hasAnyRecordParameter
+        var isReadOnly = !viewModelToGenerate.IsDtoValueType &&
+                         (!viewModelToGenerate.IsDtoRecord || !hasAnyRecordParameter);
+        var readonlyModifier = isReadOnly
             ? "readonly "
             : string.Empty;
 
@@ -167,6 +171,11 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
             var parameters = string.Join(", ", method.Parameters.Select(FormatMethodParameter));
             var arguments = string.Join(", ", method.Parameters.Select(FormatMethodArgument));
 
+            if (method.ObsoleteAttribute is not null)
+            {
+                AppendLine($"[{method.ObsoleteAttribute}]");
+            }
+
             AppendLine($"public {method.ReturnType} {method.Name}({parameters})");
             AppendLine($"    => dto.{method.Name}({arguments});");
         }
@@ -240,11 +249,16 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
 
         if (viewModelToGenerate.HasCustomToString)
         {
-            AppendLine("    => dto?.ToString() ?? base.ToString();");
+            AppendLine(
+                viewModelToGenerate.IsDtoValueType
+                    ? "    => dto.ToString() ?? string.Empty;"
+                    : "    => dto?.ToString() ?? base.ToString() ?? string.Empty;");
         }
         else
         {
+            // An obsolete property is left out: reading it is a warning, or an error.
             var propertyNames = viewModelToGenerate.Properties
+                .Where(p => !p.IsObsolete)
                 .Select(p => $"{{nameof({p.Name})}}: {{{p.Name}}}")
                 .ToList();
 

@@ -17,4 +17,28 @@ internal sealed record ObservableDtoViewModelToGenerate(
     EquatableArray<RelayCommandToGenerate> CustomCommands,
     EquatableArray<ComputedPropertyToGenerate> ComputedProperties,
     XamlPlatform XamlPlatform)
-    : GenerateBase(NamespaceName, ClassName, ClassAccessModifier, IsStatic: false);
+    : GenerateBase(NamespaceName, ClassName, ClassAccessModifier, IsStatic: false)
+{
+    /// <summary>
+    /// Gets or sets a value indicating whether the DTO is a value type, which the view model
+    /// holds in a field that is not readonly.
+    /// </summary>
+    public bool IsDtoValueType { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the <c>[ObservableDtoViewModel]</c> attribute is, for the diagnostics
+    /// about the DTO's members. It is only set when there is something to report, so that
+    /// moving the class within its file does not change the model.
+    /// </summary>
+    public DiagnosticLocation? AttributeLocation { get; set; }
+
+    /// <summary>
+    /// Gets or sets the DTO members the view model does not wrap, reported as <c>AtcXamlToolkit0018</c>.
+    /// </summary>
+    public EquatableArray<DtoMemberNotWrapped> MembersNotWrapped { get; set; } = EquatableArray<DtoMemberNotWrapped>.Empty;
+
+    /// <summary>
+    /// Gets or sets the options of the attribute that have no effect, reported as <c>AtcXamlToolkit0013</c>.
+    /// </summary>
+    public EquatableArray<DtoIgnoredOption> IgnoredOptions { get; set; } = EquatableArray<DtoIgnoredOption>.Empty;
+}

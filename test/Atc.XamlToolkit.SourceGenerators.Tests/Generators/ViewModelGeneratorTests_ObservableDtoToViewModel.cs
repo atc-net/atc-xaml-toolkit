@@ -473,7 +473,7 @@ public sealed partial class ViewModelGeneratorTests
                 }
 
                 public override string ToString()
-                    => dto?.ToString() ?? base.ToString();
+                    => dto?.ToString() ?? base.ToString() ?? string.Empty;
             }
 
             #nullable disable

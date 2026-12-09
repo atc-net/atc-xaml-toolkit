@@ -4,10 +4,12 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 
 internal static class NamedTypeSymbolExtensions
 {
+    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static List<DtoPropertyInfo> ExtractProperties(
         this INamedTypeSymbol namedTypeSymbol,
         List<string>? ignorePropertyNames = null,
-        IAssemblySymbol? accessingAssembly = null)
+        IAssemblySymbol? accessingAssembly = null,
+        List<DtoMemberNotWrapped>? membersNotWrapped = null)
     {
         var ignoreSet = ignorePropertyNames is not null
             ? new HashSet<string>(ignorePropertyNames, StringComparer.Ordinal)
@@ -33,38 +35,52 @@ internal static class NamedTypeSymbolExtensions
             }
         }
 
-        return namedTypeSymbol
-            .GetMembers()
-            .OfType<IPropertySymbol>()
-            .Where(p => p.DeclaredAccessibility == Accessibility.Public &&
-                        !p.IsStatic &&
-                        !ignoreSet.Contains(p.Name))
-            .Select(p =>
+        var properties = new List<DtoPropertyInfo>();
+
+        foreach (var p in namedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
+        {
+            // An indexer has no name to bind to, or to list in IgnorePropertyNames.
+            if (p.DeclaredAccessibility != Accessibility.Public ||
+                p.IsStatic ||
+                p.IsIndexer ||
+                ignoreSet.Contains(p.Name))
             {
-                var isRecordParameter = isRecord &&
-                                        primaryConstructorParameters.Contains(p.Name);
+                continue;
+            }
 
-                // A setter the view model cannot call makes the property read-only.
-                // Init-only record parameters are still writable through a 'with' expression.
-                var isReadOnly = p.SetMethod is null ||
-                                 !IsCallableFromAnotherType(p.SetMethod, accessingAssembly) ||
-                                 (p.SetMethod.IsInitOnly && !isRecordParameter);
-                var attributes = p.ExtractPropertyAttributes();
-                var documentationComments = p.ExtractPropertyDocumentationComments();
+            if (p.GetMethod is null ||
+                !IsCallableFromAnotherType(p.GetMethod, accessingAssembly))
+            {
+                membersNotWrapped?.Add(new DtoMemberNotWrapped(p.Name, "it has no get accessor the view model can call"));
+                continue;
+            }
 
-                return new DtoPropertyInfo(
-                    p.Name.EscapeKeyword(),
-                    p.Type.ToFullyQualifiedTypeName(),
-                    isRecordParameter,
-                    isReadOnly,
-                    new EquatableArray<string>(attributes.ToArray()),
-                    new EquatableArray<string>(documentationComments?.ToArray() ?? []))
-                {
-                    UseEqualityComparer = !p.Type.SupportsEqualityOperator(),
-                    RequiredNamespaces = p.ExtractPropertyAttributeNamespaces(),
-                };
-            })
-            .ToList();
+            var isRecordParameter = isRecord &&
+                                    primaryConstructorParameters.Contains(p.Name);
+
+            // A setter the view model cannot call makes the property read-only.
+            // Init-only record parameters are still writable through a 'with' expression.
+            var isReadOnly = p.SetMethod is null ||
+                             !IsCallableFromAnotherType(p.SetMethod, accessingAssembly) ||
+                             (p.SetMethod.IsInitOnly && !isRecordParameter);
+            var attributes = p.ExtractPropertyAttributes();
+            var documentationComments = p.ExtractPropertyDocumentationComments();
+
+            properties.Add(new DtoPropertyInfo(
+                p.Name.EscapeKeyword(),
+                p.Type.ToFullyQualifiedTypeName(),
+                isRecordParameter,
+                isReadOnly,
+                new EquatableArray<string>(attributes.ToArray()),
+                new EquatableArray<string>(documentationComments?.ToArray() ?? []))
+            {
+                UseEqualityComparer = !p.Type.SupportsEqualityOperator(),
+                RequiredNamespaces = p.ExtractPropertyAttributeNamespaces(),
+                IsObsolete = p.IsObsolete(),
+            });
+        }
+
+        return properties;
     }
 
     // Public always; internal (and protected internal) when the caller is in the same assembly.
@@ -101,16 +117,20 @@ internal static class NamedTypeSymbolExtensions
             {
                 var parameters = m.Parameters
                     .Select(p => new DtoMethodParameterInfo(
-                        p.Name,
+                        p.Name.EscapeKeyword(),
                         p.Type.ToFullyQualifiedTypeName(),
                         GetParameterModifier(p),
                         GetParameterDefaultValue(p)))
                     .ToArray();
 
                 return new DtoMethodInfo(
-                    m.Name,
+                    m.Name.EscapeKeyword(),
                     m.ReturnType.ToFullyQualifiedTypeName(),
-                    new EquatableArray<DtoMethodParameterInfo>(parameters));
+                    new EquatableArray<DtoMethodParameterInfo>(parameters))
+                {
+                    SignatureKey = m.GetSignatureKey(),
+                    ObsoleteAttribute = m.GetObsoleteAttribute(),
+                };
             })
             .ToList();
     }

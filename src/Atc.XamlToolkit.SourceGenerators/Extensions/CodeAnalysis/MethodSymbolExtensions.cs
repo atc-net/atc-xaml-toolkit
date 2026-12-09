@@ -20,6 +20,21 @@ internal static class MethodSymbolExtensions
         RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
         TimeSpan.FromSeconds(1));
 
+    /// <summary>
+    /// Gets what tells the method apart from its overloads: the number of type parameters,
+    /// and the type of each parameter and whether it is passed by reference.
+    /// </summary>
+    /// <param name="methodSymbol">The method.</param>
+    /// <returns>A text that is the same for two methods that cannot overload each other.</returns>
+    public static string GetSignatureKey(this IMethodSymbol methodSymbol)
+    {
+        var parameters = methodSymbol.Parameters.Select(p =>
+            (p.RefKind == RefKind.None ? string.Empty : "&") +
+            p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+
+        return $"{methodSymbol.Arity.ToString(CultureInfo.InvariantCulture)}({string.Join(",", parameters)})";
+    }
+
     public static List<string>? ExtractDocumentationComments(
         this IMethodSymbol methodSymbol)
     {
