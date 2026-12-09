@@ -325,30 +325,37 @@ public sealed class XamlFileFormatterTests
     }
 
     [Fact]
-    public async Task FormatFile_FileBrieflyOpenInAnotherProgram_IsWrittenAfterARetry()
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2925:\"Thread.Sleep\" should not be used in tests", Justification = "The other program holds the file for a while, on a thread of its own, so a busy thread pool cannot delay the release.")]
+    public void FormatFile_FileBrieflyOpenInAnotherProgram_IsWrittenAfterARetry()
     {
         // Arrange: an editor, file watcher or virus scanner that opens the file without delete
         // sharing makes File.Replace fail for as long as it holds the file.
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows blocks a replace while the file is open.");
         using var temp = new TempDirectory().AsRepositoryRoot();
         var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
-        await using var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        var release = Task.Run(
-            async () =>
+        using var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+
+        // A thread of its own releases the file: a thread-pool task can start too late when
+        // tests running in parallel keep the pool busy, after the formatter has given up.
+        var release = new Thread(
+            () =>
             {
-                await Task.Delay(200, TestContext.Current.CancellationToken);
-                await holder.DisposeAsync();
-            },
-            TestContext.Current.CancellationToken);
+                Thread.Sleep(200);
+                holder.Dispose();
+            })
+        {
+            IsBackground = true,
+        };
+        release.Start();
 
         // Act
         var result = new XamlFileFormatter().FormatFile(path, write: true);
-        await release;
+        release.Join();
 
         // Assert
         result.Status.Should().Be(XamlFormatStatus.Changed, result.ErrorMessage);
         result.Written.Should().BeTrue();
-        (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Should().Be(result.FormattedText);
+        File.ReadAllText(path).Should().Be(result.FormattedText);
         Directory.GetFiles(temp.Root, "*.tmp").Should().BeEmpty();
     }
 
