@@ -311,7 +311,7 @@ public sealed class AvaloniaUiDispatcherTests
     {
         // Arrange - the dispatcher shut down before any AvaloniaUiDispatcher used it
         using var ui = new DispatcherThread();
-        ui.Dispatcher.InvokeShutdown();
+        ui.ShutDown();
         var sut = new AvaloniaUiDispatcher(ui.Dispatcher);
         Thread? ranOn = null;
 
@@ -330,7 +330,7 @@ public sealed class AvaloniaUiDispatcherTests
         using var ui = new DispatcherThread();
         AvaloniaUiDispatcher? sut = null;
         ui.Dispatcher.ShutdownStarted += (_, _) => sut = new AvaloniaUiDispatcher(ui.Dispatcher);
-        ui.Dispatcher.InvokeShutdown();
+        ui.ShutDown();
         Thread? ranOn = null;
 
         // Act
