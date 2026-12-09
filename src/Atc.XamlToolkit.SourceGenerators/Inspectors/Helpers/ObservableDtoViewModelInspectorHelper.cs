@@ -10,7 +10,7 @@ internal static class ObservableDtoViewModelInspectorHelper
     /// [RelayCommand] methods, win without a warning. A name taken by the generated InnerModel
     /// property or dto field, by the class name or by a member of a base class is reported.
     /// A method is only left out for a member that is not a method, or for a method it cannot
-    /// overload.
+    /// overload. A member the DTO inherits is never reported: it was never wrapped before.
     /// </summary>
     /// <param name="viewModelClassSymbol">The view model class.</param>
     /// <param name="viewModelInspectorResult">The members generated from the view model's own fields and methods.</param>
@@ -26,8 +26,8 @@ internal static class ObservableDtoViewModelInspectorHelper
     {
         var takenNames = GetTakenNames(viewModelClassSymbol, viewModelInspectorResult);
 
-        properties.RemoveAll(p => IsTaken(takenNames, p.Name, signatureKey: null, membersNotWrapped));
-        methods.RemoveAll(m => IsTaken(takenNames, m.Name, m.SignatureKey, membersNotWrapped));
+        properties.RemoveAll(p => IsTaken(takenNames, p.Name, signatureKey: null, p.IsInherited, membersNotWrapped));
+        methods.RemoveAll(m => IsTaken(takenNames, m.Name, m.SignatureKey, m.IsInherited, membersNotWrapped));
     }
 
     /// <summary>
@@ -94,6 +94,7 @@ internal static class ObservableDtoViewModelInspectorHelper
         Dictionary<string, List<TakenName>> takenNames,
         string escapedName,
         string? signatureKey,
+        bool isInherited,
         List<DtoMemberNotWrapped> membersNotWrapped)
     {
         var name = escapedName.TrimStart('@');
@@ -113,7 +114,8 @@ internal static class ObservableDtoViewModelInspectorHelper
             return false;
         }
 
-        if (clashes.TrueForAll(x => x.Reason is not null))
+        if (!isInherited &&
+            clashes.TrueForAll(x => x.Reason is not null))
         {
             membersNotWrapped.Add(new DtoMemberNotWrapped(name, clashes[0].Reason!));
         }

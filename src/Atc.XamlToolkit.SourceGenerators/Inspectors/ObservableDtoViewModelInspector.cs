@@ -79,8 +79,9 @@ internal static class ObservableDtoViewModelInspector
         var properties = dtoTypeSymbol.ExtractProperties(ignorePropertyNames, viewModelClassSymbol.ContainingAssembly, membersNotWrapped);
 
         // Counted before a property is left out: a DTO whose properties are all left out
-        // still gets the constructor and InnerModel that the user's code calls.
-        var hasDtoProperties = properties.Count + membersNotWrapped.Count > 0;
+        // still gets the constructor and InnerModel that the user's code calls. Only the DTO's
+        // own properties count, as before inherited ones were wrapped.
+        var hasDtoProperties = properties.Exists(p => !p.IsInherited) || membersNotWrapped.Count > 0;
         var methods = dtoTypeSymbol.ExtractMethods(ignoreMethodNames);
 
         // Inspect for custom ObservableProperty and RelayCommand attributes

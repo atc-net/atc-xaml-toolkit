@@ -1978,6 +1978,30 @@ public partial class PersonViewModel : ViewModelBase
 
 **Note:** Property and method names are matched using **case-sensitive** comparison. Use `nameof()` expressions to avoid typos.
 
+### 🧩 Inherited DTO Members
+
+The properties and methods a DTO inherits from its base classes are wrapped as its own, together with the `with` expressions for the primary constructor parameters of a base record. Only base classes in the DTO's own assembly count: a DTO that derives from `List<T>`, `Exception` or a class in another package does not get their members. A member of a more derived class wins: an `override` or a `new` member is wrapped once, and a base method with other parameters is wrapped as an overload.
+
+```csharp
+public class EntityDto
+{
+    public int Id { get; set; }
+}
+
+public class PersonDto : EntityDto
+{
+    public string? Name { get; set; }
+}
+
+[ObservableDtoViewModel(typeof(PersonDto))]
+public partial class PersonViewModel : ViewModelBase
+{
+    // Generated: Name and Id, and ToString lists both.
+}
+```
+
+An inherited member the view model cannot wrap (see below) is left out without a warning. List it in `IgnorePropertyNames` or `IgnoreMethodNames` to leave it out on purpose. A DTO that declares no property of its own gets no view model, as before.
+
 ### 🧩 DTO Members That Are Not Wrapped
 
 Each public instance property and method of the DTO gets a member of the same name in the view model. Some cannot:
