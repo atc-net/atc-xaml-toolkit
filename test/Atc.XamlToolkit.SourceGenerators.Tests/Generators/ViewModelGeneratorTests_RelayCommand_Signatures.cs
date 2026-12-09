@@ -151,6 +151,7 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
     [InlineData("SupportsCancellation = true", "private void Save(CancellationToken cancellationToken) { }")]
     [InlineData("SupportsCancellation = true, AutoSetIsBusy = true", "private void Save(CancellationToken cancellationToken) { }")]
     [InlineData("SupportsCancellation = true, ParameterValue = 1", "private void Save(int value) { }")]
+    [InlineData("SupportsCancellation = true", "private Task Save() => new Task(); public sealed class Task { }")]
     public void SupportsCancellation_OnAMethodThatDoesNotReturnATask_IsReportedAndIgnored(
         string arguments,
         string member)
@@ -177,6 +178,47 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         AssertCompilesWithAllGenerators(inputCode);
         Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
     }
+
+    // A method that returns a type of the consumer named Task or ValueTask makes a command
+    // that is not asynchronous: only the types of System.Threading.Tasks are awaited.
+    [Theory]
+    [InlineData("private Task Save() => new Task(); public sealed class Task { }")]
+    [InlineData("private Task<int> Save() => new Task<int>(); public sealed class Task<T> { }")]
+    [InlineData("private ValueTask Save() => new ValueTask(); public sealed class ValueTask { }")]
+    [InlineData("private ValueTask<int> Save() => new ValueTask<int>(); public sealed class ValueTask<T> { }")]
+    public void MethodThatReturnsATypeOfTheConsumerNamedTask_MakesACommandThatIsNotAsynchronous(
+        string member)
+    {
+        var inputCode = ViewModel("[RelayCommand] " + member);
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.DoesNotContain("RelayCommandAsync", GeneratedCode(inputCode), StringComparison.Ordinal);
+    }
+
+    // A command that is not asynchronous ignores the value its method returns.
+    [Theory]
+    [InlineData("", "private int Save() => 1;")]
+    [InlineData("", "private int Save(int value) => value;")]
+    [InlineData("", "private int Save(int value, string text) => value;")]
+    [InlineData("CanExecute = nameof(CanSave)", "private int Save() => 1;")]
+    [InlineData("CanExecute = nameof(CanSave)", "private int Save(int value) => value;")]
+    [InlineData("ExecuteOnBackgroundThread = true", "private int Save() => 1;")]
+    [InlineData("AutoSetIsBusy = true", "private int Save(int value) => value;")]
+    public void MethodThatReturnsAValue_MakesACommandThatCompiles(
+        string arguments,
+        string member)
+    {
+        var inputCode = ViewModel($"private bool CanSave() => true; [RelayCommand({arguments})] {member}");
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+    }
+
+    [Fact]
+    public void MethodThatReturnsAValue_InAControl_MakesACommandThatCompiles()
+        => AssertCompilesWithAllGenerators(
+            "namespace Contoso.App;\r\n\r\npublic partial class ShapeControl : global::Avalonia.Controls.UserControl { [RelayCommand] private int Save() => 1; [RelayCommand] private int Load(int value) => value; }");
 
     // A CanExecute method without parameters is called without the command's parameter.
     [Theory]

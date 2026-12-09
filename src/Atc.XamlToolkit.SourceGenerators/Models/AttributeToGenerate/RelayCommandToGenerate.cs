@@ -31,4 +31,11 @@ internal sealed record RelayCommandToGenerate(
     /// without arguments, because it has no overload that takes the command's parameters.
     /// </summary>
     public bool CanExecuteTakesNoParameters { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the method of a command that is not asynchronous
+    /// returns a value. The command then calls it from a lambda, because a method group that
+    /// returns a value does not convert to the command's <c>Action</c>.
+    /// </summary>
+    public bool ReturnsValue { get; set; }
 }
