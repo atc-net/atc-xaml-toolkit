@@ -350,13 +350,14 @@ In WPF, `WindowCloser.Source` closes the window for you. Bind it to the window's
 - A request from a background thread is handled on the window's thread.
 - A request before the window is shown (for example while the view model loads) is carried out once
   the window has loaded, so `ShowDialog()` returns its result at once.
-- A request while the window is closing (for example from a `Closing` handler) waits until the close
-  is over. If a `Closing` handler cancelled the close, the window closes on the request then; if the
-  close went ahead, a dialog returns the request's result. So a dialog that cancels `Closing` while
-  work runs can request the close when the work ends.
+- A request while the window is closing (for example from a `Closing` handler, also while it shows a
+  message box) waits until the close is over, trying again about every 100 milliseconds. If a
+  `Closing` handler cancelled the close, the window closes on the request then; if the close went
+  ahead, a dialog returns the request's result. So a dialog that cancels `Closing` while work runs
+  can request the close when the work ends.
 - A request after the window closed is ignored.
 - A `Closing` handler that cancels every close must not request one too: the window would try to
-  close again and again.
+  close again about every 100 milliseconds.
 - The window stops listening when `Source` changes and when it closes, so a view model that outlives
   its window does not keep the window alive.
 

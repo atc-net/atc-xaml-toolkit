@@ -156,12 +156,14 @@ public sealed class WindowCloserTests
         });
 
     [Fact]
-    public void RequestWhileTheWindowIsClosing_IsIgnored()
+    public void RequestWhileTheWindowIsClosing_LetsTheCloseGoAhead()
         => StaThreadRunner.Run(() =>
         {
             // Arrange
             var viewModel = new CloseRequestingViewModel();
             var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
             WindowCloser.SetSource(window, viewModel);
             window.Closing += (_, _) => viewModel.Close(dialogResult: true);
             window.Show();
@@ -172,6 +174,7 @@ public sealed class WindowCloserTests
 
             // Assert
             Assert.Null(exception);
+            Assert.True(closed);
         });
 
     [Fact]
@@ -270,7 +273,44 @@ public sealed class WindowCloserTests
         });
 
     [Fact]
-    public void RequestDuringAClosingHandlerThatRunsTheDispatcher_DoesNotThrow()
+    public void Show_RequestDuringAClosingHandlerThatRunsTheDispatcher_ClosesAfterTheCancelledClose()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, viewModel);
+            var isFirstClose = true;
+            window.Closing += (_, e) =>
+            {
+                if (!isFirstClose)
+                {
+                    return;
+                }
+
+                isFirstClose = false;
+                viewModel.Close(dialogResult: null);
+                PumpFor(MessageBoxTime);
+                e.Cancel = true;
+            };
+            window.Show();
+            StaThreadRunner.PumpDispatcher();
+
+            // Act
+            var exception = Record.Exception(window.Close);
+
+            // Assert
+            Assert.Null(exception);
+            Assert.True(PumpUntil(() => closed));
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ShowDialog_RequestDuringAClosingHandlerThatRunsTheDispatcher_ReturnsTheResult(
+        bool isCloseCancelled)
         => StaThreadRunner.Run(() =>
         {
             // Arrange
@@ -286,21 +326,60 @@ public sealed class WindowCloserTests
                 }
 
                 isFirstClose = false;
-                viewModel.Close(dialogResult: null);
+                viewModel.Close(dialogResult: true);
+                PumpFor(MessageBoxTime);
+                e.Cancel = isCloseCancelled;
+            };
+            window.Loaded += (_, _) => _ = window.Dispatcher.BeginInvoke(window.Close);
 
-                // As a message box shown from a Closing handler does.
-                StaThreadRunner.PumpDispatcher();
+            // Act
+            var result = ShowDialogWithTimeout(window);
+
+            // Assert
+            Assert.True(result);
+        });
+
+    // A Closing handler that cancels every close and requests one makes the window try to close
+    // again and again; input runs in between, and the tries come about every 100 milliseconds.
+    [Fact]
+    public void Show_ClosingHandlerThatCancelsEveryCloseAndRequestsOne_LetsInputRunInBetween()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange - the handler gives up after 200 tries, so a dispatcher it blocks gets free again
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, viewModel);
+            var isMisbehaving = true;
+            var closeAttempts = 0;
+            window.Closing += (_, e) =>
+            {
+                if (!isMisbehaving || closeAttempts == 200)
+                {
+                    return;
+                }
+
+                closeAttempts++;
+                viewModel.Close(dialogResult: null);
                 e.Cancel = true;
             };
             window.Show();
             StaThreadRunner.PumpDispatcher();
+            int? attemptsWhenInputRan = null;
 
             // Act
-            var exception = Record.Exception(window.Close);
+            window.Close();
+            _ = window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => attemptsWhenInputRan = closeAttempts);
+            PumpUntil(() => attemptsWhenInputRan is not null);
+            PumpFor(TimeSpan.FromMilliseconds(300));
+            var attemptsAfterInput = closeAttempts - attemptsWhenInputRan;
+            isMisbehaving = false;
 
             // Assert
-            Assert.Null(exception);
-            window.Close();
+            Assert.Equal(1, attemptsWhenInputRan);
+            Assert.InRange(attemptsAfterInput!.Value, 0, 10);
+            Assert.True(PumpUntil(() => closed));
         });
 
     [Fact]
@@ -351,11 +430,10 @@ public sealed class WindowCloserTests
 
             // Act
             var exception = Record.Exception(window.Close);
-            StaThreadRunner.PumpDispatcher();
 
             // Assert
             Assert.Null(exception);
-            Assert.True(closed);
+            Assert.True(PumpUntil(() => closed));
         });
 
     [Fact]
@@ -458,7 +536,7 @@ public sealed class WindowCloserTests
                 () => exception = Record.Exception(() => viewModel.Close(dialogResult: true)));
 
             // Act
-            window.ShowDialog();
+            _ = ShowDialogWithTimeout(window);
 
             // Assert
             Assert.Equal("Thrown by the app.", exception?.Message);
@@ -500,6 +578,47 @@ public sealed class WindowCloserTests
             // Assert
             Assert.True(closed);
         });
+
+    // About as long as a message box shown from a Closing handler stays open in a test: longer than
+    // the closer waits between tries.
+    private static readonly TimeSpan MessageBoxTime = TimeSpan.FromMilliseconds(300);
+
+    // Runs the dispatcher until the condition holds, for at most ten seconds, and tells whether it
+    // holds. Timers run meanwhile.
+    private static bool PumpUntil(Func<bool> condition)
+    {
+        var frame = new DispatcherFrame();
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var timer = new DispatcherTimer(
+            TimeSpan.FromMilliseconds(10),
+            DispatcherPriority.Background,
+            (_, _) =>
+            {
+                if (condition() || stopwatch.Elapsed > TimeSpan.FromSeconds(10))
+                {
+                    frame.Continue = false;
+                }
+            },
+            Dispatcher.CurrentDispatcher);
+
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
+        return condition();
+    }
+
+    // Runs the dispatcher for the given time in a nested message loop, as a message box does.
+    private static void PumpFor(TimeSpan duration)
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer(
+            duration,
+            DispatcherPriority.Normal,
+            (_, _) => frame.Continue = false,
+            Dispatcher.CurrentDispatcher);
+
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
+    }
 
     private static void CancelTheFirstClose(Window window)
     {
