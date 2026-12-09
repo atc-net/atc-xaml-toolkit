@@ -1,0 +1,337 @@
+namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
+
+/// <summary>
+/// [RelayCommand] methods whose shape the generated code did not handle: the command is
+/// generated so that it compiles, or the method is reported and no command is generated.
+/// </summary>
+public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorTestBase
+{
+    private const string IgnoredOptionDiagnosticId = "AtcXamlToolkit0013";
+    private const string UnsupportedSignatureDiagnosticId = "AtcXamlToolkit0016";
+
+    private static string ViewModel(string members)
+        => $$"""
+             namespace Contoso.App;
+
+             public partial class ShapeViewModel : ViewModelBase
+             {
+                 {{members}}
+             }
+             """;
+
+    private static string GeneratedCode(params string[] inputCodes)
+        => string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCodes));
+
+    private static string LocatedText(Diagnostic diagnostic)
+        => diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
+
+    // More attribute arguments after the first one, if there are any.
+    private static string AndMore(string arguments)
+        => string.IsNullOrEmpty(arguments)
+            ? string.Empty
+            : ", " + arguments;
+
+    // A parameter is the command's cancellation token only when it is a
+    // System.Threading.CancellationToken, not when its type name merely ends like one.
+    [Theory]
+    [InlineData("private void Save(MyCancellationToken token) { } public sealed class MyCancellationToken { }")]
+    [InlineData("private Task Load(MyCancellationToken token) => Task.CompletedTask; public sealed class MyCancellationToken { }")]
+    [InlineData("private void Save(global::Contoso.Models.CancellationToken token) { }")]
+    public void ParameterOfATypeThatIsNotTheCancellationToken_IsTheCommandsParameter(
+        string member)
+    {
+        var inputCode = ViewModel("[RelayCommand] " + member);
+        const string otherCancellationToken = "namespace Contoso.Models;\r\n\r\npublic sealed class CancellationToken { }";
+
+        AssertCompilesWithAllGenerators(inputCode, otherCancellationToken);
+        Assert.DoesNotContain("CancellationToken.None", GeneratedCode(inputCode, otherCancellationToken), StringComparison.Ordinal);
+    }
+
+    // A ParameterValue fills the method's other parameters; the token is still passed.
+    [Theory]
+    [InlineData("ParameterValue = 5")]
+    [InlineData("ParameterValue = 5, SupportsCancellation = true")]
+    [InlineData("ParameterValue = 5, AutoSetIsBusy = true")]
+    [InlineData("ParameterValue = 5, AutoSetIsBusy = true, SupportsCancellation = true")]
+    [InlineData("ParameterValue = 5, ExecuteOnBackgroundThread = true")]
+    [InlineData("ParameterValue = 5, ExecuteOnBackgroundThread = true, SupportsCancellation = true")]
+    [InlineData("ParameterValue = 5, ExecuteOnBackgroundThread = true, AutoSetIsBusy = true")]
+    [InlineData("ParameterValue = 5, ExecuteOnBackgroundThread = true, AutoSetIsBusy = true, SupportsCancellation = true")]
+    public void ParameterValue_WithACancellationTokenParameter_Compiles(
+        string arguments)
+        => AssertCompilesWithAllGenerators(
+            ViewModel($"[RelayCommand({arguments})] private Task Load(int id, CancellationToken cancellationToken) => Task.CompletedTask;"));
+
+    [Theory]
+    [InlineData("ParameterValues = [5, \"text\"]")]
+    [InlineData("ParameterValues = [5, \"text\"], SupportsCancellation = true")]
+    [InlineData("ParameterValues = [5, \"text\"], AutoSetIsBusy = true, SupportsCancellation = true")]
+    public void ParameterValues_WithACancellationTokenParameter_Compiles(
+        string arguments)
+        => AssertCompilesWithAllGenerators(
+            ViewModel($"[RelayCommand({arguments})] private Task Load(int id, string text, CancellationToken cancellationToken) => Task.CompletedTask;"));
+
+    [Theory]
+    [InlineData("ParameterValue = 5, SupportsCancellation = true")]
+    [InlineData("ParameterValue = 5, AutoSetIsBusy = true, SupportsCancellation = true")]
+    [InlineData("ParameterValue = 5, ExecuteOnBackgroundThread = true, SupportsCancellation = true")]
+    public void ParameterValue_SupportsCancellation_PassesTheCommandsToken(
+        string arguments)
+    {
+        var generatedCode = GeneratedCode(
+            ViewModel($"[RelayCommand({arguments})] private Task Load(int id, CancellationToken cancellationToken) => Task.CompletedTask;"));
+
+        Assert.Contains("Load(5, cancellationToken)", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("CancellationToken.None", generatedCode, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParameterValue_WithoutSupportsCancellation_PassesNoToken()
+    {
+        var generatedCode = GeneratedCode(
+            ViewModel("[RelayCommand(ParameterValue = 5)] private Task Load(int id, CancellationToken cancellationToken) => Task.CompletedTask;"));
+
+        Assert.Contains("Load(5, global::System.Threading.CancellationToken.None)", generatedCode, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("1.5f", "float")]
+    [InlineData("0.1f", "float")]
+    [InlineData("-0.25f", "float")]
+    [InlineData("float.MaxValue", "float")]
+    [InlineData("float.MinValue", "float")]
+    [InlineData("float.Epsilon", "float")]
+    [InlineData("float.NaN", "float")]
+    [InlineData("float.PositiveInfinity", "float")]
+    [InlineData("float.NegativeInfinity", "float")]
+    [InlineData("1.5", "double")]
+    [InlineData("double.MaxValue", "double")]
+    [InlineData("double.Epsilon", "double")]
+    [InlineData("double.NaN", "double")]
+    [InlineData("double.PositiveInfinity", "double")]
+    [InlineData("double.NegativeInfinity", "double")]
+    public void ParameterValue_FloatingPointConstant_Compiles(
+        string value,
+        string parameterType)
+        => AssertCompilesWithAllGenerators(
+            ViewModel($"[RelayCommand(ParameterValue = {value})] private void Zoom({parameterType} value) {{ }}"));
+
+    [Fact]
+    public void ParameterValues_FloatingPointConstants_Compile()
+        => AssertCompilesWithAllGenerators(
+            ViewModel("[RelayCommand(ParameterValues = [1.5f, double.NaN, float.PositiveInfinity])] private void Zoom(float x, double y, float z) { }"));
+
+    // Passed to an object parameter, the constant must keep its type: 1.5f is a float.
+    [Theory]
+    [InlineData("1.5f", "Zoom(1.5F)")]
+    [InlineData("0.1f", "Zoom(0.1F)")]
+    [InlineData("2f", "Zoom(2F)")]
+    [InlineData("float.NaN", "Zoom(float.NaN)")]
+    [InlineData("double.NegativeInfinity", "Zoom(double.NegativeInfinity)")]
+    [InlineData("2d", "Zoom(2D)")]
+    public void ParameterValue_FloatingPointConstant_KeepsItsType(
+        string value,
+        string expectedCall)
+    {
+        var generatedCode = GeneratedCode(
+            ViewModel($"[RelayCommand(ParameterValue = {value})] private void Zoom(object value) {{ }}"));
+
+        Assert.Contains(expectedCall, generatedCode, StringComparison.Ordinal);
+    }
+
+    // The cancel command only exists for methods that return a Task, so SupportsCancellation
+    // on any other method is reported and the command is generated as without it.
+    [Theory]
+    [InlineData("SupportsCancellation = true", "private void Save() { }")]
+    [InlineData("SupportsCancellation = true, ExecuteOnBackgroundThread = true", "private void Save() { }")]
+    [InlineData("SupportsCancellation = true, AutoSetIsBusy = true", "private void Save() { }")]
+    [InlineData("SupportsCancellation = true, AutoSetIsBusy = true, ExecuteOnBackgroundThread = true", "private void Save() { }")]
+    [InlineData("SupportsCancellation = true", "private void Save(string text) { }")]
+    [InlineData("SupportsCancellation = true, AutoSetIsBusy = true", "private void Save(string text) { }")]
+    [InlineData("SupportsCancellation = true", "private void Save(CancellationToken cancellationToken) { }")]
+    [InlineData("SupportsCancellation = true, AutoSetIsBusy = true", "private void Save(CancellationToken cancellationToken) { }")]
+    [InlineData("SupportsCancellation = true, ParameterValue = 1", "private void Save(int value) { }")]
+    public void SupportsCancellation_OnAMethodThatDoesNotReturnATask_IsReportedAndIgnored(
+        string arguments,
+        string member)
+    {
+        var inputCode = ViewModel($"[RelayCommand({arguments})] {member}");
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var diagnostic = Assert.Single(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.Equal(IgnoredOptionDiagnosticId, diagnostic.Id);
+        Assert.Equal("SupportsCancellation = true", LocatedText(diagnostic));
+        Assert.DoesNotContain("CancelCommand", GeneratedCode(inputCode), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("private Task Load() => Task.CompletedTask;")]
+    [InlineData("private ValueTask Load() => ValueTask.CompletedTask;")]
+    [InlineData("private async Task<int> Load() { await Task.Yield(); return 1; }")]
+    public void SupportsCancellation_OnAMethodThatReturnsATask_IsNotReported(
+        string member)
+    {
+        var inputCode = ViewModel($"[RelayCommand(SupportsCancellation = true)] {member}");
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+    }
+
+    // A CanExecute method without parameters is called without the command's parameter.
+    [Theory]
+    [InlineData("", "private void Save(string text) { }")]
+    [InlineData("InvertCanExecute = true", "private void Save(string text) { }")]
+    [InlineData("", "private Task Save(string text) => Task.CompletedTask;")]
+    [InlineData("InvertCanExecute = true", "private Task Save(string text) => Task.CompletedTask;")]
+    [InlineData("", "private void Save(string text, int count) { }")]
+    [InlineData("InvertCanExecute = true", "private void Save(string text, int count) { }")]
+    [InlineData("SupportsCancellation = true", "private Task Save(string text, CancellationToken cancellationToken) => Task.CompletedTask;")]
+    [InlineData("AutoSetIsBusy = true", "private Task Save(string text) => Task.CompletedTask;")]
+    [InlineData("ParameterValue = \"text\"", "private void Save(string text) { }")]
+    [InlineData("ParameterValue = \"text\", InvertCanExecute = true", "private void Save(string text) { }")]
+    public void CanExecute_MethodWithoutParameters_OnACommandWithParameters_Compiles(
+        string arguments,
+        string member)
+        => AssertCompilesWithAllGenerators(
+            ViewModel($"[RelayCommand(CanExecute = nameof(CanSave){AndMore(arguments)})] {member} private bool CanSave() => true;"));
+
+    [Fact]
+    public void CanExecute_MethodWithoutParametersInABaseClass_OnACommandWithAParameter_Compiles()
+        => AssertCompilesWithAllGenerators(
+            """
+            namespace Contoso.App;
+
+            public class ShapeViewModelBase : ViewModelBase
+            {
+                protected bool CanSave() => true;
+            }
+
+            public partial class ShapeViewModel : ShapeViewModelBase
+            {
+                [RelayCommand(CanExecute = nameof(CanSave))]
+                private void Save(string text) { }
+            }
+            """);
+
+    [Fact]
+    public void CanExecute_WithAnOverloadThatTakesTheParameter_UsesThatOverload()
+    {
+        var inputCode = ViewModel(
+            "[RelayCommand(CanExecute = nameof(CanSave))] private void Save(string text) { } private bool CanSave() => true; private bool CanSave(string text) => text.Length > 0;");
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.DoesNotContain("CanSave()", GeneratedCode(inputCode), StringComparison.Ordinal);
+    }
+
+    // A bool field named by CanExecute is read, as a property is.
+    [Theory]
+    [InlineData("", "private void Save() { }")]
+    [InlineData("InvertCanExecute = true", "private void Save() { }")]
+    [InlineData("", "private void Save(string text) { }")]
+    [InlineData("", "private void Save(string text, int count) { }")]
+    [InlineData("", "private Task Save() => Task.CompletedTask;")]
+    [InlineData("AutoSetIsBusy = true", "private Task Save() => Task.CompletedTask;")]
+    [InlineData("ParameterValue = \"text\"", "private void Save(string text) { }")]
+    public void CanExecute_BoolField_Compiles(
+        string arguments,
+        string member)
+        => AssertCompilesWithAllGenerators(
+            ViewModel($"[RelayCommand(CanExecute = nameof(canSave){AndMore(arguments)})] {member} private bool canSave = true;"));
+
+    [Theory]
+    [InlineData("protected bool canSave = true;")]
+    [InlineData("protected static bool canSave = true;")]
+    public void CanExecute_BoolFieldInABaseClass_Compiles(string field)
+        => AssertCompilesWithAllGenerators(
+            $$"""
+              namespace Contoso.App;
+
+              public class ShapeViewModelBase : ViewModelBase
+              {
+                  {{field}}
+              }
+
+              public partial class ShapeViewModel : ShapeViewModelBase
+              {
+                  [RelayCommand(CanExecute = nameof(canSave))]
+                  private void Save() { }
+              }
+              """);
+
+    // A delegate field is passed on as the CanExecute delegate, as before.
+    [Theory]
+    [InlineData("private readonly Func<bool> canSave = () => true;", "private void Save() { }")]
+    [InlineData("private readonly Func<string, bool> canSave = text => text.Length > 0;", "private void Save(string text) { }")]
+    public void CanExecute_DelegateField_Compiles(
+        string field,
+        string member)
+        => AssertCompilesWithAllGenerators(
+            ViewModel($"[RelayCommand(CanExecute = nameof(canSave))] {member} {field}"));
+
+    [Theory]
+    [InlineData("private Task Load(CancellationToken cancellationToken, int id) => Task.CompletedTask;")]
+    [InlineData("private Task Load(CancellationToken first, CancellationToken second) => Task.CompletedTask;")]
+    [InlineData("private void Load(ref int value) { }")]
+    [InlineData("private void Load(out int value) { value = 0; }")]
+    [InlineData("private void Load(in int value) { }")]
+    [InlineData("private void Load<T>(T value) { }")]
+    [InlineData("private void Load<T>() { }")]
+    public void UnsupportedSignature_IsReportedAndNoCommandIsGenerated(
+        string member)
+    {
+        var inputCode = ViewModel($"[RelayCommand] {member}");
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var diagnostic = Assert.Single(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.Equal(UnsupportedSignatureDiagnosticId, diagnostic.Id);
+        Assert.Equal("Load", LocatedText(diagnostic));
+        Assert.DoesNotContain("LoadCommand", GeneratedCode(inputCode), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnsupportedSignature_InAControl_IsReportedOnceAndNoCommandIsGenerated()
+    {
+        const string inputCode =
+            """
+            namespace Contoso.App;
+
+            public partial class ShapeControl : global::Avalonia.Controls.UserControl
+            {
+                [RelayCommand]
+                private void Load<T>(T value) { }
+
+                [RelayCommand]
+                private void Save() { }
+            }
+            """;
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var diagnostic = Assert.Single(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.Equal(UnsupportedSignatureDiagnosticId, diagnostic.Id);
+        Assert.Equal("Load", LocatedText(diagnostic));
+
+        var generatedCode = GeneratedCode(inputCode);
+        Assert.DoesNotContain("LoadCommand", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("SaveCommand", generatedCode, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SupportedSignatures_AreNotReported()
+    {
+        var inputCode = ViewModel(
+            """
+            [RelayCommand] private void Save() { }
+                [RelayCommand] private void Rename(string text) { }
+                [RelayCommand] private Task Load(int id, CancellationToken cancellationToken) => Task.CompletedTask;
+                [RelayCommand] private Task Refresh(CancellationToken cancellationToken) => Task.CompletedTask;
+                [RelayCommand] private void Add(params int[] values) { }
+                [RelayCommand] private void Remove(int index = 0) { }
+            """);
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+    }
+}

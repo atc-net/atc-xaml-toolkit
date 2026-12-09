@@ -527,7 +527,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommand<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand<string>(
                     Save,
-                    CanSave);
+                    _ => CanSave());
             }
 
             #nullable disable
@@ -573,7 +573,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommand<int> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand<int>(
                     Save,
-                    CanSave);
+                    _ => CanSave());
             }
 
             #nullable disable

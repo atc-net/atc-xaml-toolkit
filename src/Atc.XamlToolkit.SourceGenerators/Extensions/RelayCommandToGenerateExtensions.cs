@@ -3,10 +3,20 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions;
 [SuppressMessage("Design", "MA0076:Do not use implicit culture-sensitive ToString in interpolated strings", Justification = "OK.")]
 internal static class RelayCommandToGenerateExtensions
 {
+    /// <summary>
+    /// Tells whether a parameter type, as the inspector writes it, is the cancellation token the
+    /// command passes: <c>System.Threading.CancellationToken</c>, or a type written
+    /// <c>CancellationToken</c> that cannot be resolved. A type whose name only ends in
+    /// CancellationToken is an ordinary parameter.
+    /// </summary>
+    /// <param name="typeName">The parameter type, as the inspector writes it.</param>
+    /// <returns>True for the cancellation token.</returns>
+    public static bool IsCancellationTokenTypeName(string typeName)
+        => typeName is QualifiedNames.CancellationToken or NameConstants.CancellationToken;
+
     public static bool HasParameterTypesOfCancellationToken(
         this RelayCommandToGenerate relayCommandToGenerate)
-        => relayCommandToGenerate.ParameterTypes
-            .Any(t => t.EndsWith(NameConstants.CancellationToken, StringComparison.Ordinal));
+        => relayCommandToGenerate.ParameterTypes.Any(IsCancellationTokenTypeName);
 
     public static string GetInterfaceType(
         this RelayCommandToGenerate relayCommandToGenerate)
@@ -49,7 +59,7 @@ internal static class RelayCommandToGenerateExtensions
     public static string[] GetParameterTypesWithoutCancellationToken(
         this RelayCommandToGenerate relayCommandToGenerate)
         => relayCommandToGenerate.ParameterTypes
-            .Where(t => !t.EndsWith(NameConstants.CancellationToken, StringComparison.Ordinal))
+            .Where(t => !IsCancellationTokenTypeName(t))
             .ToArray();
 
     public static string[] GetParameterNamesWithoutCancellationToken(
@@ -62,7 +72,7 @@ internal static class RelayCommandToGenerateExtensions
 
         for (var i = 0; i < parameterTypes.Count; i++)
         {
-            if (!parameterTypes[i].EndsWith(NameConstants.CancellationToken, StringComparison.Ordinal))
+            if (!IsCancellationTokenTypeName(parameterTypes[i]))
             {
                 result.Add(parameterNames[i]);
             }

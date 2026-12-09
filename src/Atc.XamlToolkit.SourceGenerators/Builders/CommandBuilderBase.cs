@@ -425,7 +425,11 @@ internal abstract class CommandBuilderBase : BuilderBase
         var useDispatcherInvoke = false;
         var hasCancellationToken = cmd.HasParameterTypesOfCancellationToken();
         var supportsCancellation = cmd.SupportsCancellation && hasCancellationToken;
-        var parameterNamesWithoutCt = cmd.GetParameterNamesWithoutCancellationToken();
+
+        // With ParameterValue(s) the command itself takes no parameter
+        var parameterNamesWithoutCt = cmd.ParameterValues.IsEmpty
+            ? cmd.GetParameterNamesWithoutCancellationToken()
+            : [];
 
         switch (cmd.UseTask)
         {
@@ -771,10 +775,19 @@ internal abstract class CommandBuilderBase : BuilderBase
     {
         if (!cmd.ParameterValues.IsEmpty)
         {
-            var parameterValuesAsCommaSeparated = cmd.GetParameterValuesAsCommaSeparated();
+            var arguments = GetParameterValueArguments(cmd);
+
+            // With SupportsCancellation the command passes its token to the method
+            if (cmd.SupportsCancellation && cmd.HasParameterTypesOfCancellationToken())
+            {
+                return cmd.ExecuteOnBackgroundThread
+                    ? $"cancellationToken => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({arguments}), cancellationToken)"
+                    : $"cancellationToken => {cmd.MethodName}({arguments})";
+            }
+
             return cmd is { ExecuteOnBackgroundThread: true, UseTask: true }
-                ? $"() => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({parameterValuesAsCommaSeparated}))"
-                : $"() => {cmd.MethodName}({parameterValuesAsCommaSeparated})";
+                ? $"() => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({arguments}))"
+                : $"() => {cmd.MethodName}({arguments})";
         }
 
         var filteredParameterTypes = cmd.GetParameterTypesWithoutCancellationToken();
@@ -904,10 +917,17 @@ internal abstract class CommandBuilderBase : BuilderBase
     {
         if (!cmd.ParameterValues.IsEmpty)
         {
-            var parameterValues = cmd.GetParameterValuesAsCommaSeparated();
-            return cmd is { ExecuteOnBackgroundThread: true }
-                ? $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}({parameterValues}))"
-                : $"{cmd.MethodName}({parameterValues})";
+            var arguments = GetParameterValueArguments(cmd);
+
+            if (!cmd.ExecuteOnBackgroundThread)
+            {
+                return $"{cmd.MethodName}({arguments})";
+            }
+
+            // With SupportsCancellation the lambda provides the command's token
+            return cmd.SupportsCancellation && cmd.HasParameterTypesOfCancellationToken()
+                ? $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}({arguments}), cancellationToken)"
+                : $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}({arguments}))";
         }
 
         var filteredParameterTypes = cmd.GetParameterTypesWithoutCancellationToken();
@@ -999,6 +1019,22 @@ internal abstract class CommandBuilderBase : BuilderBase
                 : $"{cmd.MethodName}()";
     }
 
+    // The arguments for a command with ParameterValue(s): the values, then the cancellation
+    // token when the method takes one - the command's own token with SupportsCancellation.
+    private static string GetParameterValueArguments(RelayCommandToGenerate cmd)
+    {
+        var arguments = cmd.GetParameterValuesAsCommaSeparated();
+
+        if (!cmd.HasParameterTypesOfCancellationToken())
+        {
+            return arguments!;
+        }
+
+        return cmd.SupportsCancellation
+            ? $"{arguments}, cancellationToken"
+            : $"{arguments}, {QualifiedNames.CancellationTokenNone}";
+    }
+
     private static string? BuildCanExecuteExpression(RelayCommandToGenerate cmd)
     {
         if (string.IsNullOrWhiteSpace(cmd.CanExecuteName))
@@ -1010,15 +1046,19 @@ internal abstract class CommandBuilderBase : BuilderBase
         {
             // The command takes no parameter - the fixed values are passed in a lambda.
             var negation = cmd.InvertCanExecute ? "!" : string.Empty;
+            var arguments = cmd.CanExecuteTakesNoParameters
+                ? string.Empty
+                : cmd.GetParameterValuesAsCommaSeparated();
+
             return cmd.UsePropertyForCanExecute
                 ? $"() => {negation}{cmd.CanExecuteName}"
-                : $"() => {negation}{cmd.CanExecuteName}({cmd.GetParameterValuesAsCommaSeparated()})";
+                : $"() => {negation}{cmd.CanExecuteName}({arguments})";
         }
 
         var types = cmd.ParameterTypes;
         var paramCount = types.Length;
         var isCancellationOnly = paramCount == 1 &&
-                                 types[0].EndsWith(NameConstants.CancellationToken, StringComparison.Ordinal);
+                                 RelayCommandToGenerateExtensions.IsCancellationTokenTypeName(types[0]);
 
         var filteredParameterTypes = cmd.GetParameterTypesWithoutCancellationToken();
 
@@ -1044,6 +1084,13 @@ internal abstract class CommandBuilderBase : BuilderBase
                     ? $"x => !{cmd.CanExecuteName}"
                     : $"x => {cmd.CanExecuteName}";
             }
+        }
+        else if (cmd.CanExecuteTakesNoParameters)
+        {
+            // The method takes none of the command's parameters
+            expr = cmd.InvertCanExecute
+                ? $"_ => !{cmd.CanExecuteName}()"
+                : $"_ => {cmd.CanExecuteName}()";
         }
         else
         {

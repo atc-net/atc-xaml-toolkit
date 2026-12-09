@@ -15,7 +15,9 @@ internal static class RelayCommandInspector
 
         foreach (var memberSymbol in memberSymbols)
         {
-            if (memberSymbol is not IMethodSymbol methodSymbol)
+            // A method that cannot be a command gets AtcXamlToolkit0016 and no command.
+            if (memberSymbol is not IMethodSymbol methodSymbol ||
+                GetUnsupportedSignatureReason(methodSymbol) is not null)
             {
                 continue;
             }
@@ -42,6 +44,58 @@ internal static class RelayCommandInspector
         return result;
     }
 
+    /// <summary>
+    /// Tells why a method cannot be made a command, or returns null when it can. A command calls
+    /// its method with the command's parameter and, last, the cancellation token. The generator
+    /// skips such a method, and reports <c>AtcXamlToolkit0016</c> with the reason.
+    /// </summary>
+    /// <param name="methodSymbol">The [RelayCommand] method.</param>
+    /// <returns>The reason, or null for a method that can be a command.</returns>
+    public static string? GetUnsupportedSignatureReason(
+        IMethodSymbol methodSymbol)
+    {
+        if (methodSymbol.IsGenericMethod)
+        {
+            return "it is generic, so the command cannot tell which type arguments to call it with";
+        }
+
+        foreach (var parameterSymbol in methodSymbol.Parameters)
+        {
+            if (parameterSymbol.RefKind != RefKind.None)
+            {
+                return $"its parameter '{parameterSymbol.Name}' is a ref, out or in parameter, which the command cannot pass";
+            }
+        }
+
+        var cancellationTokenOrdinals = methodSymbol.Parameters
+            .Where(x => RelayCommandToGenerateExtensions.IsCancellationTokenTypeName(x.Type.ToFullyQualifiedTypeName()))
+            .Select(x => x.Ordinal)
+            .ToList();
+
+        if (cancellationTokenOrdinals.Count > 1)
+        {
+            return "it has more than one CancellationToken parameter, and the command passes one, as the last argument";
+        }
+
+        if (cancellationTokenOrdinals.Count == 1 &&
+            cancellationTokenOrdinals[0] != methodSymbol.Parameters.Length - 1)
+        {
+            return "its CancellationToken parameter is not the last parameter, and the command passes the token as the last argument";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Tells whether the method returns a Task or a ValueTask, which makes the command asynchronous.
+    /// </summary>
+    /// <param name="methodSymbol">The [RelayCommand] method.</param>
+    /// <returns>True for an asynchronous command.</returns>
+    public static bool ReturnsTask(IMethodSymbol methodSymbol)
+        => methodSymbol.ReturnType.Name
+            is NameConstants.Task
+            or NameConstants.ValueTask;
+
     private static bool HasGenerateDocumentationDefaultAttribute(
         INamedTypeSymbol classSymbol)
     {
@@ -63,6 +117,35 @@ internal static class RelayCommandInspector
 
         return false;
     }
+
+    // The members a CanExecute name can refer to: those of the class, then of its base classes.
+    private static List<ISymbol> GetMembersIncludingInherited(
+        INamedTypeSymbol classSymbol,
+        ImmutableArray<ISymbol> memberSymbols,
+        string name)
+    {
+        var result = memberSymbols
+            .Where(x => x.Name == name)
+            .ToList();
+
+        for (var baseType = classSymbol.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
+        {
+            result.AddRange(baseType.GetMembers(name));
+        }
+
+        return result;
+    }
+
+    // True when the CanExecute method can only be called without arguments: it has no overload
+    // that takes the arguments the command passes, but one that takes none.
+    private static bool TakesNoArguments(
+        List<IMethodSymbol> canExecuteMethods,
+        int argumentCount)
+        => argumentCount > 0 &&
+           canExecuteMethods.TrueForAll(x => x.Parameters.Length != argumentCount) &&
+           canExecuteMethods.Exists(x => x.Parameters.Length == 0);
 
     // True when a base class declares the property, or an [ObservableProperty] field for it.
     private static bool HasInheritedPropertyName(
@@ -172,16 +255,30 @@ internal static class RelayCommandInspector
         var invertCanExecute = relayCommandArgumentValues.TryGetValue(NameConstants.InvertCanExecute, out var invertCanExecuteValue) &&
                                "true".Equals(invertCanExecuteValue, StringComparison.OrdinalIgnoreCase);
 
+        var parameterValues = ExtractParameterValues(relayCommandAttribute, relayCommandArgumentValues);
+
         var usePropertyForCanExecute = false;
+        var canExecuteTakesNoParameters = false;
 
         if (canExecuteName is not null)
         {
+            var canExecuteMembers = GetMembersIncludingInherited(classSymbol, memberSymbols, canExecuteName);
+
+            // A bool field is read like a property; a field of a delegate type is the delegate.
             usePropertyForCanExecute = memberSymbols.HasPropertyName(canExecuteName) ||
                                        memberSymbols.HasObservablePropertyOrFieldName(canExecuteName) ||
-                                       HasInheritedPropertyName(classSymbol, canExecuteName);
-        }
+                                       HasInheritedPropertyName(classSymbol, canExecuteName) ||
+                                       canExecuteMembers.Any(x => x is IFieldSymbol { Type.SpecialType: SpecialType.System_Boolean });
 
-        var parameterValues = ExtractParameterValues(relayCommandAttribute, relayCommandArgumentValues);
+            // The command passes its fixed values, or else its parameters without the token.
+            var argumentCount = parameterValues.Count > 0
+                ? parameterValues.Count
+                : methodSymbol.Parameters.Count(x => !RelayCommandToGenerateExtensions.IsCancellationTokenTypeName(x.Type.ToFullyQualifiedTypeName()));
+
+            canExecuteTakesNoParameters = TakesNoArguments(
+                canExecuteMembers.OfType<IMethodSymbol>().ToList(),
+                argumentCount);
+        }
 
         List<string>? parameterTypes = null;
         List<string>? parameterNames = null;
@@ -196,9 +293,7 @@ internal static class RelayCommandInspector
                 .ToList();
         }
 
-        var useTask = methodSymbol.ReturnType.Name
-            is NameConstants.Task
-            or NameConstants.ValueTask;
+        var useTask = ReturnsTask(methodSymbol);
 
         var executeOnBackgroundThread = false;
 
@@ -218,7 +313,10 @@ internal static class RelayCommandInspector
 
         var supportsCancellation = false;
 
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.SupportsCancellation, out var supportsCancellationValue) &&
+        // Only a command that runs a Task can be cancelled: on any other method the option has
+        // no effect, and is reported as AtcXamlToolkit0013.
+        if (useTask &&
+            relayCommandArgumentValues.TryGetValue(NameConstants.SupportsCancellation, out var supportsCancellationValue) &&
             bool.TryParse(supportsCancellationValue, out var supportsCancellationValueAsBool))
         {
             supportsCancellation = supportsCancellationValueAsBool;
@@ -262,6 +360,7 @@ internal static class RelayCommandInspector
             {
                 DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),
                 ValueTaskMethodName = returnsValueTask ? methodSymbol.Name.EscapeKeyword() : null,
+                CanExecuteTakesNoParameters = canExecuteTakesNoParameters,
             });
     }
 }
