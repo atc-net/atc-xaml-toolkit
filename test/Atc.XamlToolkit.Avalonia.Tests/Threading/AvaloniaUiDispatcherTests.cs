@@ -286,6 +286,41 @@ public sealed class AvaloniaUiDispatcherTests
     }
 
     [Fact]
+    public void FirstUsedAfterTheDispatcherShutDown_RunsOnTheCallingThread()
+    {
+        // Arrange - the dispatcher shut down before any AvaloniaUiDispatcher used it
+        using var ui = new DispatcherThread();
+        ui.Dispatcher.InvokeShutdown();
+        var sut = new AvaloniaUiDispatcher(ui.Dispatcher);
+        Thread? ranOn = null;
+
+        // Act
+        sut.Post(() => { ranOn = Thread.CurrentThread; });
+
+        // Assert
+        Assert.True(sut.CheckAccess());
+        Assert.Same(Thread.CurrentThread, ranOn);
+    }
+
+    [Fact]
+    public void FirstUsedWhileTheDispatcherShutsDown_RunsOnTheCallingThreadOnceItShutDown()
+    {
+        // Arrange - first used by a ShutdownStarted handler, after the handlers to call were taken
+        using var ui = new DispatcherThread();
+        AvaloniaUiDispatcher? sut = null;
+        ui.Dispatcher.ShutdownStarted += (_, _) => sut = new AvaloniaUiDispatcher(ui.Dispatcher);
+        ui.Dispatcher.InvokeShutdown();
+        Thread? ranOn = null;
+
+        // Act
+        sut!.Post(() => { ranOn = Thread.CurrentThread; });
+
+        // Assert
+        Assert.True(sut.CheckAccess());
+        Assert.Same(Thread.CurrentThread, ranOn);
+    }
+
+    [Fact]
     public async Task Post_OnTheUiThread_QueuesTheWork()
     {
         // Arrange
