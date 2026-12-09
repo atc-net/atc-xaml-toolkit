@@ -155,6 +155,10 @@ internal static class ObservableDtoViewModelGeneratorHelper
             TypeParameterList = classSymbol.GetTypeParameterList(),
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
+            IsDtoValueType = result.IsDtoValueType,
+            AttributeLocation = result.AttributeLocation,
+            MembersNotWrapped = new EquatableArray<DtoMemberNotWrapped>(result.MembersNotWrapped.ToArray()),
+            IgnoredOptions = new EquatableArray<DtoIgnoredOption>(result.IgnoredOptions.ToArray()),
         };
     }
 

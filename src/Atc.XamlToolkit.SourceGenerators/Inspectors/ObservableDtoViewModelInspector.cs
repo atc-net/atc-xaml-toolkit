@@ -75,13 +75,37 @@ internal static class ObservableDtoViewModelInspector
         var dtoTypeName = dtoTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var isRecord = dtoTypeSymbol.IsRecord;
         var hasCustomToString = HasCustomToString(dtoTypeSymbol);
-        var properties = dtoTypeSymbol.ExtractProperties(ignorePropertyNames, viewModelClassSymbol.ContainingAssembly);
+        var membersNotWrapped = new List<DtoMemberNotWrapped>();
+        var properties = dtoTypeSymbol.ExtractProperties(ignorePropertyNames, viewModelClassSymbol.ContainingAssembly, membersNotWrapped);
+
+        // Counted before a property is left out: a DTO whose properties are all left out
+        // still gets the constructor and InnerModel that the user's code calls.
+        var hasDtoProperties = properties.Count + membersNotWrapped.Count > 0;
         var methods = dtoTypeSymbol.ExtractMethods(ignoreMethodNames);
 
         // Inspect for custom ObservableProperty and RelayCommand attributes
         var viewModelInspectorResult = ViewModelInspector.Inspect(
             viewModelClassSymbol,
             inheritFromViewModel);
+
+        ObservableDtoViewModelInspectorHelper.RemoveMembersWithTakenNames(
+            viewModelClassSymbol,
+            viewModelInspectorResult,
+            properties,
+            methods,
+            membersNotWrapped);
+
+        var ignoredOptions = ObservableDtoViewModelInspectorHelper.GetIgnoredValidationOptions(
+            viewModelClassSymbol,
+            attribute,
+            enableValidationOnPropertyChanged,
+            enableValidationOnInit);
+
+        if (ignoredOptions.Count > 0)
+        {
+            enableValidationOnPropertyChanged = false;
+            enableValidationOnInit = false;
+        }
 
         // Link computed properties to both DTO properties and custom observable properties
         var allProperties = new List<ObservablePropertyToGenerate>();
@@ -124,7 +148,19 @@ internal static class ObservableDtoViewModelInspector
             methods,
             viewModelInspectorResult.PropertiesToGenerate,
             viewModelInspectorResult.RelayCommandsToGenerate,
-            computedProperties);
+            computedProperties)
+        {
+            HasDtoProperties = hasDtoProperties,
+            IsDtoValueType = dtoTypeSymbol.IsValueType,
+
+            // Only kept when there is something to report, so that moving the class within its
+            // file does not change the model.
+            AttributeLocation = membersNotWrapped.Count > 0
+                ? DiagnosticLocation.From(attribute)
+                : null,
+            MembersNotWrapped = membersNotWrapped,
+            IgnoredOptions = ignoredOptions,
+        };
     }
 
     private static INamedTypeSymbol? ExtractDtoTypeFromSyntax(

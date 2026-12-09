@@ -234,6 +234,23 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(INotifyPropertyChangedNotAppliedDescriptor, location, className, reason);
 
+    private static readonly DiagnosticDescriptor DtoMemberNotWrappedDescriptor =
+        new(
+            id: "AtcXamlToolkit0018",
+            title: "The DTO member is not wrapped",
+            messageFormat: "DTO member '{0}' is not wrapped in '{1}': {2}",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "[ObservableDtoViewModel] wraps each public property and method of the DTO in a member of the same name. A member whose name the view model already has, through InnerModel, the dto field, its class name or a base class, and a property without a get accessor the view model can call, cannot be wrapped. Rename the DTO member, or list it in IgnorePropertyNames or IgnoreMethodNames.");
+
+    public static Diagnostic CreateDtoMemberNotWrapped(
+        string memberName,
+        string className,
+        string reason,
+        Location? location)
+        => Diagnostic.Create(DtoMemberNotWrappedDescriptor, location ?? Location.None, memberName, className, reason);
+
     public static Diagnostic CreateMoreThanOneUiDispatcherMember(
         string className,
         string memberNames,

@@ -48,6 +48,8 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
             return;
         }
 
+        ReportDiagnostics(context, viewModelToGenerate);
+
         var builder = new ObservableDtoViewModelBuilder
         {
             XamlPlatform = viewModelToGenerate.XamlPlatform,
@@ -80,5 +82,31 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         context.AddSource(
             viewModelToGenerate.GeneratedFileName,
             sourceText);
+    }
+
+    private static void ReportDiagnostics(
+        SourceProductionContext context,
+        ObservableDtoViewModelToGenerate viewModelToGenerate)
+    {
+        foreach (var memberNotWrapped in viewModelToGenerate.MembersNotWrapped)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateDtoMemberNotWrapped(
+                    memberNotWrapped.MemberName,
+                    viewModelToGenerate.ClassName,
+                    memberNotWrapped.Reason,
+                    viewModelToGenerate.AttributeLocation?.ToLocation()));
+        }
+
+        foreach (var ignoredOption in viewModelToGenerate.IgnoredOptions)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateIgnoredOption(
+                    ignoredOption.Option,
+                    "[ObservableDtoViewModel]",
+                    viewModelToGenerate.ClassName,
+                    ignoredOption.Reason,
+                    ignoredOption.Location?.ToLocation()));
+        }
     }
 }

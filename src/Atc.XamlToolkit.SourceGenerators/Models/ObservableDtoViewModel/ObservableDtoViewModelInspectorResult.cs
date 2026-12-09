@@ -51,8 +51,18 @@ internal sealed class ObservableDtoViewModelInspectorResult
 
     public List<ComputedPropertyToGenerate> ComputedProperties { get; }
 
+    public bool HasDtoProperties { get; set; }
+
+    public bool IsDtoValueType { get; set; }
+
+    public DiagnosticLocation? AttributeLocation { get; set; }
+
+    public List<DtoMemberNotWrapped> MembersNotWrapped { get; set; } = [];
+
+    public List<DtoIgnoredOption> IgnoredOptions { get; set; } = [];
+
     public bool FoundAnythingToGenerate => !string.IsNullOrEmpty(DtoTypeName) &&
-                                           Properties.Count > 0;
+                                           HasDtoProperties;
 
     public override string ToString()
         => $"{nameof(DtoTypeName)}: {DtoTypeName}, {nameof(IsDtoRecord)}: {IsDtoRecord}, {nameof(HasCustomToString)}: {HasCustomToString}, {nameof(UseIsDirty)}: {UseIsDirty}, {nameof(EnableValidationOnPropertyChanged)}: {EnableValidationOnPropertyChanged}, {nameof(EnableValidationOnInit)}: {EnableValidationOnInit}, {nameof(Properties)}.Count: {Properties.Count}, {nameof(Methods)}.Count: {Methods.Count}, {nameof(CustomProperties)}.Count: {CustomProperties.Count}, {nameof(CustomCommands)}.Count: {CustomCommands.Count}, {nameof(ComputedProperties)}.Count: {ComputedProperties.Count}, {nameof(FoundAnythingToGenerate)}: {FoundAnythingToGenerate}";
