@@ -34,7 +34,7 @@ public sealed class ViewModelGeneratorTests_RelayCommand_FlagCombinations : Gene
             $"private Task Load({parameters}CancellationToken cancellationToken) => Task.CompletedTask;");
 
         Assert.DoesNotContain("CancellationToken.None", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("Task.Run(() => Load(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("global::System.Threading.Tasks.Task.Run(() => Load(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("cancellationToken), cancellationToken)", generatedCode, StringComparison.Ordinal);
     }
 
@@ -49,7 +49,7 @@ public sealed class ViewModelGeneratorTests_RelayCommand_FlagCombinations : Gene
             "SupportsCancellation = true, ExecuteOnBackgroundThread = true",
             $"private Task Load({parameters}) => Task.CompletedTask;");
 
-        Assert.Contains("Task.Run(() => Load(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("global::System.Threading.Tasks.Task.Run(() => Load(", generatedCode, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -64,8 +64,8 @@ public sealed class ViewModelGeneratorTests_RelayCommand_FlagCombinations : Gene
             $"private void Crunch({parameters}) {{ }}");
 
         // A fire-and-forget task would reset IsBusy while the work is still running.
-        Assert.DoesNotContain("_ = Task", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("await Task", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("_ = global::System.Threading.Tasks.Task", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("await global::System.Threading.Tasks.Task", generatedCode, StringComparison.Ordinal);
     }
 
     private static string Generate(

@@ -31,11 +31,11 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="IsRunning"/> dependency property.
                 /// </summary>
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets or sets the IsRunning.
@@ -43,7 +43,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -80,16 +80,16 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -127,11 +127,11 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="IsRunning"/> dependency property.
                 /// </summary>
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets or sets the IsRunning.
@@ -139,7 +139,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -183,11 +183,11 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="IsRunning"/> dependency property.
                 /// </summary>
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets or sets the IsRunning.
@@ -195,7 +195,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 

@@ -30,7 +30,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="Tap"/> routed event.
                 /// </summary>
-                public static readonly RoutedEvent TapEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent TapEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
@@ -39,7 +39,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Occurs when the Tap routed event is raised.
                 /// </summary>
-                public event RoutedEventHandler Tap
+                public event global::System.Windows.RoutedEventHandler Tap
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
@@ -103,7 +103,7 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                 protected void RaiseTap()
-                    => RaiseEvent(new RoutedEventArgs(TapEvent, this));
+                    => RaiseEvent(new global::System.Windows.RoutedEventArgs(TapEvent, this));
             """.EnsureEnvironmentNewLines(),
             GenerateRoutedEventCode(inputCode),
             StringComparison.Ordinal);
@@ -126,7 +126,7 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                 protected void RaiseValueChanged(int? oldValue, int? newValue)
-                    => RaiseEvent(new RoutedPropertyChangedEventArgs<int?>(oldValue, newValue, ValueChangedEvent));
+                    => RaiseEvent(new global::System.Windows.RoutedPropertyChangedEventArgs<int?>(oldValue, newValue, ValueChangedEvent));
             """.EnsureEnvironmentNewLines(),
             GenerateRoutedEventCode(inputCode),
             StringComparison.Ordinal);
@@ -240,7 +240,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class DrivePicker
             {
-                public static readonly RoutedEvent DeviceErrorEvent = DevicePickerEvents.DeviceErrorEvent.AddOwner(typeof(DrivePicker));
+                public static readonly global::System.Windows.RoutedEvent DeviceErrorEvent = DevicePickerEvents.DeviceErrorEvent.AddOwner(typeof(DrivePicker));
 
                 public event EventHandler<DeviceErrorRoutedEventArgs> DeviceError
                 {
@@ -281,31 +281,31 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public static partial class DataGridFilter
             {
-                public static readonly RoutedEvent FilterChangedEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent FilterChangedEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: "FilterChanged",
-                    routingStrategy: RoutingStrategy.Bubble,
+                    routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
                     handlerType: typeof(DataGridFilterChangedEventHandler),
                     ownerType: typeof(DataGridFilter));
 
-                public static void AddFilterChangedHandler(DependencyObject element, DataGridFilterChangedEventHandler handler)
+                public static void AddFilterChangedHandler(global::System.Windows.DependencyObject element, DataGridFilterChangedEventHandler handler)
                 {
-                    if (element is UIElement uiElement)
+                    if (element is global::System.Windows.UIElement uiElement)
                     {
                         uiElement.AddHandler(FilterChangedEvent, handler);
                     }
-                    else if (element is ContentElement contentElement)
+                    else if (element is global::System.Windows.ContentElement contentElement)
                     {
                         contentElement.AddHandler(FilterChangedEvent, handler);
                     }
                 }
 
-                public static void RemoveFilterChangedHandler(DependencyObject element, DataGridFilterChangedEventHandler handler)
+                public static void RemoveFilterChangedHandler(global::System.Windows.DependencyObject element, DataGridFilterChangedEventHandler handler)
                 {
-                    if (element is UIElement uiElement)
+                    if (element is global::System.Windows.UIElement uiElement)
                     {
                         uiElement.RemoveHandler(FilterChangedEvent, handler);
                     }
-                    else if (element is ContentElement contentElement)
+                    else if (element is global::System.Windows.ContentElement contentElement)
                     {
                         contentElement.RemoveHandler(FilterChangedEvent, handler);
                     }

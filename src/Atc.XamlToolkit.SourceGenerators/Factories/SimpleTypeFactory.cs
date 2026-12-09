@@ -2,14 +2,25 @@ namespace Atc.XamlToolkit.SourceGenerators.Factories;
 
 internal static class SimpleTypeFactory
 {
+    /// <summary>
+    /// Creates the default value of a property of a known value type that states none.
+    /// </summary>
+    /// <param name="type">The short name of the type, which the value is chosen by.</param>
+    /// <param name="xamlPlatform">The platform of the project.</param>
+    /// <param name="qualifiedType">The type as generated code writes it, for a value written in terms of the type itself; the short name when not given.</param>
+    /// <returns>The default value as C# code; null for a type that is not known.</returns>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     internal static string? CreateDefaultValueAsStrForType(
         string type,
-        XamlPlatform xamlPlatform = XamlPlatform.Wpf)
-        => type switch
+        XamlPlatform xamlPlatform = XamlPlatform.Wpf,
+        string? qualifiedType = null)
+    {
+        var t = qualifiedType ?? type;
+
+        return type switch
         {
             // Primitive types
-            "bool" => xamlPlatform == XamlPlatform.Avalonia ? "false" : "Atc.XamlToolkit.BooleanBoxes.FalseBox",
+            "bool" => xamlPlatform == XamlPlatform.Avalonia ? "false" : QualifiedNames.BooleanBoxes + ".FalseBox",
             "byte" => "(byte)0",
             "sbyte" => "(sbyte)0",
             "char" => "'\\0'",
@@ -22,62 +33,63 @@ internal static class SimpleTypeFactory
             "ushort" => "(ushort)0",
             "long" => "0L",
             "ulong" => "0UL",
-            "nint" => "nint.Zero",
-            "nuint" => "nuint.Zero",
+            "nint" => $"{t}.Zero",
+            "nuint" => $"{t}.Zero",
 
             // System structs
-            "Guid" => "Guid.Empty",
-            "DateTime" => "DateTime.MinValue",
-            "DateTimeOffset" => "DateTimeOffset.MinValue",
-            "TimeSpan" => "TimeSpan.Zero",
+            "Guid" => $"{t}.Empty",
+            "DateTime" => $"{t}.MinValue",
+            "DateTimeOffset" => $"{t}.MinValue",
+            "TimeSpan" => $"{t}.Zero",
 
             // WPF / WinUI core structs
             "Color" => "Colors.Transparent",
-            "Point" => "new Point(0, 0)",
-            "Rect" => "Rect.Empty",
-            "Size" => "Size.Empty",
-            "Thickness" => "new Thickness(0)",
-            "Vector" => "new Vector(0, 0)",
-            "CornerRadius" => "new CornerRadius(0)",
-            "Matrix" => "Matrix.Identity",
-            "Matrix3D" => "Matrix3D.Identity",
-            "Point3D" => "new Point3D(0, 0, 0)",
-            "Vector3D" => "new Vector3D(0, 0, 0)",
-            "Quaternion" => "Quaternion.Identity",
-            "Rect3D" => "Rect3D.Empty",
-            "Int32Rect" => "Int32Rect.Empty",
-            "Duration" => "Duration.Automatic",
-            "GridLength" => "GridLength.Auto",
+            "Point" => $"new {t}(0, 0)",
+            "Rect" => $"{t}.Empty",
+            "Size" => $"{t}.Empty",
+            "Thickness" => $"new {t}(0)",
+            "Vector" => $"new {t}(0, 0)",
+            "CornerRadius" => $"new {t}(0)",
+            "Matrix" => $"{t}.Identity",
+            "Matrix3D" => $"{t}.Identity",
+            "Point3D" => $"new {t}(0, 0, 0)",
+            "Vector3D" => $"new {t}(0, 0, 0)",
+            "Quaternion" => $"{t}.Identity",
+            "Rect3D" => $"{t}.Empty",
+            "Int32Rect" => $"{t}.Empty",
+            "Duration" => $"{t}.Automatic",
+            "GridLength" => $"{t}.Auto",
             "FontStretch" => "FontStretches.Normal",
             "FontStyle" => "FontStyles.Normal",
             "FontWeight" => "FontWeights.Normal",
 
             // Common enums (layout / visibility / flow)
-            "HorizontalAlignment" => "HorizontalAlignment.Left",
-            "VerticalAlignment" => "VerticalAlignment.Top",
-            "FlowDirection" => "FlowDirection.LeftToRight",
-            "Orientation" => "Orientation.Horizontal",
-            "TextAlignment" => "TextAlignment.Left",
-            "TextWrapping" => "TextWrapping.NoWrap",
-            "Dock" => "Dock.Left",
-            "Visibility" => "Visibility.Visible",
-            "ScrollBarVisibility" => "ScrollBarVisibility.Auto",
-            "ResizeMode" => "ResizeMode.CanResize",
-            "WindowState" => "WindowState.Normal",
+            "HorizontalAlignment" => $"{t}.Left",
+            "VerticalAlignment" => $"{t}.Top",
+            "FlowDirection" => $"{t}.LeftToRight",
+            "Orientation" => $"{t}.Horizontal",
+            "TextAlignment" => $"{t}.Left",
+            "TextWrapping" => $"{t}.NoWrap",
+            "Dock" => $"{t}.Left",
+            "Visibility" => $"{t}.Visible",
+            "ScrollBarVisibility" => $"{t}.Auto",
+            "ResizeMode" => $"{t}.CanResize",
+            "WindowState" => $"{t}.Normal",
 
             // Media / drawing enums
-            "Stretch" => "Stretch.None",
-            "AlignmentX" => "AlignmentX.Center",
-            "AlignmentY" => "AlignmentY.Center",
-            "BitmapScalingMode" => "BitmapScalingMode.Unspecified",
-            "PenLineCap" => "PenLineCap.Flat",
-            "PenLineJoin" => "PenLineJoin.Miter",
-            "FillRule" => "FillRule.EvenOdd",
-            "SweepDirection" => "SweepDirection.Counterclockwise",
+            "Stretch" => $"{t}.None",
+            "AlignmentX" => $"{t}.Center",
+            "AlignmentY" => $"{t}.Center",
+            "BitmapScalingMode" => $"{t}.Unspecified",
+            "PenLineCap" => $"{t}.Flat",
+            "PenLineJoin" => $"{t}.Miter",
+            "FillRule" => $"{t}.EvenOdd",
+            "SweepDirection" => $"{t}.Counterclockwise",
 
             // Custom enums
-            "ImageLocation" => "ImageLocation.None",
+            "ImageLocation" => $"{t}.None",
 
             _ => null,
         };
+    }
 }

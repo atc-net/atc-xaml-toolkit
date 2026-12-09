@@ -21,10 +21,10 @@ public sealed class GeneratorTests_FrameworkElementReviewFindings : GeneratorTes
     }
 
     [Theory]
-    [InlineData("[DependencyProperty(GeneratePartialHooks = true)] private MyMode mode;", "defaultValue: default(MyMode)")]
-    [InlineData("[DependencyProperty(GenerateCoerceHook = true)] private MyMode mode;", "defaultValue: default(MyMode)")]
-    [InlineData("[DependencyProperty(PropertyChangedCallback = nameof(OnChanged))] private MyPoint mode;", "defaultValue: default(MyPoint)")]
-    [InlineData("[DependencyProperty(Flags = FrameworkPropertyMetadataOptions.AffectsRender)] private MyPoint mode;", "defaultValue: default(MyPoint)")]
+    [InlineData("[DependencyProperty(GeneratePartialHooks = true)] private MyMode mode;", "defaultValue: default(global::TestNamespace.MyMode)")]
+    [InlineData("[DependencyProperty(GenerateCoerceHook = true)] private MyMode mode;", "defaultValue: default(global::TestNamespace.MyMode)")]
+    [InlineData("[DependencyProperty(PropertyChangedCallback = nameof(OnChanged))] private MyPoint mode;", "defaultValue: default(global::TestNamespace.MyPoint)")]
+    [InlineData("[DependencyProperty(Flags = FrameworkPropertyMetadataOptions.AffectsRender)] private MyPoint mode;", "defaultValue: default(global::TestNamespace.MyPoint)")]
     public void DependencyProperty_ValueTypeWithoutADefaultValue_Wpf_GetsTheDefaultOfTheType(
         string member,
         string expected)
@@ -144,11 +144,11 @@ public sealed class GeneratorTests_FrameworkElementReviewFindings : GeneratorTes
         Assert.Contains(
             """
                 private static object? CoerceAmountPropertyCallback(
-                    DependencyObject d,
+                    global::System.Windows.DependencyObject d,
                     object baseValue)
                 {
                     var coerced = Reject(d, baseValue);
-                    return ReferenceEquals(coerced, DependencyProperty.UnsetValue)
+                    return ReferenceEquals(coerced, global::System.Windows.DependencyProperty.UnsetValue)
                         ? coerced
                         : ((MyControl)d).CoerceAmount((double)coerced!);
                 }
@@ -195,18 +195,18 @@ public sealed class GeneratorTests_FrameworkElementReviewFindings : GeneratorTes
 
         var (generatedCode, _) = Generate(inputCode);
 
-        Assert.Contains("static partial void OnCountChanged(DependencyObject d, int oldValue, int newValue);", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static partial int CoerceCount(DependencyObject d, int value);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("static partial void OnCountChanged(global::System.Windows.DependencyObject d, int oldValue, int newValue);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static partial int CoerceCount(global::System.Windows.DependencyObject d, int value);", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("((XHelper)d)", generatedCode, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("[AttachedProperty(ElementParameterName = \"class\")] private static int count;", "GetCount(DependencyObject element)")]
-    [InlineData("[AttachedProperty(ElementParameterName = \"value\")] private static int count;", "GetCount(DependencyObject element)")]
-    [InlineData("[AttachedProperty(ElementParameterName = \"not valid\")] private static int count;", "GetCount(DependencyObject element)")]
-    [InlineData("[AttachedProperty(PropertyName = \"class\")] private static int count;", "GetCount(DependencyObject element)")]
-    [InlineData("[AttachedProperty(PropertyName = \"1x\")] private static int count;", "GetCount(DependencyObject element)")]
-    [InlineData("[AttachedProperty(BrowsableForTargetType = true)] private static int count;", "GetCount(DependencyObject element)")]
+    [InlineData("[AttachedProperty(ElementParameterName = \"class\")] private static int count;", "GetCount(global::System.Windows.DependencyObject element)")]
+    [InlineData("[AttachedProperty(ElementParameterName = \"value\")] private static int count;", "GetCount(global::System.Windows.DependencyObject element)")]
+    [InlineData("[AttachedProperty(ElementParameterName = \"not valid\")] private static int count;", "GetCount(global::System.Windows.DependencyObject element)")]
+    [InlineData("[AttachedProperty(PropertyName = \"class\")] private static int count;", "GetCount(global::System.Windows.DependencyObject element)")]
+    [InlineData("[AttachedProperty(PropertyName = \"1x\")] private static int count;", "GetCount(global::System.Windows.DependencyObject element)")]
+    [InlineData("[AttachedProperty(BrowsableForTargetType = true)] private static int count;", "GetCount(global::System.Windows.DependencyObject element)")]
     public void AttachedProperty_OptionWithAValueThatCannotBeUsed_Wpf_IsIgnoredWithADiagnostic(
         string member,
         string expected)
@@ -271,7 +271,7 @@ public sealed class GeneratorTests_FrameworkElementReviewFindings : GeneratorTes
         var (generatedCode, diagnostics) = Generate(inputCode);
 
         Assert.Empty(diagnostics);
-        Assert.Contains("private static readonly DependencyPropertyKey CountPropertyKey", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::System.Windows.DependencyPropertyKey CountPropertyKey", generatedCode, StringComparison.Ordinal);
         Assert.Contains("    internal void RaiseTap()", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("protected", generatedCode, StringComparison.Ordinal);
     }
@@ -449,7 +449,8 @@ public sealed class GeneratorTests_FrameworkElementReviewFindings : GeneratorTes
 
         var (generatedCode, _) = Generate(inputCode);
 
-        Assert.DoesNotContain("new PropertyMetadata()", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::Microsoft.UI.Xaml.PropertyMetadata(null));", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("PropertyMetadata()", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]

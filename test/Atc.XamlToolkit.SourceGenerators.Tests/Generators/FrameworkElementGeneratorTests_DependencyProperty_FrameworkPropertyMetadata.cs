@@ -31,11 +31,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ValueWidthProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ValueWidthProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(ValueWidth),
                     typeof(int),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0,
                         flags: FrameworkPropertyMetadataOptions.BindsTwoWayByDefault | FrameworkPropertyMetadataOptions.Journal,
                         propertyChangedCallback: null,
@@ -82,11 +82,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ValueXProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ValueXProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(ValueX),
                     typeof(decimal),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0m,
                         flags: FrameworkPropertyMetadataOptions.BindsTwoWayByDefault | FrameworkPropertyMetadataOptions.Journal,
                         propertyChangedCallback: null,
@@ -134,11 +134,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty TextProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Text),
                     typeof(string),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: null,
                         flags: FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
                         propertyChangedCallback: null,
@@ -185,11 +185,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty SizeProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty SizeProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Size),
                     typeof(double),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0d,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure,
                         propertyChangedCallback: null,
@@ -235,13 +235,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty TextProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Text),
                     typeof(string),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: null,
-                        flags: FrameworkPropertyMetadataOptions.None,
+                        flags: global::System.Windows.FrameworkPropertyMetadataOptions.None,
                         propertyChangedCallback: OnTextChanged,
                         coerceValueCallback: null,
                         isAnimationProhibited: false,
@@ -287,13 +287,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty CountProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty CountProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Count),
                     typeof(int),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0,
-                        flags: FrameworkPropertyMetadataOptions.None,
+                        flags: global::System.Windows.FrameworkPropertyMetadataOptions.None,
                         propertyChangedCallback: null,
                         coerceValueCallback: null,
                         isAnimationProhibited: true,
@@ -338,13 +338,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty OpacityLevelProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty OpacityLevelProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(OpacityLevel),
                     typeof(double),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0d,
-                        flags: FrameworkPropertyMetadataOptions.None,
+                        flags: global::System.Windows.FrameworkPropertyMetadataOptions.None,
                         propertyChangedCallback: null,
                         coerceValueCallback: null,
                         isAnimationProhibited: true));
@@ -388,13 +388,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty CountProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty CountProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Count),
                     typeof(int),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0,
-                        flags: FrameworkPropertyMetadataOptions.None,
+                        flags: global::System.Windows.FrameworkPropertyMetadataOptions.None,
                         propertyChangedCallback: null,
                         coerceValueCallback: null,
                         isAnimationProhibited: true,
@@ -438,21 +438,21 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public static partial class DragBehavior
             {
-                public static readonly DependencyProperty CountProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty CountProperty = global::System.Windows.DependencyProperty.RegisterAttached(
                     "Count",
                     typeof(int),
                     typeof(DragBehavior),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 0,
                         flags: FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
                         propertyChangedCallback: null,
                         coerceValueCallback: null,
                         isAnimationProhibited: true));
 
-                public static int GetCount(DependencyObject element)
+                public static int GetCount(global::System.Windows.DependencyObject element)
                     => (int)element.GetValue(CountProperty);
 
-                public static void SetCount(DependencyObject element, int value)
+                public static void SetCount(global::System.Windows.DependencyObject element, int value)
                     => element?.SetValue(CountProperty, value);
             }
 

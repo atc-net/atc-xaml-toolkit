@@ -19,11 +19,11 @@ public sealed partial class FrameworkElementGeneratorTests
     }
 
     [Theory]
-    [InlineData("DefaultValue = 3", "new UIPropertyMetadata(defaultValue: 3));")]
-    [InlineData("PropertyChangedCallback = nameof(OnCountChanged)", "new UIPropertyMetadata(defaultValue: 0, propertyChangedCallback: OnCountChanged));")]
-    [InlineData("CoerceValueCallback = nameof(CoerceCount)", "new UIPropertyMetadata(defaultValue: 0, propertyChangedCallback: null, coerceValueCallback: CoerceCount));")]
-    [InlineData("DefaultValue = 3, PropertyChangedCallback = nameof(OnCountChanged), CoerceValueCallback = nameof(CoerceCount)", "new UIPropertyMetadata(defaultValue: 3, propertyChangedCallback: OnCountChanged, coerceValueCallback: CoerceCount));")]
-    [InlineData("IsAnimationProhibited = true", "new UIPropertyMetadata(defaultValue: 0, propertyChangedCallback: null, coerceValueCallback: null, isAnimationProhibited: true));")]
+    [InlineData("DefaultValue = 3", "new global::System.Windows.UIPropertyMetadata(defaultValue: 3));")]
+    [InlineData("PropertyChangedCallback = nameof(OnCountChanged)", "new global::System.Windows.UIPropertyMetadata(defaultValue: 0, propertyChangedCallback: OnCountChanged));")]
+    [InlineData("CoerceValueCallback = nameof(CoerceCount)", "new global::System.Windows.UIPropertyMetadata(defaultValue: 0, propertyChangedCallback: null, coerceValueCallback: CoerceCount));")]
+    [InlineData("DefaultValue = 3, PropertyChangedCallback = nameof(OnCountChanged), CoerceValueCallback = nameof(CoerceCount)", "new global::System.Windows.UIPropertyMetadata(defaultValue: 3, propertyChangedCallback: OnCountChanged, coerceValueCallback: CoerceCount));")]
+    [InlineData("IsAnimationProhibited = true", "new global::System.Windows.UIPropertyMetadata(defaultValue: 0, propertyChangedCallback: null, coerceValueCallback: null, isAnimationProhibited: true));")]
     public void DependencyProperty_MetadataType_UIPropertyMetadata_Wpf(
         string options,
         string expectedMetadata)
@@ -42,7 +42,7 @@ public sealed partial class FrameworkElementGeneratorTests
         var (generatedCode, diagnosticIds) = GenerateWithDiagnostics(inputCode);
 
         Assert.Contains(expectedMetadata, generatedCode, StringComparison.Ordinal);
-        Assert.DoesNotContain("new PropertyMetadata(", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("new global::System.Windows.PropertyMetadata(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("FrameworkPropertyMetadata", generatedCode, StringComparison.Ordinal);
         Assert.Empty(diagnosticIds);
     }
@@ -66,8 +66,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("new UIPropertyMetadata());", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("new UIPropertyMetadata(propertyChangedCallback: OnTextChanged));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.UIPropertyMetadata());", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.UIPropertyMetadata(propertyChangedCallback: OnTextChanged));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("new UIPropertyMetadata(defaultValue: 3),", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.UIPropertyMetadata(defaultValue: 3),", generatedCode, StringComparison.Ordinal);
         Assert.Contains("validateValueCallback: IsValid);", generatedCode, StringComparison.Ordinal);
     }
 
@@ -106,8 +106,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("SpacingProperty = DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("new UIPropertyMetadata(defaultValue: 0d, propertyChangedCallback: OnSpacingChanged));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("SpacingProperty = global::System.Windows.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.UIPropertyMetadata(defaultValue: 0d, propertyChangedCallback: OnSpacingChanged));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("new PropertyMetadata(defaultValue: 3, propertyChangedCallback: OnCountChanged));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.PropertyMetadata(defaultValue: 3, propertyChangedCallback: OnCountChanged));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -145,9 +145,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, diagnosticIds) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("new FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("defaultValue: 3,", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("flags: FrameworkPropertyMetadataOptions.None));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("flags: global::System.Windows.FrameworkPropertyMetadataOptions.None));", generatedCode, StringComparison.Ordinal);
         Assert.Empty(diagnosticIds);
     }
 
@@ -173,7 +173,7 @@ public sealed partial class FrameworkElementGeneratorTests
         var (generatedCode, diagnosticIds) = GenerateWithDiagnostics(inputCode);
 
         Assert.Equal([IgnoredOptionDiagnosticId], diagnosticIds);
-        Assert.Contains("new FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("UIPropertyMetadata", generatedCode, StringComparison.Ordinal);
     }
 
@@ -193,7 +193,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("new UIPropertyMetadata(propertyChangedCallback: OnChanged));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.UIPropertyMetadata(propertyChangedCallback: OnChanged));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -304,7 +304,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("private static readonly DependencyPropertyKey SummaryTextPropertyKey = DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::System.Windows.DependencyPropertyKey SummaryTextPropertyKey = global::System.Windows.DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("get => (string)GetValue(SummaryTextProperty);", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("set =>", generatedCode, StringComparison.Ordinal);
     }
@@ -325,8 +325,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var (generatedCode, _) = GenerateWithDiagnostics(inputCode);
 
-        Assert.Contains("IsFilteredPropertyKey = DependencyProperty.RegisterAttachedReadOnly(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static bool GetIsFiltered(DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("IsFilteredPropertyKey = global::System.Windows.DependencyProperty.RegisterAttachedReadOnly(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static bool GetIsFiltered(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("SetIsFiltered", generatedCode, StringComparison.Ordinal);
     }
 
@@ -351,7 +351,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                [AttachedPropertyBrowsableForType(typeof(CheckBox))]
+                [global::System.Windows.AttachedPropertyBrowsableForType(typeof(CheckBox))]
                 public static double GetCheckSize(CheckBox element)
             """.EnsureEnvironmentNewLines(),
             generatedCode,

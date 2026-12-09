@@ -120,7 +120,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
                 AppendLine("{");
                 IncreaseIndent();
                 AppendLine(property.UseEqualityComparer
-                    ? $"if (global::System.Collections.Generic.EqualityComparer<{property.Type}>.Default.Equals(dto.{property.Name}, value))"
+                    ? $"if ({QualifiedNames.EqualityComparer}<{property.Type}>.Default.Equals(dto.{property.Name}, value))"
                     : $"if (dto.{property.Name} == value)");
                 AppendLine("{");
                 IncreaseIndent();
@@ -259,7 +259,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
         AppendLine("{");
         IncreaseIndent();
         AppendLine(p.UseEqualityComparer
-            ? $"if (global::System.Collections.Generic.EqualityComparer<{p.Type}>.Default.Equals({p.BackingFieldName}, value))"
+            ? $"if ({QualifiedNames.EqualityComparer}<{p.Type}>.Default.Equals({p.BackingFieldName}, value))"
             : $"if ({p.BackingFieldName} == value)");
         AppendLine("{");
         IncreaseIndent();

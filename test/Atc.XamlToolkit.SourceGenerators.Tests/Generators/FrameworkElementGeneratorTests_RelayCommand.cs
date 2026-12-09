@@ -29,9 +29,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class TestControl
             {
-                private IRelayCommand? doCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? doCommand;
 
-                public IRelayCommand DoCommand => doCommand ??= new RelayCommand(DoCommandHandler);
+                public global::Atc.XamlToolkit.Command.IRelayCommand DoCommand => doCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(DoCommandHandler);
             }
 
             #nullable disable

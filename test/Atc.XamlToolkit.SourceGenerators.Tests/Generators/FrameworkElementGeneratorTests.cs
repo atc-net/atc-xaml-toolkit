@@ -70,21 +70,21 @@ public sealed partial class FrameworkElementGeneratorTests : GeneratorTestBase
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
 
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
             }
 
             #nullable disable

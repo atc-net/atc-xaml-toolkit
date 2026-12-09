@@ -41,6 +41,7 @@ internal static class FrameworkElementInspectorHelper
             var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
 
             var type = propertyAttribute.ExtractClassFirstArgumentType(ref defaultValue, out var isNullableValueType, requiredNamespaces);
+            var qualifiedType = GetQualifiedTypeName(propertyAttribute.AttributeClass?.TypeArguments.FirstOrDefault(), type);
 
             propertyAttribute.EscapeLiteralArgumentValues(argumentValues, type);
 
@@ -51,6 +52,7 @@ internal static class FrameworkElementInspectorHelper
             Extract(
                 argumentValues,
                 type,
+                qualifiedType,
                 xamlPlatform,
                 generateDocumentationDefault,
                 out var propertyChangedCallback,
@@ -91,14 +93,14 @@ internal static class FrameworkElementInspectorHelper
             defaultValue = UseTypeDefaultWhereNullIsInvalid(
                 defaultValue,
                 propertyAttribute.AttributeClass?.TypeArguments.FirstOrDefault(),
-                type,
+                qualifiedType,
                 propertyChangedCallback ?? coerceValueCallback ?? validateValueCallback ?? flags ?? defaultUpdateSourceTrigger ?? isAnimationProhibited?.ToString());
 
             var propertyToGenerate = BaseFrameworkElementPropertyToGenerate.Create<T>(
                 classSymbol.IsStatic,
                 ownerType,
                 propertyName,
-                type,
+                qualifiedType,
                 isReadOnly,
                 useNewKeyword,
                 defaultValue,
@@ -168,6 +170,7 @@ internal static class FrameworkElementInspectorHelper
         var type = fieldSymbol
             .Type
             .ToGeneratedCodeTypeName();
+        var qualifiedType = GetQualifiedTypeName(fieldSymbol.Type, type);
 
         propertyAttribute.EscapeLiteralArgumentValues(argumentValues, type);
 
@@ -180,6 +183,7 @@ internal static class FrameworkElementInspectorHelper
         Extract(
             argumentValues,
             type,
+            qualifiedType,
             xamlPlatform,
             generateDocumentationDefault,
             out var propertyChangedCallback,
@@ -220,14 +224,14 @@ internal static class FrameworkElementInspectorHelper
         defaultValue = UseTypeDefaultWhereNullIsInvalid(
             defaultValue,
             fieldSymbol.Type,
-            type,
+            qualifiedType,
             propertyChangedCallback ?? coerceValueCallback ?? validateValueCallback ?? flags ?? defaultUpdateSourceTrigger ?? isAnimationProhibited?.ToString());
 
         var propertyToGenerate = BaseFrameworkElementPropertyToGenerate.Create<T>(
             classSymbol.IsStatic,
             ownerType,
             propertyName,
-            type,
+            qualifiedType,
             fieldSymbol.IsReadOnly,
             useNewKeyword,
             defaultValue,
@@ -425,6 +429,15 @@ internal static class FrameworkElementInspectorHelper
             ? $"default({type})"
             : defaultValue;
 
+    // The type as the generated code writes it: with global:: and its namespace, or as written
+    // when it cannot be resolved. The default value is worked out from the short name.
+    private static string GetQualifiedTypeName(
+        ITypeSymbol? typeSymbol,
+        string typeName)
+        => typeSymbol is null or { TypeKind: TypeKind.Error }
+            ? typeName
+            : typeSymbol.ToFullyQualifiedTypeName();
+
     private static bool IsUsableIdentifier(string name)
         => SyntaxFacts.IsValidIdentifier(name) &&
            SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None;
@@ -520,7 +533,7 @@ internal static class FrameworkElementInspectorHelper
             case NameConstants.FrameworkPropertyMetadata:
                 if (string.IsNullOrEmpty(flags))
                 {
-                    flags = "FrameworkPropertyMetadataOptions.None";
+                    flags = QualifiedNames.WpfFrameworkPropertyMetadataOptions + ".None";
                 }
 
                 return null;
@@ -657,6 +670,7 @@ internal static class FrameworkElementInspectorHelper
     private static void Extract(
         IDictionary<string, string?> argumentValues,
         string type,
+        string qualifiedType,
         XamlPlatform xamlPlatform,
         bool generateDocumentationDefault,
         out string? propertyChangedCallback,
@@ -748,7 +762,7 @@ internal static class FrameworkElementInspectorHelper
         }
 
         defaultValue = defaultValue is null && type.IsKnownValueType()
-            ? SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform)
-            : defaultValue?.TransformDefaultValueIfNeeded(type, xamlPlatform);
+            ? SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform, qualifiedType)
+            : defaultValue?.TransformDefaultValueIfNeeded(type, xamlPlatform, qualifiedType);
     }
 }

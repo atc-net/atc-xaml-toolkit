@@ -20,7 +20,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty IsEnabledProperty = global::System.Windows.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("public static bool GetIsEnabled(", generatedCode, StringComparison.Ordinal);
     }
 
@@ -39,7 +39,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static readonly DependencyProperty IsOpenProperty = DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty IsOpenProperty = global::System.Windows.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static readonly DependencyProperty IsActiveProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty IsActiveProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]

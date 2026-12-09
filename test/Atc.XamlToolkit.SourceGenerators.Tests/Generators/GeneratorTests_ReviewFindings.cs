@@ -177,7 +177,7 @@ public sealed class GeneratorTests_ReviewFindings : GeneratorTestBase
 
         Assert.Equal([IgnoredOptionDiagnosticId], diagnosticIds);
         Assert.DoesNotContain("<>", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public event RoutedEventHandler Changed", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public event global::System.Windows.RoutedEventHandler Changed", generatedCode, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -27,16 +27,16 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -72,16 +72,16 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -155,16 +155,16 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -201,17 +201,17 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox));
 
-                [Category("Layout")]
+                [global::System.ComponentModel.Category("Layout")]
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -248,17 +248,17 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox));
 
-                [Description("Long description")]
+                [global::System.ComponentModel.Description("Long description")]
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -295,18 +295,18 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox));
 
-                [Category("Layout")]
-                [Description("Long description")]
+                [global::System.ComponentModel.Category("Layout")]
+                [global::System.ComponentModel.Description("Long description")]
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -342,18 +342,18 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox,
+                    new global::System.Windows.PropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox,
                         propertyChangedCallback: PropertyChangedCallback));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -389,19 +389,19 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox,
+                    new global::System.Windows.PropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox,
                         propertyChangedCallback: null,
                         coerceValueCallback: CoerceValueCallback));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -437,19 +437,19 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox,
+                    new global::System.Windows.PropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox,
                         propertyChangedCallback: PropertyChangedCallback,
                         coerceValueCallback: CoerceValueCallback));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -485,12 +485,12 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox,
+                    new global::System.Windows.FrameworkPropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox,
                         propertyChangedCallback: PropertyChangedCallback,
                         coerceValueCallback: CoerceValueCallback,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
@@ -498,7 +498,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -535,12 +535,12 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox,
+                    new global::System.Windows.FrameworkPropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox,
                         propertyChangedCallback: PropertyChangedCallback,
                         coerceValueCallback: CoerceValueCallback,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender,
@@ -550,7 +550,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -587,12 +587,12 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox,
+                    new global::System.Windows.FrameworkPropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox,
                         propertyChangedCallback: PropertyChangedCallback,
                         coerceValueCallback: CoerceValueCallback,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender,
@@ -602,7 +602,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -639,12 +639,12 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox,
+                    new global::System.Windows.FrameworkPropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox,
                         propertyChangedCallback: PropertyChangedCallback,
                         coerceValueCallback: CoerceValueCallback,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender,
@@ -655,7 +655,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -691,11 +691,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty MyByteProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty MyByteProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(MyByte),
                     typeof(byte),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: (byte)11));
+                    new global::System.Windows.PropertyMetadata(defaultValue: (byte)11));
 
                 public byte MyByte
                 {
@@ -736,11 +736,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty MyByteProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty MyByteProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(MyByte),
                     typeof(sbyte),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: (sbyte)11));
+                    new global::System.Windows.PropertyMetadata(defaultValue: (sbyte)11));
 
                 public sbyte MyByte
                 {
@@ -781,11 +781,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty MyShortProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty MyShortProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(MyShort),
                     typeof(short),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: (short)11));
+                    new global::System.Windows.PropertyMetadata(defaultValue: (short)11));
 
                 public short MyShort
                 {
@@ -826,11 +826,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty MyUshortProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty MyUshortProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(MyUshort),
                     typeof(ushort),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: (ushort)11));
+                    new global::System.Windows.PropertyMetadata(defaultValue: (ushort)11));
 
                 public ushort MyUshort
                 {
@@ -871,11 +871,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DelayProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DelayProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Delay),
                     typeof(int),
                     typeof(MyControl),
-                    new PropertyMetadata(
+                    new global::System.Windows.PropertyMetadata(
                         defaultValue: 27,
                         propertyChangedCallback: PropertyChangedCallback),
                     validateValueCallback: ValidateValueCallback);
@@ -919,18 +919,18 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
-                        defaultValue: Atc.XamlToolkit.BooleanBoxes.TrueBox,
+                    new global::System.Windows.FrameworkPropertyMetadata(
+                        defaultValue: global::Atc.XamlToolkit.BooleanBoxes.TrueBox,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -966,18 +966,18 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool?),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: null,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure));
 
                 public bool? IsRunning
                 {
                     get => (bool?)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -1013,18 +1013,18 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool?),
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: null,
                         flags: FrameworkPropertyMetadataOptions.AffectsMeasure));
 
                 public bool? IsRunning
                 {
                     get => (bool?)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -1060,11 +1060,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DecimalValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DecimalValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DecimalValue),
                     typeof(decimal),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 0m));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 0m));
 
                 public decimal DecimalValue
                 {
@@ -1105,11 +1105,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DecimalValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DecimalValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DecimalValue),
                     typeof(decimal),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1.1m));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1.1m));
 
                 public decimal DecimalValue
                 {
@@ -1150,11 +1150,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DoubleValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DoubleValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DoubleValue),
                     typeof(double),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 0d));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 0d));
 
                 public double DoubleValue
                 {
@@ -1195,11 +1195,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DoubleValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DoubleValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DoubleValue),
                     typeof(double),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1.1d));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1.1d));
 
                 public double DoubleValue
                 {
@@ -1240,11 +1240,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DoubleValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DoubleValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DoubleValue),
                     typeof(double),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: double.NaN));
+                    new global::System.Windows.PropertyMetadata(defaultValue: double.NaN));
 
                 public double DoubleValue
                 {
@@ -1285,11 +1285,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DoubleValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DoubleValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DoubleValue),
                     typeof(double),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: double.MinValue));
+                    new global::System.Windows.PropertyMetadata(defaultValue: double.MinValue));
 
                 public double DoubleValue
                 {
@@ -1330,11 +1330,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty DoubleValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty DoubleValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(DoubleValue),
                     typeof(double),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: double.MaxValue));
+                    new global::System.Windows.PropertyMetadata(defaultValue: double.MaxValue));
 
                 public double DoubleValue
                 {
@@ -1375,11 +1375,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty FloatValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty FloatValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(FloatValue),
                     typeof(float),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 0f));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 0f));
 
                 public float FloatValue
                 {
@@ -1420,11 +1420,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty FloatValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty FloatValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(FloatValue),
                     typeof(float),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1.1f));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1.1f));
 
                 public float FloatValue
                 {
@@ -1465,11 +1465,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IntValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IntValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IntValue),
                     typeof(int),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 0));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 0));
 
                 public int IntValue
                 {
@@ -1510,11 +1510,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty UintValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty UintValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(UintValue),
                     typeof(uint),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 0U));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 0U));
 
                 public uint UintValue
                 {
@@ -1555,11 +1555,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IntValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IntValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IntValue),
                     typeof(int),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1));
 
                 public int IntValue
                 {
@@ -1600,11 +1600,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty UintValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty UintValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(UintValue),
                     typeof(uint),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1U));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1U));
 
                 public uint UintValue
                 {
@@ -1645,11 +1645,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty Int32ValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty Int32ValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Int32Value),
                     typeof(int),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1));
 
                 public int Int32Value
                 {
@@ -1690,11 +1690,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty LongValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty LongValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(LongValue),
                     typeof(long),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1L));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1L));
 
                 public long LongValue
                 {
@@ -1735,11 +1735,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty UlongValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty UlongValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(UlongValue),
                     typeof(ulong),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 1UL));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 1UL));
 
                 public ulong UlongValue
                 {
@@ -1780,7 +1780,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty LogItemProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty LogItemProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(LogItem),
                     typeof(LogItem),
                     typeof(MyControl));
@@ -1824,7 +1824,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty LogItemProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty LogItemProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(LogItem),
                     typeof(LogItem),
                     typeof(MyControl),
@@ -1869,11 +1869,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IntValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IntValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IntValue),
                     typeof(int),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: 0),
+                    new global::System.Windows.PropertyMetadata(defaultValue: 0),
                 validateValueCallback: ValidateValueCallback);
 
                 public int IntValue
@@ -1915,11 +1915,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty StringValueProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty StringValueProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(StringValue),
                     typeof(string),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: "Hello world"));
+                    new global::System.Windows.PropertyMetadata(defaultValue: "Hello world"));
             
                 public string StringValue
                 {
@@ -1960,11 +1960,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ErrorTermsProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ErrorTermsProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(ErrorTerms),
                     typeof(IList<string>),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: new List<string> { "error", "err:" }));
+                    new global::System.Windows.PropertyMetadata(defaultValue: new global::System.Collections.Generic.List<string> { "error", "err:" }));
             
                 public IList<string> ErrorTerms
                 {
@@ -2005,11 +2005,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ErrorTermsProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ErrorTermsProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(ErrorTerms),
                     typeof(IList<string>),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: new List<string> { "error", "err:" }));
+                    new global::System.Windows.PropertyMetadata(defaultValue: new global::System.Collections.Generic.List<string> { "error", "err:" }));
             
                 public IList<string>? ErrorTerms
                 {
@@ -2050,11 +2050,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty LogCategoryProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty LogCategoryProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(LogCategory),
                     typeof(LogCategoryType),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: LogCategoryType.Debug));
+                    new global::System.Windows.PropertyMetadata(defaultValue: LogCategoryType.Debug));
             
                 public LogCategoryType LogCategory
                 {
@@ -2095,11 +2095,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ErrorTextColorProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ErrorTextColorProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(ErrorTextColor),
                     typeof(Color),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Colors.Red));
+                    new global::System.Windows.PropertyMetadata(defaultValue: Colors.Red));
             
                 public Color ErrorTextColor
                 {
@@ -2140,11 +2140,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ErrorTextBrushProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ErrorTextBrushProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(ErrorTextBrush),
                     typeof(Brush),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Brushes.Red));
+                    new global::System.Windows.PropertyMetadata(defaultValue: Brushes.Red));
             
                 public Brush ErrorTextBrush
                 {
@@ -2185,11 +2185,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty MyFontFamilyProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty MyFontFamilyProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(MyFontFamily),
                     typeof(FontFamily),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: new FontFamily("Consolas")));
+                    new global::System.Windows.PropertyMetadata(defaultValue: new FontFamily("Consolas")));
             
                 public FontFamily MyFontFamily
                 {
@@ -2230,7 +2230,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ItemsProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ItemsProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Items),
                     typeof(Dictionary<string, string>),
                     typeof(MyControl));
@@ -2274,7 +2274,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ItemsProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ItemsProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Items),
                     typeof(Dictionary<string, Brush>),
                     typeof(MyControl));

@@ -29,12 +29,12 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
 
             public partial class TestViewModel
             {
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
                 /// <summary>
                 /// Gets the SaveCommand.
                 /// </summary>
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
             }
 
             #nullable disable
@@ -72,9 +72,9 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
 
             public partial class TestViewModel
             {
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
             }
 
             #nullable disable
@@ -116,12 +116,12 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
 
             public partial class TestViewModel
             {
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
                 /// <summary>
                 /// Gets the SaveCommand.
                 /// </summary>
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
             }
 
             #nullable disable
@@ -164,7 +164,7 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
 
             public partial class TestViewModel
             {
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
                 /// <summary>
                 /// Saves the current document.
@@ -172,7 +172,7 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
                 /// <remarks>
                 /// The document is saved to its original location.
                 /// </remarks>
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
             }
 
             #nullable disable
@@ -217,12 +217,12 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<int>? loadCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<int>? loadCommand;
 
                 /// <summary>
                 /// Loads the customer.
                 /// </summary>
-                public IRelayCommandAsync<int> LoadCommand => loadCommand ??= new RelayCommandAsync<int>(Load);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> LoadCommand => loadCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>(Load);
 
                 /// <summary>
                 /// Disposes the async commands and releases their cancellation resources.
@@ -268,12 +268,12 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? loadCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? loadCommand;
 
                 /// <summary>
                 /// Gets the LoadCommand.
                 /// </summary>
-                public IRelayCommandAsync LoadCommand => loadCommand ??= new RelayCommandAsync(Load);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync LoadCommand => loadCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Load);
 
                 /// <summary>
                 /// Disposes the async commands and releases their cancellation resources.

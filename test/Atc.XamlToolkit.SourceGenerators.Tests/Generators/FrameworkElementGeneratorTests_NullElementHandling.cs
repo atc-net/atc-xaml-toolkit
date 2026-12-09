@@ -21,14 +21,14 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                public static double GetSpacing(DependencyObject element)
+                public static double GetSpacing(global::System.Windows.DependencyObject element)
                     => (double)element.GetValue(SpacingProperty);
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
         Assert.Contains(
             """
-                public static void SetSpacing(DependencyObject element, double value)
+                public static void SetSpacing(global::System.Windows.DependencyObject element, double value)
                     => element?.SetValue(SpacingProperty, value);
             """.EnsureEnvironmentNewLines(),
             generatedCode,
@@ -56,7 +56,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                public static double GetSpacing(DependencyObject element)
+                public static double GetSpacing(global::System.Windows.DependencyObject element)
                 {
                     global::System.ArgumentNullException.ThrowIfNull(element);
                     return (double)element.GetValue(SpacingProperty);
@@ -66,7 +66,7 @@ public sealed partial class FrameworkElementGeneratorTests
             StringComparison.Ordinal);
         Assert.Contains(
             """
-                public static void SetSpacing(DependencyObject element, double value)
+                public static void SetSpacing(global::System.Windows.DependencyObject element, double value)
                 {
                     global::System.ArgumentNullException.ThrowIfNull(element);
                     element.SetValue(SpacingProperty, value);
@@ -74,7 +74,7 @@ public sealed partial class FrameworkElementGeneratorTests
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
-        Assert.Contains("element.SetValue(IsActiveProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("element.SetValue(IsActiveProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("element?.", generatedCode, StringComparison.Ordinal);
     }
 
@@ -96,7 +96,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                public static void SetSpacing(DependencyObject element, double value)
+                public static void SetSpacing(global::System.Windows.DependencyObject element, double value)
                     => element.SetValue(SpacingProperty, value);
             """.EnsureEnvironmentNewLines(),
             generatedCode,
@@ -127,24 +127,24 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                public static double GetSpacing(DependencyObject d)
+                public static double GetSpacing(global::System.Windows.DependencyObject d)
                     => (double)d.GetValue(SpacingProperty);
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
         Assert.Contains(
             """
-                public static void SetSpacing(DependencyObject d, double value)
+                public static void SetSpacing(global::System.Windows.DependencyObject d, double value)
                     => d?.SetValue(SpacingProperty, value);
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
         Assert.Contains(
             """
-                public static void SetIsActive(DependencyObject obj, bool value)
+                public static void SetIsActive(global::System.Windows.DependencyObject obj, bool value)
                 {
                     global::System.ArgumentNullException.ThrowIfNull(obj);
-                    obj.SetValue(IsActiveProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    obj.SetValue(IsActiveProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             """.EnsureEnvironmentNewLines(),
             generatedCode,
@@ -172,8 +172,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("public static double GetSpacing(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static void SetSpacing(DependencyObject element, double value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static double GetSpacing(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static void SetSpacing(global::System.Windows.DependencyObject element, double value)", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                private static void SetSpacing(DependencyObject element, double value)
+                private static void SetSpacing(global::System.Windows.DependencyObject element, double value)
                 {
                     global::System.ArgumentNullException.ThrowIfNull(element);
                     element.SetValue(SpacingPropertyKey, value);

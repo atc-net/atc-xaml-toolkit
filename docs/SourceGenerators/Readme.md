@@ -59,6 +59,8 @@ After a build, you can read the generated files at:
 
 If a change to a generator doesn't show up, run `dotnet build-server shutdown` to force the analyzer host to reload.
 
+The generated files write every type they use with `global::` and its namespace (`global::System.Windows.DependencyProperty`, `global::System.Threading.Tasks.Task`, the type of each property), so a type or namespace of your own with the same name cannot take its place. The examples in these pages mostly write the short names, to keep them readable.
+
 ## Common pitfalls
 
 - **Class isn't `partial`** — every generator emits a partial class, so a class that is not `partial` gets no generated code. The generators report it as `AtcXamlToolkit0002`, for view model attributes and for the framework-element attributes (`[DependencyProperty]`, `[AttachedProperty]`, `[RoutedEvent]`, `[DefaultStyleKey]`, `[TemplatePartField]`).
@@ -69,7 +71,7 @@ If a change to a generator doesn't show up, run `dotnet build-server shutdown` t
 
 ### Known limitations
 
-- Generated code writes types by their short name with a `using` for their namespace. A type of the same name in the control's own namespace, or a second imported type of the same name (for example `System.Drawing.Point` next to `System.Windows.Point`), wins or makes the name ambiguous (CS0104). Qualify the field's type, or rename the clashing type.
+- Text the generator copies from an attribute (`DefaultValue`, `DefaultValueExpression`, `Flags`, `DefaultUpdateSourceTrigger`, callback names, copied attributes) is written as it stands, and so are the few default values that name another type of the platform (`Colors.Transparent`, `Brushes.DeepPink`, `FontWeights.Normal`, ...). They are resolved through the `using` directives of the generated file, so a type of the same name in the class's own namespace wins over them. The types the generated code itself uses are not affected: they are written with `global::` and their namespace.
 - Avalonia: a `[StyledProperty]` with `PropertyChangedCallback` or `GeneratePartialHooks` registers its handler in a generated static constructor, so the class cannot declare its own (CS0111). Attached properties are not affected.
 
 ## Diagnostics

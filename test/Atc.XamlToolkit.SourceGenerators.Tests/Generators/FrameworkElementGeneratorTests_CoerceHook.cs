@@ -26,7 +26,7 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                 private static object CoerceMaximumPropertyCallback(
-                    DependencyObject d,
+                    global::System.Windows.DependencyObject d,
                     object baseValue)
                     => ((MyControl)d).CoerceMaximum((double)baseValue);
 
@@ -97,7 +97,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains("coerceValueCallback: CoerceZoomFactorPropertyCallback", generatedCode, StringComparison.Ordinal);
         Assert.Contains("=> CoerceZoomFactor(d, (double)baseValue);", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static partial double CoerceZoomFactor(DependencyObject d, double value);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static partial double CoerceZoomFactor(global::System.Windows.DependencyObject d, double value);", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]

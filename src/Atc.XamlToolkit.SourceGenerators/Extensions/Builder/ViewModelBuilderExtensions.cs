@@ -86,7 +86,7 @@ internal static class ViewModelBuilderExtensions
         builder.AppendLine("{");
         builder.IncreaseIndent();
         builder.AppendLine(p.UseEqualityComparer
-            ? $"if (global::System.Collections.Generic.EqualityComparer<{p.Type}>.Default.Equals({p.BackingFieldName}, value))"
+            ? $"if ({QualifiedNames.EqualityComparer}<{p.Type}>.Default.Equals({p.BackingFieldName}, value))"
             : $"if ({p.BackingFieldName} == value)");
         builder.AppendLine("{");
         builder.IncreaseIndent();

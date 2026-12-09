@@ -115,7 +115,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             }
 
             builder.AppendLine();
-            builder.AppendLine($"private global::System.Threading.Tasks.Task {cmd.MethodName}({string.Join(", ", parameters)})");
+            builder.AppendLine($"private {QualifiedNames.Task} {cmd.MethodName}({string.Join(", ", parameters)})");
             builder.AppendLine($"    => {cmd.ValueTaskMethodName}({string.Join(", ", cmd.ParameterNames)}).AsTask();");
         }
     }
@@ -138,7 +138,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 var cancelFieldName = cmd
                     .GetCommandAsFieldName()
                     .Replace("Command", "CancelCommand");
-                builder.AppendLine($"private IRelayCommand? {cancelFieldName};");
+                builder.AppendLine($"private {QualifiedNames.IRelayCommand}? {cancelFieldName};");
             }
         }
     }
@@ -217,7 +217,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 }
 
                 // Subscribe to PropertyChanged for x:Bind support
-                builder.AppendLine($"if ({fieldName} is INotifyPropertyChanged inpc)");
+                builder.AppendLine($"if ({fieldName} is {QualifiedNames.INotifyPropertyChanged} inpc)");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
                 builder.AppendLine("inpc.PropertyChanged += (s, e) =>");
@@ -289,7 +289,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                     builder.AppendLine("/// </summary>");
                 }
 
-                builder.AppendLine($"public IRelayCommand {cancelCommandPropName} => {cancelCommandFieldName} ??= new RelayCommand({cancelMethodName});");
+                builder.AppendLine($"public {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {cancelCommandFieldName} ??= new {QualifiedNames.RelayCommand}({cancelMethodName});");
             }
 
             if (i < commands.Count - 1)
@@ -410,11 +410,11 @@ internal abstract class CommandBuilderBase : BuilderBase
         string execExpr,
         bool hasCan)
     {
-        var hasExecExprCancellationTokenNone = execExpr.Contains(NameConstants.CancellationTokenNone);
+        var hasExecExprCancellationTokenNone = execExpr.Contains(QualifiedNames.CancellationTokenNone);
 
         var useAsyncLambda = hasExecExprCancellationTokenNone ||
                              cmd.GetParameterTypesWithoutCancellationToken().Length > 0 ||
-                             execExpr.StartsWith("Task.Run(", StringComparison.Ordinal);
+                             execExpr.StartsWith(QualifiedNames.TaskRun + "(", StringComparison.Ordinal);
 
         var execExprContainParameters = execExpr.Contains("(x)") ||
                                         execExpr.Contains("(x, ") ||
@@ -429,7 +429,7 @@ internal abstract class CommandBuilderBase : BuilderBase
 
         switch (cmd.UseTask)
         {
-            case false when execExpr.StartsWith("Task.Run(", StringComparison.Ordinal):
+            case false when execExpr.StartsWith(QualifiedNames.TaskRun + "(", StringComparison.Ordinal):
                 // The work runs on a background thread: wait for it, so IsBusy stays set until it is done
                 builder.AppendLine(
                     execExprContainParameters
@@ -472,7 +472,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             case true when supportsCancellation:
                 // When AutoSetIsBusy + SupportsCancellation without parameters,
                 // the lambda must accept CancellationToken only
-                builder.AppendLine("async (CancellationToken cancellationToken) =>");
+                builder.AppendLine($"async ({QualifiedNames.CancellationToken} cancellationToken) =>");
                 useAwait = true;
                 useDispatcherInvokeAsync = true;
                 break;
@@ -483,7 +483,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 useDispatcherInvokeAsync = true;
                 break;
             case true when !execExprContainParameters ||
-                           !execExpr.StartsWith("Task.Run(", StringComparison.Ordinal) ||
+                           !execExpr.StartsWith(QualifiedNames.TaskRun + "(", StringComparison.Ordinal) ||
                            !execExpr.StartsWith("() => ", StringComparison.Ordinal):
                 builder.AppendLine("async () =>");
                 useDispatcherInvokeAsync = true;
@@ -499,7 +499,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         if ((useDispatcherInvokeAsync || useDispatcherInvoke) && builder.XamlPlatform == XamlPlatform.WinUI)
         {
             capturedDispatcherVar = builder.GetUniqueVariableName("dispatcherQueue");
-            builder.AppendLine($"var {capturedDispatcherVar} = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();");
+            builder.AppendLine($"var {capturedDispatcherVar} = {QualifiedNames.WinUIDispatcherQueue}.GetForCurrentThread();");
             builder.AppendLine();
         }
 
@@ -524,7 +524,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         if (cmd.UseTask)
         {
             if (useAwait &&
-                !execExpr.StartsWith("Task.Run(", StringComparison.Ordinal) &&
+                !execExpr.StartsWith(QualifiedNames.TaskRun + "(", StringComparison.Ordinal) &&
                 !execExpr.StartsWith("() => ", StringComparison.Ordinal))
             {
                 if (execExpr.StartsWith("x => ", StringComparison.Ordinal))
@@ -539,7 +539,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             }
             else
             {
-                builder.AppendLine("await Task");
+                builder.AppendLine($"await {QualifiedNames.Task}");
                 builder.IncreaseIndent();
                 builder.AppendLine($".Run({execExpr.RemoveTaskDotRun()})");
                 builder.AppendLine(".ConfigureAwait(false);");
@@ -548,9 +548,9 @@ internal abstract class CommandBuilderBase : BuilderBase
         }
         else
         {
-            if (execExpr.StartsWith("Task.Run(", StringComparison.Ordinal))
+            if (execExpr.StartsWith(QualifiedNames.TaskRun + "(", StringComparison.Ordinal))
             {
-                builder.AppendLine("await Task");
+                builder.AppendLine($"await {QualifiedNames.Task}");
                 builder.IncreaseIndent();
                 builder.AppendLine($".Run({execExpr.RemoveTaskDotRun()})");
                 builder.AppendLine(".ConfigureAwait(false);");
@@ -600,7 +600,7 @@ internal abstract class CommandBuilderBase : BuilderBase
 
         // Read at each update, so a member assigned later is used from then on
         var uiDispatcherVar = builder.GetUniqueVariableName("uiDispatcher");
-        builder.AppendLine($"global::Atc.XamlToolkit.Threading.IUiDispatcher? {uiDispatcherVar} = {uiDispatcherMember};");
+        builder.AppendLine($"{QualifiedNames.IUiDispatcher}? {uiDispatcherVar} = {uiDispatcherMember};");
         builder.AppendLine($"if ({uiDispatcherVar} is not null)");
         builder.AppendLine("{");
         builder.IncreaseIndent();
@@ -631,7 +631,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         }
 
         var uiDispatcherVar = builder.GetUniqueVariableName("uiDispatcher");
-        builder.AppendLine($"global::Atc.XamlToolkit.Threading.IUiDispatcher? {uiDispatcherVar} = {uiDispatcherMember};");
+        builder.AppendLine($"{QualifiedNames.IUiDispatcher}? {uiDispatcherVar} = {uiDispatcherMember};");
         builder.AppendLine($"if ({uiDispatcherVar} is not null)");
         builder.AppendLine("{");
         builder.IncreaseIndent();
@@ -656,7 +656,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             case XamlPlatform.Wpf:
                 // Read at each update and run inline without an Application (unit tests, shutdown)
                 var dispatcherVar = builder.GetUniqueVariableName("dispatcher");
-                builder.AppendLine($"var {dispatcherVar} = Application.Current?.Dispatcher;");
+                builder.AppendLine($"var {dispatcherVar} = {QualifiedNames.WpfApplication}.Current?.Dispatcher;");
                 builder.AppendLine($"if ({dispatcherVar} is not null)");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
@@ -680,7 +680,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 if (varName is null)
                 {
                     varName = builder.GetUniqueVariableName("dispatcherQueue");
-                    builder.AppendLine($"var {varName} = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();");
+                    builder.AppendLine($"var {varName} = {QualifiedNames.WinUIDispatcherQueue}.GetForCurrentThread();");
                 }
 
                 builder.AppendLine($"if ({varName} is not null)");
@@ -701,7 +701,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine("}");
                 break;
             case XamlPlatform.Avalonia:
-                builder.AppendLine("await Avalonia.Threading.Dispatcher.UIThread");
+                builder.AppendLine($"await {QualifiedNames.AvaloniaDispatcher}.UIThread");
                 builder.IncreaseIndent();
                 builder.AppendLine($".InvokeAsync(() => {action});");
                 builder.DecreaseIndent();
@@ -719,7 +719,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             case XamlPlatform.Wpf:
                 // Read at each update and run inline without an Application (unit tests, shutdown)
                 var dispatcherVar = builder.GetUniqueVariableName("dispatcher");
-                builder.AppendLine($"var {dispatcherVar} = Application.Current?.Dispatcher;");
+                builder.AppendLine($"var {dispatcherVar} = {QualifiedNames.WpfApplication}.Current?.Dispatcher;");
                 builder.AppendLine($"if ({dispatcherVar} is not null)");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
@@ -739,7 +739,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 if (varName is null)
                 {
                     varName = builder.GetUniqueVariableName("dispatcherQueue");
-                    builder.AppendLine($"var {varName} = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();");
+                    builder.AppendLine($"var {varName} = {QualifiedNames.WinUIDispatcherQueue}.GetForCurrentThread();");
                 }
 
                 builder.AppendLine($"if ({varName} is not null)");
@@ -756,7 +756,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine("}");
                 break;
             case XamlPlatform.Avalonia:
-                builder.AppendLine($"Avalonia.Threading.Dispatcher.UIThread.Invoke(() => {action});");
+                builder.AppendLine($"{QualifiedNames.AvaloniaDispatcher}.UIThread.Invoke(() => {action});");
                 break;
         }
     }
@@ -773,7 +773,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         {
             var parameterValuesAsCommaSeparated = cmd.GetParameterValuesAsCommaSeparated();
             return cmd is { ExecuteOnBackgroundThread: true, UseTask: true }
-                ? $"() => Task.Run(() => {cmd.MethodName}({parameterValuesAsCommaSeparated}))"
+                ? $"() => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({parameterValuesAsCommaSeparated}))"
                 : $"() => {cmd.MethodName}({parameterValuesAsCommaSeparated})";
         }
 
@@ -789,9 +789,9 @@ internal abstract class CommandBuilderBase : BuilderBase
                 // Task.Run stops waiting for the method when the command is cancelled
                 return filteredParameterTypes.Length switch
                 {
-                    0 => $"ct => Task.Run(() => {cmd.MethodName}(), ct)",
-                    1 => $"(x, ct) => Task.Run(() => {cmd.MethodName}(x), ct)",
-                    _ => $"(x, ct) => Task.Run(() => {cmd.MethodName}({cmd.GetParameterTypesWithoutCancellationTokenAsItemNumberArgsAsCommaSeparated()}), ct)",
+                    0 => $"ct => {QualifiedNames.TaskRun}(() => {cmd.MethodName}(), ct)",
+                    1 => $"(x, ct) => {QualifiedNames.TaskRun}(() => {cmd.MethodName}(x), ct)",
+                    _ => $"(x, ct) => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({cmd.GetParameterTypesWithoutCancellationTokenAsItemNumberArgsAsCommaSeparated()}), ct)",
                 };
             }
 
@@ -822,42 +822,42 @@ internal abstract class CommandBuilderBase : BuilderBase
                 if (cmd.ExecuteOnBackgroundThread && !(cmd.SupportsCancellation && hasCt))
                 {
                     var paramCall = hasCt
-                        ? $"(x, {NameConstants.CancellationTokenNone})"
+                        ? $"(x, {QualifiedNames.CancellationTokenNone})"
                         : "(x)";
 
-                    return $"x => Task.Run(() => {cmd.MethodName}{paramCall})";
+                    return $"x => {QualifiedNames.TaskRun}(() => {cmd.MethodName}{paramCall})";
                 }
 
                 // When SupportsCancellation = true and ExecuteOnBackgroundThread = true,
                 // run the method on a background thread with the command's token
                 if (cmd.SupportsCancellation && hasCt && cmd.ExecuteOnBackgroundThread)
                 {
-                    return $"(x, cancellationToken) => Task.Run(() => {cmd.MethodName}(x, cancellationToken), cancellationToken)";
+                    return $"(x, cancellationToken) => {QualifiedNames.TaskRun}(() => {cmd.MethodName}(x, cancellationToken), cancellationToken)";
                 }
 
                 // When SupportsCancellation = true and method has CancellationToken, pass method with explicit cast
                 if (cmd.SupportsCancellation && hasCt)
                 {
                     var paramType = filteredParameterTypes[0];
-                    return $"(System.Func<{paramType}, System.Threading.CancellationToken, System.Threading.Tasks.Task>){cmd.MethodName}";
+                    return $"({QualifiedNames.Func}<{paramType}, {QualifiedNames.CancellationToken}, {QualifiedNames.Task}>){cmd.MethodName}";
                 }
 
                 return hasCt
-                    ? $"x => {cmd.MethodName}(x, {NameConstants.CancellationTokenNone})"
+                    ? $"x => {cmd.MethodName}(x, {QualifiedNames.CancellationTokenNone})"
                     : cmd.MethodName;
             }
 
             var args = cmd.GetParameterTypesWithoutCancellationTokenAsItemNumberArgsAsCommaSeparated();
 
             var call = hasCt
-                ? $"({args}, {NameConstants.CancellationTokenNone})"
+                ? $"({args}, {QualifiedNames.CancellationTokenNone})"
                 : $"({args})";
 
             // When SupportsCancellation = true and ExecuteOnBackgroundThread = true,
             // don't wrap in Task.Run
             if (cmd.ExecuteOnBackgroundThread && !(cmd.SupportsCancellation && hasCt))
             {
-                return $"x => Task.Run(() => {cmd.MethodName}{call})";
+                return $"x => {QualifiedNames.TaskRun}(() => {cmd.MethodName}{call})";
             }
 
             // When SupportsCancellation = true and method has CancellationToken,
@@ -865,7 +865,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             if (cmd.SupportsCancellation && hasCt)
             {
                 return cmd.ExecuteOnBackgroundThread
-                    ? $"(x, cancellationToken) => Task.Run(() => {cmd.MethodName}({args}, cancellationToken), cancellationToken)"
+                    ? $"(x, cancellationToken) => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({args}, cancellationToken), cancellationToken)"
                     : $"(x, cancellationToken) => {cmd.MethodName}({args}, cancellationToken)";
             }
 
@@ -877,25 +877,25 @@ internal abstract class CommandBuilderBase : BuilderBase
         if (cmd.ExecuteOnBackgroundThread && !(cmd.SupportsCancellation && hasCt))
         {
             return hasCt
-                ? $"() => Task.Run(() => {cmd.MethodName}({NameConstants.CancellationTokenNone}))"
-                : $"() => Task.Run({cmd.MethodName})";
+                ? $"() => {QualifiedNames.TaskRun}(() => {cmd.MethodName}({QualifiedNames.CancellationTokenNone}))"
+                : $"() => {QualifiedNames.TaskRun}({cmd.MethodName})";
         }
 
         // When SupportsCancellation = true and ExecuteOnBackgroundThread = true,
         // run the method on a background thread with the command's token
         if (cmd.SupportsCancellation && hasCt && cmd.ExecuteOnBackgroundThread)
         {
-            return $"cancellationToken => Task.Run(() => {cmd.MethodName}(cancellationToken), cancellationToken)";
+            return $"cancellationToken => {QualifiedNames.TaskRun}(() => {cmd.MethodName}(cancellationToken), cancellationToken)";
         }
 
         // When SupportsCancellation = true and method has CancellationToken, pass method with explicit cast
         if (cmd.SupportsCancellation && hasCt)
         {
-            return $"(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>){cmd.MethodName}";
+            return $"({QualifiedNames.Func}<{QualifiedNames.CancellationToken}, {QualifiedNames.Task}>){cmd.MethodName}";
         }
 
         return hasCt
-            ? $"() => {cmd.MethodName}({NameConstants.CancellationTokenNone})"
+            ? $"() => {cmd.MethodName}({QualifiedNames.CancellationTokenNone})"
             : cmd.MethodName;
     }
 
@@ -906,7 +906,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         {
             var parameterValues = cmd.GetParameterValuesAsCommaSeparated();
             return cmd is { ExecuteOnBackgroundThread: true }
-                ? $"Task.Run(() => {cmd.MethodName}({parameterValues}))"
+                ? $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}({parameterValues}))"
                 : $"{cmd.MethodName}({parameterValues})";
         }
 
@@ -922,16 +922,16 @@ internal abstract class CommandBuilderBase : BuilderBase
                     // With SupportsCancellation the lambda provides the command's token
                     if (cmd.SupportsCancellation && hasCt)
                     {
-                        return $"Task.Run(() => {cmd.MethodName}(x, cancellationToken), cancellationToken)";
+                        return $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}(x, cancellationToken), cancellationToken)";
                     }
 
                     var paramCall = hasCt
-                        ? $"(x, {NameConstants.CancellationTokenNone})"
+                        ? $"(x, {QualifiedNames.CancellationTokenNone})"
                         : "(x)";
 
                     return cmd.UseTask
                         ? $"() => {cmd.MethodName}{paramCall}"
-                        : $"Task.Run(() => {cmd.MethodName}{paramCall})";
+                        : $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}{paramCall})";
                 }
 
                 // When both AutoSetIsBusy and SupportsCancellation are true,
@@ -943,7 +943,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 }
 
                 return hasCt
-                    ? $"{cmd.MethodName}(x, {NameConstants.CancellationTokenNone})"
+                    ? $"{cmd.MethodName}(x, {QualifiedNames.CancellationTokenNone})"
                     : $"{cmd.MethodName}(x)";
             }
 
@@ -954,17 +954,17 @@ internal abstract class CommandBuilderBase : BuilderBase
             if (cmd.SupportsCancellation && hasCt)
             {
                 return cmd.ExecuteOnBackgroundThread
-                    ? $"Task.Run(() => {cmd.MethodName}({args}, cancellationToken), cancellationToken)"
+                    ? $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}({args}, cancellationToken), cancellationToken)"
                     : $"{cmd.MethodName}({args}, cancellationToken)";
             }
 
             var call = hasCt
-                ? $"({args}, {NameConstants.CancellationTokenNone})"
+                ? $"({args}, {QualifiedNames.CancellationTokenNone})"
                 : $"({args})";
 
             // The lambda parameter (x) is emitted by AppendAutoSetIsBusyBlock
             return cmd.ExecuteOnBackgroundThread
-                ? $"Task.Run(() => {cmd.MethodName}{call})"
+                ? $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}{call})"
                 : $"{cmd.MethodName}{call}";
         }
 
@@ -973,12 +973,12 @@ internal abstract class CommandBuilderBase : BuilderBase
             // With SupportsCancellation the lambda provides the command's token
             if (cmd.SupportsCancellation && hasCt)
             {
-                return $"Task.Run(() => {cmd.MethodName}(cancellationToken), cancellationToken)";
+                return $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}(cancellationToken), cancellationToken)";
             }
 
             return hasCt
-                ? $"Task.Run(() => {cmd.MethodName}({NameConstants.CancellationTokenNone}))"
-                : $"Task.Run({cmd.MethodName})";
+                ? $"{QualifiedNames.TaskRun}(() => {cmd.MethodName}({QualifiedNames.CancellationTokenNone}))"
+                : $"{QualifiedNames.TaskRun}({cmd.MethodName})";
         }
 
         if (cmd.UseTask)
@@ -988,14 +988,14 @@ internal abstract class CommandBuilderBase : BuilderBase
             return cmd.SupportsCancellation && hasCt
                 ? $"{cmd.MethodName}(cancellationToken)"
                 : hasCt
-                    ? $"{cmd.MethodName}({NameConstants.CancellationTokenNone})"
+                    ? $"{cmd.MethodName}({QualifiedNames.CancellationTokenNone})"
                     : cmd.MethodName;
         }
 
         return cmd.SupportsCancellation && hasCt
             ? $"{cmd.MethodName}(cancellationToken)"
             : hasCt
-                ? $"{cmd.MethodName}({NameConstants.CancellationTokenNone})"
+                ? $"{cmd.MethodName}({QualifiedNames.CancellationTokenNone})"
                 : $"{cmd.MethodName}()";
     }
 

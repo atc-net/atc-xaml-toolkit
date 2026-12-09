@@ -30,7 +30,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 {
                     DefaultStyleKeyProperty.OverrideMetadata(
                         typeof(MyControl),
-                        new FrameworkPropertyMetadata(typeof(MyControl)));
+                        new global::System.Windows.FrameworkPropertyMetadata(typeof(MyControl)));
                 }
             }
 
@@ -92,7 +92,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 {
                     DefaultStyleKeyProperty.OverrideMetadata(
                         typeof(MyButton),
-                        new FrameworkPropertyMetadata(typeof(Button)));
+                        new global::System.Windows.FrameworkPropertyMetadata(typeof(Button)));
                 }
             }
 
@@ -133,19 +133,19 @@ public sealed partial class FrameworkElementGeneratorTests
                 {
                     DefaultStyleKeyProperty.OverrideMetadata(
                         typeof(MyControl),
-                        new FrameworkPropertyMetadata(typeof(MyControl)));
+                        new global::System.Windows.FrameworkPropertyMetadata(typeof(MyControl)));
                 }
 
-                public static readonly DependencyProperty IsActiveProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsActiveProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsActive),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 public bool IsActive
                 {
                     get => (bool)GetValue(IsActiveProperty);
-                    set => SetValue(IsActiveProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsActiveProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -193,7 +193,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 private static void OverrideDefaultStyleKey()
                     => DefaultStyleKeyProperty.OverrideMetadata(
                         typeof(MyControl),
-                        new FrameworkPropertyMetadata(typeof(MyControl)));
+                        new global::System.Windows.FrameworkPropertyMetadata(typeof(MyControl)));
             }
 
             #nullable disable
@@ -258,6 +258,6 @@ public sealed partial class FrameworkElementGeneratorTests
             GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
         Assert.Contains("protected override global::System.Type StyleKeyOverride => typeof(MyControl);", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("protected override global::System.Type StyleKeyOverride => typeof(Button);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("protected override global::System.Type StyleKeyOverride => typeof(global::Avalonia.Controls.Button);", generatedCode, StringComparison.Ordinal);
     }
 }

@@ -53,13 +53,13 @@ public sealed partial class FrameworkElementGeneratorTests
         var drivePicker = GeneratedForClass(inputCode, "DrivePicker");
         var printerPicker = GeneratedForClass(inputCode, "PrinterPicker");
 
-        Assert.Contains("public static readonly StyledProperty<string> WatermarkTextProperty = Avalonia.AvaloniaProperty.Register<DrivePicker, string>(", drivePicker, StringComparison.Ordinal);
-        Assert.Contains("public static readonly StyledProperty<bool> ShowRefreshButtonProperty = Avalonia.AvaloniaProperty.Register<DrivePicker, bool>(", drivePicker, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::Avalonia.StyledProperty<string> WatermarkTextProperty = global::Avalonia.AvaloniaProperty.Register<DrivePicker, string>(", drivePicker, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::Avalonia.StyledProperty<bool> ShowRefreshButtonProperty = global::Avalonia.AvaloniaProperty.Register<DrivePicker, bool>(", drivePicker, StringComparison.Ordinal);
         Assert.Contains("/// Gets or sets the text shown when nothing is selected.", drivePicker, StringComparison.Ordinal);
         Assert.Contains("public string WatermarkText", drivePicker, StringComparison.Ordinal);
 
-        Assert.Contains("WatermarkTextProperty = Avalonia.AvaloniaProperty.Register<PrinterPicker, string>(", printerPicker, StringComparison.Ordinal);
-        Assert.Contains("ShowRefreshButtonProperty = Avalonia.AvaloniaProperty.Register<PrinterPicker, bool>(", printerPicker, StringComparison.Ordinal);
+        Assert.Contains("WatermarkTextProperty = global::Avalonia.AvaloniaProperty.Register<PrinterPicker, string>(", printerPicker, StringComparison.Ordinal);
+        Assert.Contains("ShowRefreshButtonProperty = global::Avalonia.AvaloniaProperty.Register<PrinterPicker, bool>(", printerPicker, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -135,10 +135,10 @@ public sealed partial class FrameworkElementGeneratorTests
         var drivePicker = GeneratedForClass(inputCode, "DrivePicker");
         var numberPicker = GeneratedForClass(inputCode, "NumberPicker");
 
-        Assert.Contains("public DiskDriveInfo? Value", drivePicker, StringComparison.Ordinal);
-        Assert.Contains("public IList<DiskDriveInfo?> Items", drivePicker, StringComparison.Ordinal);
+        Assert.Contains("public global::TestNamespace.DiskDriveInfo? Value", drivePicker, StringComparison.Ordinal);
+        Assert.Contains("public global::System.Collections.Generic.IList<global::TestNamespace.DiskDriveInfo?> Items", drivePicker, StringComparison.Ordinal);
         Assert.Contains("public int Value", numberPicker, StringComparison.Ordinal);
-        Assert.Contains("public IList<int> Items", numberPicker, StringComparison.Ordinal);
+        Assert.Contains("public global::System.Collections.Generic.IList<int> Items", numberPicker, StringComparison.Ordinal);
         Assert.DoesNotContain("TInfo", drivePicker + numberPicker, StringComparison.Ordinal);
     }
 

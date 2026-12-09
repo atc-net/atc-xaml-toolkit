@@ -85,8 +85,8 @@ internal static class RelayCommandInspector
     }
 
     // Returns the ParameterValue / ParameterValues arguments as C# expressions.
-    // Bound constants are rendered as literals (quoted strings, true/false, qualified enum
-    // members); the textual fallback is only used when the arguments could not be bound.
+    // Bound constants are rendered as literals (quoted strings, true/false, enum values with
+    // global:: and their type's namespace); the textual fallback is only used when the arguments could not be bound.
     private static List<string> ExtractParameterValues(
         AttributeData relayCommandAttribute,
         IDictionary<string, string?> relayCommandArgumentValues)
@@ -96,7 +96,7 @@ internal static class RelayCommandInspector
             if (namedArgument.Key == NameConstants.ParameterValue &&
                 namedArgument.Value.Kind is not (TypedConstantKind.Error or TypedConstantKind.Array))
             {
-                return [namedArgument.Value.ToCSharpString()];
+                return [namedArgument.Value.ToQualifiedCSharpString()];
             }
 
             if (namedArgument.Key == NameConstants.ParameterValues &&
@@ -104,7 +104,7 @@ internal static class RelayCommandInspector
                 namedArgument.Value.Values.All(x => x.Kind is not (TypedConstantKind.Error or TypedConstantKind.Array)))
             {
                 return namedArgument.Value.Values
-                    .Select(x => x.ToCSharpString())
+                    .Select(x => x.ToQualifiedCSharpString())
                     .ToList();
             }
         }
@@ -189,7 +189,7 @@ internal static class RelayCommandInspector
         if (methodSymbol.Parameters.Length > 0)
         {
             parameterTypes = methodSymbol.Parameters
-                .Select(parameterSymbol => parameterSymbol.Type.ToDisplayString())
+                .Select(parameterSymbol => parameterSymbol.Type.ToFullyQualifiedTypeName())
                 .ToList();
             parameterNames = methodSymbol.Parameters
                 .Select(parameterSymbol => parameterSymbol.Name.EscapeKeyword())

@@ -1,0 +1,12 @@
+namespace Atc.XamlToolkit.WpfSample.SourceGeneratorTesting.ShadowedNames;
+
+/// <summary>
+/// A plain class with generated property change notification, in a namespace with types named
+/// like the ones its generated code uses.
+/// </summary>
+[INotifyPropertyChanged]
+public sealed partial class ShadowedNamesItem
+{
+    [ObservableProperty]
+    private int count;
+}

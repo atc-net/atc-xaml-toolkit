@@ -37,11 +37,11 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="IsOpen"/> dependency property.
                 /// </summary>
-                public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsOpenProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsOpen),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets or sets a value indicating whether the pane is open.
@@ -52,7 +52,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsOpen
                 {
                     get => (bool)GetValue(IsOpenProperty);
-                    set => SetValue(IsOpenProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsOpenProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -94,11 +94,11 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="IsOpen"/> dependency property.
                 /// </summary>
-                public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsOpenProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsOpen),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets or sets a value indicating whether the pane is open.
@@ -106,7 +106,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 public bool IsOpen
                 {
                     get => (bool)GetValue(IsOpenProperty);
-                    set => SetValue(IsOpenProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsOpenProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -148,23 +148,23 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the IsRightAligned attached property.
                 /// </summary>
-                public static readonly DependencyProperty IsRightAlignedProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRightAlignedProperty = global::System.Windows.DependencyProperty.Register(
                     "IsRightAligned",
                     typeof(bool),
                     typeof(CheckBoxHelper),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// The check mark is drawn on the right side.
                 /// </summary>
-                public static bool GetIsRightAligned(DependencyObject element)
+                public static bool GetIsRightAligned(global::System.Windows.DependencyObject element)
                     => (bool)element.GetValue(IsRightAlignedProperty);
 
                 /// <summary>
                 /// The check mark is drawn on the right side.
                 /// </summary>
-                public static void SetIsRightAligned(DependencyObject element, bool value)
-                    => element?.SetValue(IsRightAlignedProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                public static void SetIsRightAligned(global::System.Windows.DependencyObject element, bool value)
+                    => element?.SetValue(IsRightAlignedProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
             }
 
             #nullable disable
@@ -205,23 +205,23 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the IsDraggable attached property.
                 /// </summary>
-                public static readonly DependencyProperty IsDraggableProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty IsDraggableProperty = global::System.Windows.DependencyProperty.RegisterAttached(
                     "IsDraggable",
                     typeof(bool),
                     typeof(DragBehavior),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Allows the element to be dragged.
                 /// </summary>
-                public static bool GetIsDraggable(DependencyObject element)
+                public static bool GetIsDraggable(global::System.Windows.DependencyObject element)
                     => (bool)element.GetValue(IsDraggableProperty);
 
                 /// <summary>
                 /// Allows the element to be dragged.
                 /// </summary>
-                public static void SetIsDraggable(DependencyObject element, bool value)
-                    => element?.SetValue(IsDraggableProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                public static void SetIsDraggable(global::System.Windows.DependencyObject element, bool value)
+                    => element?.SetValue(IsDraggableProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
             }
 
             #nullable disable
@@ -259,16 +259,16 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty IsRunningProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(IsRunning),
                     typeof(bool),
                     typeof(MyControl),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 public bool IsRunning
                 {
                     get => (bool)GetValue(IsRunningProperty);
-                    set => SetValue(IsRunningProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                    set => SetValue(IsRunningProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
                 }
             }
 
@@ -310,16 +310,16 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="Tap"/> routed event.
                 /// </summary>
-                public static readonly RoutedEvent TapEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent TapEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: nameof(Tap),
-                    routingStrategy: RoutingStrategy.Bubble,
-                    handlerType: typeof(RoutedEventHandler),
+                    routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
+                    handlerType: typeof(global::System.Windows.RoutedEventHandler),
                     ownerType: typeof(CustomButton));
 
                 /// <summary>
                 /// Occurs when the button is tapped.
                 /// </summary>
-                public event RoutedEventHandler Tap
+                public event global::System.Windows.RoutedEventHandler Tap
                 {
                     add => AddHandler(TapEvent, value);
                     remove => RemoveHandler(TapEvent, value);
@@ -367,13 +367,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class TestControl
             {
-                private IRelayCommand<string>? openCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand<string>? openCommand;
 
                 /// <summary>
                 /// Opens the <c>item</c>.
                 /// </summary>
                 /// <remarks>Does nothing when the item is empty.</remarks>
-                public IRelayCommand<string> OpenCommand => openCommand ??= new RelayCommand<string>(Open);
+                public global::Atc.XamlToolkit.Command.IRelayCommand<string> OpenCommand => openCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand<string>(Open);
             }
 
             #nullable disable
@@ -420,7 +420,7 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the <see cref="IsOpen"/> styled property.
                 /// </summary>
-                public static readonly StyledProperty<bool> IsOpenProperty = Avalonia.AvaloniaProperty.Register<MyControl, bool>(
+                public static readonly global::Avalonia.StyledProperty<bool> IsOpenProperty = global::Avalonia.AvaloniaProperty.Register<MyControl, bool>(
                     nameof(IsOpen),
                     defaultValue: false);
 

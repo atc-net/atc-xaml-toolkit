@@ -32,12 +32,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync((System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>)Process);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync((global::System.Func<global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task>)Process);
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -89,14 +89,14 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
-                    (System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>)Process,
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    (global::System.Func<global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task>)Process,
                     CanProcess);
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -146,12 +146,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? searchCommand;
-                private IRelayCommand? searchCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? searchCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? searchCancelCommand;
 
-                public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>((System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task>)Search);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SearchCommand => searchCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>((global::System.Func<string, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task>)Search);
 
-                public IRelayCommand SearchCancelCommand => searchCancelCommand ??= new RelayCommand(CancelSearch);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SearchCancelCommand => searchCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelSearch);
 
                 public void CancelSearch()
                 {
@@ -208,14 +208,14 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? searchCommand;
-                private IRelayCommand? searchCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? searchCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? searchCancelCommand;
 
-                public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>(
-                    (System.Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task>)Search,
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SearchCommand => searchCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    (global::System.Func<string, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task>)Search,
                     CanSearch);
 
-                public IRelayCommand SearchCancelCommand => searchCancelCommand ??= new RelayCommand(CancelSearch);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SearchCancelCommand => searchCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelSearch);
 
                 public void CancelSearch()
                 {
@@ -265,13 +265,13 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
-                    cancellationToken => Task.Run(() => Process(cancellationToken), cancellationToken));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    cancellationToken => global::System.Threading.Tasks.Task.Run(() => Process(cancellationToken), cancellationToken));
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -323,14 +323,14 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
-                    cancellationToken => Task.Run(() => Process(cancellationToken), cancellationToken),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    cancellationToken => global::System.Threading.Tasks.Task.Run(() => Process(cancellationToken), cancellationToken),
                     CanProcess);
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -380,12 +380,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<int>? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<int>? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync<int> ProcessCommand => processCommand ??= new RelayCommandAsync<int>((System.Func<int, System.Threading.CancellationToken, System.Threading.Tasks.Task>)Process);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>((global::System.Func<int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task>)Process);
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -435,12 +435,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(async (ct) => await Process());
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(async (ct) => await Process());
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -490,12 +490,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? searchCommand;
-                private IRelayCommand? searchCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? searchCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? searchCancelCommand;
 
-                public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>(async (x, ct) => await Search(x));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SearchCommand => searchCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(async (x, ct) => await Search(x));
 
-                public IRelayCommand SearchCancelCommand => searchCancelCommand ??= new RelayCommand(CancelSearch);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SearchCancelCommand => searchCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelSearch);
 
                 public void CancelSearch()
                 {
@@ -547,13 +547,13 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
-                    async (CancellationToken cancellationToken) =>
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    async (global::System.Threading.CancellationToken cancellationToken) =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -571,7 +571,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -585,7 +585,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -639,13 +639,13 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? processCommand;
-                private IRelayCommand? processCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? processCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? processCancelCommand;
 
-                public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
-                    async (CancellationToken cancellationToken) =>
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync ProcessCommand => processCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    async (global::System.Threading.CancellationToken cancellationToken) =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -663,7 +663,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -678,7 +678,7 @@ public sealed partial class ViewModelGeneratorTests
                     },
                     CanProcess);
 
-                public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+                public global::Atc.XamlToolkit.Command.IRelayCommand ProcessCancelCommand => processCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelProcess);
 
                 public void CancelProcess()
                 {
@@ -730,13 +730,13 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? searchCommand;
-                private IRelayCommand? searchCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? searchCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? searchCancelCommand;
 
-                public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SearchCommand => searchCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     async (query, cancellationToken) =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -754,7 +754,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -768,7 +768,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommand SearchCancelCommand => searchCancelCommand ??= new RelayCommand(CancelSearch);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SearchCancelCommand => searchCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelSearch);
 
                 public void CancelSearch()
                 {
@@ -827,13 +827,13 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? searchCommand;
-                private IRelayCommand? searchCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? searchCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? searchCancelCommand;
 
-                public IRelayCommandAsync<string> SearchCommand => searchCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SearchCommand => searchCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     async (query, cancellationToken) =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -851,7 +851,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -866,7 +866,7 @@ public sealed partial class ViewModelGeneratorTests
                     },
                     CanSearch);
 
-                public IRelayCommand SearchCancelCommand => searchCancelCommand ??= new RelayCommand(CancelSearch);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SearchCancelCommand => searchCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelSearch);
 
                 public void CancelSearch()
                 {
@@ -969,15 +969,15 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class AsyncCommandCancellationAndIsBusyViewModel
             {
-                private IRelayCommandAsync? doStuffCommand;
-                private IRelayCommand? doStuffCancelCommand;
-                private IRelayCommandAsync? doStuff2Command;
-                private IRelayCommand? doStuff2CancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? doStuffCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? doStuffCancelCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? doStuff2Command;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? doStuff2CancelCommand;
 
-                public IRelayCommandAsync DoStuffCommand => doStuffCommand ??= new RelayCommandAsync(
-                    async (CancellationToken cancellationToken) =>
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync DoStuffCommand => doStuffCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    async (global::System.Threading.CancellationToken cancellationToken) =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -995,7 +995,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -1010,12 +1010,12 @@ public sealed partial class ViewModelGeneratorTests
                     },
                     CanDoStuff);
 
-                public IRelayCommand DoStuffCancelCommand => doStuffCancelCommand ??= new RelayCommand(CancelDoStuff);
+                public global::Atc.XamlToolkit.Command.IRelayCommand DoStuffCancelCommand => doStuffCancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelDoStuff);
 
-                public IRelayCommandAsync DoStuff2Command => doStuff2Command ??= new RelayCommandAsync(
-                    async (CancellationToken cancellationToken) =>
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync DoStuff2Command => doStuff2Command ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    async (global::System.Threading.CancellationToken cancellationToken) =>
                     {
-                        var dispatcher2 = Application.Current?.Dispatcher;
+                        var dispatcher2 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher2 is not null)
                         {
                             await dispatcher2
@@ -1033,7 +1033,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher3 = Application.Current?.Dispatcher;
+                            var dispatcher3 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher3 is not null)
                             {
                                 await dispatcher3
@@ -1048,7 +1048,7 @@ public sealed partial class ViewModelGeneratorTests
                     },
                     CanDoStuff2);
 
-                public IRelayCommand DoStuff2CancelCommand => doStuff2CancelCommand ??= new RelayCommand(CancelDoStuff2);
+                public global::Atc.XamlToolkit.Command.IRelayCommand DoStuff2CancelCommand => doStuff2CancelCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(CancelDoStuff2);
 
                 public string StatusMessage
                 {

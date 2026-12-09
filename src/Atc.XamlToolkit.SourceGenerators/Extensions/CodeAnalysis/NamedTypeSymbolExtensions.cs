@@ -54,7 +54,7 @@ internal static class NamedTypeSymbolExtensions
 
                 return new DtoPropertyInfo(
                     p.Name.EscapeKeyword(),
-                    p.Type.ToString(),
+                    p.Type.ToFullyQualifiedTypeName(),
                     isRecordParameter,
                     isReadOnly,
                     new EquatableArray<string>(attributes.ToArray()),
@@ -102,14 +102,14 @@ internal static class NamedTypeSymbolExtensions
                 var parameters = m.Parameters
                     .Select(p => new DtoMethodParameterInfo(
                         p.Name,
-                        p.Type.ToString(),
+                        p.Type.ToFullyQualifiedTypeName(),
                         GetParameterModifier(p),
                         GetParameterDefaultValue(p)))
                     .ToArray();
 
                 return new DtoMethodInfo(
                     m.Name,
-                    m.ReturnType.ToString(),
+                    m.ReturnType.ToFullyQualifiedTypeName(),
                     new EquatableArray<DtoMethodParameterInfo>(parameters));
             })
             .ToList();

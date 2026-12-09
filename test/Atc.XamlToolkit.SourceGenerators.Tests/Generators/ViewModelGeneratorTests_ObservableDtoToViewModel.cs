@@ -1061,7 +1061,7 @@ public sealed partial class ViewModelGeneratorTests
             {
                 private readonly global::TestNamespace.Person dto;
 
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
                 public PersonViewModel(global::TestNamespace.Person dto)
                 {
@@ -1072,7 +1072,7 @@ public sealed partial class ViewModelGeneratorTests
                         validateAllPropertiesOnInit: true);
                 }
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
 
                 public global::TestNamespace.Person InnerModel => dto;
 
@@ -1215,7 +1215,7 @@ public sealed partial class ViewModelGeneratorTests
             {
                 private readonly global::TestNamespace.Person dto;
 
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
                 public PersonViewModel(global::TestNamespace.Person dto)
                 {
@@ -1226,7 +1226,7 @@ public sealed partial class ViewModelGeneratorTests
                         validateAllPropertiesOnInit: true);
                 }
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
 
                 public global::TestNamespace.Person InnerModel => dto;
 
@@ -1379,7 +1379,7 @@ public sealed partial class ViewModelGeneratorTests
             {
                 private readonly global::TestNamespace.Person dto;
 
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
                 public PersonViewModel(global::TestNamespace.Person dto)
                 {
@@ -1390,7 +1390,7 @@ public sealed partial class ViewModelGeneratorTests
                         validateAllPropertiesOnInit: true);
                 }
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
 
                 public global::TestNamespace.Person InnerModel => dto;
 

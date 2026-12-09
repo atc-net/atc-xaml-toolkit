@@ -32,9 +32,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Save);
 
                 public void DisposeCommands()
                 {
@@ -79,9 +79,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? mySaveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? mySaveCommand;
 
-                public IRelayCommandAsync MySaveCommand => mySaveCommand ??= new RelayCommandAsync(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MySaveCommand => mySaveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Save);
 
                 public void DisposeCommands()
                 {
@@ -126,9 +126,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(SaveHandler);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(SaveHandler);
 
                 public void DisposeCommands()
                 {
@@ -172,9 +172,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommandX;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommandX;
 
-                public IRelayCommandAsync SaveCommandX => saveCommandX ??= new RelayCommandAsync(SaveCommand);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommandX => saveCommandX ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(SaveCommand);
 
                 public void DisposeCommands()
                 {
@@ -218,9 +218,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(SaveCommandHandler);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(SaveCommandHandler);
 
                 public void DisposeCommands()
                 {
@@ -265,9 +265,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(() => Save(CancellationToken.None));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => Save(global::System.Threading.CancellationToken.None));
 
                 public void DisposeCommands()
                 {
@@ -317,9 +317,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     Save,
                     CanSave);
 
@@ -371,9 +371,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     Save,
                     () => !CanSave());
 
@@ -425,10 +425,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Save(CancellationToken.None),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => Save(global::System.Threading.CancellationToken.None),
                     CanSave);
 
                 public void DisposeCommands()
@@ -488,10 +488,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)>? saveCommand;
 
-                public IRelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new RelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)>(
-                    x => Save(x.Item1, x.Item2, x.Item3, x.Item4, CancellationToken.None),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)>(
+                    x => Save(x.Item1, x.Item2, x.Item3, x.Item4, global::System.Threading.CancellationToken.None),
                     x => CanSave(x.Item1, x.Item2, x.Item3, x.Item4));
 
                 public void DisposeCommands()
@@ -537,9 +537,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(Save);
 
                 public void DisposeCommands()
                 {
@@ -584,9 +584,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<int>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<int>? saveCommand;
 
-                public IRelayCommandAsync<int> SaveCommand => saveCommand ??= new RelayCommandAsync<int>(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>(Save);
 
                 public void DisposeCommands()
                 {
@@ -631,9 +631,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<(LeftTopRightBottomType DirectionType, int StepMoves)>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<(LeftTopRightBottomType DirectionType, int StepMoves)>? saveCommand;
 
-                public IRelayCommandAsync<(LeftTopRightBottomType DirectionType, int StepMoves)> SaveCommand => saveCommand ??= new RelayCommandAsync<(LeftTopRightBottomType DirectionType, int StepMoves)>(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<(LeftTopRightBottomType DirectionType, int StepMoves)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<(LeftTopRightBottomType DirectionType, int StepMoves)>(Save);
 
                 public void DisposeCommands()
                 {
@@ -683,9 +683,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     Save,
                     CanSave);
 
@@ -732,10 +732,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
             
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Save(x, CancellationToken.None),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => Save(x, global::System.Threading.CancellationToken.None),
                     CanSave);
 
                 public void DisposeCommands()
@@ -786,9 +786,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<int>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<int>? saveCommand;
 
-                public IRelayCommandAsync<int> SaveCommand => saveCommand ??= new RelayCommandAsync<int>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>(
                     Save,
                     CanSave);
 
@@ -835,9 +835,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? turnDirectionSingleCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? turnDirectionSingleCommand;
 
-                public IRelayCommandAsync TurnDirectionSingleCommand => turnDirectionSingleCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Left));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync TurnDirectionSingleCommand => turnDirectionSingleCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Left));
 
                 public void DisposeCommands()
                 {
@@ -885,18 +885,18 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? myTestLeftCommand;
-                private IRelayCommandAsync? myTestTopCommand;
-                private IRelayCommandAsync? myTestRightCommand;
-                private IRelayCommandAsync? myTestBottomCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestLeftCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestTopCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestRightCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestBottomCommand;
 
-                public IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Left));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Left));
 
-                public IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Top));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Top));
 
-                public IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Right));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Right));
 
-                public IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom));
 
                 public void DisposeCommands()
                 {
@@ -947,18 +947,18 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? myTestLeftCommand;
-                private IRelayCommandAsync? myTestTopCommand;
-                private IRelayCommandAsync? myTestRightCommand;
-                private IRelayCommandAsync? myTestBottomCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestLeftCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestTopCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestRightCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestBottomCommand;
 
-                public IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Left, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Left, 1));
 
-                public IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Top, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Top, 1));
 
-                public IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Right, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Right, 1));
 
-                public IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1));
 
                 public void DisposeCommands()
                 {
@@ -1041,24 +1041,24 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? myTestLeftCommand;
-                private IRelayCommandAsync? myTestTopCommand;
-                private IRelayCommandAsync? myTestRightCommand;
-                private IRelayCommandAsync? myTestBottomCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestLeftCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestTopCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestRightCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestBottomCommand;
             
-                public IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     () => TurnDirectionSingle(LeftTopRightBottomType.Left, 1),
                     () => CanTurnDirectionSingle(LeftTopRightBottomType.Left, 1));
 
-                public IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     () => TurnDirectionSingle(LeftTopRightBottomType.Top, 1),
                     () => CanTurnDirectionSingle(LeftTopRightBottomType.Top, 1));
 
-                public IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     () => TurnDirectionSingle(LeftTopRightBottomType.Right, 1),
                     () => CanTurnDirectionSingle(LeftTopRightBottomType.Right, 1));
 
-                public IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     () => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1),
                     () => CanTurnDirectionSingle(LeftTopRightBottomType.Bottom, 1));
 
@@ -1110,9 +1110,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     Save,
                     () => CanSave);
 
@@ -1161,9 +1161,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     Save,
                     () => !CanSave);
 
@@ -1212,10 +1212,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Save(CancellationToken.None),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => Save(global::System.Threading.CancellationToken.None),
                     () => CanSave);
 
                 public void DisposeCommands()
@@ -1263,9 +1263,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     Save,
                     _ => CanSave);
 
@@ -1314,9 +1314,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     Save,
                     _ => CanSave);
 
@@ -1380,9 +1380,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     Save,
                     _ => MyCanSave);
 
@@ -1451,10 +1451,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)>? saveCommand;
 
-                public IRelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new RelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)>(
-                    x => Save(x.Item1, x.Item2, x.Item3, x.Item4, CancellationToken.None),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)>(
+                    x => Save(x.Item1, x.Item2, x.Item3, x.Item4, global::System.Threading.CancellationToken.None),
                     x => CanSave);
 
                 public void DisposeCommands()
@@ -1500,10 +1500,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
             
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Task.Run(Save));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => global::System.Threading.Tasks.Task.Run(Save));
 
                 public void DisposeCommands()
                 {
@@ -1548,10 +1548,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
             
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Task.Run(() => Save(CancellationToken.None)));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => global::System.Threading.Tasks.Task.Run(() => Save(global::System.Threading.CancellationToken.None)));
 
                 public void DisposeCommands()
                 {
@@ -1596,10 +1596,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
             
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Task.Run(Save),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => global::System.Threading.Tasks.Task.Run(Save),
                     CanSave);
 
                 public void DisposeCommands()
@@ -1645,10 +1645,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
             
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Task.Run(() => Save(CancellationToken.None)),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => global::System.Threading.Tasks.Task.Run(() => Save(global::System.Threading.CancellationToken.None)),
                     CanSave);
 
                 public void DisposeCommands()
@@ -1694,10 +1694,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
             
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x)));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x)));
 
                 public void DisposeCommands()
                 {
@@ -1742,10 +1742,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
             
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x, CancellationToken.None)));
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x, global::System.Threading.CancellationToken.None)));
 
                 public void DisposeCommands()
                 {
@@ -1790,10 +1790,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
             
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x)),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x)),
                     CanSave);
 
                 public void DisposeCommands()
@@ -1839,10 +1839,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
             
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x, CancellationToken.None)),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x, global::System.Threading.CancellationToken.None)),
                     CanSave);
 
                 public void DisposeCommands()
@@ -1890,10 +1890,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
-                    () => Task.Run(Save),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
+                    () => global::System.Threading.Tasks.Task.Run(Save),
                     () => CanSave);
 
                 public void DisposeCommands()
@@ -1941,10 +1941,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x)),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x)),
                     _ => CanSave);
 
                 public void DisposeCommands()
@@ -1992,10 +1992,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x)),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x)),
                     _ => CanSave);
 
                 public bool CanSave
@@ -2058,10 +2058,10 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
-                    x => Task.Run(() => Save(x)),
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
+                    x => global::System.Threading.Tasks.Task.Run(() => Save(x)),
                     _ => MyCanSave);
 
                 public bool MyCanSave
@@ -2124,12 +2124,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2143,13 +2143,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(Save)
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2208,12 +2208,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2231,7 +2231,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2290,12 +2290,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
             
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2309,11 +2309,11 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Save(CancellationToken.None).ConfigureAwait(false);
+                            await Save(global::System.Threading.CancellationToken.None).ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2372,12 +2372,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2391,11 +2391,11 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Save(CancellationToken.None).ConfigureAwait(false);
+                            await Save(global::System.Threading.CancellationToken.None).ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2454,12 +2454,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     async x =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2477,7 +2477,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2536,12 +2536,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<int>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<int>? saveCommand;
 
-                public IRelayCommandAsync<int> SaveCommand => saveCommand ??= new RelayCommandAsync<int>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>(
                     async x =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2559,7 +2559,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2618,12 +2618,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<int>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<int>? saveCommand;
 
-                public IRelayCommandAsync<int> SaveCommand => saveCommand ??= new RelayCommandAsync<int>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>(
                     async x =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2637,11 +2637,11 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Save(x, CancellationToken.None).ConfigureAwait(false);
+                            await Save(x, global::System.Threading.CancellationToken.None).ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2703,15 +2703,15 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? myTestLeftCommand;
-                private IRelayCommandAsync? myTestTopCommand;
-                private IRelayCommandAsync? myTestRightCommand;
-                private IRelayCommandAsync? myTestBottomCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestLeftCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestTopCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestRightCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestBottomCommand;
 
-                public IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2729,7 +2729,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2743,10 +2743,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher2 = Application.Current?.Dispatcher;
+                        var dispatcher2 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher2 is not null)
                         {
                             await dispatcher2
@@ -2764,7 +2764,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher3 = Application.Current?.Dispatcher;
+                            var dispatcher3 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher3 is not null)
                             {
                                 await dispatcher3
@@ -2778,10 +2778,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher4 = Application.Current?.Dispatcher;
+                        var dispatcher4 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher4 is not null)
                         {
                             await dispatcher4
@@ -2799,7 +2799,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher5 = Application.Current?.Dispatcher;
+                            var dispatcher5 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher5 is not null)
                             {
                                 await dispatcher5
@@ -2813,10 +2813,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher6 = Application.Current?.Dispatcher;
+                        var dispatcher6 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher6 is not null)
                         {
                             await dispatcher6
@@ -2834,7 +2834,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                         finally
                         {
-                            var dispatcher7 = Application.Current?.Dispatcher;
+                            var dispatcher7 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher7 is not null)
                             {
                                 await dispatcher7
@@ -2896,12 +2896,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2915,13 +2915,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(Save)
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -2980,12 +2980,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -2999,13 +2999,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(Save)
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -3065,12 +3065,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
             
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     async x =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -3084,13 +3084,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => Save(x))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -3149,12 +3149,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<string>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<string>? saveCommand;
 
-                public IRelayCommandAsync<string> SaveCommand => saveCommand ??= new RelayCommandAsync<string>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     async x =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -3168,13 +3168,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
-                                .Run(() => Save(x, CancellationToken.None))
+                            await global::System.Threading.Tasks.Task
+                                .Run(() => Save(x, global::System.Threading.CancellationToken.None))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -3236,15 +3236,15 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? myTestLeftCommand;
-                private IRelayCommandAsync? myTestTopCommand;
-                private IRelayCommandAsync? myTestRightCommand;
-                private IRelayCommandAsync? myTestBottomCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestLeftCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestTopCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestRightCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestBottomCommand;
 
-                public IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -3258,13 +3258,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Left))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -3278,10 +3278,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher2 = Application.Current?.Dispatcher;
+                        var dispatcher2 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher2 is not null)
                         {
                             await dispatcher2
@@ -3295,13 +3295,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Top))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher3 = Application.Current?.Dispatcher;
+                            var dispatcher3 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher3 is not null)
                             {
                                 await dispatcher3
@@ -3315,10 +3315,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher4 = Application.Current?.Dispatcher;
+                        var dispatcher4 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher4 is not null)
                         {
                             await dispatcher4
@@ -3332,13 +3332,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Right))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher5 = Application.Current?.Dispatcher;
+                            var dispatcher5 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher5 is not null)
                             {
                                 await dispatcher5
@@ -3352,10 +3352,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher6 = Application.Current?.Dispatcher;
+                        var dispatcher6 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher6 is not null)
                         {
                             await dispatcher6
@@ -3369,13 +3369,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher7 = Application.Current?.Dispatcher;
+                            var dispatcher7 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher7 is not null)
                             {
                                 await dispatcher7
@@ -3440,15 +3440,15 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? myTestLeftCommand;
-                private IRelayCommandAsync? myTestTopCommand;
-                private IRelayCommandAsync? myTestRightCommand;
-                private IRelayCommandAsync? myTestBottomCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestLeftCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestTopCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestRightCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? myTestBottomCommand;
             
-                public IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -3462,13 +3462,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Left, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -3482,10 +3482,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
             
-                public IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher2 = Application.Current?.Dispatcher;
+                        var dispatcher2 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher2 is not null)
                         {
                             await dispatcher2
@@ -3499,13 +3499,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Top, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher3 = Application.Current?.Dispatcher;
+                            var dispatcher3 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher3 is not null)
                             {
                                 await dispatcher3
@@ -3519,10 +3519,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
             
-                public IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher4 = Application.Current?.Dispatcher;
+                        var dispatcher4 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher4 is not null)
                         {
                             await dispatcher4
@@ -3536,13 +3536,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Right, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher5 = Application.Current?.Dispatcher;
+                            var dispatcher5 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher5 is not null)
                             {
                                 await dispatcher5
@@ -3556,10 +3556,10 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
             
-                public IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
-                        var dispatcher6 = Application.Current?.Dispatcher;
+                        var dispatcher6 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher6 is not null)
                         {
                             await dispatcher6
@@ -3573,13 +3573,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
+                            await global::System.Threading.Tasks.Task
                                 .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher7 = Application.Current?.Dispatcher;
+                            var dispatcher7 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher7 is not null)
                             {
                                 await dispatcher7
@@ -3655,12 +3655,12 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)>? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)>? saveCommand;
 
-                public IRelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new RelayCommandAsync<(string, int, bool, Atc.Data.Models.LogItem)>(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<(string, int, bool, global::Atc.Data.Models.LogItem)>(
                     async x =>
                     {
-                        var dispatcher0 = Application.Current?.Dispatcher;
+                        var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;
                         if (dispatcher0 is not null)
                         {
                             await dispatcher0
@@ -3674,13 +3674,13 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            await Task
-                                .Run(() => Save(x.Item1, x.Item2, x.Item3, x.Item4, CancellationToken.None))
+                            await global::System.Threading.Tasks.Task
+                                .Run(() => Save(x.Item1, x.Item2, x.Item3, x.Item4, global::System.Threading.CancellationToken.None))
                                 .ConfigureAwait(false);
                         }
                         finally
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
