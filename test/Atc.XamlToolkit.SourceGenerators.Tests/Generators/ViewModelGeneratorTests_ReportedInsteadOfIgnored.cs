@@ -59,6 +59,8 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
     [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ComputedProperty] public int Double => Count * 2; }", "Base")]
     [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Middle : Base { } public partial class Item : Middle { [ComputedProperty] public int Double => Count * 2; }", "Base")]
     [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ObservableProperty] private int factor; [ComputedProperty] public int Double => Count * Factor; }", "Base")]
+    [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ComputedProperty] public int Double => this.Count * 2; }", "Base")]
+    [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ComputedProperty] public int Double => base.Count * 2; }", "Base")]
     public void ComputedPropertyThatReadsAGeneratedPropertyOfABaseClass_IsReported(
         string declarations,
         string baseClassName)
@@ -89,6 +91,26 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
         string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode))
             .Should()
             .Contain("RaisePropertyChanged(nameof(Double));");
+    }
+
+    // A name of a generated property of a base class that the getter does not read on this object:
+    // a member of another object, another instance of the base class, nameof, a lambda parameter.
+    [Theory]
+    [InlineData("public class Choice { public string Name { get; set; } = string.Empty; } public partial class Base : ViewModelBase { [ObservableProperty] private string name = string.Empty; } public partial class Item : Base { [ObservableProperty] private Choice? selected; [ComputedProperty] public string Display => Selected?.Name ?? string.Empty; }")]
+    [InlineData("public class Choice { public string Name { get; set; } = string.Empty; } public partial class Base : ViewModelBase { [ObservableProperty] private string name = string.Empty; } public partial class Item : Base { [ObservableProperty] private Choice selected = new(); [ComputedProperty] public string Display => Selected.Name; }")]
+    [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ObservableProperty] private Base? parent; [ComputedProperty] public int Double => (Parent?.Count ?? 0) * 2; }")]
+    [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ObservableProperty] private int factor; [ComputedProperty] public string Label => nameof(Count) + Factor; }")]
+    [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ObservableProperty] private int[] values = []; [ComputedProperty] public int Total => System.Linq.Enumerable.Sum(Values, Count => Count); }")]
+    public void ComputedPropertyThatReadsANameOfABaseClassPropertyElsewhere_IsNotReported(
+        string declarations)
+    {
+        var inputCode = Head + declarations;
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        GetGeneratorDiagnosticIdsForAvaloniaConsumer(inputCode)
+            .Should()
+            .NotContain("AtcXamlToolkit0021");
     }
 
     // A property of the class with the same name hides the base class's.
