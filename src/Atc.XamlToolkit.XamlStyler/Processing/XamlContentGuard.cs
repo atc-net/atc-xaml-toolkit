@@ -2,9 +2,9 @@ namespace Atc.XamlToolkit.XamlStyler.Processing;
 
 /// <summary>
 /// Checks that formatting changed only the layout of a XAML document: the same elements,
-/// attributes (ignoring whitespace, commas and quotes in their values), text and comments.
-/// Order is not compared, because the styler can reorder Grid and Canvas children, setters and
-/// visual state groups.
+/// attributes (ignoring spaces, tabs, line breaks, commas and quotes in their values), text and
+/// comments. A no-break space counts as content, except in a comment. Order is not compared,
+/// because the styler can reorder Grid and Canvas children, setters and visual state groups.
 /// </summary>
 /// <remarks>
 /// It is a safety net for tools that rewrite many files: a defect in the styler that loses
@@ -116,20 +116,28 @@ public static class XamlContentGuard
         => document
             .DescendantNodes()
             .OfType<XComment>()
-            .Select(comment => Normalize(comment.Value));
+            .Select(comment => Normalize(comment.Value, char.IsWhiteSpace));
 
     private static bool IsDesignTime(string namespaceName)
         => DesignTimeNamespaces.Contains(namespaceName);
 
     /// <summary>
-    /// Removes what the styler is allowed to change inside a value: whitespace (markup extension
-    /// and text layout), commas (thickness separators) and quotes (markup extension quoting).
+    /// Removes what the styler is allowed to change inside a value: the whitespace XML collapses
+    /// (markup extension and text layout), commas (thickness separators) and quotes (markup
+    /// extension quoting). Other white space, such as a no-break space, is content.
     /// </summary>
     private static string Normalize(string value)
+        => Normalize(value, static c => c.IsXmlWhitespace());
+
+    // A comment is written trimmed of all white space and does not render, so there all of it
+    // is ignored.
+    private static string Normalize(
+        string value,
+        Func<char, bool> isIgnoredWhiteSpace)
     {
         var builder = new StringBuilder(value.Length);
 
-        foreach (var c in value.Where(c => !char.IsWhiteSpace(c) && c != ',' && c != '"' && c != '\''))
+        foreach (var c in value.Where(c => !isIgnoredWhiteSpace(c) && c != ',' && c != '"' && c != '\''))
         {
             builder.Append(c);
         }

@@ -3,6 +3,7 @@ namespace Atc.XamlToolkit.XamlStyler.Tests.Processing;
 public sealed class XamlContentGuardTests
 {
     private const string Presentation = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"";
+    private const char NoBreakSpace = (char)0xA0;
 
     [Fact]
     public void FindDifference_SameContentNewLayout_ReturnsNull()
@@ -85,6 +86,50 @@ public sealed class XamlContentGuardTests
 
         // Act
         var difference = XamlContentGuard.FindDifference(original, formatted, options);
+
+        // Assert
+        difference.Should().BeNull();
+    }
+
+    [Fact]
+    public void FindDifference_TextLostANoBreakSpace_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation}>a{NoBreakSpace}</TextBlock>";
+        var formatted = $"<TextBlock {Presentation}>a</TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("text");
+    }
+
+    [Fact]
+    public void FindDifference_AttributeLostANoBreakSpace_NamesTheAttribute()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation} Text=\"{{Binding Name, ConverterParameter={NoBreakSpace}x}}\" />";
+        var formatted = $"<TextBlock {Presentation} Text=\"{{Binding Name, ConverterParameter=x}}\" />";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("Text");
+    }
+
+    // A comment is written trimmed of all white space and does not render, so a no-break space
+    // at its ends may go.
+    [Fact]
+    public void FindDifference_CommentLostANoBreakSpace_ReturnsNull()
+    {
+        // Arrange
+        var original = $"<Grid {Presentation}><!--{NoBreakSpace}c{NoBreakSpace}--></Grid>";
+        var formatted = $"<Grid {Presentation}><!--  c  --></Grid>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
 
         // Assert
         difference.Should().BeNull();
