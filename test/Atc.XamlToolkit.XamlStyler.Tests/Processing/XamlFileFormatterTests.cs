@@ -37,6 +37,39 @@ public sealed class XamlFileFormatterTests
         result.Status.Should().Be(XamlFormatStatus.Unchanged);
     }
 
+    // The styler puts a comment on a line of its own, which in xml:space="preserve" content adds
+    // text that is shown, once more on every run.
+    [Fact]
+    public void FormatText_CommentInPreservedContent_ReturnsErrorAndNoText()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        const string xaml = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xml:space=\"preserve\"><Run Text=\"a\" /> <!-- c --> <Run Text=\"b\" /></TextBlock>";
+
+        // Act
+        var result = formatter.FormatText(xaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().Contain("text");
+        result.FormattedText.Should().BeNull();
+    }
+
+    [Fact]
+    public void FormatText_PreservedContentWithoutAComment_IsFormatted()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        const string xaml = "<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><TextBlock Margin=\"1\" xml:space=\"preserve\">a  <Run Text=\"b\" />  c\n   d</TextBlock><Button Width=\"10\" Content=\"A\" /></Grid>";
+
+        // Act
+        var result = formatter.FormatText(xaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Changed, result.ErrorMessage);
+        result.FormattedText.Should().Contain("a  <Run Text=\"b\" />  c\n   d</TextBlock>");
+    }
+
     [Fact]
     public void FormatText_InvalidXaml_ReturnsErrorWithLineAndColumn()
     {
