@@ -155,7 +155,56 @@ internal static class RelayCommandInspector
         return false;
     }
 
-    // The members a CanExecute name can refer to: those of the class, then of its base classes.
+    /// <summary>
+    /// Tells whether a CanExecute name refers only to members of base classes that the class
+    /// cannot use: private ones, or internal ones of another assembly. The command is then
+    /// generated without it, and <c>AtcXamlToolkit0013</c> is reported.
+    /// </summary>
+    /// <param name="classSymbol">The class of the command.</param>
+    /// <param name="memberSymbols">The members of the class.</param>
+    /// <param name="name">The CanExecute name.</param>
+    /// <returns>True when the class cannot use any member of that name.</returns>
+    public static bool NamesOnlyMembersTheClassCannotUse(
+        INamedTypeSymbol classSymbol,
+        ImmutableArray<ISymbol> memberSymbols,
+        string name)
+    {
+        if (memberSymbols.Any(x => x.Name == name) ||
+            memberSymbols.HasObservablePropertyOrFieldName(name))
+        {
+            return false;
+        }
+
+        var found = false;
+
+        for (var baseType = classSymbol.BaseType;
+             baseType is not null;
+             baseType = baseType.BaseType)
+        {
+            // An [ObservableProperty] field generates a public property of that name.
+            if (baseType.GetMembers().Any(x => x is IFieldSymbol fieldSymbol &&
+                                               ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol) &&
+                                               ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol) == name))
+            {
+                return false;
+            }
+
+            foreach (var member in baseType.GetMembers(name))
+            {
+                if (member.IsVisibleToDerivedClass(classSymbol.ContainingAssembly))
+                {
+                    return false;
+                }
+
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    // The members a CanExecute name can refer to: those of the class, then those of its base
+    // classes it can use.
     private static List<ISymbol> GetMembersIncludingInherited(
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -169,7 +218,9 @@ internal static class RelayCommandInspector
              baseType is not null;
              baseType = baseType.BaseType)
         {
-            result.AddRange(baseType.GetMembers(name));
+            result.AddRange(baseType
+                .GetMembers(name)
+                .Where(x => x.IsVisibleToDerivedClass(classSymbol.ContainingAssembly)));
         }
 
         return result;
@@ -287,6 +338,13 @@ internal static class RelayCommandInspector
             !string.IsNullOrWhiteSpace(canExecuteNameValue))
         {
             canExecuteName = canExecuteNameValue!.ExtractInnerContent();
+        }
+
+        // A member of a base class the class cannot use is left out, and reported as AtcXamlToolkit0013.
+        if (canExecuteName is not null &&
+            NamesOnlyMembersTheClassCannotUse(classSymbol, memberSymbols, canExecuteName))
+        {
+            canExecuteName = null;
         }
 
         var invertCanExecute = relayCommandArgumentValues.TryGetValue(NameConstants.InvertCanExecute, out var invertCanExecuteValue) &&
