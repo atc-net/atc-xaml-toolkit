@@ -58,8 +58,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
 
     /// <summary>
     /// Wire to <c>InputElement.KeyDown</c>. The default implementation toggles fullscreen on F11
-    /// by flipping <see cref="WindowState"/>. Override to add additional global shortcuts; call
-    /// <c>base.OnKeyDown</c> first to keep F11.
+    /// by flipping <see cref="WindowState"/>, and marks the key handled. It is virtual: override
+    /// it to add global shortcuts, and call <c>base.OnKeyDown</c> first to keep F11.
     /// </summary>
     /// <param name="sender">The sender of the event.</param>
     /// <param name="e">The key event data.</param>
@@ -68,7 +68,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
         KeyEventArgs e);
 
     /// <summary>
-    /// Wire to <c>InputElement.KeyUp</c>. The default implementation is a no-op extension point.
+    /// Wire to <c>InputElement.KeyUp</c>. The default implementation does nothing; it is
+    /// virtual, so override it to handle key releases.
     /// </summary>
     /// <param name="sender">The sender of the event.</param>
     /// <param name="e">The key event data.</param>

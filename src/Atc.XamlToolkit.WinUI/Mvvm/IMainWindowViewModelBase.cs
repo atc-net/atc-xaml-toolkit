@@ -56,9 +56,11 @@ public interface IMainWindowViewModelBase : IViewModelBase
         CancelEventArgs e);
 
     /// <summary>
-    /// Wire to <c>UIElement.KeyDown</c>. The default implementation toggles fullscreen on F11
-    /// by switching the <see cref="Microsoft.UI.Windowing.OverlappedPresenter"/> between
-    /// maximised and restored states.
+    /// Wire to <c>UIElement.KeyDown</c> of the window content, and pass the window as sender.
+    /// The default implementation toggles fullscreen on F11 by switching the
+    /// <see cref="Microsoft.UI.Windowing.OverlappedPresenter"/> between maximised and restored
+    /// states, and marks the key handled. It is virtual: override it to add global shortcuts,
+    /// and call <c>base.OnKeyDown</c> first to keep F11.
     /// </summary>
     /// <param name="sender">The sender — must be a <see cref="Microsoft.UI.Xaml.Window"/> for F11 to work.</param>
     /// <param name="e">The key event data.</param>
@@ -67,7 +69,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
         KeyRoutedEventArgs e);
 
     /// <summary>
-    /// Wire to <c>UIElement.KeyUp</c>. The default implementation is a no-op extension point.
+    /// Wire to <c>UIElement.KeyUp</c> of the window content. The default implementation does
+    /// nothing; it is virtual, so override it to handle key releases.
     /// </summary>
     /// <param name="sender">The sender of the event.</param>
     /// <param name="e">The key event data.</param>

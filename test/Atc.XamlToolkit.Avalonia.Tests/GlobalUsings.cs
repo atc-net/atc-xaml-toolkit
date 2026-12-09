@@ -9,4 +9,5 @@ global using Atc.XamlToolkit.Threading;
 global using Atc.XamlToolkit.ValueConverters;
 
 global using Avalonia.Data.Converters;
+global using Avalonia.Input;
 global using Avalonia.Threading;

@@ -74,4 +74,52 @@ public sealed class MainWindowViewModelBaseTests
                 window.Close();
             }
         });
+
+    [Fact]
+    public void OnKeyDown_Overridden_HandlesTheShortcutOfTheDerivedViewModel()
+    {
+        // Arrange - called through the interface, as the code-behind of a window does
+        var viewModel = new ShortcutMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+        var e = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F5 };
+
+        // Act
+        sut.OnKeyDown(this, e);
+
+        // Assert
+        Assert.Equal(1, viewModel.RefreshCount);
+        Assert.True(e.Handled);
+        Assert.Equal(global::Avalonia.Controls.WindowState.Normal, viewModel.WindowState);
+    }
+
+    [Fact]
+    public void OnKeyDown_Overridden_StillTogglesF11ThroughTheBase()
+    {
+        // Arrange
+        var viewModel = new ShortcutMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+        var e = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F11 };
+
+        // Act
+        sut.OnKeyDown(this, e);
+
+        // Assert
+        Assert.Equal(global::Avalonia.Controls.WindowState.Maximized, viewModel.WindowState);
+        Assert.True(e.Handled);
+        Assert.Equal(0, viewModel.RefreshCount);
+    }
+
+    [Fact]
+    public void OnKeyUp_Overridden_IsCalled()
+    {
+        // Arrange
+        var viewModel = new ShortcutMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+
+        // Act
+        sut.OnKeyUp(this, new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.F5 });
+
+        // Assert
+        Assert.Equal([Key.F5], viewModel.KeysUp);
+    }
 }

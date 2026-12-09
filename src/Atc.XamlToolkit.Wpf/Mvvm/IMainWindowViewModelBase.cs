@@ -56,8 +56,9 @@ public interface IMainWindowViewModelBase : IViewModelBase
         CancelEventArgs e);
 
     /// <summary>
-    /// Wire to <c>Window.KeyDown</c>. The default implementation toggles fullscreen on F11.
-    /// Override to add additional global shortcuts; call <c>base.OnKeyDown</c> first to keep F11.
+    /// Wire to <c>Window.KeyDown</c>. The default implementation toggles fullscreen on F11 and
+    /// marks the key handled. It is virtual: override it to add global shortcuts, and call
+    /// <c>base.OnKeyDown</c> first to keep F11.
     /// </summary>
     /// <param name="sender">The sender.</param>
     /// <param name="e">The key event data.</param>
@@ -66,7 +67,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
         KeyEventArgs e);
 
     /// <summary>
-    /// Wire to <c>Window.KeyUp</c>. The default implementation is a no-op extension point.
+    /// Wire to <c>Window.KeyUp</c>. The default implementation does nothing; it is virtual, so
+    /// override it to handle key releases.
     /// </summary>
     /// <param name="sender">The sender.</param>
     /// <param name="e">The key event data.</param>
