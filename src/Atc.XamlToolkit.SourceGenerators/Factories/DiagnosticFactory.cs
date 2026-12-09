@@ -156,7 +156,7 @@ internal static class DiagnosticFactory
     private static readonly DiagnosticDescriptor DuplicateRelayCommandNameDescriptor = new(
         id: "AtcXamlToolkit0001",
         title: "Duplicate RelayCommand Name",
-        messageFormat: "The command '{0}' of '{1}' is generated from more than one [RelayCommand], so no command of '{1}' is generated. Give each [RelayCommand] a unique command name.",
+        messageFormat: "The command '{0}' of '{1}' is generated from more than one [RelayCommand]; only the first is generated. Give each [RelayCommand] a unique command name.",
         category: "Hint",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

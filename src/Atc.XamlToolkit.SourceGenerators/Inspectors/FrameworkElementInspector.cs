@@ -45,7 +45,8 @@ internal static class FrameworkElementInspector
 
         var routedEventsToGenerate = RoutedEventInspector.Inspect(classSymbol, memberSymbols, duplicates);
 
-        var relayCommandsToGenerate = RelayCommandInspector.Inspect(classSymbol, memberSymbols);
+        var duplicateCommands = new List<DuplicateCommandToReport>();
+        var relayCommandsToGenerate = RelayCommandInspector.Inspect(classSymbol, memberSymbols, duplicateCommands);
 
         return new FrameworkElementInspectorResult(
             classSymbol.IsStatic,
@@ -55,6 +56,7 @@ internal static class FrameworkElementInspector
             relayCommandsToGenerate)
         {
             DuplicateMembers = duplicates,
+            DuplicateCommands = duplicateCommands,
         };
     }
 }

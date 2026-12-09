@@ -94,11 +94,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
 
         viewModelBuilder.GenerateStart(viewModelToGenerate);
 
-        // A command name that is generated more than once is reported as AtcXamlToolkit0001.
-        if (!viewModelToGenerate.ContainsRelayCommandNameDuplicates)
-        {
-            viewModelBuilder.GenerateRelayCommands(viewModelBuilder, viewModelToGenerate.RelayCommandsToGenerate);
-        }
+        viewModelBuilder.GenerateRelayCommands(viewModelBuilder, viewModelToGenerate.RelayCommandsToGenerate);
 
         viewModelBuilder.GenerateProperties(viewModelToGenerate.PropertiesToGenerate);
 

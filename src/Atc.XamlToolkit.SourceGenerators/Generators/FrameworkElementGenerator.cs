@@ -170,6 +170,15 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
                     duplicate.Location?.ToLocation(compilation)));
         }
 
+        foreach (var duplicateCommand in frameworkElementToGenerate.DuplicateCommands)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateDuplicateRelayCommandName(
+                    duplicateCommand.CommandName,
+                    className,
+                    duplicateCommand.Location?.ToLocation(compilation)));
+        }
+
         ReportIgnoredMemberOptions(context, frameworkElementToGenerate, compilation);
     }
 
