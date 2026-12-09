@@ -286,6 +286,27 @@ public sealed class MarkupExtensionParserTests
         graph.Should().BeNull();
     }
 
+    // XAML skips only spaces, tabs and line breaks around a value; a no-break space is part of it.
+    [Theory]
+    [InlineData("{Binding Name, ConverterParameter=\u00A0x\u00A0}", "\u00A0x\u00A0")]
+    [InlineData("{Binding Name, ConverterParameter= \u00A0x\u00A0 }", "\u00A0x\u00A0")]
+    [InlineData("{StaticResource \u00A0Key\u00A0}", "\u00A0Key\u00A0")]
+    public void TryParse_ValueWithANoBreakSpaceAtItsEnds_KeepsIt(
+        string sourceText,
+        string expectedValue)
+    {
+        // Arrange & Act
+        var success = MarkupExtensionParser.TryParse(sourceText, out var graph);
+
+        // Assert
+        success.Should().BeTrue();
+        var argument = graph!.Arguments[graph.Arguments.Count - 1];
+        var value = argument is NamedArgument named
+            ? named.Value
+            : ((PositionalArgument)argument).Value;
+        ((LiteralValue)value).Value.Should().Be(expectedValue);
+    }
+
     [Fact]
     public void TryParse_SurroundingWhitespace_Succeeds()
     {

@@ -180,9 +180,10 @@ public sealed class MarkupExtensionParser
 
         public char Peek() => IsAtEnd ? '\0' : source[position];
 
+        // Only the whitespace XAML skips: a no-break space is part of a value.
         public void SkipWhitespace()
         {
-            while (!IsAtEnd && char.IsWhiteSpace(source[position]))
+            while (!IsAtEnd && source[position].IsXmlWhitespace())
             {
                 position++;
             }
@@ -364,7 +365,7 @@ public sealed class MarkupExtensionParser
                     default:
                         position++;
 
-                        if (!char.IsWhiteSpace(c))
+                        if (!c.IsXmlWhitespace())
                         {
                             lastNonWhitespace = position;
                         }
