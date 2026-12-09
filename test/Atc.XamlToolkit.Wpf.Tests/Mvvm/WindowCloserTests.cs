@@ -322,6 +322,185 @@ public sealed class WindowCloserTests
             Assert.Equal("Thrown by the app.", exception?.Message);
         });
 
+    [Fact]
+    public void Show_RequestFromAClosingHandlerBeforeTheCloser_ClosesAfterTheCancelledClose()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            var isFirstClose = true;
+            window.Closing += (_, e) =>
+            {
+                if (!isFirstClose)
+                {
+                    return;
+                }
+
+                isFirstClose = false;
+                viewModel.Close(dialogResult: null);
+                e.Cancel = true;
+            };
+
+            // The usual order: a Closing handler from XAML is added before the Source binding resolves.
+            WindowCloser.SetSource(window, viewModel);
+            window.Show();
+            StaThreadRunner.PumpDispatcher();
+
+            // Act
+            var exception = Record.Exception(window.Close);
+            StaThreadRunner.PumpDispatcher();
+
+            // Assert
+            Assert.Null(exception);
+            Assert.True(closed);
+        });
+
+    [Fact]
+    public void ShowDialog_RequestFromAClosingHandlerBeforeTheCloser_ClosesAfterTheCancelledCloseAndReturnsTheResult()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var isFirstClose = true;
+            window.Closing += (_, e) =>
+            {
+                if (!isFirstClose)
+                {
+                    return;
+                }
+
+                isFirstClose = false;
+                viewModel.Close(dialogResult: true);
+                e.Cancel = true;
+            };
+            WindowCloser.SetSource(window, viewModel);
+            window.Loaded += (_, _) => _ = window.Dispatcher.BeginInvoke(window.Close);
+
+            // Act
+            var result = ShowDialogWithTimeout(window);
+
+            // Assert
+            Assert.True(result);
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ShowDialog_RequestFromAClosingHandlerWhenTheCloseGoesAhead_ReturnsTheResult(
+        bool isHandlerBeforeTheCloser)
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            CancelEventHandler requestClose = (_, _) => viewModel.Close(dialogResult: true);
+
+            if (isHandlerBeforeTheCloser)
+            {
+                window.Closing += requestClose;
+            }
+
+            WindowCloser.SetSource(window, viewModel);
+
+            if (!isHandlerBeforeTheCloser)
+            {
+                window.Closing += requestClose;
+            }
+
+            window.Loaded += (_, _) => _ = window.Dispatcher.BeginInvoke(window.Close);
+
+            // Act
+            var result = ShowDialogWithTimeout(window);
+
+            // Assert
+            Assert.True(result);
+        });
+
+    [Fact]
+    public void Show_RequestOnAMaximizedWindowShownWithoutActivation_Closes()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, viewModel);
+            window.Show();
+            StaThreadRunner.PumpDispatcher();
+            window.WindowState = WindowState.Maximized;
+            StaThreadRunner.PumpDispatcher();
+
+            // Act
+            viewModel.Close(dialogResult: null);
+            StaThreadRunner.PumpDispatcher();
+
+            // Assert
+            Assert.False(window.ShowActivated);
+            Assert.True(closed);
+        });
+
+    [Fact]
+    public void ShowDialog_RequestWhenAClosingHandlerThrows_ThrowsTheException()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            WindowCloser.SetSource(window, viewModel);
+            window.Closing += (_, _) => throw new InvalidOperationException("Thrown by the app.");
+            Exception? exception = null;
+            window.Loaded += (_, _) => _ = window.Dispatcher.BeginInvoke(
+                () => exception = Record.Exception(() => viewModel.Close(dialogResult: true)));
+
+            // Act
+            window.ShowDialog();
+
+            // Assert
+            Assert.Equal("Thrown by the app.", exception?.Message);
+        });
+
+    [Fact]
+    public void ShowDialog_RequestBeforeTheWindowIsShown_ClosesWhenShownAndReturnsTheResult()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            WindowCloser.SetSource(window, viewModel);
+            viewModel.Close(dialogResult: true);
+
+            // Act
+            var result = ShowDialogWithTimeout(window);
+
+            // Assert
+            Assert.True(result);
+        });
+
+    [Fact]
+    public void Show_RequestBeforeTheWindowIsShown_ClosesWhenShown()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, viewModel);
+            viewModel.Close(dialogResult: null);
+
+            // Act
+            window.Show();
+            StaThreadRunner.PumpDispatcher();
+
+            // Assert
+            Assert.True(closed);
+        });
+
     private static void CancelTheFirstClose(Window window)
     {
         var isFirstClose = true;
