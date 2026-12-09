@@ -43,9 +43,16 @@ internal sealed record ObservableDtoViewModelToGenerate(
     public EquatableArray<DtoIgnoredOption> IgnoredOptions { get; set; } = EquatableArray<DtoIgnoredOption>.Empty;
 
     /// <summary>
+    /// Gets or sets the <c>[RelayCommand]</c> methods whose command has the name of one before them,
+    /// left out and reported as <c>AtcXamlToolkit0001</c>.
+    /// </summary>
+    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
+
+    /// <summary>
     /// Gets a value indicating whether there is any diagnostic to report for the class.
     /// </summary>
     public bool HasAnythingToReport
         => !MembersNotWrapped.IsEmpty ||
-           !IgnoredOptions.IsEmpty;
+           !IgnoredOptions.IsEmpty ||
+           !DuplicateCommands.IsEmpty;
 }

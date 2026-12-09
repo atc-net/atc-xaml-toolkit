@@ -1,8 +1,8 @@
 namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 
 /// <summary>
-/// Two <c>[RelayCommand]</c> that generate a command of the same name, in a view model and in a
-/// control: the first is generated, the others are left out and reported as
+/// Two <c>[RelayCommand]</c> that generate a command of the same name, in a view model, a DTO view
+/// model and a control: the first is generated, the others are left out and reported as
 /// <c>AtcXamlToolkit0001</c>, and the other commands of the class are generated as usual.
 /// A view model named like a helper is seen by both generators and reported once.
 /// </summary>
@@ -43,6 +43,7 @@ public sealed class GeneratorTests_DuplicateCommandNames : GeneratorTestBase
     [InlineData("public partial class TestViewModel : ViewModelBase")]
     [InlineData("public partial class MyControl : global::Avalonia.Controls.UserControl")]
     [InlineData("public partial class ToolbarHelper : ViewModelBase")]
+    [InlineData("public class PersonDto { public string Name { get; set; } = \"\"; }\r\n\r\n[ObservableDtoViewModel(typeof(PersonDto))]\r\npublic partial class PersonViewModel : ViewModelBase")]
     public void TwoCommandsWithTheSameName_TheFirstIsGeneratedAndTheOtherIsReported(
         string classDeclaration)
     {
