@@ -34,6 +34,19 @@ internal sealed class DispatcherThread : IDisposable
 
     public Thread Thread => thread;
 
+    // Shuts the dispatcher down and waits until it has finished. Called from another thread,
+    // InvokeShutdown returns once the shutdown has started; the rest runs when the main loop
+    // unwinds, and ShutdownFinished is raised before the thread ends.
+    public void ShutDown()
+    {
+        Dispatcher.InvokeShutdown();
+
+        if (!thread.Join(TimeSpan.FromSeconds(10)))
+        {
+            throw new TimeoutException("The dispatcher did not finish shutting down.");
+        }
+    }
+
     // Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
     public ManualResetEventSlim Block()
     {
