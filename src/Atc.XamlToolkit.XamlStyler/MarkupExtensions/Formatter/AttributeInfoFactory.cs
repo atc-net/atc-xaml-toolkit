@@ -32,7 +32,12 @@ internal sealed class AttributeInfoFactory
 
         MarkupExtension? markupExtension = null;
 
-        if (attributeValue.ContainsOrdinal('{'))
+        // XAML reads a value as a markup extension only when it starts with '{': a value with
+        // spaces before it is text, and WPF refuses spaces after the '}'. Any other value is
+        // left as written.
+        if (attributeValue.Length > 1 &&
+            attributeValue[0] == '{' &&
+            attributeValue[attributeValue.Length - 1] == '}')
         {
             _ = MarkupExtensionParser.TryParse(attributeValue, out markupExtension);
         }

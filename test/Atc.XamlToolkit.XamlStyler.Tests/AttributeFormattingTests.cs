@@ -171,6 +171,29 @@ public sealed class AttributeFormattingTests
             .Should().Be(result, "formatting should be idempotent");
     }
 
+    // XAML reads a value with spaces before the '{' as text, and WPF refuses one with spaces
+    // after the '}'; formatting it as a markup extension would turn text into a binding.
+    [Theory]
+    [InlineData("  {Binding Name}", true)]
+    [InlineData("  {Binding Name}", false)]
+    [InlineData(" {Binding Name, Mode=OneWay} ", true)]
+    [InlineData(" {Binding Name, Mode=OneWay} ", false)]
+    [InlineData("{Binding Name}  ", true)]
+    [InlineData("{Binding Name}  ", false)]
+    [InlineData("\u00A0{Binding Name}", true)]
+    public void AttributeValue_WithSpacesAroundAMarkupExtension_IsLeftAsWritten(
+        string value,
+        bool formatMarkupExtension)
+    {
+        var xaml = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Text=\"" + value + "\" />";
+
+        var result = StyleWith(xaml, o => o.FormatMarkupExtension = formatMarkupExtension);
+
+        System.Xml.Linq.XDocument.Parse(result).Root!.Attribute("Text")!.Value.Should().Be(value);
+        StyleWith(result, o => o.FormatMarkupExtension = formatMarkupExtension)
+            .Should().Be(result, "formatting should be idempotent");
+    }
+
     [Fact]
     public void MarkupExtension_WithDoubleQuotedValue_OnMultipleLines_IsWrittenAsValidXml()
     {
