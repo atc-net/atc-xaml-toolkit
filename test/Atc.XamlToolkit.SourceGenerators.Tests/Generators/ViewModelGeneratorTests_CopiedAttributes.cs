@@ -206,4 +206,135 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
 
         GeneratedPersonViewModel(Contracts, dto, DtoViewModel).Should().NotContain("NonSerialized");
     }
+
+    // A short name finds a type of the view model's scope before the usings: one nested in the
+    // view model or a base class, or one in its namespace or an enclosing one. A DTO's attribute
+    // is written in another scope, so it is then written with global:: names.
+    [Theory]
+    [InlineData("namespace Contoso.App; [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class RequiredAttribute : System.Attribute { }")]
+    [InlineData("namespace Contoso.App; public sealed class RequiredAttribute : System.Attribute { }")]
+    [InlineData("namespace Contoso.App; public sealed class Required : System.Attribute { }")]
+    [InlineData("namespace Contoso.App; public partial class PersonViewModel { private sealed class RequiredAttribute : System.Attribute { } }")]
+    public void AttributeOfADtoProperty_WhoseNameTheViewModelGivesAnotherType_IsWrittenWithGlobalNames(
+        string type)
+    {
+        var dto = Dto("[Required]");
+
+        AssertCompilesWithAllGenerators(Contracts, dto, DtoViewModel, type);
+
+        GeneratedPersonViewModel(Contracts, dto, DtoViewModel, type)
+            .Should()
+            .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
+    }
+
+    [Fact]
+    public void AttributeOfADtoProperty_WhoseNameABaseClassGivesANestedType_IsWrittenWithGlobalNames()
+    {
+        const string viewModel =
+            """
+            namespace Contoso.App;
+
+            public class AppViewModelBase : ViewModelBase
+            {
+                protected sealed class RequiredAttribute : System.Attribute
+                {
+                }
+            }
+
+            [ObservableDtoViewModel(typeof(Contoso.Contracts.PersonDto))]
+            public partial class PersonViewModel : AppViewModelBase
+            {
+            }
+            """;
+
+        var dto = Dto("[Required]");
+
+        AssertCompilesWithAllGenerators(Contracts, dto, viewModel);
+
+        GeneratedPersonViewModel(Contracts, dto, viewModel)
+            .Should()
+            .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
+    }
+
+    // A type nested in the class that contains the view model.
+    [Fact]
+    public void AttributeOfADtoProperty_WhoseNameTheContainingClassGivesANestedType_IsWrittenWithGlobalNames()
+    {
+        const string viewModel =
+            """
+            namespace Contoso.App;
+
+            public partial class Screens
+            {
+                private sealed class RequiredAttribute : System.Attribute
+                {
+                }
+
+                [ObservableDtoViewModel(typeof(Contoso.Contracts.PersonDto))]
+                public partial class PersonViewModel : ViewModelBase
+                {
+                }
+            }
+            """;
+
+        var dto = Dto("[Required]");
+
+        AssertCompilesWithAllGenerators(Contracts, dto, viewModel);
+
+        GeneratedPersonViewModel(Contracts, dto, viewModel)
+            .Should()
+            .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
+    }
+
+    // A namespace that encloses the view model's, but not the DTO's.
+    [Fact]
+    public void AttributeOfADtoProperty_WhoseNameAnEnclosingNamespaceGivesAnotherType_IsWrittenWithGlobalNames()
+    {
+        const string viewModel =
+            """
+            namespace Contoso.App.Views;
+
+            [ObservableDtoViewModel(typeof(Contoso.Contracts.PersonDto))]
+            public partial class PersonViewModel : ViewModelBase
+            {
+            }
+            """;
+
+        const string type = "namespace Contoso.App; public sealed class RequiredAttribute : System.Attribute { }";
+        var dto = Dto("[Required]");
+
+        AssertCompilesWithAllGenerators(Contracts, dto, viewModel, type);
+
+        GeneratedPersonViewModel(Contracts, dto, viewModel, type)
+            .Should()
+            .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
+    }
+
+    // The type the view model's scope finds is the attribute itself.
+    [Fact]
+    public void AttributeOfADtoProperty_DeclaredInANamespaceThatEnclosesTheViewModel_IsCopiedAsWritten()
+    {
+        const string type = "namespace Contoso; public sealed class MarkAttribute : System.Attribute { }";
+        var dto = Dto("[Mark]");
+
+        AssertCompilesWithAllGenerators(Contracts, dto, DtoViewModel, type);
+
+        GeneratedPersonViewModel(Contracts, dto, DtoViewModel, type)
+            .Should()
+            .Contain("[Mark]");
+    }
+
+    // A type of that name elsewhere does not change how the attribute is written.
+    [Fact]
+    public void AttributeOfADtoProperty_WhoseNameOnlyAnotherNamespaceGivesAType_IsCopiedAsWritten()
+    {
+        const string type = "namespace Contoso.Other; public sealed class RequiredAttribute : System.Attribute { }";
+        var dto = Dto("[Required]");
+
+        AssertCompilesWithAllGenerators(Contracts, dto, DtoViewModel, type);
+
+        GeneratedPersonViewModel(Contracts, dto, DtoViewModel, type)
+            .Should()
+            .Contain("[Required]");
+    }
 }

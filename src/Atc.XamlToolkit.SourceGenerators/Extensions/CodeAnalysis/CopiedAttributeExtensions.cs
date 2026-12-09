@@ -21,12 +21,18 @@ internal static class CopiedAttributeExtensions
     /// <param name="attributes">The list the attributes to copy are added to.</param>
     /// <param name="requiredNamespaces">The set the namespaces to import are added to.</param>
     /// <param name="isSkipped">Tells an attribute that is not copied, such as one of the generator's own.</param>
+    /// <param name="targetClass">
+    /// The class the property is generated in, when the attributes are written in another one,
+    /// such as a DTO. An attribute whose name a type of that class's scope takes is then written
+    /// with <c>global::</c> names.
+    /// </param>
     public static void AddAttributesToCopy(
         this ISymbol symbol,
         SyntaxList<AttributeListSyntax> attributeLists,
         List<string> attributes,
         ISet<string> requiredNamespaces,
-        Func<AttributeSyntax, bool>? isSkipped = null)
+        Func<AttributeSyntax, bool>? isSkipped = null,
+        INamedTypeSymbol? targetClass = null)
     {
         var attributeDataList = symbol.GetAttributes();
 
@@ -65,7 +71,8 @@ internal static class CopiedAttributeExtensions
                     continue;
                 }
 
-                if (CanBeCopiedAsWritten(attribute, attributeClass))
+                if (CanBeCopiedAsWritten(attribute, attributeClass) &&
+                    (targetClass is null || !IsNameTakenInTheScopeOf(targetClass, attribute, attributeClass)))
                 {
                     attributes.Add(attribute.ToString());
                     attributeData.AddRequiredNamespacesTo(requiredNamespaces);
@@ -93,6 +100,45 @@ internal static class CopiedAttributeExtensions
            attributeClass.ContainingType is null &&
            (attribute.ArgumentList is null ||
             attribute.ArgumentList.Arguments.All(x => IsLiteral(x.Expression)));
+
+    // A short name finds the types of the class's scope before the types the usings import:
+    // those nested in the class, its containing types and their base classes, then those of its
+    // namespace and the enclosing ones. Either form of the name counts, as an attribute is looked
+    // up by both.
+    private static bool IsNameTakenInTheScopeOf(
+        INamedTypeSymbol targetClass,
+        AttributeSyntax attribute,
+        INamedTypeSymbol attributeClass)
+    {
+        var name = ((IdentifierNameSyntax)attribute.Name).Identifier.ValueText;
+        string[] names = [name, name + "Attribute"];
+
+        bool IsOtherType(INamespaceOrTypeSymbol container)
+            => names.Any(x => container
+                .GetTypeMembers(x)
+                .Any(t => !SymbolEqualityComparer.Default.Equals(t, attributeClass)));
+
+        for (var type = targetClass; type is not null; type = type.ContainingType)
+        {
+            for (var baseType = type; baseType is not null; baseType = baseType.BaseType)
+            {
+                if (IsOtherType(baseType))
+                {
+                    return true;
+                }
+            }
+        }
+
+        for (var ns = targetClass.ContainingNamespace; ns is not null; ns = ns.ContainingNamespace)
+        {
+            if (IsOtherType(ns))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsLiteral(ExpressionSyntax expression)
         => expression switch

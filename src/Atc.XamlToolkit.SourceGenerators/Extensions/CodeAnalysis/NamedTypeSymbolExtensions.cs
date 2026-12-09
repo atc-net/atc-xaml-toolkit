@@ -9,7 +9,8 @@ internal static class NamedTypeSymbolExtensions
         this INamedTypeSymbol namedTypeSymbol,
         List<string>? ignorePropertyNames = null,
         IAssemblySymbol? accessingAssembly = null,
-        List<DtoMemberNotWrapped>? membersNotWrapped = null)
+        List<DtoMemberNotWrapped>? membersNotWrapped = null,
+        INamedTypeSymbol? viewModelClass = null)
     {
         var ignoreSet = ignorePropertyNames is not null
             ? new HashSet<string>(ignorePropertyNames, StringComparer.Ordinal)
@@ -69,7 +70,7 @@ internal static class NamedTypeSymbolExtensions
                     continue;
                 }
 
-                properties.Add(CreateDtoPropertyInfo(p, isRecord, primaryConstructorParameters, accessingAssembly, isInherited));
+                properties.Add(CreateDtoPropertyInfo(p, isRecord, primaryConstructorParameters, accessingAssembly, isInherited, viewModelClass));
             }
 
             hidingNames.UnionWith(type
@@ -121,7 +122,8 @@ internal static class NamedTypeSymbolExtensions
         bool isRecord,
         HashSet<string> primaryConstructorParameters,
         IAssemblySymbol? accessingAssembly,
-        bool isInherited)
+        bool isInherited,
+        INamedTypeSymbol? viewModelClass)
     {
         var isRecordParameter = isRecord &&
                                 primaryConstructorParameters.Contains(p.Name);
@@ -135,7 +137,7 @@ internal static class NamedTypeSymbolExtensions
         // The namespaces of every attribute of the property are imported, as before some of
         // them were written with global:: names.
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
-        var attributes = p.ExtractPropertyAttributes(requiredNamespaces);
+        var attributes = p.ExtractPropertyAttributes(requiredNamespaces, viewModelClass);
 
         foreach (var attribute in p.GetAttributes())
         {
