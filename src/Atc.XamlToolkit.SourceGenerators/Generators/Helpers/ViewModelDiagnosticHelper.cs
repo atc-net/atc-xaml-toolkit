@@ -897,8 +897,10 @@ internal static class ViewModelDiagnosticHelper
         {
             // A generated property of a base class is read but not wired up: that is reported
             // instead of a getter without dependencies.
-            var readBaseClassProperties = GetGetterIdentifiers(entry.Value)
-                .Where(baseClassPropertyNames.ContainsKey)
+            var readBaseClassProperties = GetBaseClassPropertiesReadOnThisObject(
+                    entry.Value,
+                    context.SemanticModel,
+                    baseClassPropertyNames)
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
 
@@ -1145,6 +1147,50 @@ internal static class ViewModelDiagnosticHelper
                 .OfType<IdentifierNameSyntax>()
                 .Select(x => x.Identifier.ValueText);
     }
+
+    // The generated properties of base classes that the getter reads on this object. A name after
+    // a dot or ?. is a member of another object, unless it follows this or base; a name in nameof
+    // is not read. Such a property is not in the compilation yet, so a name that resolves to a
+    // symbol (a local, a parameter, a member of another type) is something else.
+    private static IEnumerable<string> GetBaseClassPropertiesReadOnThisObject(
+        PropertyDeclarationSyntax propertyDeclaration,
+        SemanticModel semanticModel,
+        Dictionary<string, string> baseClassPropertyNames)
+    {
+        SyntaxNode? getter = propertyDeclaration.ExpressionBody;
+
+        getter ??= propertyDeclaration.AccessorList?.Accessors
+            .FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
+
+        if (getter is null)
+        {
+            return [];
+        }
+
+        return getter
+            .DescendantNodes()
+            .OfType<IdentifierNameSyntax>()
+            .Where(x => baseClassPropertyNames.ContainsKey(x.Identifier.ValueText))
+            .Where(IsReadOnThisObject)
+            .Where(x => !IsInNameof(x))
+            .Where(x => semanticModel.GetSymbolInfo(x).Symbol is null)
+            .Select(x => x.Identifier.ValueText);
+    }
+
+    private static bool IsReadOnThisObject(IdentifierNameSyntax identifier)
+        => identifier.Parent switch
+        {
+            MemberAccessExpressionSyntax memberAccess when memberAccess.Name == identifier
+                => memberAccess.Expression is ThisExpressionSyntax or BaseExpressionSyntax,
+            MemberBindingExpressionSyntax => false,
+            _ => true,
+        };
+
+    private static bool IsInNameof(IdentifierNameSyntax identifier)
+        => identifier
+            .Ancestors()
+            .OfType<InvocationExpressionSyntax>()
+            .Any(x => x.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" });
 
     // The properties generated from [ObservableProperty] fields of the base classes declared in
     // this project, by the name of the class that declares the field. A property the class has
