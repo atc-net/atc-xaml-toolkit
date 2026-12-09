@@ -6,40 +6,23 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 internal static class PropertySymbolExtensions
 {
     public static List<string> ExtractPropertyAttributes(
-        this IPropertySymbol propertySymbol)
+        this IPropertySymbol propertySymbol,
+        ISet<string> requiredNamespaces)
     {
         var attributes = new List<string>();
 
         foreach (var syntaxRef in propertySymbol.DeclaringSyntaxReferences)
         {
-            var syntax = syntaxRef.GetSyntax();
-            if (syntax is PropertyDeclarationSyntax propertyDeclaration)
+            if (syntaxRef.GetSyntax() is PropertyDeclarationSyntax propertyDeclaration)
             {
-                foreach (var attributeList in propertyDeclaration.AttributeLists)
-                {
-                    foreach (var attribute in attributeList.Attributes)
-                    {
-                        attributes.Add(attribute.ToString());
-                    }
-                }
+                propertySymbol.AddAttributesToCopy(
+                    propertyDeclaration.AttributeLists,
+                    attributes,
+                    requiredNamespaces);
             }
         }
 
         return attributes;
-    }
-
-    // The copied attributes are written as in the user's file, so their namespaces must be imported.
-    public static EquatableArray<string> ExtractPropertyAttributeNamespaces(
-        this IPropertySymbol propertySymbol)
-    {
-        var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
-
-        foreach (var attribute in propertySymbol.GetAttributes())
-        {
-            attribute.AddRequiredNamespacesTo(requiredNamespaces);
-        }
-
-        return new EquatableArray<string>(requiredNamespaces.ToArray());
     }
 
     public static List<string>? ExtractPropertyDocumentationComments(

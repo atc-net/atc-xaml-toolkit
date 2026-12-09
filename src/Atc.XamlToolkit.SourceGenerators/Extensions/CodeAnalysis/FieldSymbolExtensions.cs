@@ -41,7 +41,8 @@ internal static class FieldSymbolExtensions
                    or NameConstants.ObservableProperty) is not null;
 
     public static List<string>? ExtractCustomAttributes(
-        this IFieldSymbol fieldSymbol)
+        this IFieldSymbol fieldSymbol,
+        ISet<string> requiredNamespaces)
     {
         var customAttributes = new List<string>();
 
@@ -57,40 +58,36 @@ internal static class FieldSymbolExtensions
                 continue;
             }
 
-            foreach (var attributeList in fieldDeclaration.AttributeLists)
-            {
-                foreach (var attribute in attributeList.Attributes)
-                {
-                    // Compare the simple name, so a (fully) qualified attribute is recognized too
-                    var attributeName = attribute.Name switch
-                    {
-                        QualifiedNameSyntax qualifiedName => qualifiedName.Right.Identifier.Text,
-                        AliasQualifiedNameSyntax aliasQualifiedName => aliasQualifiedName.Name.Identifier.Text,
-                        _ => attribute.Name.ToString(),
-                    };
-
-                    // Skip source generator specific attributes
-                    if (attributeName is NameConstants.ObservablePropertyAttribute
-                        or NameConstants.ObservableProperty
-                        or NameConstants.NotifyPropertyChangedForAttribute
-                        or NameConstants.NotifyPropertyChangedFor
-                        or NameConstants.NotifyCanExecuteChangedForAttribute
-                        or NameConstants.NotifyCanExecuteChangedFor
-                        or NameConstants.NotifyDataErrorInfoAttribute
-                        or NameConstants.NotifyDataErrorInfo)
-                    {
-                        continue;
-                    }
-
-                    // Get the full attribute string from syntax
-                    customAttributes.Add(attribute.ToString());
-                }
-            }
+            fieldSymbol.AddAttributesToCopy(
+                fieldDeclaration.AttributeLists,
+                customAttributes,
+                requiredNamespaces,
+                IsSourceGeneratorAttribute);
         }
 
         return customAttributes.Count > 0
             ? customAttributes
             : null;
+    }
+
+    private static bool IsSourceGeneratorAttribute(AttributeSyntax attribute)
+    {
+        // Compare the simple name, so a (fully) qualified attribute is recognized too
+        var attributeName = attribute.Name switch
+        {
+            QualifiedNameSyntax qualifiedName => qualifiedName.Right.Identifier.Text,
+            AliasQualifiedNameSyntax aliasQualifiedName => aliasQualifiedName.Name.Identifier.Text,
+            _ => attribute.Name.ToString(),
+        };
+
+        return attributeName is NameConstants.ObservablePropertyAttribute
+            or NameConstants.ObservableProperty
+            or NameConstants.NotifyPropertyChangedForAttribute
+            or NameConstants.NotifyPropertyChangedFor
+            or NameConstants.NotifyCanExecuteChangedForAttribute
+            or NameConstants.NotifyCanExecuteChangedFor
+            or NameConstants.NotifyDataErrorInfoAttribute
+            or NameConstants.NotifyDataErrorInfo;
     }
 
     public static List<string>? ExtractDocumentationComments(

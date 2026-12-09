@@ -131,7 +131,17 @@ internal static class NamedTypeSymbolExtensions
         var isReadOnly = p.SetMethod is null ||
                          !IsCallableFromAnotherType(p.SetMethod, accessingAssembly) ||
                          (p.SetMethod.IsInitOnly && !isRecordParameter);
-        var attributes = p.ExtractPropertyAttributes();
+
+        // The namespaces of every attribute of the property are imported, as before some of
+        // them were written with global:: names.
+        var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
+        var attributes = p.ExtractPropertyAttributes(requiredNamespaces);
+
+        foreach (var attribute in p.GetAttributes())
+        {
+            attribute.AddRequiredNamespacesTo(requiredNamespaces);
+        }
+
         var documentationComments = p.ExtractPropertyDocumentationComments();
 
         return new DtoPropertyInfo(
@@ -143,7 +153,7 @@ internal static class NamedTypeSymbolExtensions
             new EquatableArray<string>(documentationComments?.ToArray() ?? []))
         {
             UseEqualityComparer = !p.Type.SupportsEqualityOperator(),
-            RequiredNamespaces = p.ExtractPropertyAttributeNamespaces(),
+            RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
             IsObsolete = p.IsObsolete(),
             IsInherited = isInherited,
         };

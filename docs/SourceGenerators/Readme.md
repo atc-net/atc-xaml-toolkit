@@ -71,7 +71,7 @@ The generated files write every type they use with `global::` and its namespace 
 
 ### Known limitations
 
-- Text the generator copies from an attribute (`DefaultValue`, `DefaultValueExpression`, `Flags`, `DefaultUpdateSourceTrigger`, callback names, copied attributes) is written as it stands, and so are the few default values that name another type of the platform (`Colors.Transparent`, `Brushes.DeepPink`, `FontWeights.Normal`, ...). They are resolved through the `using` directives of the generated file, so a type of the same name in the class's own namespace wins over them. The types the generated code itself uses are not affected: they are written with `global::` and their namespace.
+- Text the generator copies from an attribute (`DefaultValue`, `DefaultValueExpression`, `Flags`, `DefaultUpdateSourceTrigger`, callback names) is written as it stands, and so are the few default values that name another type of the platform (`Colors.Transparent`, `Brushes.DeepPink`, `FontWeights.Normal`, ...). They are resolved through the `using` directives of the generated file, so a type of the same name in the class's own namespace wins over them. The types the generated code itself uses are not affected: they are written with `global::` and their namespace. Neither are the attributes copied from a field or a DTO property: one whose arguments are not all literals is written from its values with `global::` names (see [How Attributes Are Copied](ViewModel.md#how-attributes-are-copied)).
 - Avalonia: a `[StyledProperty]` with `PropertyChangedCallback` or `GeneratePartialHooks` registers its handler in a generated static constructor, so the class cannot declare its own (CS0111). Attached properties are not affected.
 
 ## Diagnostics
