@@ -15,9 +15,6 @@ internal static class ObservablePropertyInspector
         // don't set the flag explicitly still emit the default summary.
         var generateDocumentationDefault = HasGenerateDocumentationDefaultAttribute(classSymbol);
 
-        // BroadcastOnChange calls Broadcast: without one it is ignored, and reported as AtcXamlToolkit0013.
-        var canBroadcast = classSymbol.CanBroadcast();
-
         foreach (var memberSymbol in memberSymbols)
         {
             if (memberSymbol is not IFieldSymbol fieldSymbol)
@@ -48,12 +45,12 @@ internal static class ObservablePropertyInspector
             }
 
             AppendPropertyToGenerate(
+                classSymbol,
                 fieldSymbol,
                 fieldSymbolAttributes,
                 fieldPropertyAttribute,
                 inheritFromViewModel,
                 generateDocumentationDefault,
-                canBroadcast,
                 result);
         }
 
@@ -84,12 +81,12 @@ internal static class ObservablePropertyInspector
 
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     private static void AppendPropertyToGenerate(
+        INamedTypeSymbol classSymbol,
         IFieldSymbol fieldSymbol,
         ImmutableArray<AttributeData> fieldSymbolAttributes,
         AttributeData fieldPropertyAttribute,
         bool inheritFromViewModel,
         bool generateDocumentationDefault,
-        bool canBroadcast,
         List<ObservablePropertyToGenerate> propertiesToGenerate)
     {
         // A field named 'value' would be hidden by the setter's implicit parameter.
@@ -176,9 +173,10 @@ internal static class ObservablePropertyInspector
             afterChangedCallback = afterChangedCallbackValue;
         }
 
-        var broadcastOnChange = canBroadcast &&
-                                fieldArgumentValues.TryGetValue(NameConstants.BroadcastOnChange, out var broadcastOnChangeValue) &&
-                                "true".Equals(broadcastOnChangeValue, StringComparison.OrdinalIgnoreCase);
+        // BroadcastOnChange calls Broadcast: without one it is ignored, and reported as AtcXamlToolkit0013.
+        var broadcastOnChange = fieldArgumentValues.TryGetValue(NameConstants.BroadcastOnChange, out var broadcastOnChangeValue) &&
+                                "true".Equals(broadcastOnChangeValue, StringComparison.OrdinalIgnoreCase) &&
+                                classSymbol.CanBroadcast(fieldSymbol.Type);
 
         var useIsDirty = fieldPropertyAttribute.ExtractUseIsDirtyValue(inheritFromViewModel, defaultValue: false);
 

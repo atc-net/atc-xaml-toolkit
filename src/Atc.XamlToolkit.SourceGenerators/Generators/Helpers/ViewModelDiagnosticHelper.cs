@@ -333,7 +333,7 @@ internal static class ViewModelDiagnosticHelper
             context.SemanticModel.GetDeclaredSymbol(variable) is not IFieldSymbol { ContainingType: { TypeKind: TypeKind.Class } classSymbol } fieldSymbol ||
             !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
             !ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol) ||
-            classSymbol.CanBroadcast())
+            classSymbol.CanBroadcast(fieldSymbol.Type))
         {
             return null;
         }
@@ -349,7 +349,7 @@ internal static class ViewModelDiagnosticHelper
             observablePropertyAttributes,
             NameConstants.BroadcastOnChange,
             fieldSymbol,
-            "the class has no Broadcast method to call: it does not inherit ViewModelBase");
+            "the class has no Broadcast method that takes the property's name, old value and new value: it does not inherit ViewModelBase");
     }
 
     // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.

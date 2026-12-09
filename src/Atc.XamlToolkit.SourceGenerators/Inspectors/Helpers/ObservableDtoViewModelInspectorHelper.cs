@@ -185,7 +185,7 @@ internal static class ObservableDtoViewModelInspectorHelper
         {
             foreach (var member in baseType.GetMembers())
             {
-                if (IsVisibleToDerivedClass(member, viewModelClassSymbol.ContainingAssembly))
+                if (member.IsVisibleToDerivedClass(viewModelClassSymbol.ContainingAssembly))
                 {
                     Add(takenNames, member.Name, GetSignatureKey(member), $"the base class '{baseType.Name}' has a member of that name");
                 }
@@ -215,17 +215,6 @@ internal static class ObservableDtoViewModelInspectorHelper
         => member is IMethodSymbol { MethodKind: MethodKind.Ordinary } methodSymbol
             ? methodSymbol.GetSignatureKey()
             : null;
-
-    private static bool IsVisibleToDerivedClass(
-        ISymbol member,
-        IAssemblySymbol assembly)
-        => member.DeclaredAccessibility switch
-        {
-            Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal => true,
-            Accessibility.Internal or Accessibility.ProtectedAndInternal =>
-                SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, assembly),
-            _ => false,
-        };
 
     /// <summary>
     /// A name the view model already has.

@@ -63,7 +63,7 @@ The `ObservableProperty` attribute automatically generates properties from priva
 - `DependentCommandNames` for 1 to many other commands to be notified.
 - `BeforeChangedCallback` is executed before the property value changes.
 - `AfterChangedCallback` is executed after the property value changes.
-- `BroadcastOnChange` broadcasts a `PropertyChangedMessage<T>` via the messenger when the property changes. It calls `Broadcast`, a method of `ViewModelBase`: in a class without a `Broadcast` method the option has no effect and is reported as `AtcXamlToolkit0013`.
+- `BroadcastOnChange` broadcasts a `PropertyChangedMessage<T>` via the messenger when the property changes. It calls `Broadcast(nameof(Property), oldValue, value)`, a method of `ViewModelBase`: in a class without a `Broadcast` method it can call (its own, or a base class's that is not private, taking a `string` name and two values of the property's type, `object` or a type parameter) the option has no effect and is reported as `AtcXamlToolkit0013`.
 - `UseIsDirty` automatically sets `IsDirty = true` when the property changes.
 - `SetterAccessModifier` gives the generated setter another accessibility than `public` (see [Non-public setters](#-non-public-setters)).
 - `IsRequired` emits the C# 11+ `required` modifier on the generated property — forces callers to set it via an object initializer (see [Required properties](#-required-properties)).

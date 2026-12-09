@@ -36,6 +36,24 @@ internal static class SymbolExtensions
             : $"global::System.Obsolete({string.Join(", ", arguments)})";
     }
 
+    /// <summary>
+    /// Tells whether a member of a base class can be used from a class derived from it in the
+    /// given assembly: it is public or protected, or internal to that assembly.
+    /// </summary>
+    /// <param name="member">The member of the base class.</param>
+    /// <param name="assembly">The assembly of the derived class.</param>
+    /// <returns>True when the derived class can use the member.</returns>
+    public static bool IsVisibleToDerivedClass(
+        this ISymbol member,
+        IAssemblySymbol assembly)
+        => member.DeclaredAccessibility switch
+        {
+            Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal => true,
+            Accessibility.Internal or Accessibility.ProtectedAndInternal =>
+                SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, assembly),
+            _ => false,
+        };
+
     private static bool IsObsoleteAttribute(AttributeData attribute)
         => attribute.AttributeClass?.ToDisplayString() == ObsoleteAttributeFullName;
 }

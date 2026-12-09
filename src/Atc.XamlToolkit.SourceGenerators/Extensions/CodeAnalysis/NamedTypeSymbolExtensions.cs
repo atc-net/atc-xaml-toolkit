@@ -522,13 +522,17 @@ internal static class NamedTypeSymbolExtensions
     }
 
     /// <summary>
-    /// Tells whether generated code in the class can call <c>Broadcast</c>, as
-    /// <c>BroadcastOnChange</c> does: the class is a view model, or it or a base class declares
-    /// a method of that name.
+    /// Tells whether generated code in the class can call
+    /// <c>Broadcast(nameof(Property), oldValue, value)</c>, as <c>BroadcastOnChange</c> does: the
+    /// class is a view model, or it declares such a method, or a base class does and the class
+    /// can use it.
     /// </summary>
     /// <param name="classSymbol">The class symbol.</param>
+    /// <param name="valueType">The type of the property's old and new value.</param>
     /// <returns>True when a Broadcast method is there to call.</returns>
-    public static bool CanBroadcast(this INamedTypeSymbol classSymbol)
+    public static bool CanBroadcast(
+        this INamedTypeSymbol classSymbol,
+        ITypeSymbol valueType)
     {
         if (classSymbol.CheckBaseClasses().HasViewModelBase)
         {
@@ -537,7 +541,13 @@ internal static class NamedTypeSymbolExtensions
 
         for (var type = classSymbol; type is not null; type = type.BaseType)
         {
-            if (type.GetMembers(NameConstants.Broadcast).Any(x => x is IMethodSymbol))
+            var isOwn = SymbolEqualityComparer.Default.Equals(type, classSymbol);
+
+            if (type
+                .GetMembers(NameConstants.Broadcast)
+                .OfType<IMethodSymbol>()
+                .Any(x => (isOwn || x.IsVisibleToDerivedClass(classSymbol.ContainingAssembly)) &&
+                          TakesBroadcastArguments(x, valueType)))
             {
                 return true;
             }
@@ -545,6 +555,28 @@ internal static class NamedTypeSymbolExtensions
 
         return false;
     }
+
+    // The generated call passes the property's name, then its old and new value.
+    private static bool TakesBroadcastArguments(
+        IMethodSymbol method,
+        ITypeSymbol valueType)
+    {
+        var parameters = method.Parameters;
+
+        return parameters.Length >= 3 &&
+               parameters.Skip(3).All(x => x.IsOptional || x.IsParams) &&
+               parameters.Take(3).All(x => x.RefKind is RefKind.None or RefKind.In) &&
+               parameters[0].Type.SpecialType is SpecialType.System_String or SpecialType.System_Object &&
+               TakesValue(parameters[1].Type, valueType) &&
+               TakesValue(parameters[2].Type, valueType);
+    }
+
+    private static bool TakesValue(
+        ITypeSymbol parameterType,
+        ITypeSymbol valueType)
+        => parameterType.SpecialType == SpecialType.System_Object ||
+           parameterType is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } ||
+           SymbolEqualityComparer.Default.Equals(parameterType, valueType);
 
     // Like InheritsFrom, but a same-named base class of another library does not count.
     private static bool InheritsFromToolkitType(

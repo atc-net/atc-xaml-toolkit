@@ -147,6 +147,12 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
     [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     [InlineData("public partial class Item : ObservableObject { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     [InlineData("public class Note { public string Text { get; set; } = string.Empty; } [ObservableDtoViewModel(typeof(Note))] public partial class Item : ObservableObject { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast() { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast(string propertyName, int oldValue, int newValue) { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast<T>(int propertyName, T oldValue, T newValue) { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast<T>(string propertyName, ref T oldValue, T newValue) { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast<T>(string propertyName, T oldValue, T newValue, int count) { } }")]
+    [InlineData("public class MessagingBase : ObservableObject { private void Broadcast<T>(string propertyName, T oldValue, T newValue) { } } public partial class Item : MessagingBase { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     public void BroadcastOnChange_InAClassWithoutBroadcast_IsReportedAndIgnored(
         string declarations)
     {
@@ -170,6 +176,10 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
     [InlineData("public partial class Item : ViewModelBase { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     [InlineData("public class MessagingBase : ObservableObject { protected void Broadcast<T>(string propertyName, T oldValue, T newValue) { } } public partial class Item : MessagingBase { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast<T>(string propertyName, T oldValue, T newValue) { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast(string propertyName, string oldValue, string newValue) { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast<T>(string propertyName, T oldValue, T newValue, int count = 0) { } }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; private void Broadcast() { } private void Broadcast(object propertyName, object? oldValue, object? newValue) { } }")]
+    [InlineData("public class MessagingBase : ObservableObject { protected static void Broadcast(string propertyName, object? oldValue, object? newValue) { } } public partial class Item : MessagingBase { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     public void BroadcastOnChange_InAClassWithBroadcast_IsNotReported(
         string declarations)
     {
