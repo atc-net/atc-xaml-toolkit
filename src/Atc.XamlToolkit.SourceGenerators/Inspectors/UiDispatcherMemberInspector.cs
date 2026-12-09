@@ -119,11 +119,25 @@ internal static class UiDispatcherMemberInspector
             EquatableArray<string>.Empty);
     }
 
+    // A type parameter has no interfaces of its own: it is one when a constraint is.
     private static bool IsUiDispatcher(
         ITypeSymbol type,
         INamedTypeSymbol uiDispatcherType)
-        => SymbolEqualityComparer.Default.Equals(type, uiDispatcherType) ||
-           type.AllInterfaces.Any(x => SymbolEqualityComparer.Default.Equals(x, uiDispatcherType));
+        => type is ITypeParameterSymbol typeParameter
+            ? IsConstrainedToUiDispatcher(typeParameter, uiDispatcherType, new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default))
+            : SymbolEqualityComparer.Default.Equals(type, uiDispatcherType) ||
+              type.AllInterfaces.Any(x => SymbolEqualityComparer.Default.Equals(x, uiDispatcherType));
+
+    // A constraint can be another type parameter; in code that does not compile, they can name
+    // each other, so each is looked at once.
+    private static bool IsConstrainedToUiDispatcher(
+        ITypeParameterSymbol typeParameter,
+        INamedTypeSymbol uiDispatcherType,
+        HashSet<ITypeParameterSymbol> seen)
+        => seen.Add(typeParameter) &&
+           typeParameter.ConstraintTypes.Any(constraint => constraint is ITypeParameterSymbol constraintTypeParameter
+               ? IsConstrainedToUiDispatcher(constraintTypeParameter, uiDispatcherType, seen)
+               : IsUiDispatcher(constraint, uiDispatcherType));
 
     private static bool IsAccessible(
         Compilation compilation,

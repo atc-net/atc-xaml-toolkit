@@ -131,7 +131,7 @@ In Avalonia headless tests, the `Application` is visible only to code that the h
 
 `[RelayCommand(AutoSetIsBusy = true)]` sets `IsBusy` through the view model's `IUiDispatcher` when it has one. Without one, the generated code is the same as before: it uses the platform's dispatcher.
 
-The generator looks for a member of type `IUiDispatcher`, or of a class that implements it:
+The generator looks for a member of type `IUiDispatcher`, of a type that implements it, or of a type parameter constrained to one (`where TDispatcher : IUiDispatcher`):
 
 1. Exactly one field, declared in the class or reachable in a base class (not `private` there).
 2. With no such field, exactly one property.
