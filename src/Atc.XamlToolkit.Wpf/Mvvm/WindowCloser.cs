@@ -13,8 +13,9 @@ namespace Atc.XamlToolkit.Mvvm;
 /// On a request the window closes. A window shown with <see cref="Window.ShowDialog"/> gets the
 /// request's <see cref="CloseRequestedEventArgs.DialogResult"/>, which <c>ShowDialog</c> returns; a
 /// window shown with <see cref="Window.Show"/> just closes. A request from another thread is handled
-/// on the window's thread. A request while the window is closing waits until the close is over: if
-/// the close was cancelled, the window closes then; if the window closed, the request is dropped. A
+/// on the window's thread. A request before the window is shown is carried out once the window has
+/// loaded. A request while the window is closing waits until the close is over: if the close is
+/// cancelled, the window closes then; if it goes ahead, a dialog returns the request's result. A
 /// request after the window closed is ignored.
 /// </para>
 /// <para>
@@ -96,6 +97,8 @@ public static class WindowCloser
         private readonly IRequestClose source;
         private bool isWindowClosing;
         private bool isUnsubscribed;
+        private bool isWaitingForLoaded;
+        private bool? dialogResultWhenLoaded;
 
         public Subscription(
             Window window,
@@ -118,6 +121,7 @@ public static class WindowCloser
             source.CloseRequested -= OnCloseRequested;
             window.Closing -= OnWindowClosing;
             window.Closed -= OnWindowClosed;
+            window.Loaded -= OnWindowLoaded;
         }
 
         private void OnCloseRequested(
@@ -141,6 +145,21 @@ public static class WindowCloser
                 return;
             }
 
+            if (new WindowInteropHelper(window).Handle == nint.Zero)
+            {
+                CloseWhenLoaded(dialogResult);
+                return;
+            }
+
+            // The flag is set when this closer's Closing handler has run; a Closing handler that runs
+            // before it is only seen by asking WPF.
+            if (IsClosing())
+            {
+                KeepDialogResultWhileClosing(dialogResult);
+                CloseAfterTheClosing(dialogResult);
+                return;
+            }
+
             if (isWindowClosing)
             {
                 CloseAfterTheClosing(dialogResult);
@@ -148,6 +167,41 @@ public static class WindowCloser
             }
 
             CloseWindow(dialogResult);
+        }
+
+        // While WPF closes a window, setting DialogResult stores the value and does not close again,
+        // so a dialog whose close goes ahead returns the request's result. A cancelled close clears it.
+        private void KeepDialogResultWhileClosing(bool? dialogResult)
+        {
+            if (dialogResult is not null && IsShownAsDialog())
+            {
+                window.DialogResult = dialogResult;
+            }
+        }
+
+        // Closing a window that has not been shown disposes it, and showing it would then throw, so
+        // the request is carried out once the window is loaded. The last request before that wins.
+        private void CloseWhenLoaded(bool? dialogResult)
+        {
+            dialogResultWhenLoaded = dialogResult;
+
+            if (isWaitingForLoaded)
+            {
+                return;
+            }
+
+            isWaitingForLoaded = true;
+            window.Loaded += OnWindowLoaded;
+        }
+
+        private void OnWindowLoaded(
+            object sender,
+            RoutedEventArgs e)
+        {
+            window.Loaded -= OnWindowLoaded;
+            isWaitingForLoaded = false;
+            var dialogResult = dialogResultWhenLoaded;
+            _ = window.Dispatcher.BeginInvoke(() => Close(dialogResult));
         }
 
         // The close under way can still be cancelled, after which the window stays open. The request
@@ -167,17 +221,15 @@ public static class WindowCloser
                     return;
                 }
 
-                try
+                // Still closing: a Closing handler runs a message loop (a message box, for example)
+                // that runs this before the close is over. The request is dropped.
+                if (IsClosing())
                 {
-                    CloseWindow(dialogResult);
+                    KeepDialogResultWhileClosing(dialogResult);
+                    return;
                 }
-                catch (InvalidOperationException)
-                {
-                    // A Closing handler that runs a message loop (a message box, for example) runs
-                    // this before the close is over, and WPF refuses Close while a window is closing,
-                    // so the request is dropped. This also hides such an exception thrown by a
-                    // Closing handler during this close; WPF closes the window then anyway.
-                }
+
+                CloseWindow(dialogResult);
             });
 
         private void CloseWindow(bool? dialogResult)
@@ -190,23 +242,58 @@ public static class WindowCloser
             window.Close();
         }
 
-        // Setting DialogResult closes a window shown with ShowDialog; for a window shown with Show
-        // it throws, and the window is closed with Close instead.
+        // Setting DialogResult closes a window shown with ShowDialog; a window shown with Show is
+        // closed with Close instead. An exception from a Closing handler reaches the caller.
         private bool TrySetDialogResult(bool? dialogResult)
         {
+            if (!IsShownAsDialog() || window.DialogResult == dialogResult)
+            {
+                return false;
+            }
+
+            window.DialogResult = dialogResult;
+            return true;
+        }
+
+        // Setting DialogResult to the value it has changes nothing on a window shown with ShowDialog,
+        // and throws on any other window, before a Closing handler could run.
+        private bool IsShownAsDialog()
+        {
+            var current = window.DialogResult;
+
             try
             {
-                if (window.DialogResult == dialogResult)
-                {
-                    return false;
-                }
-
-                window.DialogResult = dialogResult;
+                window.DialogResult = current;
                 return true;
             }
             catch (InvalidOperationException)
             {
                 return false;
+            }
+        }
+
+        // WPF refuses to close a window while it is closing, and checks that whenever the Visibility
+        // of the window is coerced to Visible. Coercing it again changes nothing and runs no Closing
+        // handler, so this tells whether WPF is closing the window, whatever order the Closing
+        // handlers run in. A window that is not visible is not checked.
+        private bool IsClosing()
+        {
+            // The coerce also refuses a maximized window with ShowActivated false, and a transparent
+            // window with a WindowStyle; WPF cannot be asked about such a window.
+            if ((window.WindowState == WindowState.Maximized && !window.ShowActivated) ||
+                (window.AllowsTransparency && window.WindowStyle != WindowStyle.None))
+            {
+                return false;
+            }
+
+            try
+            {
+                window.CoerceValue(UIElement.VisibilityProperty);
+                return false;
+            }
+            catch (InvalidOperationException)
+            {
+                return true;
             }
         }
 
