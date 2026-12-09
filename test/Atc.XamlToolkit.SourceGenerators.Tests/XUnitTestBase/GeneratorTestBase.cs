@@ -337,9 +337,14 @@ public abstract class GeneratorTestBase
 
     internal static IReadOnlyList<string> GetGeneratorDiagnosticIdsForAvaloniaConsumer(
         params string[] inputCodes)
+        => GetGeneratorDiagnosticsForAvaloniaConsumer(inputCodes)
+            .Select(x => x.Id)
+            .ToList();
+
+    internal static IReadOnlyList<Diagnostic> GetGeneratorDiagnosticsForAvaloniaConsumer(
+        params string[] inputCodes)
         => RunAllGeneratorsForConsumer(useConsumerGlobalUsings: true, inputCodes, out _)
             .Diagnostics
-            .Select(x => x.Id)
             .ToList();
 
     private static IReadOnlyList<string> CompileWithAllGenerators(

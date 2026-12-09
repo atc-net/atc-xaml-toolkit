@@ -680,8 +680,10 @@ The `RelayCommand` attribute generates `IRelayCommand` properties, eliminating m
 **RelayCommand options:**
 
 - `CommandName` for customization.
-- `CanExecute` a property or method that return `bool` to specified to control when the command is executable.
-- `ParameterValue` or `ParameterValues` for 1 or many parameter values.
+- `CanExecute` a `bool` property or field, or a method that returns `bool`, to control when the command is executable. The method takes the command's parameters, or no parameters at all.
+- `ParameterValue` or `ParameterValues` for 1 or many parameter values. The values fill the method's parameters; a `CancellationToken` parameter after them is still passed.
+
+**The method:** it can take parameters, and a `CancellationToken` as its last parameter. A generic method, a method with a `ref`, `out` or `in` parameter, and a method whose `CancellationToken` parameter is not the last, or that has more than one, cannot be called by a command: the generator reports `AtcXamlToolkit0016` and generates no command for it.
 - `GenerateDocumentation` emits a default `/// <summary>Gets the {CommandName}.</summary>` block above the generated command property (and matching summaries on the cancel command property and `Cancel{Name}()` method when `SupportsCancellation = true`). Off by default. Honors the same `[assembly: GenerateDocumentationDefault]` opt-in as `[ObservableProperty]` — set the assembly attribute and every plain `[RelayCommand]` gets its docs without per-attribute flags. Per-attribute `GenerateDocumentation = false` always wins as an explicit opt-out.
 - XML doc comments on the method are copied to the generated command property and take precedence over `GenerateDocumentation`. Method-only elements (`<param>`, `<typeparam>`, `<returns>`) are left out, since they don't apply to a property.
 - When any command in the class is documented (copied docs or `GenerateDocumentation`), the generated `DisposeCommands()` method also gets a summary, so it doesn't trigger CS1591.
@@ -791,6 +793,8 @@ The `SupportsCancellation` property enables automatic cancellation token support
 - ✅ **Automatic DisposeCommands() generation** - Generates a helper method to dispose all cancellable commands
 - ✅ **Works with or without CancellationToken parameter** - Adapts based on your method signature
 - ✅ **Combines with other features** - Works with `CanExecute`, `ExecuteOnBackgroundThread`, and `AutoSetIsBusy`
+
+Only a method that returns a `Task` or `ValueTask` can be cancelled. On any other method `SupportsCancellation` has no effect: the generator reports `AtcXamlToolkit0013` and generates the command without it.
 
 **Basic usage with CancellationToken parameter:**
 

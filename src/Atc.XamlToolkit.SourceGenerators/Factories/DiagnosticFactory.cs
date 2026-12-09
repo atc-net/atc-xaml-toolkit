@@ -202,6 +202,22 @@ internal static class DiagnosticFactory
             isEnabledByDefault: true,
             description: "Generated AutoSetIsBusy code sets IsBusy through the view model's IUiDispatcher when it has exactly one: a field first, then a property, then a primary-constructor parameter. With two or more at that level it cannot choose, and sets IsBusy as it does without one.");
 
+    private static readonly DiagnosticDescriptor UnsupportedRelayCommandSignatureDescriptor =
+        new(
+            id: "AtcXamlToolkit0016",
+            title: "The [RelayCommand] method cannot be a command",
+            messageFormat: "Method '{0}' has [RelayCommand], but no command is generated for it: {1}",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "A command calls its method with the command's parameter and, for a method that takes one, a CancellationToken as the last argument. A generic method, a method with a ref, out or in parameter, and a method with more than one CancellationToken parameter, or one that is not the last, cannot be called that way. The source generator generates no command for such a method.");
+
+    public static Diagnostic CreateUnsupportedRelayCommandSignature(
+        string methodName,
+        string reason,
+        Location location)
+        => Diagnostic.Create(UnsupportedRelayCommandSignatureDescriptor, location, methodName, reason);
+
     public static Diagnostic CreateMoreThanOneUiDispatcherMember(
         string className,
         string memberNames,

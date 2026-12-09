@@ -11,7 +11,7 @@ namespace Atc.XamlToolkit.SourceGenerators.Generators.Helpers;
 internal static class ViewModelDiagnosticHelper
 {
     /// <summary>
-    /// Registers all six diagnostic pipelines on the given initialization context. Call once
+    /// Registers all seven diagnostic pipelines on the given initialization context. Call once
     /// from <c>ViewModelGenerator.Initialize</c>.
     /// </summary>
     /// <param name="context">The incremental generator initialization context.</param>
@@ -24,6 +24,7 @@ internal static class ViewModelDiagnosticHelper
         RegisterNotifyCanExecuteChangedForDiagnostics(context);
         RegisterComputedPropertyDiagnostics(context);
         RegisterNotifyDataErrorInfoDiagnostics(context);
+        RegisterRelayCommandDiagnostics(context);
     }
 
     private static void RegisterMissingPartialDiagnostic(
@@ -140,6 +141,24 @@ internal static class ViewModelDiagnosticHelper
             static (spc, diagnostics) => ReportAll(spc, diagnostics));
     }
 
+    private static void RegisterRelayCommandDiagnostics(
+        IncrementalGeneratorInitializationContext context)
+    {
+        // [RelayCommand] methods no command can be generated for (AtcXamlToolkit0016), and
+        // SupportsCancellation on a method that returns no Task, where it has no effect
+        // (AtcXamlToolkit0013). Commands in view models and in controls both get them from here.
+        var relayCommandDiagnostics = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (syntaxNode, _) => IsRelayCommandMethodTarget(syntaxNode),
+                transform: static (ctx, _) => ToEquatableArray(UsesGeneratorAttributesOfAnotherLibrary(ctx) ? null : GetRelayCommandDiagnostics(ctx)))
+            .Where(static diagnostics => !diagnostics.IsEmpty)
+            .WithTrackingName("ViewModelGenerator.RelayCommandDiagnostics");
+
+        context.RegisterSourceOutput(
+            relayCommandDiagnostics,
+            static (spc, diagnostics) => ReportAll(spc, diagnostics));
+    }
+
     // Other MVVM libraries use the same attribute names (ObservableProperty, RelayCommand, ...).
     // The candidate nodes are found by name only, so this resolves the attributes on the class
     // and tells whether every one of them belongs to another library. An attribute that cannot
@@ -217,6 +236,90 @@ internal static class ViewModelDiagnosticHelper
         {
             spc.ReportDiagnostic(diagnostic);
         }
+    }
+
+    private static bool IsRelayCommandMethodTarget(SyntaxNode syntaxNode)
+        => syntaxNode is MethodDeclarationSyntax { AttributeLists.Count: > 0 } methodDeclaration &&
+           methodDeclaration.AttributeLists
+               .SelectMany(x => x.Attributes)
+               .Any(x => x.GetSimpleAttributeName()
+                   is NameConstants.RelayCommand
+                   or NameConstants.RelayCommandAttribute);
+
+    private static List<Diagnostic>? GetRelayCommandDiagnostics(
+        GeneratorSyntaxContext context)
+    {
+        var methodDeclaration = (MethodDeclarationSyntax)context.Node;
+
+        if (context.SemanticModel.GetDeclaredSymbol(methodDeclaration) is not IMethodSymbol methodSymbol)
+        {
+            return null;
+        }
+
+        var relayCommandAttributes = methodSymbol
+            .GetAttributes()
+            .Where(x => x.GetToolkitAttributeName()
+                is NameConstants.RelayCommand
+                or NameConstants.RelayCommandAttribute)
+            .ToList();
+
+        if (relayCommandAttributes.Count == 0)
+        {
+            return null;
+        }
+
+        // The same check makes RelayCommandInspector skip the method.
+        if (RelayCommandInspector.GetUnsupportedSignatureReason(methodSymbol) is { } reason)
+        {
+            return
+            [
+                DiagnosticFactory.CreateUnsupportedRelayCommandSignature(
+                    methodSymbol.Name,
+                    reason,
+                    methodDeclaration.Identifier.GetLocation()),
+            ];
+        }
+
+        return RelayCommandInspector.ReturnsTask(methodSymbol)
+            ? null
+            : GetIgnoredSupportsCancellationDiagnostics(context, methodSymbol, relayCommandAttributes);
+    }
+
+    // SupportsCancellation = true on a method that returns no Task: the location is the argument.
+    private static List<Diagnostic>? GetIgnoredSupportsCancellationDiagnostics(
+        GeneratorSyntaxContext context,
+        IMethodSymbol methodSymbol,
+        List<AttributeData> relayCommandAttributes)
+    {
+        List<Diagnostic>? diagnostics = null;
+
+        foreach (var relayCommandAttribute in relayCommandAttributes)
+        {
+            if (relayCommandAttribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList })
+            {
+                continue;
+            }
+
+            foreach (var argument in argumentList.Arguments)
+            {
+                if (argument.NameEquals?.Name.Identifier.Text != NameConstants.SupportsCancellation ||
+                    context.SemanticModel.GetConstantValue(argument.Expression) is not { HasValue: true, Value: true })
+                {
+                    continue;
+                }
+
+                diagnostics ??= [];
+                diagnostics.Add(
+                    DiagnosticFactory.CreateIgnoredOption(
+                        NameConstants.SupportsCancellation,
+                        methodSymbol.Name,
+                        methodSymbol.ContainingType.Name,
+                        "the method returns no Task or ValueTask, so the command has nothing to cancel",
+                        argument.GetLocation()));
+            }
+        }
+
+        return diagnostics;
     }
 
     private static bool IsMissingPartialTarget(SyntaxNode syntaxNode)
