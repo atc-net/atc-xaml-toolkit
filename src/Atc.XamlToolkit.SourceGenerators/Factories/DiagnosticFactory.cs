@@ -114,10 +114,11 @@ internal static class DiagnosticFactory
 
     public static Diagnostic CreateUnusablePropertyTemplate(
         string templateName,
-        string className)
+        string className,
+        Location? location)
         => Diagnostic.Create(
             UnusablePropertyTemplateDescriptor,
-            Location.None,
+            location ?? Location.None,
             templateName,
             className);
 
@@ -145,22 +146,30 @@ internal static class DiagnosticFactory
             reason);
 
     public static Diagnostic CreateDefaultStyleKeyOverrideNotCalled(
-        string className)
+        string className,
+        Location? location)
         => Diagnostic.Create(
             DefaultStyleKeyOverrideNotCalledDescriptor,
-            Location.None,
+            location ?? Location.None,
             className);
 
-    public static Diagnostic CreateContainsDuplicateNamesForRelayCommand()
+    private static readonly DiagnosticDescriptor DuplicateRelayCommandNameDescriptor = new(
+        id: "AtcXamlToolkit0001",
+        title: "Duplicate RelayCommand Name",
+        messageFormat: "The command '{0}' of '{1}' is generated from more than one [RelayCommand], so no command of '{1}' is generated. Give each [RelayCommand] a unique command name.",
+        category: "Hint",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    public static Diagnostic CreateDuplicateRelayCommandName(
+        string commandName,
+        string className,
+        Location? location)
         => Diagnostic.Create(
-            new DiagnosticDescriptor(
-                id: "AtcXamlToolkit0001",
-                title: "Duplicate RelayCommand Name",
-                messageFormat: "The RelayCommand is defined multiple times with the same name. To avoid conflicts, specify a unique commandName in the attribute.",
-                category: "Hint",
-                DiagnosticSeverity.Warning,
-                isEnabledByDefault: true),
-            Location.None);
+            DuplicateRelayCommandNameDescriptor,
+            location ?? Location.None,
+            commandName,
+            className);
 
     private static readonly DiagnosticDescriptor MissingPartialKeywordOnFrameworkElementDescriptor =
         new(

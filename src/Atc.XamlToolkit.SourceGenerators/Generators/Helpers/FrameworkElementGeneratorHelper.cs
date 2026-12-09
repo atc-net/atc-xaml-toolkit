@@ -142,7 +142,7 @@ internal static class FrameworkElementGeneratorHelper
         var xamlPlatform = context.SemanticModel.Compilation.GetXamlPlatform();
 
         // The symbol covers every partial declaration of the class, so one inspection is enough.
-        var unusableTemplates = new List<string>();
+        var unusableTemplates = new List<UnusableTemplateToReport>();
         var documentationValues = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var ignoredTemplateOptions = new List<IgnoredOptionToReport>();
         var templateMembers = PropertyTemplateInspector.GetTemplateMembers(classSymbol, unusableTemplates, documentationValues, ignoredTemplateOptions);
@@ -218,7 +218,7 @@ internal static class FrameworkElementGeneratorHelper
             DefaultStyleKey = defaultStyleKey,
             HasOwnStaticConstructor = classSymbol.StaticConstructors.Any(x => !x.IsImplicitlyDeclared),
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
-            UnusablePropertyTemplates = new EquatableArray<string>(unusableTemplates.ToArray()),
+            UnusablePropertyTemplates = new EquatableArray<UnusableTemplateToReport>(unusableTemplates.ToArray()),
             DuplicateMembers = new EquatableArray<DuplicateMemberToReport>(duplicateMembers.ToArray()),
             IgnoredTemplateOptions = new EquatableArray<IgnoredOptionToReport>(ignoredTemplateOptions.ToArray()),
             ClassAttributes = new EquatableArray<string>(
@@ -278,7 +278,14 @@ internal static class FrameworkElementGeneratorHelper
             styleTypeName,
             new EquatableArray<string>(requiredNamespaces.OrderBy(x => x, StringComparer.Ordinal).ToArray()),
             HasOwnStaticConstructor: ownStaticConstructor is not null,
-            OwnStaticConstructorCallsOverride: callsOverride);
+            OwnStaticConstructorCallsOverride: callsOverride)
+        {
+            // Only a method is generated then, and unless the constructor calls it, the style
+            // key is never overridden.
+            OverrideNotCalledLocation = xamlPlatform == XamlPlatform.Wpf && ownStaticConstructor is not null && !callsOverride
+                ? DiagnosticLocation.From(ownStaticConstructor.Locations[0])
+                : null,
+        };
     }
 
     /// <summary>

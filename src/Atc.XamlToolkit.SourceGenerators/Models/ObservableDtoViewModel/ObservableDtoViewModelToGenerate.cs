@@ -41,4 +41,11 @@ internal sealed record ObservableDtoViewModelToGenerate(
     /// Gets or sets the options of the attribute that have no effect, reported as <c>AtcXamlToolkit0013</c>.
     /// </summary>
     public EquatableArray<DtoIgnoredOption> IgnoredOptions { get; set; } = EquatableArray<DtoIgnoredOption>.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether there is any diagnostic to report for the class.
+    /// </summary>
+    public bool HasAnythingToReport
+        => !MembersNotWrapped.IsEmpty ||
+           !IgnoredOptions.IsEmpty;
 }

@@ -231,6 +231,7 @@ internal static class ViewModelGeneratorHelper
             ClassLocation = uiDispatcherMember.ConflictingMemberNames.IsEmpty
                 ? null
                 : DiagnosticLocation.From(classSymbol.Locations[0]),
+            DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(result.DuplicateCommands.ToArray()),
         };
     }
 

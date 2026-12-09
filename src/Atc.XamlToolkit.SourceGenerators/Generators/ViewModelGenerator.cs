@@ -38,6 +38,15 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
             viewModelsToGenerate,
             static (spc, source) => Execute(spc, source));
 
+        // The diagnostics point into the syntax trees of the compilation, so that #pragma
+        // applies to them. Only the classes with something to report are combined with it,
+        // so an edit does not regenerate the files of the others.
+        context.RegisterSourceOutput(
+            viewModelsToGenerate
+                .Where(static x => x is { HasAnythingToReport: true })
+                .Combine(context.CompilationProvider),
+            static (spc, pair) => ReportProblems(spc, pair.Left!, pair.Right));
+
         // Classes annotated with [INotifyPropertyChanged] — emit the INPC scaffolding
         // (event + RaisePropertyChanged + OnPropertyChanged + Set<T>) so the class can act
         // as its own INPC source without inheriting from ObservableObject. Compatible with
@@ -83,22 +92,10 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
             UiDispatcherMemberAccess = viewModelToGenerate.UiDispatcherMemberAccess,
         };
 
-        if (!viewModelToGenerate.ConflictingUiDispatcherMemberNames.IsEmpty)
-        {
-            context.ReportDiagnostic(
-                DiagnosticFactory.CreateMoreThanOneUiDispatcherMember(
-                    viewModelToGenerate.ClassName,
-                    string.Join(", ", viewModelToGenerate.ConflictingUiDispatcherMemberNames),
-                    viewModelToGenerate.ClassLocation?.ToLocation() ?? Location.None));
-        }
-
         viewModelBuilder.GenerateStart(viewModelToGenerate);
 
-        if (viewModelToGenerate.ContainsRelayCommandNameDuplicates)
-        {
-            context.ReportDiagnostic(DiagnosticFactory.CreateContainsDuplicateNamesForRelayCommand());
-        }
-        else
+        // A command name that is generated more than once is reported as AtcXamlToolkit0001.
+        if (!viewModelToGenerate.ContainsRelayCommandNameDuplicates)
         {
             viewModelBuilder.GenerateRelayCommands(viewModelBuilder, viewModelToGenerate.RelayCommandsToGenerate);
         }
@@ -114,6 +111,30 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         context.AddSource(
             viewModelToGenerate.GeneratedFileName,
             sourceText);
+    }
+
+    private static void ReportProblems(
+        SourceProductionContext context,
+        ViewModelToGenerate viewModelToGenerate,
+        Compilation compilation)
+    {
+        if (!viewModelToGenerate.ConflictingUiDispatcherMemberNames.IsEmpty)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateMoreThanOneUiDispatcherMember(
+                    viewModelToGenerate.ClassName,
+                    string.Join(", ", viewModelToGenerate.ConflictingUiDispatcherMemberNames),
+                    viewModelToGenerate.ClassLocation?.ToLocation(compilation) ?? Location.None));
+        }
+
+        foreach (var duplicateCommand in viewModelToGenerate.DuplicateCommands)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateDuplicateRelayCommandName(
+                    duplicateCommand.CommandName,
+                    viewModelToGenerate.ClassName,
+                    duplicateCommand.Location?.ToLocation(compilation)));
+        }
     }
 
     private static void ExecuteINotifyPropertyChanged(

@@ -13,9 +13,11 @@ internal static class ViewModelInspector
             memberSymbols,
             inheritFromViewModel);
 
+        var duplicateCommands = new List<DuplicateCommandToReport>();
         var relayCommandsToGenerate = RelayCommandInspector.Inspect(
             viewModelClassSymbol,
-            memberSymbols);
+            memberSymbols,
+            duplicateCommands);
 
         var computedPropertiesToGenerate = ComputedPropertyInspector.Inspect(
             viewModelClassSymbol,
@@ -25,6 +27,9 @@ internal static class ViewModelInspector
         return new ViewModelInspectorResult(
             propertiesToGenerate,
             relayCommandsToGenerate,
-            computedPropertiesToGenerate);
+            computedPropertiesToGenerate)
+        {
+            DuplicateCommands = duplicateCommands,
+        };
     }
 }

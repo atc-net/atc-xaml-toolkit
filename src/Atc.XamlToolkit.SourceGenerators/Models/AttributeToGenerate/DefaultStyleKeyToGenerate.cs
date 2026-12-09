@@ -12,4 +12,12 @@ internal sealed record DefaultStyleKeyToGenerate(
     string? StyleTypeName,
     EquatableArray<string> RequiredNamespaces,
     bool HasOwnStaticConstructor,
-    bool OwnStaticConstructorCallsOverride);
+    bool OwnStaticConstructorCallsOverride)
+{
+    /// <summary>
+    /// Gets or sets where <c>AtcXamlToolkit0011</c> points, the static constructor of the class;
+    /// only set on WPF when that constructor does not call <c>OverrideDefaultStyleKey()</c>, so
+    /// that moving the class within its file does not change the model.
+    /// </summary>
+    public DiagnosticLocation? OverrideNotCalledLocation { get; set; }
+}
