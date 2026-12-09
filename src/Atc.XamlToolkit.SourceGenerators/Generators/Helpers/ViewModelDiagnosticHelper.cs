@@ -11,7 +11,7 @@ namespace Atc.XamlToolkit.SourceGenerators.Generators.Helpers;
 internal static class ViewModelDiagnosticHelper
 {
     /// <summary>
-    /// Registers all seven diagnostic pipelines on the given initialization context. Call once
+    /// Registers all eight diagnostic pipelines on the given initialization context. Call once
     /// from <c>ViewModelGenerator.Initialize</c>.
     /// </summary>
     /// <param name="context">The incremental generator initialization context.</param>
@@ -25,6 +25,30 @@ internal static class ViewModelDiagnosticHelper
         RegisterComputedPropertyDiagnostics(context);
         RegisterNotifyDataErrorInfoDiagnostics(context);
         RegisterRelayCommandDiagnostics(context);
+        RegisterINotifyPropertyChangedDiagnostics(context);
+    }
+
+    private static void RegisterINotifyPropertyChangedDiagnostics(
+        IncrementalGeneratorInitializationContext context)
+    {
+        // [INotifyPropertyChanged] on a class it does not apply to as written: a static class,
+        // a record, or a class whose base class already implements INotifyPropertyChanged.
+        var notAppliedClasses = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (syntaxNode, _) => IsINotifyPropertyChangedDiagnosticTarget(syntaxNode),
+                transform: static (ctx, _) => GetINotifyPropertyChangedNotAppliedDiagnostic(ctx))
+            .Where(static d => d is not null)
+            .WithTrackingName("ViewModelGenerator.INotifyPropertyChangedDiagnostics");
+
+        context.RegisterSourceOutput(
+            notAppliedClasses,
+            static (spc, diagnostic) =>
+            {
+                if (diagnostic is not null)
+                {
+                    spc.ReportDiagnostic(diagnostic);
+                }
+            });
     }
 
     private static void RegisterMissingPartialDiagnostic(
@@ -290,19 +314,64 @@ internal static class ViewModelDiagnosticHelper
         GeneratorSyntaxContext context,
         IMethodSymbol methodSymbol,
         List<AttributeData> relayCommandAttributes)
+        => GetIgnoredTrueOptionDiagnostics(
+            context,
+            relayCommandAttributes,
+            NameConstants.SupportsCancellation,
+            methodSymbol,
+            "the method returns no Task or ValueTask, so the command has nothing to cancel");
+
+    // BroadcastOnChange calls Broadcast, a method of ViewModelBase. In a class that can raise
+    // PropertyChanged but has no Broadcast method, the generator leaves the call out.
+    private static List<Diagnostic>? GetIgnoredBroadcastOnChangeDiagnostics(
+        GeneratorSyntaxContext context,
+        FieldDeclarationSyntax fieldDeclaration)
+    {
+        var variable = fieldDeclaration.Declaration.Variables.FirstOrDefault();
+
+        if (variable is null ||
+            context.SemanticModel.GetDeclaredSymbol(variable) is not IFieldSymbol { ContainingType: { TypeKind: TypeKind.Class } classSymbol } fieldSymbol ||
+            !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
+            !ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol) ||
+            classSymbol.CanBroadcast())
+        {
+            return null;
+        }
+
+        var observablePropertyAttributes = fieldSymbol
+            .GetAttributes()
+            .Where(x => x.GetToolkitAttributeName()
+                is NameConstants.ObservableProperty
+                or NameConstants.ObservablePropertyAttribute);
+
+        return GetIgnoredTrueOptionDiagnostics(
+            context,
+            observablePropertyAttributes,
+            NameConstants.BroadcastOnChange,
+            fieldSymbol,
+            "the class has no Broadcast method to call: it does not inherit ViewModelBase");
+    }
+
+    // AtcXamlToolkit0013 at each 'option = true' argument of the attributes: the option has no effect.
+    private static List<Diagnostic>? GetIgnoredTrueOptionDiagnostics(
+        GeneratorSyntaxContext context,
+        IEnumerable<AttributeData> attributes,
+        string option,
+        ISymbol member,
+        string reason)
     {
         List<Diagnostic>? diagnostics = null;
 
-        foreach (var relayCommandAttribute in relayCommandAttributes)
+        foreach (var attribute in attributes)
         {
-            if (relayCommandAttribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList })
+            if (attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList })
             {
                 continue;
             }
 
             foreach (var argument in argumentList.Arguments)
             {
-                if (argument.NameEquals?.Name.Identifier.Text != NameConstants.SupportsCancellation ||
+                if (argument.NameEquals?.Name.Identifier.Text != option ||
                     context.SemanticModel.GetConstantValue(argument.Expression) is not { HasValue: true, Value: true })
                 {
                     continue;
@@ -311,15 +380,68 @@ internal static class ViewModelDiagnosticHelper
                 diagnostics ??= [];
                 diagnostics.Add(
                     DiagnosticFactory.CreateIgnoredOption(
-                        NameConstants.SupportsCancellation,
-                        methodSymbol.Name,
-                        methodSymbol.ContainingType.Name,
-                        "the method returns no Task or ValueTask, so the command has nothing to cancel",
+                        option,
+                        member.Name,
+                        member.ContainingType.Name,
+                        reason,
                         argument.GetLocation()));
             }
         }
 
         return diagnostics;
+    }
+
+    // A class or a record class with [INotifyPropertyChanged]. On a struct or a record struct,
+    // the compiler reports the attribute itself.
+    private static bool IsINotifyPropertyChangedDiagnosticTarget(
+        SyntaxNode syntaxNode)
+        => syntaxNode switch
+        {
+            ClassDeclarationSyntax classDeclaration =>
+                ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(classDeclaration.AttributeLists),
+            RecordDeclarationSyntax recordDeclaration when !recordDeclaration.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) =>
+                ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(recordDeclaration.AttributeLists),
+            _ => false,
+        };
+
+    private static Diagnostic? GetINotifyPropertyChangedNotAppliedDiagnostic(
+        GeneratorSyntaxContext context)
+    {
+        var typeDeclaration = (TypeDeclarationSyntax)context.Node;
+
+        if (context.SemanticModel.GetDeclaredSymbol(typeDeclaration) is not { } classSymbol ||
+            !ViewModelGeneratorHelper.ClassHasINotifyPropertyChangedAttribute(classSymbol) ||
+            ViewModelGeneratorHelper.GetINotifyPropertyChangedNotApplied(classSymbol) is not { } notApplied)
+        {
+            return null;
+        }
+
+        // Report once per class: at the first declaration that carries the attribute.
+        foreach (var declarationReference in classSymbol.DeclaringSyntaxReferences)
+        {
+            if (declarationReference.SyntaxTree == typeDeclaration.SyntaxTree &&
+                declarationReference.Span == typeDeclaration.Span)
+            {
+                break;
+            }
+
+            if (declarationReference.GetSyntax() is TypeDeclarationSyntax priorDeclaration &&
+                ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(priorDeclaration.AttributeLists))
+            {
+                return null;
+            }
+        }
+
+        var attribute = typeDeclaration.AttributeLists
+            .SelectMany(x => x.Attributes)
+            .First(x => x.GetSimpleAttributeName()
+                is NameConstants.INotifyPropertyChanged
+                or NameConstants.INotifyPropertyChangedAttribute);
+
+        return DiagnosticFactory.CreateINotifyPropertyChangedNotApplied(
+            classSymbol.Name,
+            notApplied.Reason,
+            attribute.GetLocation());
     }
 
     private static bool IsMissingPartialTarget(SyntaxNode syntaxNode)
@@ -442,20 +564,25 @@ internal static class ViewModelDiagnosticHelper
             }
         }
 
+        if (GetIgnoredBroadcastOnChangeDiagnostics(context, fieldDeclaration) is { } broadcastDiagnostics)
+        {
+            diagnostics ??= [];
+            diagnostics.AddRange(broadcastDiagnostics);
+        }
+
         return diagnostics;
     }
 
     // The name of the field's class when it is partial (a class that is not is reported on
-    // its own) but has neither a toolkit base class nor [INotifyPropertyChanged], so the
-    // generator emits nothing for it.
+    // its own) but has neither a toolkit base class nor [INotifyPropertyChanged] on itself or
+    // a base class, so the generator emits nothing for it.
     private static string? GetClassThatCannotRaisePropertyChanged(
         GeneratorSyntaxContext context,
         VariableDeclaratorSyntax variable)
     {
         if (context.SemanticModel.GetDeclaredSymbol(variable) is not IFieldSymbol { ContainingType: { TypeKind: TypeKind.Class } classSymbol } ||
             !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
-            classSymbol.CheckBaseClasses().HasAnyBase ||
-            ViewModelGeneratorHelper.ClassHasINotifyPropertyChangedAttribute(classSymbol))
+            ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol))
         {
             return null;
         }

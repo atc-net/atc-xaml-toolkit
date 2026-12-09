@@ -173,10 +173,10 @@ internal static class ViewModelGeneratorHelper
 
         var (hasAnyBase, inheritFromViewModel) = classSymbol.CheckBaseClasses();
 
-        // [INotifyPropertyChanged] gives the class its own RaisePropertyChanged via the
-        // INPC pipeline, so it qualifies as a valid base for [ObservableProperty] etc.
+        // [INotifyPropertyChanged] on the class or a base class gives it RaisePropertyChanged
+        // via the INPC pipeline, so it qualifies as a valid base for [ObservableProperty] etc.
         // even without ObservableObject / ViewModelBase inheritance.
-        if (!hasAnyBase && !ClassHasINotifyPropertyChangedAttribute(classSymbol))
+        if (!hasAnyBase && !ClassOrBaseClassHasINotifyPropertyChangedAttribute(classSymbol))
         {
             return null;
         }
@@ -285,6 +285,12 @@ internal static class ViewModelGeneratorHelper
             return null;
         }
 
+        // Nothing is generated where the attribute cannot apply; AtcXamlToolkit0017 tells why.
+        if (GetINotifyPropertyChangedNotApplied(classSymbol) is { GeneratesNothing: true })
+        {
+            return null;
+        }
+
         // Only emit once per type — pick the first qualifying partial declaration.
         foreach (var declRef in classSymbol.DeclaringSyntaxReferences)
         {
@@ -361,6 +367,77 @@ internal static class ViewModelGeneratorHelper
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Tells whether the class or one of its base classes carries <c>[INotifyPropertyChanged]</c>,
+    /// so it has the generated <c>RaisePropertyChanged</c>.
+    /// </summary>
+    /// <param name="classSymbol">The class symbol to inspect.</param>
+    /// <returns>True when the class or a base class carries the attribute.</returns>
+    public static bool ClassOrBaseClassHasINotifyPropertyChangedAttribute(
+        INamedTypeSymbol classSymbol)
+    {
+        for (var type = classSymbol; type is not null; type = type.BaseType)
+        {
+            if (ClassHasINotifyPropertyChangedAttribute(type))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Tells whether generated properties of the class can raise <c>PropertyChanged</c>: the class
+    /// inherits a toolkit base class, or it or a base class carries <c>[INotifyPropertyChanged]</c>.
+    /// </summary>
+    /// <param name="classSymbol">The class symbol to inspect.</param>
+    /// <returns>True when the class can raise PropertyChanged.</returns>
+    public static bool CanRaisePropertyChanged(INamedTypeSymbol classSymbol)
+        => classSymbol.CheckBaseClasses().HasAnyBase ||
+           ClassOrBaseClassHasINotifyPropertyChangedAttribute(classSymbol);
+
+    /// <summary>
+    /// Tells why <c>[INotifyPropertyChanged]</c> does not apply to the class as written, for
+    /// <c>AtcXamlToolkit0017</c>, and whether nothing is generated for it then.
+    /// </summary>
+    /// <param name="classSymbol">The class that carries the attribute.</param>
+    /// <returns>The reason and whether nothing is generated, or null when the attribute applies.</returns>
+    public static (string Reason, bool GeneratesNothing)? GetINotifyPropertyChangedNotApplied(
+        INamedTypeSymbol classSymbol)
+    {
+        if (classSymbol.IsRecord)
+        {
+            return ("it is a record, and the attribute supports classes only, so nothing is generated for it", true);
+        }
+
+        if (classSymbol.IsStatic)
+        {
+            return ("a static class cannot implement INotifyPropertyChanged, so nothing is generated for the attribute", true);
+        }
+
+        if (classSymbol.BaseType is not { SpecialType: not SpecialType.System_Object } baseType)
+        {
+            return null;
+        }
+
+        // These base classes have PropertyChanged, RaisePropertyChanged, OnPropertyChanged and Set.
+        if (classSymbol.CheckBaseClasses().HasAnyBase ||
+            ClassOrBaseClassHasINotifyPropertyChangedAttribute(baseType))
+        {
+            return ($"its base class '{baseType.Name}' already implements INotifyPropertyChanged, so nothing is generated for the attribute: the class uses the base's PropertyChanged, RaisePropertyChanged, OnPropertyChanged and Set", true);
+        }
+
+        // A base class that implements the interface in its own way may lack the members the
+        // class calls, so the class keeps getting them.
+        if (baseType.AllInterfaces.Any(x => x.ToFullyQualifiedTypeName() == QualifiedNames.INotifyPropertyChanged))
+        {
+            return ($"its base class '{baseType.Name}' already implements INotifyPropertyChanged, and the generated PropertyChanged event hides the base's, so the changes the base raises do not reach subscribers", false);
+        }
+
+        return null;
     }
 
     /// <summary>

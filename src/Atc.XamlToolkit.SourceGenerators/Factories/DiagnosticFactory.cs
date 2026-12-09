@@ -218,6 +218,22 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(UnsupportedRelayCommandSignatureDescriptor, location, methodName, reason);
 
+    private static readonly DiagnosticDescriptor INotifyPropertyChangedNotAppliedDescriptor =
+        new(
+            id: "AtcXamlToolkit0017",
+            title: "[INotifyPropertyChanged] does not apply to the class as written",
+            messageFormat: "Class '{0}' has [INotifyPropertyChanged], but {1}",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "[INotifyPropertyChanged] gives a class that does not have it the PropertyChanged event and the RaisePropertyChanged, OnPropertyChanged and Set methods. A static class and a record cannot get them, and a class whose base class already implements INotifyPropertyChanged does not need them: a second PropertyChanged event would hide the base's.");
+
+    public static Diagnostic CreateINotifyPropertyChangedNotApplied(
+        string className,
+        string reason,
+        Location location)
+        => Diagnostic.Create(INotifyPropertyChangedNotAppliedDescriptor, location, className, reason);
+
     public static Diagnostic CreateMoreThanOneUiDispatcherMember(
         string className,
         string memberNames,

@@ -9,6 +9,7 @@ internal static class NameConstants
     public const string AutoSetIsBusy = nameof(AutoSetIsBusy);
     public const string BeforeChangedCallback = nameof(BeforeChangedCallback);
     public const string Behavior = nameof(Behavior);
+    public const string Broadcast = nameof(Broadcast);
     public const string BroadcastOnChange = nameof(BroadcastOnChange);
     public const string CancellationToken = nameof(CancellationToken);
     public const string CanExecute = nameof(CanExecute);
