@@ -579,6 +579,71 @@ public sealed class WindowCloserTests
             Assert.True(closed);
         });
 
+    // A window whose handle was created before it is shown, as WindowInteropHelper.EnsureHandle does
+    // for an owner or a hook, is still not shown.
+    [Fact]
+    public void ShowDialog_RequestBeforeTheWindowIsShownAfterEnsureHandle_ClosesWhenShownAndReturnsTheResult()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            WindowCloser.SetSource(window, viewModel);
+            _ = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+            viewModel.Close(dialogResult: true);
+
+            // Act
+            var result = ShowDialogWithTimeout(window);
+
+            // Assert
+            Assert.True(result);
+        });
+
+    [Fact]
+    public void Show_RequestBeforeTheWindowIsShownAfterEnsureHandle_ClosesWhenShown()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, viewModel);
+            _ = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+            viewModel.Close(dialogResult: null);
+
+            // Act
+            var exception = Record.Exception(window.Show);
+            StaThreadRunner.PumpDispatcher();
+
+            // Assert
+            Assert.Null(exception);
+            Assert.True(closed);
+        });
+
+    [Fact]
+    public void Show_RequestOnAWindowThatWasShownAndHidden_Closes()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new CloseRequestingViewModel();
+            var window = CreateWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+            WindowCloser.SetSource(window, viewModel);
+            window.Show();
+            StaThreadRunner.PumpDispatcher();
+            window.Hide();
+            StaThreadRunner.PumpDispatcher();
+
+            // Act
+            viewModel.Close(dialogResult: null);
+            StaThreadRunner.PumpDispatcher();
+
+            // Assert
+            Assert.True(closed);
+        });
+
     // About as long as a message box shown from a Closing handler stays open in a test: longer than
     // the closer waits between tries.
     private static readonly TimeSpan MessageBoxTime = TimeSpan.FromMilliseconds(300);
