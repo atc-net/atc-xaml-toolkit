@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Atc" Version="4.3.0" />
+    <PackageReference Include="Atc" Version="4.6.0" />
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Xaml.Behaviors" Version="11.3.0.6" />
   </ItemGroup>

@@ -16,9 +16,4 @@
     <ProjectReference Include="..\..\src\Atc.XamlToolkit.WinUI\Atc.XamlToolkit.WinUI.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Update="Atc.XUnit" Version="4.0.2" />
-  </ItemGroup>
-
-
 </Project>
