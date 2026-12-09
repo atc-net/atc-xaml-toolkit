@@ -159,6 +159,7 @@ internal static class ObservableDtoViewModelGeneratorHelper
             AttributeLocation = result.AttributeLocation,
             MembersNotWrapped = new EquatableArray<DtoMemberNotWrapped>(result.MembersNotWrapped.ToArray()),
             IgnoredOptions = new EquatableArray<DtoIgnoredOption>(result.IgnoredOptions.ToArray()),
+            DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(result.DuplicateCommands.ToArray()),
         };
     }
 

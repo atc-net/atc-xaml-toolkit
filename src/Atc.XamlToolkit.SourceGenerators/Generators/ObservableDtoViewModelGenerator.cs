@@ -116,5 +116,14 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
                     ignoredOption.Reason,
                     ignoredOption.Location?.ToLocation(compilation)));
         }
+
+        foreach (var duplicateCommand in viewModelToGenerate.DuplicateCommands)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateDuplicateRelayCommandName(
+                    duplicateCommand.CommandName,
+                    viewModelToGenerate.ClassName,
+                    duplicateCommand.Location?.ToLocation(compilation)));
+        }
     }
 }

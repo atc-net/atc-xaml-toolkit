@@ -61,6 +61,8 @@ internal sealed class ObservableDtoViewModelInspectorResult
 
     public List<DtoIgnoredOption> IgnoredOptions { get; set; } = [];
 
+    public List<DuplicateCommandToReport> DuplicateCommands { get; set; } = [];
+
     public bool FoundAnythingToGenerate => !string.IsNullOrEmpty(DtoTypeName) &&
                                            HasDtoProperties;
 
