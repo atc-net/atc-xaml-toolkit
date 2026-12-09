@@ -30,7 +30,7 @@ internal sealed record ViewModelToGenerate(
 
     /// <summary>
     /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the
-    /// same name, reported as <c>AtcXamlToolkit0001</c>.
+    /// same name; it is left out and reported as <c>AtcXamlToolkit0001</c>.
     /// </summary>
     public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
 
@@ -40,23 +40,4 @@ internal sealed record ViewModelToGenerate(
     public bool HasAnythingToReport
         => !ConflictingUiDispatcherMemberNames.IsEmpty ||
            !DuplicateCommands.IsEmpty;
-
-    public bool ContainsRelayCommandNameDuplicates
-    {
-        get
-        {
-            if (RelayCommandsToGenerate.IsEmpty)
-            {
-                return false;
-            }
-
-            var names = RelayCommandsToGenerate
-                .Select(static x => x.CommandName)
-                .ToArray();
-
-            return names.Length != names
-                .Distinct(StringComparer.Ordinal)
-                .Count();
-        }
-    }
 }

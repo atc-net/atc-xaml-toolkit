@@ -20,6 +20,12 @@ internal sealed class FrameworkElementInspectorResult(
     /// </summary>
     public List<DuplicateMemberToReport> DuplicateMembers { get; init; } = [];
 
+    /// <summary>
+    /// Gets each <c>[RelayCommand]</c> after the first that generates a command of the same name;
+    /// it is left out.
+    /// </summary>
+    public List<DuplicateCommandToReport> DuplicateCommands { get; init; } = [];
+
     public bool FoundAnythingToGenerate
         => AttachedPropertiesToGenerate.Count > 0 ||
            DependencyPropertiesToGenerate.Count > 0 ||

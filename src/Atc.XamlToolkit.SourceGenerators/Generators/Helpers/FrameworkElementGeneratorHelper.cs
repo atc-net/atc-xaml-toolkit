@@ -138,6 +138,7 @@ internal static class FrameworkElementGeneratorHelper
         var allRelayCommands = new List<RelayCommandToGenerate>();
         var isStatic = false;
         var duplicateMembers = new List<DuplicateMemberToReport>();
+        var duplicateCommands = new List<DuplicateCommandToReport>();
 
         var xamlPlatform = context.SemanticModel.Compilation.GetXamlPlatform();
 
@@ -159,6 +160,7 @@ internal static class FrameworkElementGeneratorHelper
 
             isStatic = result.IsStatic;
             duplicateMembers = result.DuplicateMembers;
+            duplicateCommands = result.DuplicateCommands;
         }
 
         // The documentation of a template's fields can have placeholders for what the class is about
@@ -184,6 +186,7 @@ internal static class FrameworkElementGeneratorHelper
             ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol))
         {
             allRelayCommands.Clear();
+            duplicateCommands.Clear();
         }
 
         var defaultStyleKey = GetDefaultStyleKey(xamlPlatform, classSymbol);
@@ -220,6 +223,7 @@ internal static class FrameworkElementGeneratorHelper
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
             UnusablePropertyTemplates = new EquatableArray<UnusableTemplateToReport>(unusableTemplates.ToArray()),
             DuplicateMembers = new EquatableArray<DuplicateMemberToReport>(duplicateMembers.ToArray()),
+            DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(duplicateCommands.ToArray()),
             IgnoredTemplateOptions = new EquatableArray<IgnoredOptionToReport>(ignoredTemplateOptions.ToArray()),
             ClassAttributes = new EquatableArray<string>(
                 TemplatePartInspector.GetClassAttributes(xamlPlatform, classSymbol, templateParts).ToArray()),

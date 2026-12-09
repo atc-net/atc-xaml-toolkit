@@ -39,6 +39,12 @@ internal sealed record FrameworkElementToGenerate(
     /// </summary>
     public EquatableArray<DuplicateMemberToReport> DuplicateMembers { get; set; } = EquatableArray<DuplicateMemberToReport>.Empty;
 
+    /// <summary>
+    /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the
+    /// same name; it is left out and reported as <c>AtcXamlToolkit0001</c>.
+    /// </summary>
+    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
+
     public EquatableArray<IgnoredOptionToReport> IgnoredTemplateOptions { get; set; } = EquatableArray<IgnoredOptionToReport>.Empty;
 
     /// <summary>
@@ -59,6 +65,7 @@ internal sealed record FrameworkElementToGenerate(
         => !UnusablePropertyTemplates.IsEmpty ||
            !IgnoredTemplateOptions.IsEmpty ||
            !DuplicateMembers.IsEmpty ||
+           !DuplicateCommands.IsEmpty ||
            DefaultStyleKey?.OverrideNotCalledLocation is not null ||
            AttachedPropertiesToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty) ||
            DependencyPropertiesToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty) ||

@@ -43,13 +43,15 @@ internal static class RelayCommandInspector
                     generateDocumentationDefault,
                     result);
 
-                // Each [RelayCommand] after the first that generates a command of the same name.
-                if (duplicateCommands is not null &&
-                    result.Count > count &&
+                // A [RelayCommand] after the first that generates a command of the same name is
+                // left out, so the class still compiles, and reported as AtcXamlToolkit0001.
+                if (result.Count > count &&
                     !commandNames.Add(result[result.Count - 1].CommandName))
                 {
-                    duplicateCommands.Add(new DuplicateCommandToReport(
-                        result[result.Count - 1].CommandName,
+                    var commandName = result[result.Count - 1].CommandName;
+                    result.RemoveAt(result.Count - 1);
+                    duplicateCommands?.Add(new DuplicateCommandToReport(
+                        commandName,
                         DiagnosticLocation.From(attr)));
                 }
             }
