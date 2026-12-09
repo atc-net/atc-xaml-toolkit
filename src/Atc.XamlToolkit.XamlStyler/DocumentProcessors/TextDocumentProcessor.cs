@@ -25,22 +25,24 @@ internal sealed class TextDocumentProcessor : IDocumentProcessor
         else
         {
             var currentIndentString = indentService.GetIndentString(xmlReader.Depth);
-            var textLines = xmlEncodedContent.Trim()
+
+            // Only spaces, tabs and line breaks are trimmed: a no-break space is text.
+            var textLines = xmlEncodedContent.TrimXmlWhitespace()
                 .Split('\n')
-                .Where(s => s.Trim().Length > 0)
+                .Where(s => s.TrimXmlWhitespace().Length > 0)
                 .ToList();
 
             // Text that directly follows an inline element (e.g. "<Run />world") must stay attached to it:
             // a line break here would be rendered as a space.
             var isAttachedToInlineElement = elementProcessContext.Current.IsSignificantWhiteSpace
                 && xmlEncodedContent.Length > 0
-                && !char.IsWhiteSpace(xmlEncodedContent[0])
+                && !xmlEncodedContent[0].IsXmlWhitespace()
                 && output.Length > 0
                 && !output.IsNewLine();
 
             foreach (var line in textLines)
             {
-                var trimmedLine = line.Trim();
+                var trimmedLine = line.TrimXmlWhitespace();
                 if (trimmedLine.Length > 0)
                 {
                     if (isAttachedToInlineElement)
@@ -57,7 +59,7 @@ internal sealed class TextDocumentProcessor : IDocumentProcessor
 
             // Remember that whitespace followed the text, so an inline element written next keeps it.
             elementProcessContext.Current.TextTrailingWhitespaceIndex =
-                xmlEncodedContent.Length > 0 && char.IsWhiteSpace(xmlEncodedContent[xmlEncodedContent.Length - 1])
+                xmlEncodedContent.Length > 0 && xmlEncodedContent[xmlEncodedContent.Length - 1].IsXmlWhitespace()
                     ? output.Length
                     : -1;
         }

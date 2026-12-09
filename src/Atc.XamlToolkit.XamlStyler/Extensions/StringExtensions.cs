@@ -50,6 +50,24 @@ internal static class StringExtensions
         return buffer.ToString();
     }
 
+    /// <summary>
+    /// Tells whether the character is whitespace that XML and XAML collapse: a space, a tab or
+    /// a line break. Other white space, such as a no-break space, is text.
+    /// </summary>
+    /// <param name="value">The character.</param>
+    /// <returns><see langword="true"/> for a space, a tab, a carriage return or a line feed.</returns>
+    public static bool IsXmlWhitespace(this char value)
+        => value is ' ' or '\t' or '\r' or '\n';
+
+    /// <summary>
+    /// Removes the spaces, tabs and line breaks at the start and end of the text, and keeps
+    /// other white space, such as a no-break space, which is text.
+    /// </summary>
+    /// <param name="value">The text.</param>
+    /// <returns>The text without the whitespace XML collapses at its ends.</returns>
+    public static string TrimXmlWhitespace(this string value)
+        => value.Trim(' ', '\t', '\r', '\n');
+
     public static IEnumerable<string> GetLines(this string source)
     {
         using var reader = new StringReader(source);

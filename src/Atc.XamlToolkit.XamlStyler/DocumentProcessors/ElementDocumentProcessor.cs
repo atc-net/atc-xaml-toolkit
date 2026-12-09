@@ -84,6 +84,10 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
                     elementProcessContext.Current.Parent.IsSignificantWhiteSpace = parentIsInlineCollection;
                 }
 
+                // A space kept after an inline element (e.g. "<Run /> <Button />") would be left at
+                // the end of the line; the line break is shown as that space.
+                output.TrimEnd(' ', '\t');
+
                 if (output.Length == 0 || output.IsNewLine())
                 {
                     output.Append(currentIndentString);

@@ -23,6 +23,16 @@ internal sealed class CommentDocumentProcessor : IDocumentProcessor
         var currentIndentString = indentService.GetIndentString(xmlReader.Depth);
         var content = xmlReader.Value;
 
+        // The comment is written on a line of its own, so what follows it is not attached to
+        // it, as after a line break in the document.
+        elementProcessContext.Current.IsSignificantWhiteSpace = false;
+
+        // A space kept before the comment would be left at the end of the line.
+        if (!elementProcessContext.Current.IsPreservingSpace)
+        {
+            output.TrimEnd(' ', '\t');
+        }
+
         if (output.Length > 0 && !output.IsNewLine())
         {
             output.Append(Environment.NewLine);
