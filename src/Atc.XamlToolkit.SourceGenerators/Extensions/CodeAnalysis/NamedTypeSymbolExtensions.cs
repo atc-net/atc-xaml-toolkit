@@ -389,6 +389,31 @@ internal static class NamedTypeSymbolExtensions
             : (false, false);
     }
 
+    /// <summary>
+    /// Tells whether generated code in the class can call <c>Broadcast</c>, as
+    /// <c>BroadcastOnChange</c> does: the class is a view model, or it or a base class declares
+    /// a method of that name.
+    /// </summary>
+    /// <param name="classSymbol">The class symbol.</param>
+    /// <returns>True when a Broadcast method is there to call.</returns>
+    public static bool CanBroadcast(this INamedTypeSymbol classSymbol)
+    {
+        if (classSymbol.CheckBaseClasses().HasViewModelBase)
+        {
+            return true;
+        }
+
+        for (var type = classSymbol; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers(NameConstants.Broadcast).Any(x => x is IMethodSymbol))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // Like InheritsFrom, but a same-named base class of another library does not count.
     private static bool InheritsFromToolkitType(
         this INamedTypeSymbol namedTypeSymbol,

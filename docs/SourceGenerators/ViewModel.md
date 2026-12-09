@@ -53,7 +53,7 @@ This setup allows the UI to dynamically update when the Name property changes.
 
 The `ObservableProperty` attribute automatically generates properties from private fields, including `INotifyPropertyChanged` support.
 
-- **The class must be able to raise `PropertyChanged`.** The generated setter calls `RaisePropertyChanged`, so the `partial` class has to derive from `ObservableObject` or `ViewModelBase`, or carry `[INotifyPropertyChanged]`. In a class that does neither, for example one that implements `INotifyPropertyChanged` by hand, no property is generated and the field is reported as `AtcXamlToolkit0014`.
+- **The class must be able to raise `PropertyChanged`.** The generated setter calls `RaisePropertyChanged`, so the `partial` class has to derive from `ObservableObject` or `ViewModelBase`, or carry `[INotifyPropertyChanged]`, itself or on a base class. In a class that does neither, for example one that implements `INotifyPropertyChanged` by hand, no property is generated and the field is reported as `AtcXamlToolkit0014`.
 - **The generated setter always has an equality guard.** It starts with `if (field == value) { return; }`, so setting a property to the value it already has does nothing: no `PropertyChanged`, no callbacks, no `IsDirty`. A hand-written setter that raises `PropertyChanged` on every assignment behaves differently and cannot be converted one to one.
 
 **ObservableProperty options:**
@@ -63,7 +63,7 @@ The `ObservableProperty` attribute automatically generates properties from priva
 - `DependentCommandNames` for 1 to many other commands to be notified.
 - `BeforeChangedCallback` is executed before the property value changes.
 - `AfterChangedCallback` is executed after the property value changes.
-- `BroadcastOnChange` broadcasts a `PropertyChangedMessage<T>` via the messenger when the property changes.
+- `BroadcastOnChange` broadcasts a `PropertyChangedMessage<T>` via the messenger when the property changes. It calls `Broadcast`, a method of `ViewModelBase`: in a class without a `Broadcast` method the option has no effect and is reported as `AtcXamlToolkit0013`.
 - `UseIsDirty` automatically sets `IsDirty = true` when the property changes.
 - `SetterAccessModifier` gives the generated setter another accessibility than `public` (see [Non-public setters](#-non-public-setters)).
 - `IsRequired` emits the C# 11+ `required` modifier on the generated property — forces callers to set it via an object initializer (see [Required properties](#-required-properties)).

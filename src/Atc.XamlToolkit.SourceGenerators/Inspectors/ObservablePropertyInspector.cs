@@ -15,6 +15,9 @@ internal static class ObservablePropertyInspector
         // don't set the flag explicitly still emit the default summary.
         var generateDocumentationDefault = HasGenerateDocumentationDefaultAttribute(classSymbol);
 
+        // BroadcastOnChange calls Broadcast: without one it is ignored, and reported as AtcXamlToolkit0013.
+        var canBroadcast = classSymbol.CanBroadcast();
+
         foreach (var memberSymbol in memberSymbols)
         {
             if (memberSymbol is not IFieldSymbol fieldSymbol)
@@ -50,6 +53,7 @@ internal static class ObservablePropertyInspector
                 fieldPropertyAttribute,
                 inheritFromViewModel,
                 generateDocumentationDefault,
+                canBroadcast,
                 result);
         }
 
@@ -85,6 +89,7 @@ internal static class ObservablePropertyInspector
         AttributeData fieldPropertyAttribute,
         bool inheritFromViewModel,
         bool generateDocumentationDefault,
+        bool canBroadcast,
         List<ObservablePropertyToGenerate> propertiesToGenerate)
     {
         // A field named 'value' would be hidden by the setter's implicit parameter.
@@ -171,7 +176,8 @@ internal static class ObservablePropertyInspector
             afterChangedCallback = afterChangedCallbackValue;
         }
 
-        var broadcastOnChange = fieldArgumentValues.TryGetValue(NameConstants.BroadcastOnChange, out var broadcastOnChangeValue) &&
+        var broadcastOnChange = canBroadcast &&
+                                fieldArgumentValues.TryGetValue(NameConstants.BroadcastOnChange, out var broadcastOnChangeValue) &&
                                 "true".Equals(broadcastOnChangeValue, StringComparison.OrdinalIgnoreCase);
 
         var useIsDirty = fieldPropertyAttribute.ExtractUseIsDirtyValue(inheritFromViewModel, defaultValue: false);
