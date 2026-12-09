@@ -184,6 +184,14 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
             SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
+    // 'new ' for a generated member that hides a member of the base class.
+    private static string New(
+        INotifyPropertyChangedTarget target,
+        string memberName)
+        => target.HidingMembers.Contains(memberName, StringComparer.Ordinal)
+            ? "new "
+            : string.Empty;
+
     private static void AppendSummary(
         StringBuilder sb,
         INotifyPropertyChangedTarget target,
@@ -216,18 +224,18 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         sb.AppendLine($"{indent}{target.AccessModifier} partial class {target.ClassName}{target.TypeParameterList} : {QualifiedNames.INotifyPropertyChanged}");
         sb.AppendLine($"{indent}{{");
         AppendSummary(sb, target, indent, "Occurs when a property value changes.");
-        sb.AppendLine($"{indent}    public event {QualifiedNames.PropertyChangedEventHandler}? PropertyChanged;");
+        sb.AppendLine($"{indent}    public {New(target, NameConstants.PropertyChanged)}event {QualifiedNames.PropertyChangedEventHandler}? PropertyChanged;");
         sb.AppendLine();
         AppendSummary(sb, target, indent, "Raises the <see cref=\"PropertyChanged\"/> event for a property.");
-        sb.AppendLine($"{indent}    {helperAccessModifier} void RaisePropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");
+        sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.RaisePropertyChanged)}void RaisePropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");
         sb.AppendLine($"{indent}        => PropertyChanged?.Invoke(this, {QualifiedNames.PropertyChangedEventArgsCache}.Get(propertyName));");
         sb.AppendLine();
         AppendSummary(sb, target, indent, "Raises the <see cref=\"PropertyChanged\"/> event for a property.");
-        sb.AppendLine($"{indent}    {helperAccessModifier} void OnPropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");
+        sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.OnPropertyChanged)}void OnPropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");
         sb.AppendLine($"{indent}        => RaisePropertyChanged(propertyName);");
         sb.AppendLine();
         AppendSummary(sb, target, indent, "Sets the field and raises the <see cref=\"PropertyChanged\"/> event when the value is different.");
-        sb.AppendLine($"{indent}    {helperAccessModifier} bool Set<{setTypeParameter}>(ref {setTypeParameter} field, {setTypeParameter} newValue, [{QualifiedNames.CallerMemberName}] string? propertyName = null)");
+        sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.Set)}bool Set<{setTypeParameter}>(ref {setTypeParameter} field, {setTypeParameter} newValue, [{QualifiedNames.CallerMemberName}] string? propertyName = null)");
         sb.AppendLine($"{indent}    {{");
         sb.AppendLine($"{indent}        if ({QualifiedNames.EqualityComparer}<{setTypeParameter}>.Default.Equals(field, newValue))");
         sb.AppendLine($"{indent}        {{");
