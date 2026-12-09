@@ -25,4 +25,10 @@ internal sealed record DtoPropertyInfo(
     /// generated <c>ToString</c> does not read it.
     /// </summary>
     public bool IsObsolete { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the property is declared by a base type of the
+    /// DTO. Such a property is left out without a warning when it cannot be wrapped.
+    /// </summary>
+    public bool IsInherited { get; set; }
 }

@@ -37,50 +37,116 @@ internal static class NamedTypeSymbolExtensions
 
         var properties = new List<DtoPropertyInfo>();
 
-        foreach (var p in namedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
+        // The public names of the more derived types, which hide a base property of that name.
+        var hidingNames = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var type in GetTypesToWrap(namedTypeSymbol))
         {
-            // An indexer has no name to bind to, or to list in IgnorePropertyNames.
-            if (p.DeclaredAccessibility != Accessibility.Public ||
-                p.IsStatic ||
-                p.IsIndexer ||
-                ignoreSet.Contains(p.Name))
+            var isInherited = !SymbolEqualityComparer.Default.Equals(type, namedTypeSymbol);
+
+            foreach (var p in type.GetMembers().OfType<IPropertySymbol>())
             {
-                continue;
+                // An indexer has no name to bind to, or to list in IgnorePropertyNames.
+                if (p.DeclaredAccessibility != Accessibility.Public ||
+                    p.IsStatic ||
+                    p.IsIndexer ||
+                    ignoreSet.Contains(p.Name) ||
+                    hidingNames.Contains(p.Name))
+                {
+                    continue;
+                }
+
+                var getMethod = GetGetMethod(p);
+                if (getMethod is null ||
+                    !IsCallableFromAnotherType(getMethod, accessingAssembly))
+                {
+                    // An inherited property was never wrapped, so leaving it out is not reported.
+                    if (!isInherited)
+                    {
+                        membersNotWrapped?.Add(new DtoMemberNotWrapped(p.Name, "it has no get accessor the view model can call"));
+                    }
+
+                    continue;
+                }
+
+                properties.Add(CreateDtoPropertyInfo(p, isRecord, primaryConstructorParameters, accessingAssembly, isInherited));
             }
 
-            if (p.GetMethod is null ||
-                !IsCallableFromAnotherType(p.GetMethod, accessingAssembly))
-            {
-                membersNotWrapped?.Add(new DtoMemberNotWrapped(p.Name, "it has no get accessor the view model can call"));
-                continue;
-            }
-
-            var isRecordParameter = isRecord &&
-                                    primaryConstructorParameters.Contains(p.Name);
-
-            // A setter the view model cannot call makes the property read-only.
-            // Init-only record parameters are still writable through a 'with' expression.
-            var isReadOnly = p.SetMethod is null ||
-                             !IsCallableFromAnotherType(p.SetMethod, accessingAssembly) ||
-                             (p.SetMethod.IsInitOnly && !isRecordParameter);
-            var attributes = p.ExtractPropertyAttributes();
-            var documentationComments = p.ExtractPropertyDocumentationComments();
-
-            properties.Add(new DtoPropertyInfo(
-                p.Name.EscapeKeyword(),
-                p.Type.ToFullyQualifiedTypeName(),
-                isRecordParameter,
-                isReadOnly,
-                new EquatableArray<string>(attributes.ToArray()),
-                new EquatableArray<string>(documentationComments?.ToArray() ?? []))
-            {
-                UseEqualityComparer = !p.Type.SupportsEqualityOperator(),
-                RequiredNamespaces = p.ExtractPropertyAttributeNamespaces(),
-                IsObsolete = p.IsObsolete(),
-            });
+            hidingNames.UnionWith(type
+                .GetMembers()
+                .Where(x => x.DeclaredAccessibility == Accessibility.Public)
+                .Select(x => x.Name));
         }
 
         return properties;
+    }
+
+    /// <summary>
+    /// Gets the DTO and the base types whose members are wrapped with its own: those in the
+    /// DTO's assembly, most derived first. A base type from another assembly, such as
+    /// <c>List&lt;T&gt;</c> or <c>Exception</c>, is not the DTO's own data.
+    /// </summary>
+    private static List<INamedTypeSymbol> GetTypesToWrap(
+        INamedTypeSymbol namedTypeSymbol)
+    {
+        var types = new List<INamedTypeSymbol> { namedTypeSymbol };
+
+        for (var baseType = namedTypeSymbol.BaseType;
+             baseType is not null &&
+             SymbolEqualityComparer.Default.Equals(baseType.ContainingAssembly, namedTypeSymbol.ContainingAssembly);
+             baseType = baseType.BaseType)
+        {
+            types.Add(baseType);
+        }
+
+        return types;
+    }
+
+    // An override that only declares a set accessor gets its get accessor from the property it overrides.
+    private static IMethodSymbol? GetGetMethod(IPropertySymbol propertySymbol)
+    {
+        for (var property = propertySymbol; property is not null; property = property.OverriddenProperty)
+        {
+            if (property.GetMethod is not null)
+            {
+                return property.GetMethod;
+            }
+        }
+
+        return null;
+    }
+
+    private static DtoPropertyInfo CreateDtoPropertyInfo(
+        IPropertySymbol p,
+        bool isRecord,
+        HashSet<string> primaryConstructorParameters,
+        IAssemblySymbol? accessingAssembly,
+        bool isInherited)
+    {
+        var isRecordParameter = isRecord &&
+                                primaryConstructorParameters.Contains(p.Name);
+
+        // A setter the view model cannot call makes the property read-only.
+        // Init-only record parameters are still writable through a 'with' expression.
+        var isReadOnly = p.SetMethod is null ||
+                         !IsCallableFromAnotherType(p.SetMethod, accessingAssembly) ||
+                         (p.SetMethod.IsInitOnly && !isRecordParameter);
+        var attributes = p.ExtractPropertyAttributes();
+        var documentationComments = p.ExtractPropertyDocumentationComments();
+
+        return new DtoPropertyInfo(
+            p.Name.EscapeKeyword(),
+            p.Type.ToFullyQualifiedTypeName(),
+            isRecordParameter,
+            isReadOnly,
+            new EquatableArray<string>(attributes.ToArray()),
+            new EquatableArray<string>(documentationComments?.ToArray() ?? []))
+        {
+            UseEqualityComparer = !p.Type.SupportsEqualityOperator(),
+            RequiredNamespaces = p.ExtractPropertyAttributeNamespaces(),
+            IsObsolete = p.IsObsolete(),
+            IsInherited = isInherited,
+        };
     }
 
     // Public always; internal (and protected internal) when the caller is in the same assembly.
@@ -104,35 +170,71 @@ internal static class NamedTypeSymbolExtensions
             ? new HashSet<string>(ignoreMethodNames, StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
 
-        return namedTypeSymbol
-            .GetMembers()
-            .OfType<IMethodSymbol>()
-            .Where(m => m.DeclaredAccessibility == Accessibility.Public &&
-                        m is { IsStatic: false, MethodKind: MethodKind.Ordinary, IsImplicitlyDeclared: false } &&
-                        m.Name != "ToString" &&
-                        !m.IsGenericMethod &&
-                        !OverridesObjectMember(m) &&
-                        !ignoreSet.Contains(m.Name))
-            .Select(m =>
-            {
-                var parameters = m.Parameters
-                    .Select(p => new DtoMethodParameterInfo(
-                        p.Name.EscapeKeyword(),
-                        p.Type.ToFullyQualifiedTypeName(),
-                        GetParameterModifier(p),
-                        GetParameterDefaultValue(p)))
-                    .ToArray();
+        var methods = new List<DtoMethodInfo>();
 
-                return new DtoMethodInfo(
-                    m.Name.EscapeKeyword(),
-                    m.ReturnType.ToFullyQualifiedTypeName(),
-                    new EquatableArray<DtoMethodParameterInfo>(parameters))
+        // A base method is hidden by a member of a more derived type that is not a method,
+        // or by a method with the same parameters.
+        var hidingNames = new HashSet<string>(StringComparer.Ordinal);
+        var hidingSignatures = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var type in GetTypesToWrap(namedTypeSymbol))
+        {
+            var isInherited = !SymbolEqualityComparer.Default.Equals(type, namedTypeSymbol);
+
+            foreach (var m in type.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (m.DeclaredAccessibility != Accessibility.Public ||
+                    m is not { IsStatic: false, MethodKind: MethodKind.Ordinary, IsImplicitlyDeclared: false } ||
+                    m.Name == "ToString" ||
+                    m.IsGenericMethod ||
+                    OverridesObjectMember(m) ||
+                    ignoreSet.Contains(m.Name) ||
+                    hidingNames.Contains(m.Name) ||
+                    hidingSignatures.Contains(m.Name + m.GetSignatureKey()))
                 {
-                    SignatureKey = m.GetSignatureKey(),
-                    ObsoleteAttribute = m.GetObsoleteAttribute(),
-                };
-            })
-            .ToList();
+                    continue;
+                }
+
+                methods.Add(CreateDtoMethodInfo(m, isInherited));
+            }
+
+            foreach (var member in type.GetMembers().Where(x => x.DeclaredAccessibility == Accessibility.Public))
+            {
+                if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary } method)
+                {
+                    hidingSignatures.Add(method.Name + method.GetSignatureKey());
+                }
+                else
+                {
+                    hidingNames.Add(member.Name);
+                }
+            }
+        }
+
+        return methods;
+    }
+
+    private static DtoMethodInfo CreateDtoMethodInfo(
+        IMethodSymbol m,
+        bool isInherited)
+    {
+        var parameters = m.Parameters
+            .Select(p => new DtoMethodParameterInfo(
+                p.Name.EscapeKeyword(),
+                p.Type.ToFullyQualifiedTypeName(),
+                GetParameterModifier(p),
+                GetParameterDefaultValue(p)))
+            .ToArray();
+
+        return new DtoMethodInfo(
+            m.Name.EscapeKeyword(),
+            m.ReturnType.ToFullyQualifiedTypeName(),
+            new EquatableArray<DtoMethodParameterInfo>(parameters))
+        {
+            SignatureKey = m.GetSignatureKey(),
+            ObsoleteAttribute = m.GetObsoleteAttribute(),
+            IsInherited = isInherited,
+        };
     }
 
     // Equals(object) and GetHashCode() overrides cannot be forwarded without 'override'.
