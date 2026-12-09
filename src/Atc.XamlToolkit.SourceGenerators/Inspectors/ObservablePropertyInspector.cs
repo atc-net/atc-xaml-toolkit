@@ -272,11 +272,11 @@ internal static class ObservablePropertyInspector
             }
         }
 
-        var customAttributes = fieldSymbol.ExtractCustomAttributes();
-
-        // The copied attributes are written as in the user's file, so their namespaces are imported.
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
+        var customAttributes = fieldSymbol.ExtractCustomAttributes(requiredNamespaces);
 
+        // The namespaces of every attribute of the field are imported, also of those written
+        // with global:: names: callback text copied as written may rely on them.
         if (customAttributes is not null)
         {
             foreach (var attr in fieldSymbolAttributes)

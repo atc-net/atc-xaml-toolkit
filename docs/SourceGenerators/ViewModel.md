@@ -2243,6 +2243,27 @@ public partial class PersonViewModel
 }
 ```
 
+#### How Attributes Are Copied
+
+The attributes of a DTO property, and of an `[ObservableProperty]` field, are put on the generated property, which is in another file and maybe another namespace:
+
+- An attribute whose arguments are all literals, written with its own name, is copied as written, and the generated file imports its namespace: `[Required]`, `[MinLength(2, ErrorMessage = "...")]`, `[Range(-1, 100)]`.
+- Any other is written from its values, with `global::` names, so that it does not depend on the `using` directives, the namespace or the aliases of the file it was written in. A constant, `nameof`, `typeof`, an enum member, `using static` and a `using` alias all work:
+
+```csharp
+// In the DTO
+[MaxLength(Limits.NameLength)]
+[Display(Name = nameof(Labels.Name))]
+public string? Name { get; set; }
+
+// Generated
+[global::System.ComponentModel.DataAnnotations.MaxLengthAttribute(20)]
+[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = "Name")]
+public string? Name
+```
+
+- An attribute that cannot be put on a property, such as `[NonSerialized]`, stays on the field. On a DTO auto-property, an attribute in a `[field: ...]` list is for its backing field and is not copied either.
+
 #### Validation Configuration Options
 
 Both options need a class that derives from `ObservableValidator`, as `ViewModelBase` does: `InitializeValidation` is one of its methods. In a class that does not, the options are ignored and reported as `AtcXamlToolkit0013`.
