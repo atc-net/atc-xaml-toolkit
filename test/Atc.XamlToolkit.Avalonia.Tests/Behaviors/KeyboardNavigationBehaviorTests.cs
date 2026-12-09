@@ -35,8 +35,10 @@ public sealed class KeyboardNavigationBehaviorTests
             }
         });
 
+    // When the associated object itself gets focus, the behavior focuses it again, which changes
+    // nothing on Avalonia; what can be observed is the focus it sets when the element is shown.
     [Fact]
-    public void FocusingAssociatedObject_SetsFocus()
+    public void ShowingTheAssociatedObject_FocusesIt()
         => HeadlessRunner.Run(() =>
         {
             // Arrange
@@ -49,12 +51,11 @@ public sealed class KeyboardNavigationBehaviorTests
             var behavior = new Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior();
             behavior.Attach(container);
 
+            // Act
             var window = HeadlessRunner.ShowInWindow(container);
 
             try
             {
-                // Act
-                container.Focus();
                 HeadlessRunner.PumpDispatcher();
 
                 // Assert

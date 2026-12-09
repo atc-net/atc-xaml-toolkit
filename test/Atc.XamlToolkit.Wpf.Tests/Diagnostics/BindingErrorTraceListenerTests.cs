@@ -3,6 +3,7 @@ using BindingErrorTraceListener = Atc.XamlToolkit.Diagnostics.BindingErrorTraceL
 
 namespace Atc.XamlToolkit.Wpf.Tests.Diagnostics;
 
+[Collection(nameof(ProcessWideTraceGroup))]
 public sealed class BindingErrorTraceListenerTests : IDisposable
 {
     private const string IgnoredMessage = "Cannot find governing FrameworkElement or FrameworkContentElement for target element. BindingExpression:Path=Fill; DataItem=null; target element is 'GeometryDrawing'";
