@@ -130,6 +130,27 @@ public sealed class WinUiDispatcherTests
     }
 
     [Fact]
+    public void Invoke_OnTheUiThread_RunsBeforeReturningAndBeforeWorkQueuedEarlier()
+    {
+        // Arrange
+        using var ui = new DispatcherQueueThread();
+        var sut = new WinUiDispatcher(ui.Queue);
+
+        // Act - a nested message loop would run the queued work first
+        var steps = ui.Run(() =>
+        {
+            var list = new List<string>();
+            ui.Queue.TryEnqueue(() => list.Add("queued"));
+            sut.Invoke(() => list.Add("invoked"), UiDispatcherPriority.Low);
+            list.Add("returned");
+            return list.ToList();
+        });
+
+        // Assert
+        Assert.Equal(["invoked", "returned"], steps);
+    }
+
+    [Fact]
     public void InvokeAsync_OnTheUiThread_RunsBeforeReturning()
     {
         // Arrange

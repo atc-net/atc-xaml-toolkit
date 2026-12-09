@@ -105,6 +105,27 @@ public sealed class AvaloniaUiDispatcherTests
     }
 
     [Fact]
+    public void Invoke_OnTheUiThread_RunsBeforeReturningAndBeforeWorkQueuedEarlier()
+    {
+        // Arrange
+        using var ui = new DispatcherThread();
+        var sut = new AvaloniaUiDispatcher(ui.Dispatcher);
+
+        // Act - a nested message loop would run the queued work first
+        var steps = ui.Dispatcher.Invoke(() =>
+        {
+            var list = new List<string>();
+            ui.Dispatcher.Post(() => list.Add("queued"));
+            sut.Invoke(() => list.Add("invoked"), UiDispatcherPriority.Low);
+            list.Add("returned");
+            return list.ToList();
+        });
+
+        // Assert
+        Assert.Equal(["invoked", "returned"], steps);
+    }
+
+    [Fact]
     public void InvokeAsync_OnTheUiThread_RunsBeforeReturning()
     {
         // Arrange
@@ -393,6 +414,32 @@ public sealed class AvaloniaUiDispatcherTests
 
         // Act
         sut.Post(ThrowInvalidOperation);
+        var actual = await unhandled.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(actual);
+    }
+
+    [Fact]
+    public async Task Post_AsyncWorkThatFailsAfterAnAwait_WithoutErrorHandler_GoesToTheDispatchersUnhandledExceptionHandling()
+    {
+        // Arrange
+        using var ui = new DispatcherThread();
+        var sut = new AvaloniaUiDispatcher(ui.Dispatcher);
+        var unhandled = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        ui.Dispatcher.UnhandledException += (_, e) =>
+        {
+            unhandled.TrySetResult(e.Exception);
+            e.Handled = true;
+        };
+
+        // Act
+        sut.Post(async () =>
+        {
+            await Task.Yield();
+            throw new InvalidOperationException();
+        });
+
         var actual = await unhandled.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
         // Assert
