@@ -150,6 +150,27 @@ public sealed class AttributeFormattingTests
             .Should().Be(result, "formatting should be idempotent");
     }
 
+    // XAML skips only spaces, tabs and line breaks around a markup extension value; a no-break
+    // space is part of it.
+    [Theory]
+    [InlineData("\u00A0x\u00A0", true)]
+    [InlineData("\u00A0x\u00A0", false)]
+    [InlineData("&#160;x&#160;", true)]
+    [InlineData("&#160;x&#160;", false)]
+    public void MarkupExtension_WithANoBreakSpaceAtTheEndsOfAValue_KeepsIt(
+        string parameter,
+        bool formatMarkupExtension)
+    {
+        var xaml = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Text=\"{Binding Name, ConverterParameter=" + parameter + "}\" />";
+
+        var result = StyleWith(xaml, o => o.FormatMarkupExtension = formatMarkupExtension);
+
+        System.Xml.Linq.XDocument.Parse(result).Root!.Attribute("Text")!.Value
+            .Should().Be("{Binding Name, ConverterParameter=\u00A0x\u00A0}");
+        StyleWith(result, o => o.FormatMarkupExtension = formatMarkupExtension)
+            .Should().Be(result, "formatting should be idempotent");
+    }
+
     [Fact]
     public void MarkupExtension_WithDoubleQuotedValue_OnMultipleLines_IsWrittenAsValidXml()
     {
