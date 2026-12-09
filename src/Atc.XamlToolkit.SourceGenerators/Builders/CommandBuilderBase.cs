@@ -855,8 +855,13 @@ internal abstract class CommandBuilderBase : BuilderBase
                     return $"({QualifiedNames.Func}<{paramType}, {QualifiedNames.CancellationToken}, {QualifiedNames.Task}>){cmd.MethodName}";
                 }
 
-                return hasCt
-                    ? $"x => {cmd.MethodName}(x, {QualifiedNames.CancellationTokenNone})"
+                if (hasCt)
+                {
+                    return $"x => {cmd.MethodName}(x, {QualifiedNames.CancellationTokenNone})";
+                }
+
+                return cmd.ReturnsValue
+                    ? $"x => {cmd.MethodName}(x)"
                     : cmd.MethodName;
             }
 
@@ -907,8 +912,13 @@ internal abstract class CommandBuilderBase : BuilderBase
             return $"({QualifiedNames.Func}<{QualifiedNames.CancellationToken}, {QualifiedNames.Task}>){cmd.MethodName}";
         }
 
-        return hasCt
-            ? $"() => {cmd.MethodName}({QualifiedNames.CancellationTokenNone})"
+        if (hasCt)
+        {
+            return $"() => {cmd.MethodName}({QualifiedNames.CancellationTokenNone})";
+        }
+
+        return cmd.ReturnsValue
+            ? $"() => {cmd.MethodName}()"
             : cmd.MethodName;
     }
 

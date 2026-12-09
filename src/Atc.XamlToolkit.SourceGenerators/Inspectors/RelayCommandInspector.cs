@@ -2,6 +2,8 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors;
 
 internal static class RelayCommandInspector
 {
+    private const string TasksNamespace = "System.Threading.Tasks";
+
     public static List<RelayCommandToGenerate> Inspect(
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -103,14 +105,33 @@ internal static class RelayCommandInspector
     }
 
     /// <summary>
-    /// Tells whether the method returns a Task or a ValueTask, which makes the command asynchronous.
+    /// Tells whether the method returns a Task or a ValueTask of System.Threading.Tasks, which
+    /// makes the command asynchronous. A type of another namespace with one of those names does not.
     /// </summary>
     /// <param name="methodSymbol">The [RelayCommand] method.</param>
     /// <returns>True for an asynchronous command.</returns>
     public static bool ReturnsTask(IMethodSymbol methodSymbol)
-        => methodSymbol.ReturnType.Name
-            is NameConstants.Task
-            or NameConstants.ValueTask;
+        => IsTaskType(methodSymbol.ReturnType, NameConstants.Task) ||
+           ReturnsValueTask(methodSymbol);
+
+    /// <summary>
+    /// Tells whether the method returns a ValueTask of System.Threading.Tasks, which the command
+    /// calls through a generated adapter that returns a Task.
+    /// </summary>
+    /// <param name="methodSymbol">The [RelayCommand] method.</param>
+    /// <returns>True for a ValueTask.</returns>
+    public static bool ReturnsValueTask(IMethodSymbol methodSymbol)
+        => IsTaskType(methodSymbol.ReturnType, NameConstants.ValueTask);
+
+    // A return type that cannot be resolved, such as Task without its using directive, is taken
+    // by its name, as the code means it.
+    private static bool IsTaskType(
+        ITypeSymbol type,
+        string name)
+        => type.Name == name &&
+           (type.TypeKind == TypeKind.Error ||
+            (type.ContainingType is null &&
+             type.ContainingNamespace?.ToDisplayString() == TasksNamespace));
 
     private static bool HasGenerateDocumentationDefaultAttribute(
         INamedTypeSymbol classSymbol)
@@ -355,7 +376,7 @@ internal static class RelayCommandInspector
         var documentationComments = methodSymbol.ExtractDocumentationComments();
 
         // A ValueTask-returning method is called through a generated Task-returning adapter.
-        var returnsValueTask = methodSymbol.ReturnType.Name is NameConstants.ValueTask;
+        var returnsValueTask = ReturnsValueTask(methodSymbol);
 
         relayCommandsToGenerate.Add(
             new RelayCommandToGenerate(
@@ -377,6 +398,7 @@ internal static class RelayCommandInspector
                 DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),
                 ValueTaskMethodName = returnsValueTask ? methodSymbol.Name.EscapeKeyword() : null,
                 CanExecuteTakesNoParameters = canExecuteTakesNoParameters,
+                ReturnsValue = !useTask && !methodSymbol.ReturnsVoid,
             });
     }
 }

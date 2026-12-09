@@ -753,6 +753,8 @@ public Task Save();
 public async Task Save();
 ```
 
+A command is asynchronous when its method returns `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>` of `System.Threading.Tasks`; a type of your own with one of those names does not make it asynchronous. A command that is not asynchronous ignores any value its method returns.
+
 ### 🔁 Commands with Multi-Parameter
 
 ```csharp
