@@ -206,7 +206,8 @@ internal static class FrameworkElementBuilderExtensions
     public static void GenerateDependencyProperties(
         this FrameworkElementBuilder builder,
         XamlPlatform xamlPlatform,
-        IEnumerable<DependencyPropertyToGenerate>? dependencyPropertiesToGenerate)
+        IEnumerable<DependencyPropertyToGenerate>? dependencyPropertiesToGenerate,
+        bool hasOwnStaticConstructor = false)
     {
         if (dependencyPropertiesToGenerate is null)
         {
@@ -215,13 +216,17 @@ internal static class FrameworkElementBuilderExtensions
 
         var propertiesToGenerate = dependencyPropertiesToGenerate.ToList();
 
+        // A class can only have one static constructor: with one of its own, each handler is
+        // subscribed by a static field initializer instead, which runs before that constructor.
+        var subscribesInFieldInitializers = xamlPlatform == XamlPlatform.Avalonia && hasOwnStaticConstructor;
+
         foreach (var propertyToGenerate in propertiesToGenerate)
         {
-            GenerateDependencyProperty(builder, propertyToGenerate, xamlPlatform);
+            GenerateDependencyProperty(builder, propertyToGenerate, xamlPlatform, subscribesInFieldInitializers);
         }
 
         // For Avalonia, generate static constructor to register callbacks
-        if (xamlPlatform == XamlPlatform.Avalonia && propertiesToGenerate.Count > 0)
+        if (xamlPlatform == XamlPlatform.Avalonia && !hasOwnStaticConstructor && propertiesToGenerate.Count > 0)
         {
             var propertiesWithCallbacks = propertiesToGenerate
                 .Where(p => !string.IsNullOrEmpty(p.PropertyChangedCallback))
@@ -277,11 +282,21 @@ internal static class FrameworkElementBuilderExtensions
     private static void GenerateDependencyProperty(
         FrameworkElementBuilder builder,
         DependencyPropertyToGenerate p,
-        XamlPlatform xamlPlatform)
+        XamlPlatform xamlPlatform,
+        bool subscribesInFieldInitializer)
     {
         GenerateDependencyPropertyHeader(builder, p, isAttached: false, xamlPlatform);
         GenerateDependencyPropertyBody(builder, p, xamlPlatform);
         GeneratePropertyIdentifierFromKey(builder, p, isAttached: false, xamlPlatform);
+
+        if (subscribesInFieldInitializer &&
+            !string.IsNullOrEmpty(p.PropertyChangedCallback))
+        {
+            // After the property field: the initializers of one file run in their order.
+            builder.AppendLine();
+            builder.AppendLine($"private static readonly {QualifiedNames.IDisposable} {p.Name.EnsureFirstCharacterToLower()}PropertyChangedSubscription = {p.Name}Property.Changed.AddClassHandler<{p.OwnerType}>({p.PropertyChangedCallback});");
+        }
+
         GenerateClrDependencyProperty(builder, p, xamlPlatform);
 
         // In a static class there is no instance to call: the hooks take the target object,
@@ -496,7 +511,7 @@ internal static class FrameworkElementBuilderExtensions
             builder.AppendLine($"{p.PropertyKeyAccessModifier} static readonly {QualifiedNames.WpfDependencyPropertyKey} {p.Name}PropertyKey = {QualifiedNames.WpfDependencyProperty}.{registerMethod}ReadOnly(");
             builder.IncreaseIndent();
             builder.AppendLine(isAttached || p.IsOwnerTypeStatic || !p.GenerateClrAccessors ? $"\"{p.Name}\"," : $"{p.Name.EnsureNameofContent()},");
-            builder.AppendLine($"typeof({p.TypeForTypeOf}),");
+            builder.AppendLine($"typeof({GetTypeForRegistration(p)}),");
             return;
         }
 
@@ -547,7 +562,7 @@ internal static class FrameworkElementBuilderExtensions
         // Skip typeof() lines for Avalonia (it uses generics instead)
         if (xamlPlatform != XamlPlatform.Avalonia)
         {
-            builder.AppendLine($"typeof({p.TypeForTypeOf}),");
+            builder.AppendLine($"typeof({GetTypeForRegistration(p)}),");
         }
     }
 
@@ -1130,7 +1145,7 @@ internal static class FrameworkElementBuilderExtensions
             builder.AppendLine($"{p.SetMethodAccessModifier} static void Set{p.Name}({elementType} element, {p.Type} value)");
             builder.IncreaseIndent();
             builder.AppendLine(
-                p.Type.StartsWith("bool", StringComparison.Ordinal) && xamlPlatform != XamlPlatform.Avalonia
+                IsBoxedAsBoolean(p, xamlPlatform)
                     ? $"=> element?.SetValue({p.Name}Property, {QualifiedNames.BooleanBoxes}.Box(value));"
                     : $"=> element?.SetValue({p.Name}Property, value);");
             builder.DecreaseIndent();
@@ -1172,7 +1187,7 @@ internal static class FrameworkElementBuilderExtensions
                 var setter = p.SetterKeyword;
 
                 builder.AppendLine(
-                    p.Type.StartsWith("bool", StringComparison.Ordinal) && xamlPlatform != XamlPlatform.Avalonia
+                    IsBoxedAsBoolean(p, xamlPlatform)
                         ? $"{setter} => SetValue({p.WritablePropertyIdentifier}, {QualifiedNames.BooleanBoxes}.Box(value));"
                         : $"{setter} => SetValue({p.WritablePropertyIdentifier}, value);");
             }
@@ -1246,7 +1261,7 @@ internal static class FrameworkElementBuilderExtensions
 
             builder.AppendLine($"{p.SetMethodAccessModifier} static void Set{p.Name}({elementType} {p.ElementParameterName}, {p.Type} value)");
 
-            var value = p.Type.StartsWith("bool", StringComparison.Ordinal) && xamlPlatform != XamlPlatform.Avalonia
+            var value = IsBoxedAsBoolean(p, xamlPlatform)
                 ? $"{QualifiedNames.BooleanBoxes}.Box(value)"
                 : "value";
 
@@ -1484,6 +1499,20 @@ internal static class FrameworkElementBuilderExtensions
         //// The callback is defined by the user directly in the class, not in the registration
         //// So we just skip generating PropertyMetadata for Avalonia
     }
+
+    // BooleanBoxes.Box takes a bool or a bool?. Avalonia gets the value as it is.
+    private static bool IsBoxedAsBoolean(
+        BaseFrameworkElementPropertyToGenerate p,
+        XamlPlatform xamlPlatform)
+        => p.Type is "bool" or "bool?" &&
+           xamlPlatform != XamlPlatform.Avalonia;
+
+    // typeof cannot be used on dynamic, which is an object at run time.
+    private static string GetTypeForRegistration(
+        BaseFrameworkElementPropertyToGenerate p)
+        => p.TypeForTypeOf == "dynamic"
+            ? "object"
+            : p.TypeForTypeOf;
 
     private static void GenerateAvaloniaStaticConstructor(
         FrameworkElementBuilder builder,

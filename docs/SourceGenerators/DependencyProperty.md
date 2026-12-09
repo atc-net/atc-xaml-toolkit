@@ -104,7 +104,7 @@ While the source generator provides a unified API across all platforms, there ar
 - Uses `[StyledProperty]` attribute instead of `[DependencyProperty]`
 - Generates `StyledProperty<T>` fields instead of `DependencyProperty`
 - Uses `Avalonia.AvaloniaProperty.Register<>()` for registration
-- Property changed callbacks are registered in a static constructor via `.Changed.AddClassHandler<T>()`
+- Property changed callbacks are registered in a static constructor via `.Changed.AddClassHandler<T>()`; in a class that declares a static constructor of its own, by static field initializers instead
 - Does NOT use `BooleanBoxes` (uses plain bool values)
 - Has the same options as WinUI (see the options reference below); the WPF-only options do not exist on `[StyledProperty]`, so using one is a compile error (CS0246)
 - Control must inherit from `AvaloniaObject` (or `UserControl`, `Control`, etc.)
@@ -389,7 +389,7 @@ partial void OnIsReadOnlyChanged(bool oldValue, bool newValue);
 
 - The hook is named `On{PropertyName}Changed` and gets the old and the new value in the property's type.
 - If you do not implement the partial method, the compiler removes the call, so the option costs nothing when unused.
-- On Avalonia use `[StyledProperty(GeneratePartialHooks = true)]`; the hook has the same shape and the generator subscribes it in the static constructor it already generates for callbacks.
+- On Avalonia use `[StyledProperty(GeneratePartialHooks = true)]`; the hook has the same shape and the generator subscribes it in the static constructor it already generates for callbacks, or by a static field initializer in a class with a static constructor of its own.
 - `PropertyChangedCallback = nameof(...)` still works, for example for one callback shared by several properties. When both are set, the named callback runs first and the hook second.
 - On WPF and WinUI the generated callback casts the object directly (`((Rating)d)`). That is not the same as a hand-written callback that tests the type with `if (d is Rating control)` or `as` and does nothing for another object: the generated one throws an `InvalidCastException` there. This matters for a property that can be set on other types, for example one that other classes share with `AddOwner` or that inherits its value down the tree. Keep such a callback as a named `PropertyChangedCallback` when it is converted.
 - For attached properties see [AttachedProperty.md](AttachedProperty.md#-typed-change-hooks).

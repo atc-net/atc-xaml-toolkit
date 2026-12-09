@@ -22,6 +22,26 @@ public sealed partial class ShadowedNamesControl : global::Microsoft.UI.Xaml.Con
     [DependencyProperty(DefaultValue = "Consolas")]
     private global::Microsoft.UI.Xaml.Media.FontFamily? codeFont;
 
+    // The default values are members of Colors and FontWeights, which on WinUI are not in
+    // the namespaces of Color and FontWeight, and of the FontStyle and FontStretch enums.
+    [DependencyProperty(GeneratePartialHooks = true)]
+    private global::Windows.UI.Color tint;
+
+    [DependencyProperty(DefaultValue = "Red")]
+    private global::Windows.UI.Color warningColor;
+
+    [DependencyProperty(DefaultValue = "Red")]
+    private global::Microsoft.UI.Xaml.Media.Brush? warningBrush;
+
+    [DependencyProperty]
+    private global::Windows.UI.Text.FontWeight weight;
+
+    [DependencyProperty]
+    private global::Windows.UI.Text.FontStyle style;
+
+    [DependencyProperty]
+    private global::Windows.UI.Text.FontStretch stretch;
+
     [AttachedProperty]
     private static bool isHighlighted;
 

@@ -30,6 +30,10 @@ public sealed class Orientation;
 
 public sealed class FontFamily;
 
+public sealed class Colors;
+
+public sealed class FontWeights;
+
 public interface IRelayCommand;
 
 public interface IRelayCommandAsync;

@@ -1,0 +1,107 @@
+namespace Atc.XamlToolkit.SourceGenerators.Inspectors.Helpers;
+
+/// <summary>
+/// Keeps one member of each generated name, so that a property or a routed event is not
+/// generated twice.
+/// </summary>
+internal static class DuplicateMemberHelper
+{
+    /// <summary>
+    /// Keeps the first field of each generated name: the class's own fields come first, in
+    /// the order they are declared, then the fields of the property templates, in the order
+    /// the templates are listed. The fields left out are added to <paramref name="duplicates"/>.
+    /// </summary>
+    /// <typeparam name="T">What is generated from a field.</typeparam>
+    /// <param name="classSymbol">The class the members are generated in.</param>
+    /// <param name="candidates">The fields, with what each generates, in the order of the members.</param>
+    /// <param name="getName">Gets the name a field generates.</param>
+    /// <param name="renameAdvice">How to give one of two fields of the class another name.</param>
+    /// <param name="duplicates">Receives the fields that are left out.</param>
+    /// <returns>What the fields kept generate, in the order of the members.</returns>
+    public static List<T> KeepFirstOfEachName<T>(
+        INamedTypeSymbol classSymbol,
+        IReadOnlyList<(IFieldSymbol Field, T Member)> candidates,
+        Func<T, string> getName,
+        string renameAdvice,
+        ICollection<DuplicateMemberToReport> duplicates)
+    {
+        var indexes = Enumerable.Range(0, candidates.Count).ToList();
+        var ownFirst = indexes
+            .Where(i => IsOwn(classSymbol, candidates[i].Field))
+            .Concat(indexes.Where(i => !IsOwn(classSymbol, candidates[i].Field)));
+
+        var winners = new Dictionary<string, IFieldSymbol>(StringComparer.Ordinal);
+        var kept = new HashSet<int>();
+
+        foreach (var index in ownFirst)
+        {
+            var (field, member) = candidates[index];
+            var name = getName(member);
+
+            if (winners.TryGetValue(name, out var winner))
+            {
+                duplicates.Add(CreateDuplicate(classSymbol, name, field, winner, renameAdvice));
+                continue;
+            }
+
+            winners.Add(name, field);
+            kept.Add(index);
+        }
+
+        return indexes
+            .Where(kept.Contains)
+            .Select(i => candidates[i].Member)
+            .ToList();
+    }
+
+    private static bool IsOwn(
+        INamedTypeSymbol classSymbol,
+        IFieldSymbol field)
+        => SymbolEqualityComparer.Default.Equals(field.ContainingType, classSymbol);
+
+    private static DuplicateMemberToReport CreateDuplicate(
+        INamedTypeSymbol classSymbol,
+        string name,
+        IFieldSymbol field,
+        IFieldSymbol winner,
+        string renameAdvice)
+    {
+        var winnerText = Describe(classSymbol, winner);
+
+        if (IsOwn(classSymbol, field))
+        {
+            return new DuplicateMemberToReport(
+                name,
+                $"{Describe(classSymbol, field)} is left out, because {winnerText} generates it already. {renameAdvice}",
+                field.Locations.FirstOrDefault() is { } location ? DiagnosticLocation.From(location) : null);
+        }
+
+        // A template is shared by other classes, so the fix is in the class that uses it.
+        return new DuplicateMemberToReport(
+            name,
+            $"{Describe(classSymbol, field)} is left out, because {winnerText} generates it already. Leave it out with Exclude = [\"{name}\"].",
+            GetTemplateAttributeLocation(classSymbol, field.ContainingType));
+    }
+
+    private static string Describe(
+        INamedTypeSymbol classSymbol,
+        IFieldSymbol field)
+        => IsOwn(classSymbol, field)
+            ? $"the field '{field.Name}'"
+            : $"the field '{field.Name}' of the template '{field.ContainingType.Name}'";
+
+    // The [UseDependencyPropertyTemplate] attribute that names the template. When it is
+    // listed twice, the second time is the one whose members are left out.
+    private static DiagnosticLocation? GetTemplateAttributeLocation(
+        INamedTypeSymbol classSymbol,
+        INamedTypeSymbol templateType)
+        => classSymbol
+            .GetAttributes()
+            .Where(x => x.GetToolkitAttributeName()
+                            is NameConstants.UseDependencyPropertyTemplateAttribute
+                            or NameConstants.UseDependencyPropertyTemplate &&
+                        x.ConstructorArguments.Length > 0 &&
+                        SymbolEqualityComparer.Default.Equals(x.ConstructorArguments[0].Value as ISymbol, templateType))
+            .Select(DiagnosticLocation.From)
+            .LastOrDefault();
+}

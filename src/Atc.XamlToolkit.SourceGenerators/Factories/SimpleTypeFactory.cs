@@ -43,7 +43,7 @@ internal static class SimpleTypeFactory
             "TimeSpan" => $"{t}.Zero",
 
             // WPF / WinUI core structs
-            "Color" => "Colors.Transparent",
+            "Color" => (xamlPlatform == XamlPlatform.WinUI ? QualifiedNames.WinUIColors : "Colors") + ".Transparent",
             "Point" => $"new {t}(0, 0)",
             "Rect" => $"{t}.Empty",
             "Size" => $"{t}.Empty",
@@ -59,9 +59,17 @@ internal static class SimpleTypeFactory
             "Int32Rect" => $"{t}.Empty",
             "Duration" => $"{t}.Automatic",
             "GridLength" => $"{t}.Auto",
-            "FontStretch" => "FontStretches.Normal",
-            "FontStyle" => "FontStyles.Normal",
-            "FontWeight" => "FontWeights.Normal",
+
+            // Only WPF has FontStretches and FontStyles: elsewhere they are enums, and so is
+            // Avalonia's FontWeight.
+            "FontStretch" => xamlPlatform == XamlPlatform.Wpf ? "FontStretches.Normal" : $"{t}.Normal",
+            "FontStyle" => xamlPlatform == XamlPlatform.Wpf ? "FontStyles.Normal" : $"{t}.Normal",
+            "FontWeight" => xamlPlatform switch
+            {
+                XamlPlatform.Wpf => "FontWeights.Normal",
+                XamlPlatform.WinUI => QualifiedNames.WinUIFontWeights + ".Normal",
+                _ => $"{t}.Normal",
+            },
 
             // Common enums (layout / visibility / flow)
             "HorizontalAlignment" => $"{t}.Left",

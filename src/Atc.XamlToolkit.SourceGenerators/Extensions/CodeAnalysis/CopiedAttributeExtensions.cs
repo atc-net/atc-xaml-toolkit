@@ -131,7 +131,7 @@ internal static class CopiedAttributeExtensions
 
         var arguments = attributeData.ConstructorArguments
             .Select((x, i) => ToConstructorArgument(x, i < parameters.Length ? parameters[i].Type : null))
-            .Concat(attributeData.NamedArguments.Select(x => $"{x.Key} = {ToArgument(x.Value)}"))
+            .Concat(attributeData.NamedArguments.Select(x => $"{x.Key} = {x.Value.ToQualifiedArgument()}"))
             .ToList();
 
         var name = attributeClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -147,44 +147,5 @@ internal static class CopiedAttributeExtensions
         ITypeSymbol? parameterType)
         => argument.IsNull && parameterType is not null
             ? $"({parameterType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})null"
-            : ToArgument(argument);
-
-    private static string ToArgument(TypedConstant argument)
-    {
-        if (argument.IsNull)
-        {
-            return "null";
-        }
-
-        switch (argument)
-        {
-            case { Kind: TypedConstantKind.Array, Type: IArrayTypeSymbol arrayType }:
-            {
-                var elementType = arrayType.ElementType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-                return argument.Values.IsEmpty
-                    ? $"new {elementType}[0]"
-                    : $"new {elementType}[] {{ {string.Join(", ", argument.Values.Select(ToArgument))} }}";
-            }
-
-            case { Kind: TypedConstantKind.Type, Value: ITypeSymbol typeValue }:
-                return $"typeof({typeValue.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})";
-
-            // A number of a type without a literal suffix keeps its type, for a parameter of type object.
-            case { Kind: TypedConstantKind.Primitive } when IsNumberWithoutLiteralSuffix(argument.Type):
-                return $"({argument.Type!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({argument.ToCSharpString()})";
-
-            default:
-                return argument.ToQualifiedCSharpString();
-        }
-    }
-
-    private static bool IsNumberWithoutLiteralSuffix(ITypeSymbol? type)
-        => type?.SpecialType is SpecialType.System_SByte
-            or SpecialType.System_Byte
-            or SpecialType.System_Int16
-            or SpecialType.System_UInt16
-            or SpecialType.System_UInt32
-            or SpecialType.System_Int64
-            or SpecialType.System_UInt64;
+            : argument.ToQualifiedArgument();
 }

@@ -135,4 +135,51 @@ internal static class TypedConstantExtensions
         => enumType
             .GetAttributes()
             .Any(x => x.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
+
+    /// <summary>
+    /// Writes an attribute argument as a C# expression with <c>global::</c> names, so that it
+    /// means the same in a generated file as where it was written: a type as <c>typeof</c>,
+    /// an array as an array creation, and a number of a type without a literal suffix as a
+    /// cast to that type.
+    /// </summary>
+    /// <param name="argument">The argument.</param>
+    /// <returns>The C# expression.</returns>
+    public static string ToQualifiedArgument(this TypedConstant argument)
+    {
+        if (argument.IsNull)
+        {
+            return "null";
+        }
+
+        switch (argument)
+        {
+            case { Kind: TypedConstantKind.Array, Type: IArrayTypeSymbol arrayType }:
+            {
+                var elementType = arrayType.ElementType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+                return argument.Values.IsEmpty
+                    ? $"new {elementType}[0]"
+                    : $"new {elementType}[] {{ {string.Join(", ", argument.Values.Select(ToQualifiedArgument))} }}";
+            }
+
+            case { Kind: TypedConstantKind.Type, Value: ITypeSymbol typeValue }:
+                return $"typeof({typeValue.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})";
+
+            // A number of a type without a literal suffix keeps its type, for a parameter of type object.
+            case { Kind: TypedConstantKind.Primitive } when IsNumberWithoutLiteralSuffix(argument.Type):
+                return $"({argument.Type!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({argument.ToCSharpString()})";
+
+            default:
+                return argument.ToQualifiedCSharpString();
+        }
+    }
+
+    private static bool IsNumberWithoutLiteralSuffix(ITypeSymbol? type)
+        => type?.SpecialType is SpecialType.System_SByte
+            or SpecialType.System_Byte
+            or SpecialType.System_Int16
+            or SpecialType.System_UInt16
+            or SpecialType.System_UInt32
+            or SpecialType.System_Int64
+            or SpecialType.System_UInt64;
 }

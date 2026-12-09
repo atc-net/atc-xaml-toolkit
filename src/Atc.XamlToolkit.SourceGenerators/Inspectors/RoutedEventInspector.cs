@@ -4,9 +4,10 @@ internal static class RoutedEventInspector
 {
     public static List<RoutedEventToGenerate> Inspect(
         INamedTypeSymbol classSymbol,
-        ImmutableArray<ISymbol> memberSymbols)
+        ImmutableArray<ISymbol> memberSymbols,
+        ICollection<DuplicateMemberToReport>? duplicates = null)
     {
-        var result = new List<RoutedEventToGenerate>();
+        var candidates = new List<(IFieldSymbol Field, RoutedEventToGenerate Member)>();
 
         foreach (var memberSymbol in memberSymbols)
         {
@@ -47,14 +48,23 @@ internal static class RoutedEventInspector
                 continue;
             }
 
+            var found = new List<RoutedEventToGenerate>();
+
             AppendRoutedEventToGenerate(
                 classSymbol,
                 fieldSymbol,
                 fieldPropertyAttribute,
-                result);
+                found);
+
+            candidates.AddRange(found.Select(x => (fieldSymbol, x)));
         }
 
-        return result;
+        return DuplicateMemberHelper.KeepFirstOfEachName(
+            classSymbol,
+            candidates,
+            x => x.Name,
+            "Rename one of the fields.",
+            duplicates ?? new List<DuplicateMemberToReport>());
     }
 
     private static readonly SymbolDisplayFormat ClosedHandlerTypeFormat = SymbolDisplayFormat

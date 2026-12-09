@@ -15,6 +15,11 @@ internal sealed class FrameworkElementInspectorResult(
 
     public List<RelayCommandToGenerate> RelayCommandsToGenerate { get; } = relayCommandsToGenerate;
 
+    /// <summary>
+    /// Gets the members that are left out because another member generates the same name.
+    /// </summary>
+    public List<DuplicateMemberToReport> DuplicateMembers { get; init; } = [];
+
     public bool FoundAnythingToGenerate
         => AttachedPropertiesToGenerate.Count > 0 ||
            DependencyPropertiesToGenerate.Count > 0 ||

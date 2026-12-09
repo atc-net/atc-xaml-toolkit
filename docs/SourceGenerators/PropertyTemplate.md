@@ -91,6 +91,8 @@ public partial class LabelDrivePicker : UserControl
 }
 ```
 
+A member is generated once. When the class declares a field that generates the same name as a template's member, the class's field is generated, and so is the member of the first of two templates that have one of the same name. The other is left out and reported as `AtcXamlToolkit0019`; leave it out with `Exclude` to make that explicit.
+
 ## 🎯 Routed events in a generic template
 
 C# does not allow a type parameter in an attribute argument, so `HandlerType = typeof(RoutedPropertyChangedEventHandler<TInfo>)` does not compile inside the template. Name the handler as an unbound generic type instead:

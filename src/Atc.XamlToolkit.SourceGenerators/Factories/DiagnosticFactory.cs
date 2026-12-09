@@ -251,6 +251,23 @@ internal static class DiagnosticFactory
         Location? location)
         => Diagnostic.Create(DtoMemberNotWrappedDescriptor, location ?? Location.None, memberName, className, reason);
 
+    private static readonly DiagnosticDescriptor DuplicateGeneratedNameDescriptor =
+        new(
+            id: "AtcXamlToolkit0019",
+            title: "Two members generate the same name",
+            messageFormat: "'{0}' is generated once in '{1}': {2}",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "A [DependencyProperty], [StyledProperty] or [AttachedProperty] generates a property, its identifier field and its accessors, and a [RoutedEvent] an event and its identifier, all named after the generated name. When two attributes on the class, or two fields of the class or of the property templates it uses, generate the same name, only the first is generated: the class's own fields come before the templates' fields, in the order they are declared and the templates are listed. The others are left out. Rename a field or set another PropertyName, or leave a template's member out with Exclude.");
+
+    public static Diagnostic CreateDuplicateGeneratedName(
+        string name,
+        string className,
+        string reason,
+        Location? location)
+        => Diagnostic.Create(DuplicateGeneratedNameDescriptor, location ?? Location.None, name, className, reason);
+
     public static Diagnostic CreateMoreThanOneUiDispatcherMember(
         string className,
         string memberNames,

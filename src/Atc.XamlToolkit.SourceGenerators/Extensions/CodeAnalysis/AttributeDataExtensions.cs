@@ -493,7 +493,14 @@ internal static class AttributeDataExtensions
                 }
                 else
                 {
-                    if (arg is { Key: NameConstants.DefaultValue, Value.Kind: TypedConstantKind.Error })
+                    if (arg is { Key: NameConstants.DefaultValue, Value.Kind: TypedConstantKind.Type })
+                    {
+                        // The name of the type alone is not a value: written as typeof.
+                        result.Add(
+                            arg.Key,
+                            arg.Value.ToQualifiedArgument());
+                    }
+                    else if (arg is { Key: NameConstants.DefaultValue, Value.Kind: TypedConstantKind.Error })
                     {
                         syntaxFallback ??= attributeData.SyntaxExtractConstructorArgumentValues();
                         if (syntaxFallback.TryGetValue(arg.Key, out var value))
