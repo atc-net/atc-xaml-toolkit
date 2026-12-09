@@ -1662,6 +1662,8 @@ public partial class UserViewModel : ViewModelBase
 }
 ```
 
+An `[ObservableProperty]` field in the class gets the same property as in a view model, with every option: callbacks, `GeneratePartialHooks`, `[NotifyDataErrorInfo]`, `IsRequired`, copied attributes and XML doc comments, `GenerateDocumentation`. With `UseIsDirty` on, the default, its setter also sets `IsDirty`, like the DTO's properties.
+
 ### 📝 Usage in XAML
 
 ```xml

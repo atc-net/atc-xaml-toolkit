@@ -219,145 +219,16 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
             return;
         }
 
-        var isFirst = true;
+        AppendLine();
 
         foreach (var propertyToGenerate in viewModelToGenerate.CustomProperties)
         {
-            GenerateCustomProperty(propertyToGenerate, viewModelToGenerate.UseIsDirty, isFirst);
-            isFirst = false;
-        }
-    }
-
-    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK - Matches ViewModelBuilderExtensions.GenerateProperty")]
-    private void GenerateCustomProperty(
-        ObservablePropertyToGenerate p,
-        bool useIsDirty,
-        bool isFirstProperty)
-    {
-        if (isFirstProperty)
-        {
-            AppendLine();
-        }
-        else
-        {
-            AppendLineBeforeMember();
-        }
-
-        AppendLine($"public {p.Type} {p.Name}");
-        AppendLine("{");
-        IncreaseIndent();
-        AppendLine($"get => {p.BackingFieldName};");
-
-        if (p.IsReadOnly)
-        {
-            DecreaseIndent();
-            AppendLine("}");
-            return;
-        }
-
-        AppendLine(p.SetterAccessModifier.Length == 0 ? "set" : $"{p.SetterAccessModifier} set");
-        AppendLine("{");
-        IncreaseIndent();
-        AppendLine(p.UseEqualityComparer
-            ? $"if ({QualifiedNames.EqualityComparer}<{p.Type}>.Default.Equals({p.BackingFieldName}, value))"
-            : $"if ({p.BackingFieldName} == value)");
-        AppendLine("{");
-        IncreaseIndent();
-        AppendLine("return;");
-        DecreaseIndent();
-        AppendLine("}");
-        AppendLine();
-
-        if (p.BeforeChangedCallback is not null)
-        {
-            GenerateCallbackInlineCode(p.BeforeChangedCallback);
-            AppendLine();
-        }
-
-        if (p.BroadcastOnChange)
-        {
-            AppendLine($"var oldValue = {p.BackingFieldName};");
-        }
-
-        var nameofName = p.Name.EnsureNameofContent();
-
-        AppendLine($"{p.BackingFieldName} = value;");
-        AppendLine($"RaisePropertyChanged({nameofName});");
-
-        if (!p.PropertyNamesToInvalidate.IsEmpty)
-        {
-            foreach (var propertyNameToInvalidate in p.PropertyNamesToInvalidate)
-            {
-                var nameofPropertyNameToInvalidate = propertyNameToInvalidate.EnsureNameofContent();
-
-                AppendLine($"RaisePropertyChanged({nameofPropertyNameToInvalidate});");
-            }
-        }
-
-        if (!p.CommandNamesToInvalidate.IsEmpty)
-        {
-            foreach (var commandNamesToInvalidate in p.CommandNamesToInvalidate)
-            {
-                var commandNameToInvalidate = commandNamesToInvalidate.EnsureNoNameof();
-
-                AppendLine($"{commandNameToInvalidate}.RaiseCanExecuteChanged();");
-            }
-        }
-
-        if (p.BroadcastOnChange)
-        {
-            AppendLine($"Broadcast({nameofName}, oldValue, value);");
-        }
-
-        if (useIsDirty || p.UseIsDirty)
-        {
-            AppendLine("IsDirty = true;");
-        }
-
-        if (p.AfterChangedCallback is not null)
-        {
-            AppendLine();
-            GenerateCallbackInlineCode(p.AfterChangedCallback);
-        }
-
-        DecreaseIndent();
-        AppendLine("}");
-        DecreaseIndent();
-        AppendLine("}");
-    }
-
-    private void GenerateCallbackInlineCode(string value)
-    {
-        if (value.StartsWith("nameof(", StringComparison.Ordinal) &&
-            value.EndsWith(")", StringComparison.Ordinal))
-        {
-            var valueContent = value.ExtractInnerContent();
-            GenerateCallbackInlineCodeHelper(valueContent);
-        }
-        else
-        {
-            GenerateCallbackInlineCodeHelper(value);
-        }
-    }
-
-    private void GenerateCallbackInlineCodeHelper(string valueContent)
-    {
-        var sa = valueContent.Split([';'], StringSplitOptions.RemoveEmptyEntries);
-        foreach (var s in sa)
-        {
-            var line = s.Trim();
-            if (line.EndsWith(");", StringComparison.Ordinal))
-            {
-                AppendLine(line);
-            }
-            else if (line.EndsWith(")", StringComparison.Ordinal))
-            {
-                AppendLine(line + ";");
-            }
-            else
-            {
-                AppendLine(line + "();");
-            }
+            // The same emission as for view models. The DTO view model's UseIsDirty
+            // applies to its own properties too, as it does to the DTO's.
+            this.GenerateProperty(
+                viewModelToGenerate.UseIsDirty
+                    ? propertyToGenerate with { UseIsDirty = true }
+                    : propertyToGenerate);
         }
     }
 

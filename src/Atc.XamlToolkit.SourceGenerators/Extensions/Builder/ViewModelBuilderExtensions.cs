@@ -37,8 +37,14 @@ internal static class ViewModelBuilderExtensions
         }
     }
 
-    private static void GenerateProperty(
-        ViewModelBuilder builder,
+    /// <summary>
+    /// Appends the property for an [ObservableProperty] field, with every option of the field.
+    /// The DTO view model builder appends its own [ObservableProperty] fields with it too.
+    /// </summary>
+    /// <param name="builder">The builder to append to.</param>
+    /// <param name="p">The property to generate.</param>
+    public static void GenerateProperty(
+        this BuilderBase builder,
         ObservablePropertyToGenerate p)
     {
         // Emit the optional partial-method declarations before the property so
@@ -174,7 +180,7 @@ internal static class ViewModelBuilderExtensions
     }
 
     private static void GenerateCallbackInlineCode(
-        ViewModelBuilder builder,
+        BuilderBase builder,
         string value)
     {
         if (value.StartsWith("nameof(", StringComparison.Ordinal) &&
@@ -190,7 +196,7 @@ internal static class ViewModelBuilderExtensions
     }
 
     private static void GenerateCallbackInlineCodeHelper(
-        ViewModelBuilder builder,
+        BuilderBase builder,
         string valueContent)
     {
         // Check if this is multi-line code (contains line breaks)
@@ -205,7 +211,7 @@ internal static class ViewModelBuilderExtensions
     }
 
     private static void GenerateMultiLineCallbackCode(
-        ViewModelBuilder builder,
+        BuilderBase builder,
         string valueContent)
     {
         // For multi-line code, output as-is with proper semicolon handling
@@ -262,7 +268,7 @@ internal static class ViewModelBuilderExtensions
     }
 
     private static void GenerateSingleLineCallbackCode(
-        ViewModelBuilder builder,
+        BuilderBase builder,
         string valueContent)
     {
         var sa = valueContent.Split([';'], StringSplitOptions.RemoveEmptyEntries);
