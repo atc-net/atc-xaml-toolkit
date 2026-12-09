@@ -50,6 +50,7 @@ public sealed class GeneratorTests_IncrementalCaching_PipelineValues : Generator
         var result = RunGeneratorIncremental<ViewModelGenerator>(source);
 
         AssertTrackedStepIsCached(result, "ViewModelGenerator.INotifyPropertyChangedTarget");
+        AssertTrackedStepIsCached(result, "ViewModelGenerator.INotifyPropertyChangedDeduplicated");
     }
 
     [Theory]

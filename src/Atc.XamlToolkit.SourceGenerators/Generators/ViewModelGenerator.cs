@@ -26,10 +26,10 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
             .Where(static target => target is not null)
             .WithTrackingName("ViewModelGenerator.SemanticTarget")
             .Collect()
-            .Select(static (viewModels, _) => viewModels
-                .GroupBy(vm => vm!.GeneratedFileName, StringComparer.Ordinal)
-                .Select(static group => group.First())
-                .ToImmutableArray())
+            .Select(static (viewModels, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
+                viewModels,
+                static vm => vm.HintNameOrDefault,
+                static (vm, hintName) => vm with { HintName = hintName }))
             .WithTrackingName("ViewModelGenerator.Deduplicated")
             .SelectMany(static (viewModels, _) => viewModels);
 
@@ -47,17 +47,18 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
                 predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsINotifyPropertyChangedTarget(syntaxNode),
                 transform: static (context, _) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(context))
             .Where(static target => target is not null)
-            .WithTrackingName("ViewModelGenerator.INotifyPropertyChangedTarget");
+            .WithTrackingName("ViewModelGenerator.INotifyPropertyChangedTarget")
+            .Collect()
+            .Select(static (targets, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
+                targets,
+                static target => target.HintNameOrDefault,
+                static (target, hintName) => target with { HintName = hintName }))
+            .WithTrackingName("ViewModelGenerator.INotifyPropertyChangedDeduplicated")
+            .SelectMany(static (targets, _) => targets);
 
         context.RegisterSourceOutput(
             inpcTargets,
-            static (spc, target) =>
-            {
-                if (target is not null)
-                {
-                    ExecuteINotifyPropertyChanged(spc, target);
-                }
-            });
+            static (spc, target) => ExecuteINotifyPropertyChanged(spc, target));
 
         ViewModelDiagnosticHelper.RegisterAll(context);
     }
@@ -162,7 +163,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         sb.Append("#nullable disable");
 
         context.AddSource(
-            $"{target.HintName ?? $"{target.NamespaceName}.{target.ClassName}"}.INotifyPropertyChanged.g.cs",
+            $"{target.HintNameOrDefault}.INotifyPropertyChanged.g.cs",
             SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 

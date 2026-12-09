@@ -204,10 +204,13 @@ internal static class ObservableDtoViewModelInspector
         var ignorePropertyNamesArg = attribute.NamedArguments.FirstOrDefault(na => na.Key == NameConstants.IgnorePropertyNames);
         if (ignorePropertyNamesArg is { Key: NameConstants.IgnorePropertyNames, Value.Kind: TypedConstantKind.Array })
         {
-            return ignorePropertyNamesArg.Value.Values
-                .Where(v => v.Value is string)
-                .Select(v => (string)v.Value!)
-                .ToList();
+            // IgnorePropertyNames = null is an array constant without values.
+            return ignorePropertyNamesArg.Value.IsNull
+                ? []
+                : ignorePropertyNamesArg.Value.Values
+                    .Where(v => v.Value is string)
+                    .Select(v => (string)v.Value!)
+                    .ToList();
         }
 
         // Fall back to syntax mode (unit test scenario)
@@ -229,10 +232,13 @@ internal static class ObservableDtoViewModelInspector
         var ignoreMethodNamesArg = attribute.NamedArguments.FirstOrDefault(na => na.Key == NameConstants.IgnoreMethodNames);
         if (ignoreMethodNamesArg is { Key: NameConstants.IgnoreMethodNames, Value.Kind: TypedConstantKind.Array })
         {
-            return ignoreMethodNamesArg.Value.Values
-                .Where(v => v.Value is string)
-                .Select(v => (string)v.Value!)
-                .ToList();
+            // IgnoreMethodNames = null is an array constant without values.
+            return ignoreMethodNamesArg.Value.IsNull
+                ? []
+                : ignoreMethodNamesArg.Value.Values
+                    .Where(v => v.Value is string)
+                    .Select(v => (string)v.Value!)
+                    .ToList();
         }
 
         // Fall back to syntax mode (unit test scenario)

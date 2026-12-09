@@ -26,10 +26,10 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
             .Where(static target => target is not null)
             .WithTrackingName("FrameworkElementGenerator.SemanticTarget")
             .Collect()
-            .Select(static (viewModels, _) => viewModels
-                .GroupBy(vm => vm!.GeneratedFileName, StringComparer.Ordinal)
-                .Select(static group => group.First())
-                .ToImmutableArray())
+            .Select(static (viewModels, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
+                viewModels,
+                static vm => vm.HintNameOrDefault,
+                static (vm, hintName) => vm with { HintName = hintName }))
             .WithTrackingName("FrameworkElementGenerator.Deduplicated")
             .SelectMany(static (viewModels, _) => viewModels);
 
