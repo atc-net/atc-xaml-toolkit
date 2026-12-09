@@ -46,8 +46,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("public static CornerRadius GetCheckCornerRadius(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static void SetCheckCornerRadius(DependencyObject element, CornerRadius value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static CornerRadius GetCheckCornerRadius(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static void SetCheckCornerRadius(global::System.Windows.DependencyObject element, CornerRadius value)", generatedCode, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -71,9 +71,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains($"    {modifier} static readonly DependencyProperty IsFilteredProperty = DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains($"    {modifier} static bool GetIsFiltered(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains($"    {modifier} static void SetIsFiltered(DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains($"    {modifier} static readonly global::System.Windows.DependencyProperty IsFilteredProperty = global::System.Windows.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains($"    {modifier} static bool GetIsFiltered(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains($"    {modifier} static void SetIsFiltered(global::System.Windows.DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public", generatedCode.Replace("public partial class", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
@@ -93,8 +93,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("internal static bool GetIsFiltered(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static void SetIsFiltered(DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static bool GetIsFiltered(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static void SetIsFiltered(global::System.Windows.DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public static partial class DataGridFilter
             {
-                private static readonly DependencyProperty StateProperty = DependencyProperty.RegisterAttached(
+                private static readonly global::System.Windows.DependencyProperty StateProperty = global::System.Windows.DependencyProperty.RegisterAttached(
                     "State",
                     typeof(DataGridFilterState),
                     typeof(DataGridFilter));
@@ -151,9 +151,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("    private static readonly DependencyProperty InternalViewportZoomProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("    private static readonly global::System.Windows.DependencyProperty InternalViewportZoomProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("    private double InternalViewportZoom", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("new PropertyMetadata(defaultValue: 0d));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.PropertyMetadata(defaultValue: 0d));", generatedCode, StringComparison.Ordinal);
         Assert.Contains("        set => SetValue(InternalViewportZoomProperty, value);", generatedCode, StringComparison.Ordinal);
     }
 
@@ -200,7 +200,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("public static readonly DependencyProperty ViewportZoomProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty ViewportZoomProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("\"ViewportZoom\",", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("nameof(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("GetValue", generatedCode, StringComparison.Ordinal);
@@ -223,8 +223,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("    private static readonly DependencyPropertyKey ViewportZoomPropertyKey = DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("    internal static readonly DependencyProperty ViewportZoomProperty = ViewportZoomPropertyKey.DependencyProperty;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("    private static readonly global::System.Windows.DependencyPropertyKey ViewportZoomPropertyKey = global::System.Windows.DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("    internal static readonly global::System.Windows.DependencyProperty ViewportZoomProperty = ViewportZoomPropertyKey.DependencyProperty;", generatedCode, StringComparison.Ordinal);
         Assert.Contains("    internal double ViewportZoom", generatedCode, StringComparison.Ordinal);
         Assert.Contains("        private set => SetValue(ViewportZoomPropertyKey, value);", generatedCode, StringComparison.Ordinal);
     }
@@ -262,10 +262,10 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("internal static readonly Microsoft.UI.Xaml.DependencyProperty CornerSizeProperty = Microsoft.UI.Xaml.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static readonly global::Microsoft.UI.Xaml.DependencyProperty CornerSizeProperty = global::Microsoft.UI.Xaml.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("internal static double GetCornerSize(UIElement element)", generatedCode, StringComparison.Ordinal);
         Assert.Contains("internal static void SetCornerSize(UIElement element, double value)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static readonly Microsoft.UI.Xaml.DependencyProperty StateProperty = Microsoft.UI.Xaml.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::Microsoft.UI.Xaml.DependencyProperty StateProperty = global::Microsoft.UI.Xaml.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("GetState", generatedCode, StringComparison.Ordinal);
     }
 
@@ -303,8 +303,8 @@ public sealed partial class FrameworkElementGeneratorTests
             Environment.NewLine,
             GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
-        Assert.Contains("internal static bool GetIsFiltered(AvaloniaObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("internal static void SetIsFiltered(AvaloniaObject element, bool value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static bool GetIsFiltered(global::Avalonia.AvaloniaObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static void SetIsFiltered(global::Avalonia.AvaloniaObject element, bool value)", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("GetHits", generatedCode, StringComparison.Ordinal);
     }
 
@@ -341,9 +341,9 @@ public sealed partial class FrameworkElementGeneratorTests
             Environment.NewLine,
             GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
-        Assert.Contains("internal static readonly StyledProperty<int> TotalProperty", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static readonly global::Avalonia.StyledProperty<int> TotalProperty", generatedCode, StringComparison.Ordinal);
         Assert.Contains("internal int Total", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static readonly StyledProperty<int> HiddenProperty", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::Avalonia.StyledProperty<int> HiddenProperty", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("int Hidden", generatedCode, StringComparison.Ordinal);
     }
 }

@@ -111,7 +111,7 @@ internal static class FrameworkElementBuilderExtensions
             builder.AppendLine("=> DefaultStyleKeyProperty.OverrideMetadata(");
             builder.IncreaseIndent();
             builder.AppendLine($"typeof({ownerType}),");
-            builder.AppendLine($"new FrameworkPropertyMetadata(typeof({styleType})));");
+            builder.AppendLine($"new {QualifiedNames.WpfFrameworkPropertyMetadata}(typeof({styleType})));");
             builder.DecreaseIndent();
             builder.DecreaseIndent();
             return;
@@ -123,7 +123,7 @@ internal static class FrameworkElementBuilderExtensions
         builder.AppendLine("DefaultStyleKeyProperty.OverrideMetadata(");
         builder.IncreaseIndent();
         builder.AppendLine($"typeof({ownerType}),");
-        builder.AppendLine($"new FrameworkPropertyMetadata(typeof({styleType})));");
+        builder.AppendLine($"new {QualifiedNames.WpfFrameworkPropertyMetadata}(typeof({styleType})));");
         builder.DecreaseIndent();
         builder.DecreaseIndent();
         builder.AppendLine("}");
@@ -266,7 +266,7 @@ internal static class FrameworkElementBuilderExtensions
             // subscribes instead of a static constructor, so the class can still declare its own.
             // The handler runs for every AvaloniaObject the property is attached to.
             builder.AppendLine();
-            builder.AppendLine($"private static readonly System.IDisposable {p.Name.EnsureFirstCharacterToLower()}PropertyChangedSubscription = {p.Name}Property.Changed.AddClassHandler<AvaloniaObject>({p.PropertyChangedCallback});");
+            builder.AppendLine($"private static readonly {QualifiedNames.IDisposable} {p.Name.EnsureFirstCharacterToLower()}PropertyChangedSubscription = {p.Name}Property.Changed.AddClassHandler<{QualifiedNames.AvaloniaObject}>({p.PropertyChangedCallback});");
         }
 
         GenerateClrAttachedMethods(builder, p, xamlPlatform);
@@ -322,7 +322,7 @@ internal static class FrameworkElementBuilderExtensions
         builder.AppendLine();
         builder.AppendLine($"private static {returnType} {p.CoerceValueCallback}(");
         builder.IncreaseIndent();
-        builder.AppendLine("DependencyObject d,");
+        builder.AppendLine($"{QualifiedNames.WpfDependencyObject} d,");
         builder.AppendLine($"{objectType} baseValue)");
 
         if (hasUserCallback)
@@ -333,7 +333,7 @@ internal static class FrameworkElementBuilderExtensions
             builder.AppendLine("{");
             builder.IncreaseIndent();
             builder.AppendLine($"var coerced = {p.UserCoerceValueCallback}(d, baseValue);");
-            builder.AppendLine("return ReferenceEquals(coerced, DependencyProperty.UnsetValue)");
+            builder.AppendLine($"return ReferenceEquals(coerced, {QualifiedNames.WpfDependencyProperty}.UnsetValue)");
             builder.IncreaseIndent();
             builder.AppendLine("? coerced");
             builder.AppendLine($": {hookCall};");
@@ -349,7 +349,7 @@ internal static class FrameworkElementBuilderExtensions
 
         builder.AppendLine();
         builder.AppendLine(isAttached
-            ? $"private static partial {p.Type} {hookName}(DependencyObject d, {p.Type} value);"
+            ? $"private static partial {p.Type} {hookName}({QualifiedNames.WpfDependencyObject} d, {p.Type} value);"
             : $"private partial {p.Type} {hookName}({p.Type} value);");
     }
 
@@ -370,7 +370,7 @@ internal static class FrameworkElementBuilderExtensions
         AppendPropertyIdentifierDocumentation(builder, p, isAttached, xamlPlatform);
 
         var newModifier = p.UseNewKeyword ? "new " : string.Empty;
-        builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly DependencyProperty {p.Name}Property = {p.Name}PropertyKey.DependencyProperty;");
+        builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly {QualifiedNames.WpfDependencyProperty} {p.Name}Property = {p.Name}PropertyKey.DependencyProperty;");
     }
 
     // Emits the static callback that is registered with the property system, and the typed
@@ -396,11 +396,11 @@ internal static class FrameworkElementBuilderExtensions
 
         if (!isAvalonia)
         {
-            senderType = "DependencyObject";
+            senderType = QualifiedNames.DependencyObject(xamlPlatform);
         }
         else if (isAttached)
         {
-            senderType = "AvaloniaObject";
+            senderType = QualifiedNames.AvaloniaObject;
         }
         else
         {
@@ -408,7 +408,9 @@ internal static class FrameworkElementBuilderExtensions
         }
 
         var senderName = isAvalonia && !isAttached ? "sender" : "d";
-        var eventArgsType = isAvalonia ? "AvaloniaPropertyChangedEventArgs" : "DependencyPropertyChangedEventArgs";
+        var eventArgsType = isAvalonia
+            ? QualifiedNames.AvaloniaPropertyChangedEventArgs
+            : QualifiedNames.XamlNamespace(xamlPlatform) + ".DependencyPropertyChangedEventArgs";
 
         var oldValue = isAvalonia ? $"e.GetOldValue<{p.Type}>()" : $"({p.Type})e.OldValue";
         var newValue = isAvalonia ? $"e.GetNewValue<{p.Type}>()" : $"({p.Type})e.NewValue";
@@ -469,10 +471,9 @@ internal static class FrameworkElementBuilderExtensions
         // Platform-specific DependencyProperty type
         var dependencyPropertyType = xamlPlatform switch
         {
-            XamlPlatform.WinUI => "Microsoft.UI.Xaml.DependencyProperty",
-            XamlPlatform.Avalonia when isAttached => "Avalonia.AvaloniaProperty",
-            XamlPlatform.Avalonia => $"StyledProperty<{p.Type}>",
-            _ => "DependencyProperty", // WPF
+            XamlPlatform.Avalonia when isAttached => QualifiedNames.AvaloniaProperty,
+            XamlPlatform.Avalonia => $"{QualifiedNames.AvaloniaStyledProperty}<{p.Type}>",
+            _ => QualifiedNames.XamlNamespace(xamlPlatform) + ".DependencyProperty", // WPF and WinUI
         };
 
         builder.AppendLineBeforeMember();
@@ -483,7 +484,7 @@ internal static class FrameworkElementBuilderExtensions
             AppendPropertyIdentifierDocumentation(builder, p, isAttached, xamlPlatform);
 
             var newModifier = p.UseNewKeyword ? "new " : string.Empty;
-            builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly DependencyProperty {p.Name}Property = {p.AddOwnerOf}.{p.Name}Property.AddOwner(");
+            builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly {QualifiedNames.WpfDependencyProperty} {p.Name}Property = {p.AddOwnerOf}.{p.Name}Property.AddOwner(");
             builder.IncreaseIndent();
             return;
         }
@@ -492,7 +493,7 @@ internal static class FrameworkElementBuilderExtensions
         {
             // A read-only dependency property: the registration returns the key, and the
             // public identifier is taken from the key after the registration.
-            builder.AppendLine($"{p.PropertyKeyAccessModifier} static readonly DependencyPropertyKey {p.Name}PropertyKey = DependencyProperty.{registerMethod}ReadOnly(");
+            builder.AppendLine($"{p.PropertyKeyAccessModifier} static readonly {QualifiedNames.WpfDependencyPropertyKey} {p.Name}PropertyKey = {QualifiedNames.WpfDependencyProperty}.{registerMethod}ReadOnly(");
             builder.IncreaseIndent();
             builder.AppendLine(isAttached || p.IsOwnerTypeStatic || !p.GenerateClrAccessors ? $"\"{p.Name}\"," : $"{p.Name.EnsureNameofContent()},");
             builder.AppendLine($"typeof({p.TypeForTypeOf}),");
@@ -507,11 +508,11 @@ internal static class FrameworkElementBuilderExtensions
         if (xamlPlatform == XamlPlatform.Avalonia)
         {
             var genericParams = isAttached
-                ? $"<{p.OwnerType.RemoveNullableSuffix()}, AvaloniaObject, {p.Type}>"
+                ? $"<{p.OwnerType.RemoveNullableSuffix()}, {QualifiedNames.AvaloniaObject}, {p.Type}>"
                 : $"<{p.OwnerType.RemoveNullableSuffix()}, {p.Type}>";
 
             // For non-attached properties (StyledProperty), use AvaloniaProperty.Register, not StyledProperty<T>.Register
-            const string registrationClass = "Avalonia.AvaloniaProperty";
+            const string registrationClass = QualifiedNames.AvaloniaProperty;
 
             builder.AppendLine(
                 p.UseNewKeyword
@@ -622,6 +623,7 @@ internal static class FrameworkElementBuilderExtensions
 
         // WinUI doesn't support ValidateValueCallback, CoerceValueCallback, Flags, DefaultUpdateSourceTrigger, IsAnimationProhibited
         var isWpf = xamlPlatform == XamlPlatform.Wpf;
+        var propertyMetadata = QualifiedNames.XamlNamespace(xamlPlatform) + ".PropertyMetadata";
 
         if (p.HasAnyMetadata)
         {
@@ -637,11 +639,11 @@ internal static class FrameworkElementBuilderExtensions
                 {
                     if (p.DefaultValue is not null && !"null".Equals(p.DefaultValue))
                     {
-                        builder.AppendLine($"new PropertyMetadata(defaultValue: {p.DefaultValue}),");
+                        builder.AppendLine($"new {propertyMetadata}(defaultValue: {p.DefaultValue}),");
                     }
                     else
                     {
-                        builder.AppendLine("new PropertyMetadata(defaultValue: null),");
+                        builder.AppendLine($"new {propertyMetadata}(defaultValue: null),");
                     }
 
                     builder.DecreaseIndent();
@@ -651,11 +653,11 @@ internal static class FrameworkElementBuilderExtensions
                 {
                     if (p.DefaultValue is not null && !"null".Equals(p.DefaultValue))
                     {
-                        builder.AppendLine($"new PropertyMetadata(defaultValue: {p.DefaultValue}));");
+                        builder.AppendLine($"new {propertyMetadata}(defaultValue: {p.DefaultValue}));");
                     }
                     else
                     {
-                        builder.AppendLine(isWpf ? "new PropertyMetadata());" : "new PropertyMetadata(null));");
+                        builder.AppendLine(isWpf ? $"new {propertyMetadata}());" : $"new {propertyMetadata}(null));");
                     }
 
                     builder.DecreaseIndent();
@@ -669,13 +671,13 @@ internal static class FrameworkElementBuilderExtensions
                 {
                     if (isWpf && p.HasAnyValidateValueCallback)
                     {
-                        GeneratePropertyMetadataExtended(builder, p, endWithComma: true);
+                        GeneratePropertyMetadataExtended(builder, p, xamlPlatform, endWithComma: true);
                         builder.DecreaseIndent();
                         builder.AppendLine($"validateValueCallback: {p.ValidateValueCallback});");
                     }
                     else
                     {
-                        GeneratePropertyMetadataExtended(builder, p, endWithComma: false);
+                        GeneratePropertyMetadataExtended(builder, p, xamlPlatform, endWithComma: false);
                         builder.DecreaseIndent();
                     }
                 }
@@ -699,7 +701,7 @@ internal static class FrameworkElementBuilderExtensions
                     else
                     {
                         // For WinUI, fall back to simple PropertyMetadata
-                        GeneratePropertyMetadataExtended(builder, p, endWithComma: false);
+                        GeneratePropertyMetadataExtended(builder, p, xamlPlatform, endWithComma: false);
                         builder.DecreaseIndent();
                     }
                 }
@@ -717,7 +719,7 @@ internal static class FrameworkElementBuilderExtensions
                     if (p.UsesPropertyKey)
                     {
                         // RegisterReadOnly has no overload without metadata
-                        builder.AppendLine("new PropertyMetadata(),");
+                        builder.AppendLine($"new {propertyMetadata}(),");
                     }
 
                     builder.DecreaseIndent();
@@ -726,13 +728,13 @@ internal static class FrameworkElementBuilderExtensions
                 case true when p.UsesPropertyKey:
                     // RegisterReadOnly has no overload without metadata
                     builder.AppendLine($"typeof({p.OwnerType.RemoveNullableSuffix()}),");
-                    builder.AppendLine(isWpf ? "new PropertyMetadata());" : "new PropertyMetadata(null));");
+                    builder.AppendLine(isWpf ? $"new {propertyMetadata}());" : $"new {propertyMetadata}(null));");
                     builder.DecreaseIndent();
                     break;
                 case false:
                     // WinUI requires PropertyMetadata parameter even if empty
                     builder.AppendLine($"typeof({p.OwnerType.RemoveNullableSuffix()}),");
-                    builder.AppendLine("new PropertyMetadata(default));");
+                    builder.AppendLine($"new {propertyMetadata}(default));");
                     builder.DecreaseIndent();
                     break;
                 default:
@@ -796,7 +798,7 @@ internal static class FrameworkElementBuilderExtensions
         }
 
         builder.AppendLine($"{ownerType},");
-        builder.AppendLine($"new {p.MetadataType ?? NameConstants.FrameworkPropertyMetadata}({arguments}));");
+        builder.AppendLine($"new {QualifiedNames.WpfNamespace}.{p.MetadataType ?? NameConstants.FrameworkPropertyMetadata}({arguments}));");
         builder.DecreaseIndent();
     }
 
@@ -816,13 +818,13 @@ internal static class FrameworkElementBuilderExtensions
 
         if (p.HasAnyValidateValueCallback)
         {
-            builder.AppendLine($"new {p.MetadataType}({arguments}),");
+            builder.AppendLine($"new {QualifiedNames.WpfNamespace}.{p.MetadataType}({arguments}),");
             builder.DecreaseIndent();
             builder.AppendLine($"validateValueCallback: {p.ValidateValueCallback});");
             return;
         }
 
-        builder.AppendLine($"new {p.MetadataType}({arguments}));");
+        builder.AppendLine($"new {QualifiedNames.WpfNamespace}.{p.MetadataType}({arguments}));");
         builder.DecreaseIndent();
     }
 
@@ -882,9 +884,10 @@ internal static class FrameworkElementBuilderExtensions
     private static void GeneratePropertyMetadataExtended(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p,
+        XamlPlatform xamlPlatform,
         bool endWithComma)
     {
-        builder.AppendLine("new PropertyMetadata(");
+        builder.AppendLine($"new {QualifiedNames.XamlNamespace(xamlPlatform)}.PropertyMetadata(");
         builder.IncreaseIndent();
 
         if (p.DefaultValue is not null && !"null".Equals(p.DefaultValue))
@@ -933,7 +936,7 @@ internal static class FrameworkElementBuilderExtensions
             return;
         }
 
-        builder.AppendLine("new FrameworkPropertyMetadata(");
+        builder.AppendLine($"new {QualifiedNames.WpfFrameworkPropertyMetadata}(");
         builder.IncreaseIndent();
 
         if (p.DefaultValue is not null && !"null".Equals(p.DefaultValue))
@@ -1033,7 +1036,7 @@ internal static class FrameworkElementBuilderExtensions
         var arguments = new List<string>
         {
             $"defaultValue: {defaultValue}",
-            $"flags: {(string.IsNullOrEmpty(p.Flags) ? "FrameworkPropertyMetadataOptions.None" : p.Flags)}",
+            $"flags: {(string.IsNullOrEmpty(p.Flags) ? QualifiedNames.WpfFrameworkPropertyMetadataOptions + ".None" : p.Flags)}",
             $"propertyChangedCallback: {(string.IsNullOrEmpty(p.PropertyChangedCallback) ? "null" : p.PropertyChangedCallback)}",
             $"coerceValueCallback: {(string.IsNullOrEmpty(p.CoerceValueCallback) ? "null" : p.CoerceValueCallback)}",
         };
@@ -1052,7 +1055,7 @@ internal static class FrameworkElementBuilderExtensions
             arguments.Add($"defaultUpdateSourceTrigger: {p.DefaultUpdateSourceTrigger}");
         }
 
-        builder.AppendLine("new FrameworkPropertyMetadata(");
+        builder.AppendLine($"new {QualifiedNames.WpfFrameworkPropertyMetadata}(");
         builder.IncreaseIndent();
 
         for (var i = 0; i < arguments.Count - 1; i++)
@@ -1076,11 +1079,7 @@ internal static class FrameworkElementBuilderExtensions
             return;
         }
 
-        var elementType = xamlPlatform switch
-        {
-            XamlPlatform.Avalonia => NameConstants.AvaloniaObject,
-            _ => NameConstants.DependencyObject, // WPF and WinUI
-        };
+        var elementType = QualifiedNames.DependencyObject(xamlPlatform);
 
         builder.AppendLine();
 
@@ -1090,12 +1089,12 @@ internal static class FrameworkElementBuilderExtensions
 
             if (!string.IsNullOrEmpty(p.Category))
             {
-                builder.AppendLine($"[Category(\"{p.Category}\")]");
+                builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
             }
 
             if (!string.IsNullOrEmpty(p.Description))
             {
-                builder.AppendLine($"[Description(\"Get: {p.Description}\")]");
+                builder.AppendLine($"[{QualifiedNames.Description}(\"Get: {p.Description}\")]");
             }
 
             builder.AppendLine($"{p.MemberAccessModifier} static {p.Type} Get{p.Name}({elementType} element)");
@@ -1120,19 +1119,19 @@ internal static class FrameworkElementBuilderExtensions
 
             if (!string.IsNullOrEmpty(p.Category))
             {
-                builder.AppendLine($"[Category(\"{p.Category}\")]");
+                builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
             }
 
             if (!string.IsNullOrEmpty(p.Description))
             {
-                builder.AppendLine($"[Description(\"Set: {p.Description}\")]");
+                builder.AppendLine($"[{QualifiedNames.Description}(\"Set: {p.Description}\")]");
             }
 
             builder.AppendLine($"{p.SetMethodAccessModifier} static void Set{p.Name}({elementType} element, {p.Type} value)");
             builder.IncreaseIndent();
             builder.AppendLine(
                 p.Type.StartsWith("bool", StringComparison.Ordinal) && xamlPlatform != XamlPlatform.Avalonia
-                    ? $"=> element?.SetValue({p.Name}Property, Atc.XamlToolkit.BooleanBoxes.Box(value));"
+                    ? $"=> element?.SetValue({p.Name}Property, {QualifiedNames.BooleanBoxes}.Box(value));"
                     : $"=> element?.SetValue({p.Name}Property, value);");
             builder.DecreaseIndent();
         }
@@ -1142,12 +1141,12 @@ internal static class FrameworkElementBuilderExtensions
 
             if (!string.IsNullOrEmpty(p.Category))
             {
-                builder.AppendLine($"[Category(\"{p.Category}\")]");
+                builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
             }
 
             if (!string.IsNullOrEmpty(p.Description))
             {
-                builder.AppendLine($"[Description(\"{p.Description}\")]");
+                builder.AppendLine($"[{QualifiedNames.Description}(\"{p.Description}\")]");
             }
 
             builder.AppendLine(
@@ -1174,7 +1173,7 @@ internal static class FrameworkElementBuilderExtensions
 
                 builder.AppendLine(
                     p.Type.StartsWith("bool", StringComparison.Ordinal) && xamlPlatform != XamlPlatform.Avalonia
-                        ? $"{setter} => SetValue({p.WritablePropertyIdentifier}, Atc.XamlToolkit.BooleanBoxes.Box(value));"
+                        ? $"{setter} => SetValue({p.WritablePropertyIdentifier}, {QualifiedNames.BooleanBoxes}.Box(value));"
                         : $"{setter} => SetValue({p.WritablePropertyIdentifier}, value);");
             }
 
@@ -1193,11 +1192,7 @@ internal static class FrameworkElementBuilderExtensions
             return;
         }
 
-        var elementType = p.TargetType ?? xamlPlatform switch
-        {
-            XamlPlatform.Avalonia => NameConstants.AvaloniaObject,
-            _ => NameConstants.DependencyObject, // WPF and WinUI
-        };
+        var elementType = p.TargetType ?? QualifiedNames.DependencyObject(xamlPlatform);
 
         builder.AppendLine();
 
@@ -1205,19 +1200,19 @@ internal static class FrameworkElementBuilderExtensions
 
         if (!string.IsNullOrEmpty(p.Category))
         {
-            builder.AppendLine($"[Category(\"{p.Category}\")]");
+            builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
         }
 
         if (!string.IsNullOrEmpty(p.Description))
         {
-            builder.AppendLine($"[Description(\"Get: {p.Description}\")]");
+            builder.AppendLine($"[{QualifiedNames.Description}(\"Get: {p.Description}\")]");
         }
 
         if (p.BrowsableForTargetType &&
             p.TargetType is not null &&
             xamlPlatform == XamlPlatform.Wpf)
         {
-            builder.AppendLine($"[AttachedPropertyBrowsableForType(typeof({p.TargetType}))]");
+            builder.AppendLine($"[{QualifiedNames.WpfAttachedPropertyBrowsableForType}(typeof({p.TargetType}))]");
         }
 
         builder.AppendLine($"{p.MemberAccessModifier} static {p.Type} Get{p.Name}({elementType} {p.ElementParameterName})");
@@ -1241,18 +1236,18 @@ internal static class FrameworkElementBuilderExtensions
 
             if (!string.IsNullOrEmpty(p.Category))
             {
-                builder.AppendLine($"[Category(\"{p.Category}\")]");
+                builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
             }
 
             if (!string.IsNullOrEmpty(p.Description))
             {
-                builder.AppendLine($"[Description(\"Set: {p.Description}\")]");
+                builder.AppendLine($"[{QualifiedNames.Description}(\"Set: {p.Description}\")]");
             }
 
             builder.AppendLine($"{p.SetMethodAccessModifier} static void Set{p.Name}({elementType} {p.ElementParameterName}, {p.Type} value)");
 
             var value = p.Type.StartsWith("bool", StringComparison.Ordinal) && xamlPlatform != XamlPlatform.Avalonia
-                ? "Atc.XamlToolkit.BooleanBoxes.Box(value)"
+                ? $"{QualifiedNames.BooleanBoxes}.Box(value)"
                 : "value";
 
             // By default a null element is ignored
@@ -1341,18 +1336,18 @@ internal static class FrameworkElementBuilderExtensions
 
         if (re.AddOwnerOf is not null)
         {
-            builder.AppendLine($"public static readonly RoutedEvent {re.Name}Event = {re.AddOwnerOf}.{re.Name}Event.AddOwner(typeof({re.OwnerType}));");
+            builder.AppendLine($"public static readonly {QualifiedNames.WpfRoutedEvent} {re.Name}Event = {re.AddOwnerOf}.{re.Name}Event.AddOwner(typeof({re.OwnerType}));");
         }
         else
         {
-            builder.AppendLine($"public static readonly RoutedEvent {re.Name}Event = EventManager.RegisterRoutedEvent(");
+            builder.AppendLine($"public static readonly {QualifiedNames.WpfRoutedEvent} {re.Name}Event = {QualifiedNames.WpfEventManager}.RegisterRoutedEvent(");
             builder.IncreaseIndent();
             builder.AppendLine(re.IsOwnerTypeStatic
                 ? $"name: \"{re.Name}\","
                 : $"name: nameof({re.Name}),");
             builder.AppendLine(string.IsNullOrEmpty(re.RoutingStrategy)
-                ? "routingStrategy: RoutingStrategy.Bubble,"
-                : $"routingStrategy: RoutingStrategy.{re.RoutingStrategy},");
+                ? $"routingStrategy: {QualifiedNames.WpfRoutingStrategy}.Bubble,"
+                : $"routingStrategy: {QualifiedNames.WpfRoutingStrategy}.{re.RoutingStrategy},");
             builder.AppendLine($"handlerType: typeof({re.HandlerTypeName}),");
             builder.AppendLine($"ownerType: typeof({re.OwnerType}));");
             builder.DecreaseIndent();
@@ -1397,16 +1392,16 @@ internal static class FrameworkElementBuilderExtensions
             builder.AppendSummary($"{actionInSummary} a handler for the {re.Name} attached routed event.");
         }
 
-        builder.AppendLine($"public static void {action}{re.Name}Handler(DependencyObject element, {re.HandlerTypeName} handler)");
+        builder.AppendLine($"public static void {action}{re.Name}Handler({QualifiedNames.WpfDependencyObject} element, {re.HandlerTypeName} handler)");
         builder.AppendLine("{");
         builder.IncreaseIndent();
-        builder.AppendLine("if (element is UIElement uiElement)");
+        builder.AppendLine($"if (element is {QualifiedNames.WpfUIElement} uiElement)");
         builder.AppendLine("{");
         builder.IncreaseIndent();
         builder.AppendLine($"uiElement.{action}Handler({re.Name}Event, handler);");
         builder.DecreaseIndent();
         builder.AppendLine("}");
-        builder.AppendLine("else if (element is ContentElement contentElement)");
+        builder.AppendLine($"else if (element is {QualifiedNames.WpfContentElement} contentElement)");
         builder.AppendLine("{");
         builder.IncreaseIndent();
         builder.AppendLine($"contentElement.{action}Handler({re.Name}Event, handler);");
@@ -1435,14 +1430,14 @@ internal static class FrameworkElementBuilderExtensions
                 AppendRaiseMethodSummary(builder, re);
                 builder.AppendLine($"{accessModifier} void Raise{re.Name}()");
                 builder.IncreaseIndent();
-                builder.AppendLine($"=> RaiseEvent(new RoutedEventArgs({re.Name}Event, this));");
+                builder.AppendLine($"=> RaiseEvent(new {QualifiedNames.WpfRoutedEventArgs}({re.Name}Event, this));");
                 builder.DecreaseIndent();
                 break;
             case "RoutedPropertyChangedEventHandler":
                 AppendRaiseMethodSummary(builder, re);
                 builder.AppendLine($"{accessModifier} void Raise{re.Name}({typeArgument} oldValue, {typeArgument} newValue)");
                 builder.IncreaseIndent();
-                builder.AppendLine($"=> RaiseEvent(new RoutedPropertyChangedEventArgs<{typeArgument}>(oldValue, newValue, {re.Name}Event));");
+                builder.AppendLine($"=> RaiseEvent(new {QualifiedNames.WpfRoutedPropertyChangedEventArgs}<{typeArgument}>(oldValue, newValue, {re.Name}Event));");
                 builder.DecreaseIndent();
                 break;
             case "EventHandler":

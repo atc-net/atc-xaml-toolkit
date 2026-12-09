@@ -61,7 +61,7 @@ public sealed partial class FrameworkElementGeneratorTests
             .ToString();
 
         Assert.Contains(
-            "IsDraggableProperty.Changed.AddClassHandler<AvaloniaObject>(OnIsDraggableChanged)",
+            "IsDraggableProperty.Changed.AddClassHandler<global::Avalonia.AvaloniaObject>(OnIsDraggableChanged)",
             generatedCode,
             StringComparison.Ordinal);
     }

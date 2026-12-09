@@ -156,7 +156,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static readonly DependencyProperty IsActiveProperty", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty IsActiveProperty", generatedCode, StringComparison.Ordinal);
         Assert.Contains("private void ResolveTemplateParts()", generatedCode, StringComparison.Ordinal);
     }
 
@@ -224,9 +224,9 @@ public sealed partial class FrameworkElementGeneratorTests
             Environment.NewLine,
             GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
-        Assert.Contains("[global::Avalonia.Controls.Metadata.TemplatePart(\"PART_Overlay\", typeof(Border))]", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("[global::Avalonia.Controls.Metadata.TemplatePart(\"PART_CloseButton\", typeof(Button))]", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("[global::Avalonia.Controls.Metadata.TemplatePart(\"PART_Overlay\", typeof(global::Avalonia.Controls.Border))]", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("[global::Avalonia.Controls.Metadata.TemplatePart(\"PART_CloseButton\", typeof(global::Avalonia.Controls.Button))]", generatedCode, StringComparison.Ordinal);
         Assert.Contains("private void ResolveTemplateParts(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("overlayBorder = e.NameScope.Find<Border>(\"PART_Overlay\");", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("overlayBorder = e.NameScope.Find<global::Avalonia.Controls.Border>(\"PART_Overlay\");", generatedCode, StringComparison.Ordinal);
     }
 }

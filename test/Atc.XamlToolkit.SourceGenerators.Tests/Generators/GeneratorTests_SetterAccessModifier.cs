@@ -106,7 +106,7 @@ public sealed class GeneratorTests_SetterAccessModifier : GeneratorTestBase
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static readonly DependencyProperty SelectedStateMessageProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty SelectedStateMessageProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("private set => SetValue(SelectedStateMessageProperty, value);", generatedCode, StringComparison.Ordinal);
     }
 
@@ -126,8 +126,8 @@ public sealed class GeneratorTests_SetterAccessModifier : GeneratorTestBase
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static bool GetIsDraggable(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("internal static void SetIsDraggable(DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static bool GetIsDraggable(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static void SetIsDraggable(global::System.Windows.DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyKey", generatedCode, StringComparison.Ordinal);
     }
 

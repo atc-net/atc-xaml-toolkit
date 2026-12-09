@@ -11,14 +11,14 @@ internal static class RelayCommandToGenerateExtensions
     public static string GetInterfaceType(
         this RelayCommandToGenerate relayCommandToGenerate)
         => relayCommandToGenerate.UseTask
-            ? NameConstants.IRelayCommandAsync
-            : NameConstants.IRelayCommand;
+            ? QualifiedNames.IRelayCommandAsync
+            : QualifiedNames.IRelayCommand;
 
     public static string GetImplementationType(
         this RelayCommandToGenerate relayCommandToGenerate)
         => relayCommandToGenerate.UseTask
-            ? NameConstants.RelayCommandAsync
-            : NameConstants.RelayCommand;
+            ? QualifiedNames.RelayCommandAsync
+            : QualifiedNames.RelayCommand;
 
     public static string GetCommandAsPropertyName(
         this RelayCommandToGenerate relayCommandToGenerate)

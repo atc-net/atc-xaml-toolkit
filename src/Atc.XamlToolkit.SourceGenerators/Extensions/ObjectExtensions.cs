@@ -32,7 +32,8 @@ internal static class ObjectExtensions
     public static string? TransformDefaultValueIfNeeded(
         this object? defaultValue,
         string type,
-        XamlPlatform xamlPlatform)
+        XamlPlatform xamlPlatform,
+        string? qualifiedType = null)
     {
         if (defaultValue is null)
         {
@@ -50,7 +51,7 @@ internal static class ObjectExtensions
             if (type.Contains("List"))
             {
                 var listElements = string.Join(", ", sa.Select(x => $"\"{x.Trim()}\""));
-                return $"new List<string> {{ {listElements} }}";
+                return $"new {QualifiedNames.ListOfString} {{ {listElements} }}";
             }
         }
 
@@ -65,8 +66,8 @@ internal static class ObjectExtensions
                 {
                     strDefaultValue = strDefaultValue.ToLowerInvariant() switch
                     {
-                        "true" => "Atc.XamlToolkit.BooleanBoxes.TrueBox",
-                        "false" => "Atc.XamlToolkit.BooleanBoxes.FalseBox",
+                        "true" => QualifiedNames.BooleanBoxes + ".TrueBox",
+                        "false" => QualifiedNames.BooleanBoxes + ".FalseBox",
                         _ => strDefaultValue,
                     };
                 }
@@ -346,9 +347,11 @@ internal static class ObjectExtensions
 
             case "FontFamily":
             {
+                // Written as the property's own type, so a FontFamily of the consumer cannot take its place.
+                var fontFamilyType = (qualifiedType ?? lastPart).RemoveNullableSuffix();
                 strDefaultValue = strDefaultValue.Length == 0
-                    ? "new FontFamily(\"Arial\")"
-                    : $"new FontFamily(\"{strDefaultValue}\")";
+                    ? $"new {fontFamilyType}(\"Arial\")"
+                    : $"new {fontFamilyType}(\"{strDefaultValue}\")";
                 break;
             }
         }

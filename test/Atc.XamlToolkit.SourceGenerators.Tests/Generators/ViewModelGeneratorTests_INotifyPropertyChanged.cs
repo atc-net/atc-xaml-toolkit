@@ -26,19 +26,19 @@ public sealed partial class ViewModelGeneratorTests
 
             namespace TestNamespace;
 
-            public partial class Customer : INotifyPropertyChanged
+            public partial class Customer : global::System.ComponentModel.INotifyPropertyChanged
             {
-                public event PropertyChangedEventHandler? PropertyChanged;
+                public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
-                protected void RaisePropertyChanged([CallerMemberName] string? propertyName = null)
-                    => PropertyChanged?.Invoke(this, Atc.XamlToolkit.Mvvm.PropertyChangedEventArgsCache.Get(propertyName));
+                protected void RaisePropertyChanged([global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+                    => PropertyChanged?.Invoke(this, global::Atc.XamlToolkit.Mvvm.PropertyChangedEventArgsCache.Get(propertyName));
 
-                protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+                protected void OnPropertyChanged([global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
                     => RaisePropertyChanged(propertyName);
 
-                protected bool Set<T>(ref T field, T newValue, [CallerMemberName] string? propertyName = null)
+                protected bool Set<T>(ref T field, T newValue, [global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
                 {
-                    if (EqualityComparer<T>.Default.Equals(field, newValue))
+                    if (global::System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, newValue))
                     {
                         return false;
                     }
@@ -87,7 +87,7 @@ public sealed partial class ViewModelGeneratorTests
             generatorResult.GeneratorResult.GeneratedSources
                 .Select(s => s.SourceText.ToString()));
 
-        combined.Should().Contain("public event PropertyChangedEventHandler? PropertyChanged;");
+        combined.Should().Contain("public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;");
         combined.Should().Contain("protected void RaisePropertyChanged");
         combined.Should().Contain("public string Name");
         combined.Should().Contain("RaisePropertyChanged(nameof(Name));");
@@ -124,7 +124,7 @@ public sealed partial class ViewModelGeneratorTests
             Environment.NewLine,
             GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
-        Assert.Contains("public event PropertyChangedEventHandler? PropertyChanged;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;", generatedCode, StringComparison.Ordinal);
         Assert.Contains("public string FirstName", generatedCode, StringComparison.Ordinal);
     }
 

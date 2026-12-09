@@ -33,14 +33,14 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty ModeProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty ModeProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Mode),
-                    typeof(Mode?),
+                    typeof(global::TestNamespace.Mode?),
                     typeof(MyControl));
 
-                public Mode? Mode
+                public global::TestNamespace.Mode? Mode
                 {
-                    get => (Mode?)GetValue(ModeProperty);
+                    get => (global::TestNamespace.Mode?)GetValue(ModeProperty);
                     set => SetValue(ModeProperty, value);
                 }
             }
@@ -82,14 +82,14 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty SelectionProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty SelectionProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Selection),
-                    typeof(Range?),
+                    typeof(global::TestNamespace.Range?),
                     typeof(MyControl));
 
-                public Range? Selection
+                public global::TestNamespace.Range? Selection
                 {
-                    get => (Range?)GetValue(SelectionProperty);
+                    get => (global::TestNamespace.Range?)GetValue(SelectionProperty);
                     set => SetValue(SelectionProperty, value);
                 }
             }
@@ -131,14 +131,14 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty PersonProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty PersonProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Person),
-                    typeof(Person),
+                    typeof(global::TestNamespace.Person),
                     typeof(MyControl));
 
-                public Person? Person
+                public global::TestNamespace.Person? Person
                 {
-                    get => (Person?)GetValue(PersonProperty);
+                    get => (global::TestNamespace.Person?)GetValue(PersonProperty);
                     set => SetValue(PersonProperty, value);
                 }
             }
@@ -176,14 +176,14 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                public static readonly DependencyProperty LookupProperty = DependencyProperty.Register(
+                public static readonly global::System.Windows.DependencyProperty LookupProperty = global::System.Windows.DependencyProperty.Register(
                     nameof(Lookup),
-                    typeof(Dictionary<string, Dictionary<int, List<string>>>),
+                    typeof(global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.List<string>>>),
                     typeof(MyControl));
 
-                public Dictionary<string, Dictionary<int, List<string>>> Lookup
+                public global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.List<string>>> Lookup
                 {
-                    get => (Dictionary<string, Dictionary<int, List<string>>>)GetValue(LookupProperty);
+                    get => (global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.List<string>>>)GetValue(LookupProperty);
                     set => SetValue(LookupProperty, value);
                 }
             }
@@ -215,9 +215,9 @@ public sealed partial class FrameworkElementGeneratorTests
         var generatedCode = RunGenerator<FrameworkElementGenerator>(inputCode)
             .GeneratorResult.GeneratedSources[0].SourceText.ToString();
 
-        Assert.Contains("typeof(List<string>[]),", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public List<string>[] Lists", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("get => (List<string>[])GetValue(ListsProperty);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::System.Collections.Generic.List<string>[]),", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public global::System.Collections.Generic.List<string>[] Lists", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("get => (global::System.Collections.Generic.List<string>[])GetValue(ListsProperty);", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -244,8 +244,8 @@ public sealed partial class FrameworkElementGeneratorTests
         var generatedCode = RunGenerator<FrameworkElementGenerator>(inputCode)
             .GeneratorResult.GeneratedSources[0].SourceText.ToString();
 
-        Assert.Contains("typeof(Outer.Inner),", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public Outer.Inner Nested", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::TestNamespace.Outer.Inner),", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public global::TestNamespace.Outer.Inner Nested", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -266,6 +266,6 @@ public sealed partial class FrameworkElementGeneratorTests
         var generatedCode = RunGenerator<FrameworkElementGenerator>(inputCode)
             .GeneratorResult.GeneratedSources[0].SourceText.ToString();
 
-        Assert.Contains("new PropertyMetadata(defaultValue: (nint)5)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.PropertyMetadata(defaultValue: (nint)5)", generatedCode, StringComparison.Ordinal);
     }
 }

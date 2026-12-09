@@ -249,7 +249,7 @@ internal static class FrameworkElementGeneratorHelper
         if (attribute.ConstructorArguments.Length == 1 &&
             attribute.ConstructorArguments[0].Value is ITypeSymbol styleType)
         {
-            styleTypeName = styleType.ToGeneratedCodeTypeName();
+            styleTypeName = styleType.ToFullyQualifiedTypeName();
             styleType.AddRequiredNamespacesTo(requiredNamespaces);
         }
         else if (attribute.ApplicationSyntaxReference?.GetSyntax() is AttributeSyntax { ArgumentList.Arguments: { Count: > 0 } arguments } &&

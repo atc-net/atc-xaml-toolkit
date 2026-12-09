@@ -208,15 +208,16 @@ public static class StringExtensions
 
     public static string RemoveTaskDotRun(this string value)
     {
+        const string prefix = QualifiedNames.TaskRun + "(";
+
         if (string.IsNullOrEmpty(value) ||
-            !value.StartsWith("Task.Run(", StringComparison.Ordinal))
+            !value.StartsWith(prefix, StringComparison.Ordinal))
         {
             return value;
         }
 
-        value = value.Replace("Task.Run(", string.Empty);
-        value = value.Substring(0, value.Length - 1);
-        return value;
+        // The arguments of the call: without the prefix and the closing parenthesis.
+        return value.Substring(prefix.Length, value.Length - prefix.Length - 1);
     }
 
     public static string RemoveNullableSuffix(this string value)

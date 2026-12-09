@@ -27,13 +27,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class MyControl
             {
-                private static readonly DependencyPropertyKey SummaryTextPropertyKey = DependencyProperty.RegisterReadOnly(
+                private static readonly global::System.Windows.DependencyPropertyKey SummaryTextPropertyKey = global::System.Windows.DependencyProperty.RegisterReadOnly(
                     nameof(SummaryText),
                     typeof(string),
                     typeof(MyControl),
-                    new PropertyMetadata());
+                    new global::System.Windows.PropertyMetadata());
 
-                public static readonly DependencyProperty SummaryTextProperty = SummaryTextPropertyKey.DependencyProperty;
+                public static readonly global::System.Windows.DependencyProperty SummaryTextProperty = SummaryTextPropertyKey.DependencyProperty;
 
                 public string SummaryText
                 {
@@ -66,9 +66,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("private static readonly DependencyPropertyKey SelectedCountPropertyKey = DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("new PropertyMetadata(defaultValue: 3));", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static readonly DependencyProperty SelectedCountProperty = SelectedCountPropertyKey.DependencyProperty;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::System.Windows.DependencyPropertyKey SelectedCountPropertyKey = global::System.Windows.DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.PropertyMetadata(defaultValue: 3));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty SelectedCountProperty = SelectedCountPropertyKey.DependencyProperty;", generatedCode, StringComparison.Ordinal);
         Assert.Contains("internal set => SetValue(SelectedCountPropertyKey, value);", generatedCode, StringComparison.Ordinal);
     }
 
@@ -92,7 +92,7 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                     typeof(MyControl),
-                    new PropertyMetadata(),
+                    new global::System.Windows.PropertyMetadata(),
             """.EnsureEnvironmentNewLines(),
             generatedCode.EnsureEnvironmentNewLines(),
             StringComparison.Ordinal);
@@ -115,11 +115,11 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("private static readonly DependencyPropertyKey IsFilteredPropertyKey = DependencyProperty.RegisterAttachedReadOnly(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static readonly DependencyProperty IsFilteredProperty = IsFilteredPropertyKey.DependencyProperty;", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static bool GetIsFiltered(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static void SetIsFiltered(DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("=> element?.SetValue(IsFilteredPropertyKey, Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::System.Windows.DependencyPropertyKey IsFilteredPropertyKey = global::System.Windows.DependencyProperty.RegisterAttachedReadOnly(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty IsFilteredProperty = IsFilteredPropertyKey.DependencyProperty;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static bool GetIsFiltered(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static void SetIsFiltered(global::System.Windows.DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("=> element?.SetValue(IsFilteredPropertyKey, global::Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("public static readonly DependencyProperty SummaryTextProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty SummaryTextProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyKey", generatedCode, StringComparison.Ordinal);
         Assert.Contains("set => SetValue(SummaryTextProperty, value);", generatedCode, StringComparison.Ordinal);
     }

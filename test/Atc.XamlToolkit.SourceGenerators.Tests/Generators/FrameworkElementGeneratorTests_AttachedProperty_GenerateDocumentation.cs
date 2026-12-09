@@ -31,23 +31,23 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the IsDraggable attached property.
                 /// </summary>
-                public static readonly DependencyProperty IsDraggableProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty IsDraggableProperty = global::System.Windows.DependencyProperty.RegisterAttached(
                     "IsDraggable",
                     typeof(bool),
                     typeof(DragBehavior),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets the IsDraggable attached property value.
                 /// </summary>
-                public static bool GetIsDraggable(DependencyObject element)
+                public static bool GetIsDraggable(global::System.Windows.DependencyObject element)
                     => (bool)element.GetValue(IsDraggableProperty);
 
                 /// <summary>
                 /// Sets the IsDraggable attached property value.
                 /// </summary>
-                public static void SetIsDraggable(DependencyObject element, bool value)
-                    => element?.SetValue(IsDraggableProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                public static void SetIsDraggable(global::System.Windows.DependencyObject element, bool value)
+                    => element?.SetValue(IsDraggableProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
             }
 
             #nullable disable
@@ -83,17 +83,17 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public static partial class DragBehavior
             {
-                public static readonly DependencyProperty IsDraggableProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty IsDraggableProperty = global::System.Windows.DependencyProperty.RegisterAttached(
                     "IsDraggable",
                     typeof(bool),
                     typeof(DragBehavior),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
-                public static bool GetIsDraggable(DependencyObject element)
+                public static bool GetIsDraggable(global::System.Windows.DependencyObject element)
                     => (bool)element.GetValue(IsDraggableProperty);
 
-                public static void SetIsDraggable(DependencyObject element, bool value)
-                    => element?.SetValue(IsDraggableProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                public static void SetIsDraggable(global::System.Windows.DependencyObject element, bool value)
+                    => element?.SetValue(IsDraggableProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
             }
 
             #nullable disable
@@ -136,23 +136,23 @@ public sealed partial class FrameworkElementGeneratorTests
                 /// <summary>
                 /// Identifies the IsDraggable attached property.
                 /// </summary>
-                public static readonly DependencyProperty IsDraggableProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty IsDraggableProperty = global::System.Windows.DependencyProperty.RegisterAttached(
                     "IsDraggable",
                     typeof(bool),
                     typeof(DragBehavior),
-                    new PropertyMetadata(defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox));
+                    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
 
                 /// <summary>
                 /// Gets the IsDraggable attached property value.
                 /// </summary>
-                public static bool GetIsDraggable(DependencyObject element)
+                public static bool GetIsDraggable(global::System.Windows.DependencyObject element)
                     => (bool)element.GetValue(IsDraggableProperty);
 
                 /// <summary>
                 /// Sets the IsDraggable attached property value.
                 /// </summary>
-                public static void SetIsDraggable(DependencyObject element, bool value)
-                    => element?.SetValue(IsDraggableProperty, Atc.XamlToolkit.BooleanBoxes.Box(value));
+                public static void SetIsDraggable(global::System.Windows.DependencyObject element, bool value)
+                    => element?.SetValue(IsDraggableProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
             }
 
             #nullable disable

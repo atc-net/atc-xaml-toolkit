@@ -105,7 +105,7 @@ internal static class RoutedEventInspector
         var fieldArgumentValues = fieldPropertyAttribute.ExtractConstructorArgumentValues();
 
         var routingStrategy = "Bubble";
-        var handlerTypeName = NameConstants.RoutedEventHandler;
+        var handlerTypeName = QualifiedNames.WpfRoutedEventHandler;
 
         if (fieldArgumentValues.Count > 0)
         {
@@ -131,7 +131,7 @@ internal static class RoutedEventInspector
         var handlerTypeSymbol = GetHandlerTypeSymbol(fieldPropertyAttribute);
         if (handlerTypeSymbol is { IsUnboundGenericType: false, TypeKind: not TypeKind.Error })
         {
-            handlerTypeName = handlerTypeSymbol.ToDisplayString();
+            handlerTypeName = handlerTypeSymbol.ToFullyQualifiedTypeName();
         }
 
         handlerTypeName = GetHandlerTypeClosedByTemplate(fieldSymbol, fieldPropertyAttribute) ?? handlerTypeName;
@@ -142,7 +142,7 @@ internal static class RoutedEventInspector
         var hasUnboundHandlerType = handlerTypeName.Contains("<>") || handlerTypeName.Contains("<,");
         if (hasUnboundHandlerType)
         {
-            handlerTypeName = NameConstants.RoutedEventHandler;
+            handlerTypeName = QualifiedNames.WpfRoutedEventHandler;
         }
 
         var documentationComments = fieldSymbol.ExtractDocumentationComments();

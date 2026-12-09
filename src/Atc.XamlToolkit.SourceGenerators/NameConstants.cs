@@ -7,12 +7,10 @@ internal static class NameConstants
     public const string AttachedProperty = nameof(AttachedProperty);
     public const string AttachedPropertyAttribute = nameof(AttachedPropertyAttribute);
     public const string AutoSetIsBusy = nameof(AutoSetIsBusy);
-    public const string AvaloniaObject = nameof(AvaloniaObject);
     public const string BeforeChangedCallback = nameof(BeforeChangedCallback);
     public const string Behavior = nameof(Behavior);
     public const string BroadcastOnChange = nameof(BroadcastOnChange);
     public const string CancellationToken = nameof(CancellationToken);
-    public const string CancellationTokenNone = nameof(CancellationToken) + ".None";
     public const string CanExecute = nameof(CanExecute);
     public const string Category = nameof(Category);
     public const string Command = nameof(Command);
@@ -47,8 +45,6 @@ internal static class NameConstants
     public const string INotifyPropertyChangedAttribute = nameof(INotifyPropertyChangedAttribute);
     public const string IObservableObject = nameof(IObservableObject);
     public const string InvertCanExecute = nameof(InvertCanExecute);
-    public const string IRelayCommand = nameof(IRelayCommand);
-    public const string IRelayCommandAsync = nameof(IRelayCommandAsync);
     public const string IsAnimationProhibited = nameof(IsAnimationProhibited);
     public const string IsRequired = nameof(IsRequired);
     public const string MainWindowViewModelBase = nameof(MainWindowViewModelBase);
@@ -72,7 +68,6 @@ internal static class NameConstants
     public const string Register = nameof(Register);
     public const string RegisterAttached = nameof(RegisterAttached);
     public const string RelayCommand = nameof(RelayCommand);
-    public const string RelayCommandAsync = nameof(RelayCommandAsync);
     public const string RelayCommandAttribute = nameof(RelayCommandAttribute);
     public const string TemplatePartField = nameof(TemplatePartField);
     public const string TemplatePartFieldAttribute = nameof(TemplatePartFieldAttribute);

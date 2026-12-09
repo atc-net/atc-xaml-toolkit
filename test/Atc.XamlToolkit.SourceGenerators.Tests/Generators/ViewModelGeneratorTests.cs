@@ -792,9 +792,9 @@ public sealed partial class ViewModelGeneratorTests : GeneratorTestBase
 
             public partial class TestViewModel
             {
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(Save);
 
                 public string Name
                 {

@@ -39,7 +39,7 @@ public sealed class GeneratorTests_ConversionFindings : GeneratorTestBase
 
         var (generatedCode, _) = Generate<FrameworkElementGenerator>(inputCode);
 
-        Assert.Contains($"    {modifier} static readonly DependencyPropertyKey ParentWindowPropertyKey = DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains($"    {modifier} static readonly global::System.Windows.DependencyPropertyKey ParentWindowPropertyKey = global::System.Windows.DependencyProperty.RegisterReadOnly(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("        private set => SetValue(ParentWindowPropertyKey, value);", generatedCode, StringComparison.Ordinal);
     }
 
@@ -62,8 +62,8 @@ public sealed class GeneratorTests_ConversionFindings : GeneratorTestBase
 
         var (generatedCode, _) = Generate<FrameworkElementGenerator>(inputCode);
 
-        Assert.Contains("internal static readonly DependencyPropertyKey IsColumnFilterActivePropertyKey", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("private static readonly DependencyPropertyKey IsFilteredPropertyKey", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static readonly global::System.Windows.DependencyPropertyKey IsColumnFilterActivePropertyKey", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::System.Windows.DependencyPropertyKey IsFilteredPropertyKey", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class GeneratorTests_ConversionFindings : GeneratorTestBase
                 /// Identifies the IsEnabled attached property, which turns the
                 /// column filters of a grid on.
                 /// </summary>
-                public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty IsEnabledProperty = global::System.Windows.DependencyProperty.RegisterAttached(
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class GeneratorTests_ConversionFindings : GeneratorTestBase
                 /// <summary>
                 /// Identifies the SearchText attached property.
                 /// </summary>
-                public static readonly DependencyProperty SearchTextProperty = DependencyProperty.RegisterAttached(
+                public static readonly global::System.Windows.DependencyProperty SearchTextProperty = global::System.Windows.DependencyProperty.RegisterAttached(
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);

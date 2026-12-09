@@ -32,9 +32,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class TestControl
             {
-                private IRelayCommandAsync? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? saveCommand;
 
-                public IRelayCommandAsync SaveCommand => saveCommand ??= new RelayCommandAsync(Save);
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Save);
 
                 public void DisposeCommands()
                 {

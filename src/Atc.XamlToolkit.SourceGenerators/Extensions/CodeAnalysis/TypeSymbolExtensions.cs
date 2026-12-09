@@ -4,16 +4,35 @@ internal static class TypeSymbolExtensions
 {
     private const string ToolkitNamespace = "Atc.XamlToolkit";
 
-    // The type as it is written in generated code: C# keywords for the built-in types,
-    // no namespace (the generated file imports it), but containing types kept.
+    // The short name of the type: C# keywords for the built-in types, no namespace, but
+    // containing types kept. The default value of a property is worked out from it.
     private static readonly SymbolDisplayFormat GeneratedCodeTypeNameFormat = new(
         globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes | SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
+    // The type with global:: and its full namespace, so that no type or namespace of the
+    // consumer can take its place; C# keywords for the built-in types.
+    private static readonly SymbolDisplayFormat FullyQualifiedTypeNameFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
+            SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
     /// <summary>
-    /// Gets the name of the type as it should be written in generated code.
+    /// Gets the name of the type with <c>global::</c> and its full namespace, as generated code
+    /// writes it. A type that cannot be resolved keeps the name it is written with.
+    /// </summary>
+    /// <param name="typeSymbol">The type.</param>
+    /// <returns>The fully qualified type name, including containing types, type arguments and array ranks.</returns>
+    public static string ToFullyQualifiedTypeName(this ITypeSymbol typeSymbol)
+        => typeSymbol.TypeKind == TypeKind.Error
+            ? typeSymbol.ToDisplayString()
+            : typeSymbol.ToDisplayString(FullyQualifiedTypeNameFormat);
+
+    /// <summary>
+    /// Gets the short name of the type, which the default value of a property is worked out from
+    /// (<c>Thickness</c>, <c>Color</c>, ...). Generated code writes the type with
+    /// <see cref="ToFullyQualifiedTypeName"/> instead.
     /// </summary>
     /// <param name="typeSymbol">The type.</param>
     /// <returns>The type name without namespace, including containing types, type arguments and array ranks.</returns>

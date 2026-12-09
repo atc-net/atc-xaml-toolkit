@@ -91,7 +91,7 @@ internal static class ObservablePropertyInspector
         var backingFieldName = fieldSymbol.Name == "value"
             ? "this.value"
             : fieldSymbol.Name.EscapeKeyword();
-        var propertyType = fieldSymbol.Type.ToString();
+        var propertyType = fieldSymbol.Type.ToFullyQualifiedTypeName();
 
         var fieldArgumentValues = fieldPropertyAttribute.ExtractConstructorArgumentValues();
 

@@ -334,7 +334,7 @@ public sealed class GeneratorTests_ViewModelReviewFindings : GeneratorTestBase
 
         var generatedCode = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
-        Assert.Contains("private static readonly StyledProperty<int> AProperty", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("private static readonly global::Avalonia.StyledProperty<int> AProperty", generatedCode, StringComparison.Ordinal);
         Assert.Contains("private int A", generatedCode, StringComparison.Ordinal);
         Assert.Contains("internal set => SetValue(BProperty, value);", generatedCode, StringComparison.Ordinal);
     }

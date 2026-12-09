@@ -41,9 +41,9 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
 
             public partial class TestViewModel
             {
-                private IRelayCommand? saveCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommand? saveCommand;
 
-                public IRelayCommand SaveCommand => saveCommand ??= new RelayCommand(
+                public global::Atc.XamlToolkit.Command.IRelayCommand SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(
                     () =>
                     {
                         global::Atc.XamlToolkit.Threading.IUiDispatcher? uiDispatcher0 = this.uiDispatcher;
@@ -53,7 +53,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
                         }
                         else
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 dispatcher1.InvokeIfRequired(() => IsBusy = true);
@@ -77,7 +77,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
                             }
                             else
                             {
-                                var dispatcher3 = Application.Current?.Dispatcher;
+                                var dispatcher3 = global::System.Windows.Application.Current?.Dispatcher;
                                 if (dispatcher3 is not null)
                                 {
                                     dispatcher3.InvokeIfRequired(() => IsBusy = false);
@@ -133,9 +133,9 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
 
             public partial class TestViewModel
             {
-                private IRelayCommandAsync? loadAsyncCommand;
+                private global::Atc.XamlToolkit.Command.IRelayCommandAsync? loadAsyncCommand;
 
-                public IRelayCommandAsync LoadAsyncCommand => loadAsyncCommand ??= new RelayCommandAsync(
+                public global::Atc.XamlToolkit.Command.IRelayCommandAsync LoadAsyncCommand => loadAsyncCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     async () =>
                     {
                         global::Atc.XamlToolkit.Threading.IUiDispatcher? uiDispatcher0 = this.UiDispatcher;
@@ -147,7 +147,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
                         }
                         else
                         {
-                            var dispatcher1 = Application.Current?.Dispatcher;
+                            var dispatcher1 = global::System.Windows.Application.Current?.Dispatcher;
                             if (dispatcher1 is not null)
                             {
                                 await dispatcher1
@@ -175,7 +175,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
                             }
                             else
                             {
-                                var dispatcher3 = Application.Current?.Dispatcher;
+                                var dispatcher3 = global::System.Windows.Application.Current?.Dispatcher;
                                 if (dispatcher3 is not null)
                                 {
                                     await dispatcher3
@@ -325,7 +325,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
         var generatedCode = GetGeneratedCode(inputCode);
 
         Assert.DoesNotContain("IUiDispatcher", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("var dispatcher0 = Application.Current?.Dispatcher;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("var dispatcher0 = global::System.Windows.Application.Current?.Dispatcher;", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -626,7 +626,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
 
         var generatedCode = GetGeneratedCode(inputCode);
 
-        Assert.Contains("var dispatcherQueue0 = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("var dispatcherQueue0 = global::Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();", generatedCode, StringComparison.Ordinal);
         Assert.Contains("IUiDispatcher? uiDispatcher1 = this.uiDispatcher;", generatedCode, StringComparison.Ordinal);
         Assert.Contains("dispatcherQueue0.InvokeIfRequired(() => IsBusy = true);", generatedCode, StringComparison.Ordinal);
     }
@@ -675,7 +675,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
         var generatedCode = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
         Assert.Contains("IUiDispatcher? uiDispatcher", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("Avalonia.Threading.Dispatcher.UIThread", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("global::Avalonia.Threading.Dispatcher.UIThread", generatedCode, StringComparison.Ordinal);
     }
 
     private static string GetGeneratedCode(string inputCode)

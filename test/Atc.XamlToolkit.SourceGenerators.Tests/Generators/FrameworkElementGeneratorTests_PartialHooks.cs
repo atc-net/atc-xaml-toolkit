@@ -23,8 +23,8 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                 private static void OnCountPropertyChangedCallback(
-                    DependencyObject d,
-                    DependencyPropertyChangedEventArgs e)
+                    global::System.Windows.DependencyObject d,
+                    global::System.Windows.DependencyPropertyChangedEventArgs e)
                     => ((MyControl)d).OnCountChanged((int)e.OldValue, (int)e.NewValue);
 
                 partial void OnCountChanged(int oldValue, int newValue);
@@ -57,8 +57,8 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                 private static void OnCountPropertyChangedCallback(
-                    DependencyObject d,
-                    DependencyPropertyChangedEventArgs e)
+                    global::System.Windows.DependencyObject d,
+                    global::System.Windows.DependencyPropertyChangedEventArgs e)
                 {
                     OnAnyChanged(d, e);
                     ((MyControl)d).OnCountChanged((int)e.OldValue, (int)e.NewValue);
@@ -111,11 +111,11 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                 private static void OnIsDraggablePropertyChangedCallback(
-                    DependencyObject d,
-                    DependencyPropertyChangedEventArgs e)
+                    global::System.Windows.DependencyObject d,
+                    global::System.Windows.DependencyPropertyChangedEventArgs e)
                     => OnIsDraggableChanged(d, (bool)e.OldValue, (bool)e.NewValue);
 
-                static partial void OnIsDraggableChanged(DependencyObject d, bool oldValue, bool newValue);
+                static partial void OnIsDraggableChanged(global::System.Windows.DependencyObject d, bool oldValue, bool newValue);
             """.EnsureEnvironmentNewLines(),
             generatedCode.EnsureEnvironmentNewLines(),
             StringComparison.Ordinal);
@@ -167,6 +167,6 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains("=> sender.OnCountChanged(e.GetOldValue<int>(), e.GetNewValue<int>());", generatedCode, StringComparison.Ordinal);
         Assert.Contains("partial void OnCountChanged(int oldValue, int newValue);", generatedCode, StringComparison.Ordinal);
         Assert.Contains("=> OnIsDraggableChanged(d, e.GetOldValue<bool>(), e.GetNewValue<bool>());", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("static partial void OnIsDraggableChanged(AvaloniaObject d, bool oldValue, bool newValue);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("static partial void OnIsDraggableChanged(global::Avalonia.AvaloniaObject d, bool oldValue, bool newValue);", generatedCode, StringComparison.Ordinal);
     }
 }

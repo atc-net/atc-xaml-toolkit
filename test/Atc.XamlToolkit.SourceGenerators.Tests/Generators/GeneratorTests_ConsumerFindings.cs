@@ -31,8 +31,8 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
 
         var generatedCode = Generate<FrameworkElementGenerator>(inputCode);
 
-        Assert.Contains("        set => SetValue(IsDraggingPropertyKey, Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("        private set => SetValue(IsMovingPropertyKey, Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("        set => SetValue(IsDraggingPropertyKey, global::Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("        private set => SetValue(IsMovingPropertyKey, global::Atc.XamlToolkit.BooleanBoxes.Box(value));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
 
         var generatedCode = Generate<FrameworkElementGenerator>(inputCode);
 
-        Assert.Contains("public static void SetIsDragging(DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static void SetIsDragging(global::System.Windows.DependencyObject element, bool value)", generatedCode, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
 
         var generatedCode = Generate<FrameworkElementGenerator>(inputCode);
 
-        Assert.Contains("public static readonly DependencyProperty StateProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static readonly global::System.Windows.DependencyProperty StateProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("nameof(State),", generatedCode, StringComparison.Ordinal);
         Assert.Contains("public int State", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("StateValue", generatedCode, StringComparison.Ordinal);
@@ -99,11 +99,11 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
 
         var generatedCode = Generate<FrameworkElementGenerator>(inputCode);
 
-        Assert.Contains("StateProperty = DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("StateProperty = global::System.Windows.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("\"State\",", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static FilterState? GetState(DependencyObject element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static void SetState(DependencyObject element, FilterState? value)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("static partial void OnStateChanged(DependencyObject d, FilterState? oldValue, FilterState? newValue);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static FilterState? GetState(global::System.Windows.DependencyObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static void SetState(global::System.Windows.DependencyObject element, FilterState? value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("static partial void OnStateChanged(global::System.Windows.DependencyObject d, FilterState? oldValue, FilterState? newValue);", generatedCode, StringComparison.Ordinal);
         Assert.Contains("/// The filter state of the grid.", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("StateField", generatedCode, StringComparison.Ordinal);
     }
@@ -164,7 +164,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
         var generatedCode = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
         Assert.Contains("public int State", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("public static int GetHits(AvaloniaObject element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public static int GetHits(global::Avalonia.AvaloniaObject element)", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
                 /// Gets the grow factor of the element
                 /// inside its panel.
                 /// </summary>
-                public static double GetGrow(DependencyObject element)
+                public static double GetGrow(global::System.Windows.DependencyObject element)
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
@@ -210,7 +210,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
                 /// Sets the grow factor of the element
                 /// inside its panel.
                 /// </summary>
-                public static void SetGrow(DependencyObject element, double value)
+                public static void SetGrow(global::System.Windows.DependencyObject element, double value)
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
@@ -290,9 +290,9 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
 
             public static partial class DevicePickerEvents
             {
-                public static readonly RoutedEvent DeviceErrorEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent DeviceErrorEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: "DeviceError",
-                    routingStrategy: RoutingStrategy.Bubble,
+                    routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
                     handlerType: typeof(EventHandler<DeviceErrorRoutedEventArgs>),
                     ownerType: typeof(DevicePickerEvents));
             }
@@ -356,7 +356,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
 
         var generatedCode = Generate<ViewModelGenerator>(inputCode);
 
-        Assert.Contains("public event PropertyChangedEventHandler? PropertyChanged;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;", generatedCode, StringComparison.Ordinal);
         Assert.Contains("    private void RaisePropertyChanged(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("    private void OnPropertyChanged(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("    private bool Set<T>(", generatedCode, StringComparison.Ordinal);
@@ -406,7 +406,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
                 /// <summary>
                 /// Occurs when a property value changes.
                 /// </summary>
-                public event PropertyChangedEventHandler? PropertyChanged;
+                public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);

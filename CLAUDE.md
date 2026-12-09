@@ -274,6 +274,7 @@ When working on source generators:
    - Builders construct code using StringBuilder and CodeAnalysis utilities
    - Models store metadata extracted by inspectors
    - Extensions provide reusable CodeAnalysis operations
+   - Generated code writes every type it uses with `global::` and its namespace, so a type or namespace in the consumer's code with the same name cannot take its place: fixed names come from `QualifiedNames.cs`, symbol types from `ToFullyQualifiedTypeName()`. `ToGeneratedCodeTypeName()` (the short name) is only for working out default values. The `using` directives stay, because user text copied from attributes (default values, callbacks) relies on them. The `ShadowedNames` folders under each sample's `SourceGeneratorTesting` declare such clashing types, so a short name in generated code breaks the sample builds
 
 5. **Source Generator Architecture**:
    - `FrameworkElementGenerator` handles DependencyProperty / StyledProperty, AttachedProperty, RoutedEvent, DefaultStyleKey, TemplatePartField and property template generation

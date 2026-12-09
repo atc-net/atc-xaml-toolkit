@@ -20,7 +20,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("new PropertyMetadata(defaultValue: CreateFrozenBrush(40)));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.PropertyMetadata(defaultValue: CreateFrozenBrush(40)));", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("Brushes.", generatedCode, StringComparison.Ordinal);
     }
 
@@ -81,7 +81,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("new FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("defaultValue: CreateFrozenBrush(40),", generatedCode, StringComparison.Ordinal);
         Assert.Contains("propertyChangedCallback: OnPenPropertyChanged,", generatedCode, StringComparison.Ordinal);
         Assert.Contains("flags: FrameworkPropertyMetadataOptions.AffectsRender));", generatedCode, StringComparison.Ordinal);
@@ -122,7 +122,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
-        Assert.Contains("new FrameworkPropertyMetadata(defaultValue: SystemParameters.PrimaryScreenHeight / 3));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(defaultValue: SystemParameters.PrimaryScreenHeight / 3));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,13 +149,13 @@ public sealed partial class FrameworkElementGeneratorTests
         Assert.Contains(
             """
                     typeof(MyControl),
-                    new FrameworkPropertyMetadata(
+                    new global::System.Windows.FrameworkPropertyMetadata(
                         defaultValue: 3,
                         flags: FrameworkPropertyMetadataOptions.None));
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
-        Assert.Contains("new PropertyMetadata(defaultValue: 3));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.PropertyMetadata(defaultValue: 3));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]

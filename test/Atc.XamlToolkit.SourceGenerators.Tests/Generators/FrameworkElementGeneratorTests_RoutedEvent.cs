@@ -27,13 +27,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class CustomButton
             {
-                public static readonly RoutedEvent TapEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent TapEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: nameof(Tap),
-                    routingStrategy: RoutingStrategy.Bubble,
-                    handlerType: typeof(RoutedEventHandler),
+                    routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
+                    handlerType: typeof(global::System.Windows.RoutedEventHandler),
                     ownerType: typeof(CustomButton));
             
-                public event RoutedEventHandler Tap
+                public event global::System.Windows.RoutedEventHandler Tap
                 {
                     add => AddHandler(TapEvent, value);
                     remove => RemoveHandler(TapEvent, value);
@@ -72,13 +72,13 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class CustomButton
             {
-                public static readonly RoutedEvent TapEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent TapEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: nameof(Tap),
-                    routingStrategy: RoutingStrategy.Bubble,
-                    handlerType: typeof(RoutedEventHandler),
+                    routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
+                    handlerType: typeof(global::System.Windows.RoutedEventHandler),
                     ownerType: typeof(CustomButton));
             
-                public event RoutedEventHandler Tap
+                public event global::System.Windows.RoutedEventHandler Tap
                 {
                     add => AddHandler(TapEvent, value);
                     remove => RemoveHandler(TapEvent, value);
@@ -174,9 +174,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class CustomButton
             {
-                public static readonly RoutedEvent ValueIncrementedEvent = EventManager.RegisterRoutedEvent(
+                public static readonly global::System.Windows.RoutedEvent ValueIncrementedEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: nameof(ValueIncremented),
-                    routingStrategy: RoutingStrategy.Bubble,
+                    routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
                     handlerType: typeof(CustomButtonChangedRoutedEventHandler),
                     ownerType: typeof(CustomButton));
 

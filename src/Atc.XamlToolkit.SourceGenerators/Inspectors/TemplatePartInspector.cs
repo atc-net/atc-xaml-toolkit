@@ -38,7 +38,7 @@ internal static class TemplatePartInspector
             // The annotation belongs to the field, not to the type of the part.
             var typeName = fieldSymbol.Type
                 .WithNullableAnnotation(NullableAnnotation.NotAnnotated)
-                .ToGeneratedCodeTypeName()
+                .ToFullyQualifiedTypeName()
                 .TrimEnd('?');
 
             templateParts.Add(

@@ -27,7 +27,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
             public partial class TokenBox
             {
-                public static readonly DependencyProperty MaxDropDownHeightProperty = ComboBox.MaxDropDownHeightProperty.AddOwner(
+                public static readonly global::System.Windows.DependencyProperty MaxDropDownHeightProperty = ComboBox.MaxDropDownHeightProperty.AddOwner(
                     typeof(TokenBox));
 
                 public double MaxDropDownHeight
@@ -85,9 +85,9 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains(
             """
-                public static readonly DependencyProperty DataProperty = Path.DataProperty.AddOwner(
+                public static readonly global::System.Windows.DependencyProperty DataProperty = Path.DataProperty.AddOwner(
                     typeof(PathIcon),
-                    new FrameworkPropertyMetadata(propertyChangedCallback: OnDataChanged));
+                    new global::System.Windows.FrameworkPropertyMetadata(propertyChangedCallback: OnDataChanged));
             """.EnsureEnvironmentNewLines(),
             generatedCode.EnsureEnvironmentNewLines(),
             StringComparison.Ordinal);
@@ -110,7 +110,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("new FrameworkPropertyMetadata(propertyChangedCallback: OnMaxDropDownHeightPropertyChangedCallback, coerceValueCallback: CoerceMaxDropDownHeightPropertyCallback));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(propertyChangedCallback: OnMaxDropDownHeightPropertyChangedCallback, coerceValueCallback: CoerceMaxDropDownHeightPropertyCallback));", generatedCode, StringComparison.Ordinal);
         Assert.Contains("partial void OnMaxDropDownHeightChanged(double oldValue, double newValue);", generatedCode, StringComparison.Ordinal);
         Assert.Contains("private partial double CoerceMaxDropDownHeight(double value);", generatedCode, StringComparison.Ordinal);
     }
@@ -133,8 +133,8 @@ public sealed partial class FrameworkElementGeneratorTests
 
         Assert.Contains("IsReadOnlyProperty = TextBoxBase.IsReadOnlyProperty.AddOwner(", generatedCode, StringComparison.Ordinal);
         Assert.Contains("typeof(NumericBox),", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("new FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("defaultValue: Atc.XamlToolkit.BooleanBoxes.FalseBox,", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox,", generatedCode, StringComparison.Ordinal);
         Assert.Contains("propertyChangedCallback: OnIsReadOnlyPropertyChanged,", generatedCode, StringComparison.Ordinal);
         Assert.Contains("flags: FrameworkPropertyMetadataOptions.Inherits));", generatedCode, StringComparison.Ordinal);
     }
@@ -157,7 +157,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("new FrameworkPropertyMetadata(defaultValue: 250d));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Windows.FrameworkPropertyMetadata(defaultValue: 250d));", generatedCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("MaxDropDownHeightProperty = DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("MaxDropDownHeightProperty = global::System.Windows.DependencyProperty.Register(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("AddOwner", generatedCode, StringComparison.Ordinal);
     }
 }
