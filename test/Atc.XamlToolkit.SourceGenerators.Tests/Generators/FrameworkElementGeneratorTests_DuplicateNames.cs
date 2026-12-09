@@ -24,6 +24,9 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
     [InlineData("[DependencyPropertyTemplate] internal abstract class Members { [StyledProperty] private int count; } [UseDependencyPropertyTemplate(typeof(Members))] public partial class MyControl : global::Avalonia.Controls.UserControl { [StyledProperty] private int count; }", "UseDependencyPropertyTemplate(typeof(Members))", "CountProperty")]
     [InlineData("[DependencyPropertyTemplate] internal abstract class Members { [StyledProperty] private int count; } [DependencyPropertyTemplate] internal abstract class MoreMembers { [StyledProperty] private int count; } [UseDependencyPropertyTemplate(typeof(Members))] [UseDependencyPropertyTemplate(typeof(MoreMembers))] public partial class MyControl : global::Avalonia.Controls.UserControl { }", "UseDependencyPropertyTemplate(typeof(MoreMembers))", "CountProperty")]
     [InlineData("[DependencyPropertyTemplate] internal abstract class Members<T> { [StyledProperty] private T count; } [UseDependencyPropertyTemplate(typeof(Members<int>))] public partial class MyControl : global::Avalonia.Controls.UserControl { [StyledProperty] private int count; }", "UseDependencyPropertyTemplate(typeof(Members<int>))", "CountProperty")]
+    [InlineData("[AttachedProperty<int>(\"Count\")] [StyledProperty<int>(\"Count\")] public partial class MyControl : global::Avalonia.Controls.UserControl { }", "StyledProperty<int>(\"Count\")", "CountProperty")]
+    [InlineData("public partial class MyControl : global::Avalonia.Controls.UserControl { [AttachedProperty] private static int count; [StyledProperty(PropertyName = \"Count\")] private int total; }", "total", "CountProperty")]
+    [InlineData("[AttachedProperty<int>(\"Count\")] public partial class MyControl : global::Avalonia.Controls.UserControl { [StyledProperty] private int count; }", "count", "CountProperty")]
     public void TwoMembersWithTheSameName_Avalonia_TheSecondIsReportedAndLeftOut(
         string declarations,
         string expectedLocatedText,
@@ -63,6 +66,28 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
         var generated = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
         generated.Should().Contain("defaultValue: 3");
         generated.Should().NotContain("defaultValue: 7");
+    }
+
+    // A template's styled property that clashes with an attached property of the class on its
+    // identifier field is left out by its own name.
+    [Fact]
+    public void TemplateStyledPropertyWithTheNameOfAnAttachedProperty_Avalonia_TheMessageNamesTheClashAndExcludeByTheMembersName()
+    {
+        var inputCode = AvaloniaHead + "[DependencyPropertyTemplate] internal abstract class Members { [StyledProperty] private int count; } [AttachedProperty<int>(\"Count\")] [UseDependencyPropertyTemplate(typeof(Members))] public partial class MyControl : global::Avalonia.Controls.UserControl { }";
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var diagnostic = GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode)
+            .Should()
+            .ContainSingle(x => x.Id == DuplicateNameDiagnosticId)
+            .Subject;
+
+        diagnostic.Location.SourceSpan.Start.Should().Be(inputCode.IndexOf("UseDependencyPropertyTemplate(typeof(Members))", StringComparison.Ordinal));
+        diagnostic.GetMessage(global::System.Globalization.CultureInfo.InvariantCulture)
+            .Should()
+            .Contain("'CountProperty'")
+            .And.Contain("the attached property 'Count'")
+            .And.Contain("Exclude = [\"Count\"]");
     }
 
     // The documentation values of the template whose member is generated fill its placeholders.
@@ -161,5 +186,62 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
 
         var generated = Assert.Single(result.GeneratedSources).SourceText.ToString();
         CountOf(generated, " ValueChangedEvent = ").Should().Be(1);
+    }
+
+    // A dependency property and a routed event of the same name would both generate a member with
+    // that name: the property is generated, the routed event is reported and left out.
+    [Fact]
+    public void DependencyPropertyAndRoutedEventWithTheSameName_Wpf_TheRoutedEventIsReportedAndLeftOut()
+    {
+        const string inputCode =
+            """
+            namespace Atc.XamlToolkit.Controls.Attributes
+            {
+                [System.AttributeUsage(System.AttributeTargets.Field)]
+                public sealed class DependencyPropertyAttribute : System.Attribute
+                {
+                    public string? PropertyName { get; set; }
+                }
+
+                [System.AttributeUsage(System.AttributeTargets.Field)]
+                public sealed class RoutedEventAttribute : System.Attribute
+                {
+                }
+            }
+
+            namespace System.Windows
+            {
+                public sealed class RoutedEvent
+                {
+                }
+            }
+
+            namespace Contoso.App
+            {
+                using Atc.XamlToolkit.Controls.Attributes;
+
+                public partial class MyControl
+                {
+                    [DependencyProperty(PropertyName = "ValueChanged")]
+                    private bool hasChanged;
+
+                    [RoutedEvent]
+                    private static readonly System.Windows.RoutedEvent valueChanged;
+                }
+            }
+            """;
+
+        var result = RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult;
+
+        var diagnostic = result.Diagnostics
+            .Should()
+            .ContainSingle(x => x.Id == DuplicateNameDiagnosticId)
+            .Subject;
+
+        diagnostic.Location.SourceSpan.Start.Should().Be(inputCode.IndexOf("valueChanged;", StringComparison.Ordinal));
+
+        var generated = Assert.Single(result.GeneratedSources).SourceText.ToString();
+        CountOf(generated, " ValueChangedProperty = ").Should().Be(1);
+        CountOf(generated, " ValueChangedEvent = ").Should().Be(0);
     }
 }

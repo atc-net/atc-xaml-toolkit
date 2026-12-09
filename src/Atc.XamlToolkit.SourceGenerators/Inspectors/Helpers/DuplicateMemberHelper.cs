@@ -94,17 +94,64 @@ internal static class DuplicateMemberHelper
         return kept;
     }
 
+    /// <summary>
+    /// Leaves out the fields that would generate a name a member of an earlier kind generates
+    /// already (an attached property before a dependency or styled property, either before a
+    /// routed event), and adds them to <paramref name="duplicates"/>.
+    /// </summary>
+    /// <typeparam name="T">What is generated from a field.</typeparam>
+    /// <param name="classSymbol">The class the members are generated in.</param>
+    /// <param name="candidates">The fields, with what each generates.</param>
+    /// <param name="getName">Gets the name a field generates.</param>
+    /// <param name="findClash">Finds the name a member of an earlier kind generates already, and that member.</param>
+    /// <param name="renameAdvice">How to give the field another name.</param>
+    /// <param name="duplicates">Receives the fields that are left out.</param>
+    /// <returns>The fields kept, in their order.</returns>
+    public static List<(IFieldSymbol Field, T Member)> LeaveOutNamesOfEarlierKinds<T>(
+        INamedTypeSymbol classSymbol,
+        IReadOnlyList<(IFieldSymbol Field, T Member)> candidates,
+        Func<T, string> getName,
+        Func<string, (string Name, string Owner)?> findClash,
+        string renameAdvice,
+        ICollection<DuplicateMemberToReport> duplicates)
+    {
+        var kept = new List<(IFieldSymbol Field, T Member)>();
+
+        foreach (var candidate in candidates)
+        {
+            var memberName = getName(candidate.Member);
+            if (findClash(memberName) is not { } clash)
+            {
+                kept.Add(candidate);
+                continue;
+            }
+
+            duplicates.Add(CreateDuplicate(
+                classSymbol,
+                clash.Name,
+                candidate.Field,
+                clash.Owner,
+                renameAdvice,
+                memberName));
+        }
+
+        return kept;
+    }
+
     private static bool IsOwn(
         INamedTypeSymbol classSymbol,
         IFieldSymbol field)
         => SymbolEqualityComparer.Default.Equals(field.ContainingType, classSymbol);
 
+    // The name reported is the one generated twice; a template's member is left out by the name
+    // of the member, which differs when the clash is on, for example, its identifier field.
     private static DuplicateMemberToReport CreateDuplicate(
         INamedTypeSymbol classSymbol,
         string name,
         IFieldSymbol field,
         string winnerText,
-        string renameAdvice)
+        string renameAdvice,
+        string? memberName = null)
     {
         if (IsOwn(classSymbol, field))
         {
@@ -117,7 +164,7 @@ internal static class DuplicateMemberHelper
         // A template is shared by other classes, so the fix is in the class that uses it.
         return new DuplicateMemberToReport(
             name,
-            $"{Describe(classSymbol, field)} is left out, because {winnerText} generates it already. Leave it out with Exclude = [\"{name}\"].",
+            $"{Describe(classSymbol, field)} is left out, because {winnerText} generates it already. Leave it out with Exclude = [\"{memberName ?? name}\"].",
             GetTemplateAttributeLocation(classSymbol, field.ContainingType));
     }
 
