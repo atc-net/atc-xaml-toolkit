@@ -14,9 +14,10 @@ namespace Atc.XamlToolkit.Mvvm;
 /// request's <see cref="CloseRequestedEventArgs.DialogResult"/>, which <c>ShowDialog</c> returns; a
 /// window shown with <see cref="Window.Show"/> just closes. A request from another thread is handled
 /// on the window's thread. A request before the window is shown is carried out once the window has
-/// loaded. A request while the window is closing waits until the close is over: if the close is
-/// cancelled, the window closes then; if it goes ahead, a dialog returns the request's result. A
-/// request after the window closed is ignored.
+/// loaded. A request while the window is closing waits until the close is over, also while a
+/// <c>Closing</c> handler shows a message box: if the close is cancelled, the window closes then;
+/// if it goes ahead, a dialog returns the request's result. It is tried again about every 100
+/// milliseconds, below input and rendering. A request after the window closed is ignored.
 /// </para>
 /// <para>
 /// The window stops listening when <c>Source</c> changes and when the window closes, so a view model
@@ -93,12 +94,16 @@ public static class WindowCloser
 
     private sealed class Subscription
     {
+        private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(100);
+
         private readonly Window window;
         private readonly IRequestClose source;
         private bool isWindowClosing;
         private bool isUnsubscribed;
         private bool isWaitingForLoaded;
         private bool? dialogResultWhenLoaded;
+        private bool? dialogResultAfterTheClosing;
+        private DispatcherTimer? retryTimer;
 
         public Subscription(
             Window window,
@@ -122,6 +127,7 @@ public static class WindowCloser
             window.Closing -= OnWindowClosing;
             window.Closed -= OnWindowClosed;
             window.Loaded -= OnWindowLoaded;
+            retryTimer?.Stop();
         }
 
         private void OnCloseRequested(
@@ -162,7 +168,7 @@ public static class WindowCloser
 
             if (isWindowClosing)
             {
-                CloseAfterTheClosing(dialogResult);
+                CloseBehindTheReset(dialogResult);
                 return;
             }
 
@@ -204,33 +210,78 @@ public static class WindowCloser
             _ = window.Dispatcher.BeginInvoke(() => Close(dialogResult));
         }
 
-        // The close under way can still be cancelled, after which the window stays open. The request
-        // is tried again behind the reset that OnWindowClosing queued: by then the window has either
-        // closed, and the request is dropped, or stayed open, and it is closed now.
+        // This closer's Closing handler has run, and the closing is over or WPF cannot be asked about
+        // the window. The request is tried again behind the reset that OnWindowClosing queued, below
+        // input: by then the window has either closed, and the request is dropped, or stayed open,
+        // and it is closed now. A close that is still under way is waited for on the timer.
+        private void CloseBehindTheReset(bool? dialogResult)
+            => _ = window.Dispatcher.BeginInvoke(
+                DispatcherPriority.Background,
+                () =>
+                {
+                    if (isUnsubscribed || IsWindowClosed)
+                    {
+                        return;
+                    }
+
+                    if (IsClosing())
+                    {
+                        KeepDialogResultWhileClosing(dialogResult);
+                        CloseAfterTheClosing(dialogResult);
+                        return;
+                    }
+
+                    CloseWindow(dialogResult);
+                });
+
+        // The close under way can still be cancelled, after which the window stays open, and a
+        // Closing handler can run a message loop (a message box, for example) for as long as it
+        // likes. The request is tried again on a timer until the close is over: by then the window
+        // has either closed, and the request is dropped, or stayed open, and it is closed. The timer
+        // runs below input and rendering, so a Closing handler that cancels every close and requests
+        // one does not freeze the window. The last request wins.
         private void CloseAfterTheClosing(bool? dialogResult)
-            => _ = window.Dispatcher.BeginInvoke(() =>
+        {
+            dialogResultAfterTheClosing = dialogResult;
+
+            if (retryTimer is null)
             {
-                if (isUnsubscribed || IsWindowClosed)
+                retryTimer = new DispatcherTimer(DispatcherPriority.Background, window.Dispatcher)
                 {
-                    return;
-                }
+                    Interval = RetryInterval,
+                };
+                retryTimer.Tick += OnRetryTimerTick;
+            }
 
-                if (isWindowClosing)
-                {
-                    CloseAfterTheClosing(dialogResult);
-                    return;
-                }
+            if (!retryTimer.IsEnabled)
+            {
+                retryTimer.Start();
+            }
+        }
 
-                // Still closing: a Closing handler runs a message loop (a message box, for example)
-                // that runs this before the close is over. The request is dropped.
-                if (IsClosing())
-                {
-                    KeepDialogResultWhileClosing(dialogResult);
-                    return;
-                }
+        private void OnRetryTimerTick(
+            object? sender,
+            EventArgs e)
+        {
+            if (isUnsubscribed || IsWindowClosed)
+            {
+                retryTimer?.Stop();
+                return;
+            }
 
-                CloseWindow(dialogResult);
-            });
+            var dialogResult = dialogResultAfterTheClosing;
+
+            // The reset that OnWindowClosing queued has run by now: it was queued above the
+            // timer's priority before the timer started, so only WPF is asked.
+            if (IsClosing())
+            {
+                KeepDialogResultWhileClosing(dialogResult);
+                return;
+            }
+
+            retryTimer?.Stop();
+            CloseWindow(dialogResult);
+        }
 
         private void CloseWindow(bool? dialogResult)
         {
