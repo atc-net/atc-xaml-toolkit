@@ -58,7 +58,7 @@ namespace Atc.XamlToolkit.Mvvm
         }
 
         /// <inheritdoc />
-        public void OnKeyDown(
+        public virtual void OnKeyDown(
             object sender,
             KeyRoutedEventArgs e)
         {
@@ -94,7 +94,7 @@ namespace Atc.XamlToolkit.Mvvm
         }
 
         /// <inheritdoc />
-        public void OnKeyUp(
+        public virtual void OnKeyUp(
             object sender,
             KeyRoutedEventArgs e)
         {

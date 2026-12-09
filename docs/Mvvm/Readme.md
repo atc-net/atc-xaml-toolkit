@@ -213,9 +213,9 @@ using var listener = new WeakEventListener<MyViewModel, JobCompletedEventArgs>(
 | Member | When to wire | Default behavior |
 |---|---|---|
 | `OnLoaded(sender, e)` | `Loaded` (WPF / Avalonia) or `Activated` / `Loaded` (WinUI 3) | Auto-maximises if the host element is at least as large as the primary screen's working area. |
-| `OnClosing(sender, e)` | `Closing` (WPF / Avalonia) or `Closed` (WinUI 3) | Shuts down the application using the protected `ApplicationExitCode` (override to set a non-zero code). |
-| `OnKeyDown(sender, e)` | `KeyDown` on the window or root element | Toggles fullscreen on **F11**. Override and call `base.OnKeyDown` first to add more shortcuts. |
-| `OnKeyUp(sender, e)` | `KeyUp` on the window or root element | No-op extension point. |
+| `OnClosing(sender, e)` | `Closing` (WPF / Avalonia) or `Closed` (WinUI 3) | Shuts down the application: on WPF and Avalonia with the protected `ApplicationExitCode` (override to set a non-zero code), on WinUI 3 with `Application.Current.Exit()`, which takes no exit code. |
+| `OnKeyDown(sender, e)` | `KeyDown` on the window (WinUI 3: on the window content, with the `Window` as sender) | Toggles fullscreen on **F11** and marks the key handled. Virtual: override it to add shortcuts, and call `base.OnKeyDown` first to keep F11. |
+| `OnKeyUp(sender, e)` | `KeyUp` on the window (WinUI 3: on the window content) | Does nothing. Virtual: override it to handle key releases. |
 | `ApplicationExitCommand` | Bind to a Close / Exit menu item | Invokes `OnClosing`. |
 
 ### Platform differences at a glance
@@ -233,6 +233,18 @@ using var listener = new WeakEventListener<MyViewModel, JobCompletedEventArgs>(
 public class MainWindowViewModel : MainWindowViewModelBase
 {
     protected override int ApplicationExitCode => 0;
+
+    // Add a shortcut of your own and keep F11.
+    public override void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        base.OnKeyDown(sender, e);
+
+        if (!e.Handled && e.Key == Key.F5)
+        {
+            Refresh();
+            e.Handled = true;
+        }
+    }
 
     // Add your top-level commands and properties here.
 }
@@ -265,7 +277,7 @@ private void MainWindow_OnKeyUp(object sender, KeyEventArgs e)
 
 ### WinUI 3 notes
 
-- WinUI 3 has no `Window.WindowState` property; chrome state lives on `AppWindow.Presenter`. `MainWindowViewModelBase` resolves the `AppWindow` from the `Window` via `WindowNative.GetWindowHandle` + `Win32Interop.GetWindowIdFromWindow`, so the sender passed to `OnLoaded` / `OnKeyDown` **must** be the `Window` (or an element inside one) for the auto-maximise and F11 features to work.
+- WinUI 3 has no `Window.WindowState` property; chrome state lives on `AppWindow.Presenter`. `MainWindowViewModelBase` resolves the `AppWindow` from the `Window` via `WindowNative.GetWindowHandle` + `Win32Interop.GetWindowIdFromWindow`, so the sender passed to `OnLoaded` / `OnKeyDown` **must** be the `Window` itself for the auto-maximise and F11 features to work; with any other sender, such as the window content, they do nothing. A WinUI `Window` has no `KeyDown` event: handle `KeyDown` on its content and pass the window (`this`) as sender.
 - `Window.Closed` uses `WindowEventArgs`, not `CancelEventArgs`. Bridge it in your wiring code: construct a `new CancelEventArgs()` and forward to `OnClosing` (the platform won't honour `Cancel = true` from `Closed`, but the contract is preserved for cross-platform code).
 - See the [WinUI threading remarks on `RelayCommandAsync`](../Command/Readme.md) for how `IsExecuting` bindings work with `x:Bind` on async commands.
 

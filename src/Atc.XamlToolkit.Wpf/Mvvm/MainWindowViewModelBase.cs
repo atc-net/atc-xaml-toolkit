@@ -52,7 +52,7 @@ public class MainWindowViewModelBase : ViewModelBase, IMainWindowViewModelBase
     }
 
     /// <inheritdoc />
-    public void OnKeyDown(
+    public virtual void OnKeyDown(
         object sender,
         KeyEventArgs e)
     {
@@ -70,7 +70,7 @@ public class MainWindowViewModelBase : ViewModelBase, IMainWindowViewModelBase
     }
 
     /// <inheritdoc />
-    public void OnKeyUp(
+    public virtual void OnKeyUp(
         object sender,
         KeyEventArgs e)
     {

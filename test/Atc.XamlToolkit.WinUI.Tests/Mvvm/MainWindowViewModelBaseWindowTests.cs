@@ -110,17 +110,59 @@ public sealed class MainWindowViewModelBaseWindowTests(XamlUiThread ui)
         Assert.Equal([false], handled);
     }
 
+    [Fact]
+    public async Task OnKeyDown_Overridden_HandlesTheShortcutOfTheDerivedViewModelAndKeepsF11()
+    {
+        // Arrange - called through the interface, as the code-behind of a window does
+        using var host = new XamlWindowHost(ui);
+        var viewModel = new ShortcutMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+        var handled = await ShowWithKeyDownAsync(host, (window, e) => sut.OnKeyDown(window, e));
+
+        // Act
+        await host.PressKeyAsync(VirtualKey.F5);
+        var afterF5 = host.Run(() => GetState(host.Window));
+        await host.PressKeyAsync(VirtualKey.F11);
+
+        // Assert
+        Assert.Equal(1, viewModel.RefreshCount);
+        Assert.Equal(OverlappedPresenterState.Restored, afterF5);
+        Assert.Equal(OverlappedPresenterState.Maximized, host.Run(() => GetState(host.Window)));
+        Assert.Equal([true, true], handled);
+    }
+
+    [Fact]
+    public async Task OnKeyUp_Overridden_IsCalled()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var viewModel = new ShortcutMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+        await ShowWithKeyDownAsync(
+            host,
+            static (_, _) => { },
+            (window, e) => sut.OnKeyUp(window, e));
+
+        // Act
+        await host.PressKeyAsync(VirtualKey.F5);
+
+        // Assert
+        Assert.Equal([VirtualKey.F5], host.Run(() => viewModel.KeysUp.ToList()));
+    }
+
     private static OverlappedPresenterState GetState(Window window)
         => ((OverlappedPresenter)window.AppWindow.Presenter).State;
 
     private static Windows.Graphics.RectInt32 GetWorkArea(Window window)
         => DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
 
-    // Shows a focused element that passes its key downs and the window to onKeyDown, as the
-    // KeyDown handler of a main window does, and records whether each key down was handled.
+    // Shows a focused element that passes its key downs (and key ups) and the window to
+    // onKeyDown (and onKeyUp), as the KeyDown and KeyUp handlers of a main window do, and records
+    // whether each key down was handled.
     private static async Task<List<bool>> ShowWithKeyDownAsync(
         XamlWindowHost host,
-        Action<Window, KeyRoutedEventArgs> onKeyDown)
+        Action<Window, KeyRoutedEventArgs> onKeyDown,
+        Action<Window, KeyRoutedEventArgs>? onKeyUp = null)
     {
         var handled = new List<bool>();
         var content = host.Run(() =>
@@ -131,6 +173,11 @@ public sealed class MainWindowViewModelBaseWindowTests(XamlUiThread ui)
                 onKeyDown(host.Window, e);
                 handled.Add(e.Handled);
             };
+
+            if (onKeyUp is not null)
+            {
+                element.KeyUp += (_, e) => onKeyUp(host.Window, e);
+            }
 
             return element;
         });

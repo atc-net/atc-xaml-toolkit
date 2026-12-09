@@ -33,4 +33,90 @@ public sealed class MainWindowViewModelBaseTests
         // Assert
         Assert.Equal(expected, actual);
     }
+
+    [Fact]
+    public void OnKeyDown_Overridden_HandlesTheShortcutOfTheDerivedViewModel()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange - called through the interface, as the code-behind of a window does
+            var viewModel = new ShortcutMainWindowViewModel();
+            IMainWindowViewModelBase sut = viewModel;
+            var window = StaThreadRunner.ShowInWindow(new System.Windows.Controls.Border());
+
+            try
+            {
+                var e = CreateKeyEventArgs(window, Key.F5, Keyboard.KeyDownEvent);
+
+                // Act
+                sut.OnKeyDown(window, e);
+
+                // Assert
+                Assert.Equal(1, viewModel.RefreshCount);
+                Assert.True(e.Handled);
+                Assert.Equal(WindowState.Normal, viewModel.WindowState);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public void OnKeyDown_Overridden_StillTogglesF11ThroughTheBase()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new ShortcutMainWindowViewModel();
+            IMainWindowViewModelBase sut = viewModel;
+            var window = StaThreadRunner.ShowInWindow(new System.Windows.Controls.Border());
+
+            try
+            {
+                var e = CreateKeyEventArgs(window, Key.F11, Keyboard.KeyDownEvent);
+
+                // Act
+                sut.OnKeyDown(window, e);
+
+                // Assert
+                Assert.Equal(WindowState.Maximized, viewModel.WindowState);
+                Assert.True(e.Handled);
+                Assert.Equal(0, viewModel.RefreshCount);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public void OnKeyUp_Overridden_IsCalled()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var viewModel = new ShortcutMainWindowViewModel();
+            IMainWindowViewModelBase sut = viewModel;
+            var window = StaThreadRunner.ShowInWindow(new System.Windows.Controls.Border());
+
+            try
+            {
+                // Act
+                sut.OnKeyUp(window, CreateKeyEventArgs(window, Key.F5, Keyboard.KeyUpEvent));
+
+                // Assert
+                Assert.Equal([Key.F5], viewModel.KeysUp);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    private static KeyEventArgs CreateKeyEventArgs(
+        Window window,
+        Key key,
+        RoutedEvent routedEvent)
+        => new(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, timestamp: 0, key)
+        {
+            RoutedEvent = routedEvent,
+        };
 }
