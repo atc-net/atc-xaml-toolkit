@@ -137,6 +137,7 @@ internal static class FrameworkElementGeneratorHelper
         var allRoutedEvents = new List<RoutedEventToGenerate>();
         var allRelayCommands = new List<RelayCommandToGenerate>();
         var isStatic = false;
+        var duplicateMembers = new List<DuplicateMemberToReport>();
 
         var xamlPlatform = context.SemanticModel.Compilation.GetXamlPlatform();
 
@@ -156,6 +157,7 @@ internal static class FrameworkElementGeneratorHelper
                 allRelayCommands);
 
             isStatic = result.IsStatic;
+            duplicateMembers = result.DuplicateMembers;
         }
 
         // The documentation of a template's fields can have placeholders for what the class is about
@@ -212,8 +214,10 @@ internal static class FrameworkElementGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             DefaultStyleKey = defaultStyleKey,
+            HasOwnStaticConstructor = classSymbol.StaticConstructors.Any(x => !x.IsImplicitlyDeclared),
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
             UnusablePropertyTemplates = new EquatableArray<string>(unusableTemplates.ToArray()),
+            DuplicateMembers = new EquatableArray<DuplicateMemberToReport>(duplicateMembers.ToArray()),
             ClassAttributes = new EquatableArray<string>(
                 TemplatePartInspector.GetClassAttributes(xamlPlatform, classSymbol, templateParts).ToArray()),
         };

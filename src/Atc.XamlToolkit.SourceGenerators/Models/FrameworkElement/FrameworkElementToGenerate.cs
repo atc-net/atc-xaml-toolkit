@@ -19,6 +19,11 @@ internal sealed record FrameworkElementToGenerate(
     public DefaultStyleKeyToGenerate? DefaultStyleKey { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the class declares a static constructor of its own.
+    /// </summary>
+    public bool HasOwnStaticConstructor { get; set; }
+
+    /// <summary>
     /// Gets or sets the fields marked with <c>[TemplatePartField]</c>.
     /// </summary>
     public EquatableArray<TemplatePartToGenerate> TemplatePartsToGenerate { get; set; } = EquatableArray<TemplatePartToGenerate>.Empty;
@@ -28,6 +33,11 @@ internal sealed record FrameworkElementToGenerate(
     /// that cannot be applied as a property template.
     /// </summary>
     public EquatableArray<string> UnusablePropertyTemplates { get; set; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    /// Gets or sets the members that are left out because another member generates the same name.
+    /// </summary>
+    public EquatableArray<DuplicateMemberToReport> DuplicateMembers { get; set; } = EquatableArray<DuplicateMemberToReport>.Empty;
 
     /// <summary>
     /// Gets a value indicating whether there is any code to emit for the class.

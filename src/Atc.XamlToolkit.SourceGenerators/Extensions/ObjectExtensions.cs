@@ -312,9 +312,10 @@ internal static class ObjectExtensions
             {
                 if (!strDefaultValue.Contains("Colors."))
                 {
+                    var colors = GetColorsTypeName(xamlPlatform);
                     strDefaultValue = strDefaultValue.Length == 0
-                        ? "Colors.DeepPink"
-                        : $"Colors.{strDefaultValue}";
+                        ? $"{colors}.DeepPink"
+                        : $"{colors}.{strDefaultValue}";
                 }
 
                 break;
@@ -336,9 +337,10 @@ internal static class ObjectExtensions
                 {
                     if (!strDefaultValue.Contains("new SolidColorBrush(Colors."))
                     {
+                        var colors = GetColorsTypeName(xamlPlatform);
                         strDefaultValue = strDefaultValue.Length == 0
-                            ? "new SolidColorBrush(Colors.DeepPink)"
-                            : $"new SolidColorBrush(Colors.{strDefaultValue})";
+                            ? $"new SolidColorBrush({colors}.DeepPink)"
+                            : $"new SolidColorBrush({colors}.{strDefaultValue})";
                     }
                 }
 
@@ -358,6 +360,12 @@ internal static class ObjectExtensions
 
         return strDefaultValue;
     }
+
+    // WinUI's Colors is not in the namespace of its Color, which the generated file imports.
+    private static string GetColorsTypeName(XamlPlatform xamlPlatform)
+        => xamlPlatform == XamlPlatform.WinUI
+            ? QualifiedNames.WinUIColors
+            : "Colors";
 
     public static string? EnsureNoNameof(this object? value)
     {

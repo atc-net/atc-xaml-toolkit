@@ -39,6 +39,15 @@ internal static class PropertyTemplateInspector
     {
         var result = ImmutableArray.CreateBuilder<ISymbol>();
 
+        // A member the class declares itself is generated instead of a template's, so the
+        // documentation values of the template are not used for it.
+        var ownNames = new HashSet<string>(
+            classSymbol
+                .GetMembers()
+                .Where(GeneratesAMember)
+                .Select(GetGeneratedName),
+            StringComparer.Ordinal);
+
         foreach (var attribute in classSymbol.GetAttributes())
         {
             if (attribute.GetToolkitAttributeName()
@@ -72,7 +81,12 @@ internal static class PropertyTemplateInspector
             {
                 foreach (var member in appliedMembers)
                 {
-                    documentationValues[GetGeneratedName(member)] = values;
+                    // Of two templates with the same member, the first one's is generated.
+                    var name = GetGeneratedName(member);
+                    if (!ownNames.Contains(name) && !documentationValues.ContainsKey(name))
+                    {
+                        documentationValues[name] = values;
+                    }
                 }
             }
         }
@@ -144,6 +158,17 @@ internal static class PropertyTemplateInspector
 
         return new EquatableArray<string>(result);
     }
+
+    // A field a property or a routed event is generated from: private, not upper case, with
+    // one of the attributes, as the inspectors take them.
+    private static bool GeneratesAMember(ISymbol member)
+        => member is IFieldSymbol { IsImplicitlyDeclared: false, DeclaredAccessibility: Accessibility.Private } field &&
+           !char.IsUpper(field.Name[0]) &&
+           field.GetAttributes().Any(x => x.GetToolkitAttributeName()
+               is NameConstants.DependencyPropertyAttribute or NameConstants.DependencyProperty
+               or NameConstants.StyledPropertyAttribute or NameConstants.StyledProperty
+               or NameConstants.AttachedPropertyAttribute or NameConstants.AttachedProperty
+               or NameConstants.RoutedEventAttribute or NameConstants.RoutedEvent);
 
     // The name of the member generated from a template field: the PropertyName its
     // attribute states, otherwise the name derived from the field.

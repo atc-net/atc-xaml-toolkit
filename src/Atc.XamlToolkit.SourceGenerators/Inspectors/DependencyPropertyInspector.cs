@@ -8,58 +8,79 @@ internal static class DependencyPropertyInspector<T>
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
         string primaryAttributeName,
-        string secondaryAttributeName)
+        string secondaryAttributeName,
+        ICollection<DuplicateMemberToReport>? duplicates = null)
+    {
+        duplicates ??= new List<DuplicateMemberToReport>();
+
+        var properties = InspectFromClass(xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates);
+
+        // A field named like a property of an attribute on the class is left out, as it
+        // always was, without a warning.
+        var fields = InspectFromFields(xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName)
+            .Where(x => !properties.Exists(property => property.Name == x.Member.Name))
+            .ToList();
+
+        properties.AddRange(
+            DuplicateMemberHelper.KeepFirstOfEachName(
+                classSymbol,
+                fields,
+                x => x.Name,
+                "Rename one of the fields, or give one of them another PropertyName.",
+                duplicates));
+
+        return properties;
+    }
+
+    private static List<T> InspectFromClass(
+        XamlPlatform xamlPlatform,
+        INamedTypeSymbol classSymbol,
+        string primaryAttributeName,
+        string secondaryAttributeName,
+        ICollection<DuplicateMemberToReport> duplicates)
     {
         var properties = new List<T>();
 
-        properties.AddRange(InspectFromClass(xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName));
+        var propertyAttributes = classSymbol
+            .GetAttributes()
+            .Where(x =>
+                x.GetToolkitAttributeName() == primaryAttributeName ||
+                x.GetToolkitAttributeName() == secondaryAttributeName);
 
-        var propertyToGenerates = InspectFromFields(xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName);
+        // One at a time, so that a second attribute for the same property can be pointed at.
+        foreach (var propertyAttribute in propertyAttributes)
+        {
+            var inspected = FrameworkElementInspectorHelper.InspectPropertyAttributes<T>(
+                classSymbol,
+                [propertyAttribute],
+                xamlPlatform);
 
-        if (properties.Count == 0)
-        {
-            properties.AddRange(propertyToGenerates);
-        }
-        else
-        {
-            foreach (var propertyToGenerate in propertyToGenerates)
+            foreach (var property in inspected)
             {
-                if (properties.Find(x => x.Name == propertyToGenerate.Name) is null)
+                if (properties.Exists(x => x.Name == property.Name))
                 {
-                    properties.Add(propertyToGenerate);
+                    duplicates.Add(new DuplicateMemberToReport(
+                        property.Name,
+                        "the attribute is left out, because an attribute before it on the class generates it already. Remove one of them.",
+                        DiagnosticLocation.From(propertyAttribute)));
+                    continue;
                 }
+
+                properties.Add(property);
             }
         }
 
         return properties;
     }
 
-    private static IEnumerable<T> InspectFromClass(
-        XamlPlatform xamlPlatform,
-        INamedTypeSymbol classSymbol,
-        string primaryAttributeName,
-        string secondaryAttributeName)
-    {
-        var classAttributes = classSymbol.GetAttributes();
-        var propertyAttributes = classAttributes
-            .Where(x =>
-                x.GetToolkitAttributeName() == primaryAttributeName ||
-                x.GetToolkitAttributeName() == secondaryAttributeName);
-
-        return FrameworkElementInspectorHelper.InspectPropertyAttributes<T>(
-            classSymbol,
-            propertyAttributes,
-            xamlPlatform);
-    }
-
-    private static IEnumerable<T> InspectFromFields(
+    private static List<(IFieldSymbol Field, T Member)> InspectFromFields(
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
         string primaryAttributeName,
         string secondaryAttributeName)
     {
-        var properties = new List<T>();
+        var properties = new List<(IFieldSymbol Field, T Member)>();
 
         foreach (var memberSymbol in memberSymbols)
         {
@@ -95,7 +116,7 @@ internal static class DependencyPropertyInspector<T>
                 fieldSymbol,
                 fieldPropertyAttribute);
 
-            properties.Add(propertyToGenerate);
+            properties.Add((fieldSymbol, propertyToGenerate));
         }
 
         return properties;

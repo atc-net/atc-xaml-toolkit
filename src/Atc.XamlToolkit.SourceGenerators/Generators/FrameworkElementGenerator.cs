@@ -77,7 +77,8 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         {
             frameworkElementBuilder.GenerateDependencyProperties(
                 frameworkElementToGenerate.XamlPlatform,
-                frameworkElementToGenerate.DependencyPropertiesToGenerate);
+                frameworkElementToGenerate.DependencyPropertiesToGenerate,
+                frameworkElementToGenerate.HasOwnStaticConstructor);
         }
 
         if (frameworkElementToGenerate.RoutedEventsToGenerate.Count > 0 &&
@@ -120,6 +121,16 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         {
             context.ReportDiagnostic(
                 DiagnosticFactory.CreateUnusablePropertyTemplate(templateName, className));
+        }
+
+        foreach (var duplicate in frameworkElementToGenerate.DuplicateMembers)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateDuplicateGeneratedName(
+                    duplicate.Name,
+                    className,
+                    duplicate.Reason,
+                    duplicate.Location?.ToLocation()));
         }
 
         var ignoredOptions = frameworkElementToGenerate

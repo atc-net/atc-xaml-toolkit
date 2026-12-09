@@ -15,12 +15,16 @@ internal static class FrameworkElementInspector
         // The fields of the property templates the class uses are treated as its own.
         var memberSymbols = templateMembers.AddRange(classSymbol.GetMembers());
 
+        // The members left out because another one generates the same name.
+        var duplicates = new List<DuplicateMemberToReport>();
+
         var attachedPropertiesToGenerate = DependencyPropertyInspector<AttachedPropertyToGenerate>.Inspect(
             xamlPlatform,
             classSymbol,
             memberSymbols,
             NameConstants.AttachedPropertyAttribute,
-            NameConstants.AttachedProperty);
+            NameConstants.AttachedProperty,
+            duplicates);
 
         // For Avalonia, use StyledPropertyAttribute; for WPF/WinUI, use DependencyPropertyAttribute
         var dependencyPropertyAttributeName = xamlPlatform == XamlPlatform.Avalonia
@@ -36,9 +40,10 @@ internal static class FrameworkElementInspector
             classSymbol,
             memberSymbols,
             dependencyPropertyAttributeName,
-            dependencyPropertyName);
+            dependencyPropertyName,
+            duplicates);
 
-        var routedEventsToGenerate = RoutedEventInspector.Inspect(classSymbol, memberSymbols);
+        var routedEventsToGenerate = RoutedEventInspector.Inspect(classSymbol, memberSymbols, duplicates);
 
         var relayCommandsToGenerate = RelayCommandInspector.Inspect(classSymbol, memberSymbols);
 
@@ -47,6 +52,9 @@ internal static class FrameworkElementInspector
             attachedPropertiesToGenerate,
             dependencyPropertiesToGenerate,
             routedEventsToGenerate,
-            relayCommandsToGenerate);
+            relayCommandsToGenerate)
+        {
+            DuplicateMembers = duplicates,
+        };
     }
 }
