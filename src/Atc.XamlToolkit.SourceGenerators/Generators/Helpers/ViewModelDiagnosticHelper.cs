@@ -352,6 +352,36 @@ internal static class ViewModelDiagnosticHelper
             "the class has no Broadcast method to call: it does not inherit ViewModelBase");
     }
 
+    // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
+    private static List<Diagnostic>? GetIgnoredUseIsDirtyDiagnostics(
+        GeneratorSyntaxContext context,
+        FieldDeclarationSyntax fieldDeclaration)
+    {
+        var variable = fieldDeclaration.Declaration.Variables.FirstOrDefault();
+
+        if (variable is null ||
+            context.SemanticModel.GetDeclaredSymbol(variable) is not IFieldSymbol { ContainingType: { TypeKind: TypeKind.Class } classSymbol } fieldSymbol ||
+            !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
+            !ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol) ||
+            classSymbol.CheckBaseClasses().HasViewModelBase)
+        {
+            return null;
+        }
+
+        var observablePropertyAttributes = fieldSymbol
+            .GetAttributes()
+            .Where(x => x.GetToolkitAttributeName()
+                is NameConstants.ObservableProperty
+                or NameConstants.ObservablePropertyAttribute);
+
+        return GetIgnoredTrueOptionDiagnostics(
+            context,
+            observablePropertyAttributes,
+            NameConstants.UseIsDirty,
+            fieldSymbol,
+            ObservableDtoViewModelInspectorHelper.IsDirtyNotSupportedReason);
+    }
+
     // AtcXamlToolkit0013 at each 'option = true' argument of the attributes: the option has no effect.
     private static List<Diagnostic>? GetIgnoredTrueOptionDiagnostics(
         GeneratorSyntaxContext context,
@@ -480,6 +510,15 @@ internal static class ViewModelDiagnosticHelper
         GeneratorSyntaxContext context)
     {
         var classDeclaration = (ClassDeclarationSyntax)context.Node;
+
+        // A property template need not be partial; what it carries besides its fields is
+        // reported as AtcXamlToolkit0020.
+        if (context.SemanticModel.GetDeclaredSymbol(classDeclaration) is { } classSymbol &&
+            PropertyTemplateInspector.IsTemplate(classSymbol))
+        {
+            return null;
+        }
+
         return DiagnosticFactory.CreateMissingPartialKeyword(
             classDeclaration.Identifier.Text,
             classDeclaration.Identifier.GetLocation());
@@ -541,16 +580,18 @@ internal static class ViewModelDiagnosticHelper
             if (!hasPrivateModifier && hasNonPrivateModifier)
             {
                 diagnostics ??= [];
-                diagnostics.Add(DiagnosticFactory.CreateObservablePropertyFieldNotPrivate(
+                diagnostics.Add(DiagnosticFactory.CreateFieldNotPrivate(
                     fieldName,
+                    NameConstants.ObservableProperty,
                     variable.Identifier.GetLocation()));
             }
 
             if (char.IsUpper(fieldName[0]))
             {
                 diagnostics ??= [];
-                diagnostics.Add(DiagnosticFactory.CreateObservablePropertyFieldNameNotCamelCase(
+                diagnostics.Add(DiagnosticFactory.CreateFieldNameNotCamelCase(
                     fieldName,
+                    NameConstants.ObservableProperty,
                     variable.Identifier.GetLocation()));
             }
 
@@ -564,10 +605,14 @@ internal static class ViewModelDiagnosticHelper
             }
         }
 
-        if (GetIgnoredBroadcastOnChangeDiagnostics(context, fieldDeclaration) is { } broadcastDiagnostics)
+        var ignoredOptionDiagnostics = (GetIgnoredBroadcastOnChangeDiagnostics(context, fieldDeclaration) ?? [])
+            .Concat(GetIgnoredUseIsDirtyDiagnostics(context, fieldDeclaration) ?? [])
+            .ToList();
+
+        if (ignoredOptionDiagnostics.Count > 0)
         {
             diagnostics ??= [];
-            diagnostics.AddRange(broadcastDiagnostics);
+            diagnostics.AddRange(ignoredOptionDiagnostics);
         }
 
         return diagnostics;
@@ -846,10 +891,29 @@ internal static class ViewModelDiagnosticHelper
         }
 
         List<Diagnostic>? diagnostics = null;
+        var baseClassPropertyNames = GetPropertiesGeneratedInBaseClasses(classSymbol, knownPropertyNames);
 
         foreach (var entry in computedPropertyDeclarations)
         {
-            if (!HasComputedPropertyDependency(entry.Value, knownPropertyNames))
+            // A generated property of a base class is read but not wired up: that is reported
+            // instead of a getter without dependencies.
+            var readBaseClassProperties = GetGetterIdentifiers(entry.Value)
+                .Where(baseClassPropertyNames.ContainsKey)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            foreach (var basePropertyName in readBaseClassProperties)
+            {
+                diagnostics ??= [];
+                diagnostics.Add(DiagnosticFactory.CreateComputedPropertyReadsBaseClassProperty(
+                    entry.Key,
+                    basePropertyName,
+                    baseClassPropertyNames[basePropertyName],
+                    entry.Value.Identifier.GetLocation()));
+            }
+
+            if (readBaseClassProperties.Count == 0 &&
+                !HasComputedPropertyDependency(entry.Value, knownPropertyNames))
             {
                 diagnostics ??= [];
                 diagnostics.Add(DiagnosticFactory.CreateComputedPropertyNoDependencies(
@@ -1062,42 +1126,58 @@ internal static class ViewModelDiagnosticHelper
     private static bool HasComputedPropertyDependency(
         PropertyDeclarationSyntax propertyDeclaration,
         HashSet<string> knownPropertyNames)
+        => GetGetterIdentifiers(propertyDeclaration).Any(knownPropertyNames.Contains);
+
+    // Mirror ComputedPropertyInspector.AnalyzePropertyDependencies — the IdentifierName
+    // references of the getter (expression body or `get { ... }`).
+    private static IEnumerable<string> GetGetterIdentifiers(
+        PropertyDeclarationSyntax propertyDeclaration)
     {
-        // Mirror ComputedPropertyInspector.AnalyzePropertyDependencies — scan
-        // the getter (expression body or `get { ... }`) for IdentifierName
-        // references that match a known property.
-        IEnumerable<IdentifierNameSyntax> identifierNodes;
+        SyntaxNode? getter = propertyDeclaration.ExpressionBody;
 
-        if (propertyDeclaration.ExpressionBody is not null)
-        {
-            identifierNodes = propertyDeclaration
-                .ExpressionBody
+        getter ??= propertyDeclaration.AccessorList?.Accessors
+            .FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
+
+        return getter is null
+            ? []
+            : getter
                 .DescendantNodes()
-                .OfType<IdentifierNameSyntax>();
-        }
-        else
+                .OfType<IdentifierNameSyntax>()
+                .Select(x => x.Identifier.ValueText);
+    }
+
+    // The properties generated from [ObservableProperty] fields of the base classes declared in
+    // this project, by the name of the class that declares the field. A property the class has
+    // itself hides one of the same name.
+    private static Dictionary<string, string> GetPropertiesGeneratedInBaseClasses(
+        INamedTypeSymbol classSymbol,
+        HashSet<string> ownPropertyNames)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        for (var type = classSymbol.BaseType; type is not null; type = type.BaseType)
         {
-            var getter = propertyDeclaration.AccessorList?.Accessors
-                .FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
-            if (getter is null)
+            if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, classSymbol.ContainingAssembly))
             {
-                return false;
+                break;
             }
 
-            identifierNodes = getter
-                .DescendantNodes()
-                .OfType<IdentifierNameSyntax>();
-        }
-
-        foreach (var node in identifierNodes)
-        {
-            if (knownPropertyNames.Contains(node.Identifier.ValueText))
+            foreach (var fieldSymbol in type.GetMembers().OfType<IFieldSymbol>())
             {
-                return true;
+                if (!ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol))
+                {
+                    continue;
+                }
+
+                var name = ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol);
+                if (!ownPropertyNames.Contains(name) && !result.ContainsKey(name))
+                {
+                    result[name] = type.Name;
+                }
             }
         }
 
-        return false;
+        return result;
     }
 
     private static bool IsClassWithNotifyDataErrorInfoUsage(

@@ -39,6 +39,8 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
             static (spc, source) => Execute(spc, source));
 
         FrameworkElementGeneratorHelper.RegisterRoutedEventOnNonWpfDiagnostic(context);
+        FrameworkElementDiagnosticHelper.RegisterFieldDiagnostics(context);
+        FrameworkElementDiagnosticHelper.RegisterPropertyTemplateDiagnostics(context);
         FrameworkElementGeneratorHelper.RegisterMissingPartialDiagnostic(context);
     }
 
@@ -121,6 +123,17 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         {
             context.ReportDiagnostic(
                 DiagnosticFactory.CreateUnusablePropertyTemplate(templateName, className));
+        }
+
+        foreach (var ignoredOption in frameworkElementToGenerate.IgnoredTemplateOptions)
+        {
+            context.ReportDiagnostic(
+                DiagnosticFactory.CreateIgnoredOption(
+                    ignoredOption.Option,
+                    ignoredOption.MemberName,
+                    className,
+                    ignoredOption.Reason,
+                    ignoredOption.Location?.ToLocation()));
         }
 
         foreach (var duplicate in frameworkElementToGenerate.DuplicateMembers)

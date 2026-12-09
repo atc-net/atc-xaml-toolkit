@@ -223,6 +223,8 @@ Each platform package (Wpf, WinUI, Avalonia) has:
 - The last two rules only matter for `[RelayCommand]` in a control, behavior or helper; `[RelayCommand]` alone does not qualify a class, so view model commands stay with `ViewModelGenerator`
 - The check is `HasAnythingAroundFrameworkElement()` in `NamedTypeSymbolExtensions.cs`
 - A class marked `[DependencyPropertyTemplate]` gets no code of its own; its attributed fields are generated in every class that names it in `[UseDependencyPropertyTemplate(typeof(...))]` (`PropertyTemplateInspector.cs`, see `docs/SourceGenerators/PropertyTemplate.md`)
+- The fields the generator skips (not private, PascalCase, a routed event field that is not a `RoutedEvent` or ends with `Event`) and what a template carries besides its fields (`AtcXamlToolkit0020`) are reported by pipelines of their own in `FrameworkElementDiagnosticHelper.cs`, so a field or a template is reported once, also when the main pipeline drops the class
+- The syntax predicates match attributes by name through `GetSimpleAttributeName()`, which also resolves a `using` alias of the same file; a `global using` alias in another file is not seen
 - Common patterns: `DragBehavior`, `WatermarkTextBoxBehavior`, `CheckBoxHelper`
 
 ## Code Style and Rules

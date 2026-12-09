@@ -88,20 +88,6 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
             .Contain("The drive count.");
     }
 
-    // A field with the name of a property the class's own attribute declares was left out
-    // without a warning before, and still is.
-    [Fact]
-    public void FieldWithTheNameOfAClassLevelProperty_Avalonia_IsLeftOutWithoutAWarning()
-    {
-        var inputCode = AvaloniaHead + "[StyledProperty<int>(\"Value\")] public partial class MyControl : global::Avalonia.Controls.UserControl { [StyledProperty] private int value; }";
-
-        AssertCompilesWithAllGenerators(inputCode);
-
-        GetGeneratorDiagnosticIdsForAvaloniaConsumer(inputCode)
-            .Should()
-            .NotContain(DuplicateNameDiagnosticId);
-    }
-
     // Routed events are WPF only. The attribute classes are declared here, because the test
     // project does not reference WPF.
     [Fact]

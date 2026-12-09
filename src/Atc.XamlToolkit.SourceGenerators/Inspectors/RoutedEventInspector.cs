@@ -26,7 +26,7 @@ internal static class RoutedEventInspector
                 continue;
             }
 
-            if (fieldSymbol.Name.EndsWith("Event", StringComparison.Ordinal))
+            if (fieldSymbol.Name.EndsWith(NameConstants.Event, StringComparison.Ordinal))
             {
                 continue;
             }

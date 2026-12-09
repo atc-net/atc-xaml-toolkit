@@ -13,25 +13,25 @@ internal static class DiagnosticFactory
             isEnabledByDefault: true,
             description: "The view-model source generator requires every class that contains [ObservableProperty], [RelayCommand], or [ComputedProperty] to be partial. Without the 'partial' keyword the generator silently skips the class and the expected properties / commands never exist.");
 
-    private static readonly DiagnosticDescriptor ObservablePropertyFieldNotPrivateDescriptor =
+    private static readonly DiagnosticDescriptor FieldNotPrivateDescriptor =
         new(
             id: "AtcXamlToolkit0003",
-            title: "[ObservableProperty] field must be private",
-            messageFormat: "Field '{0}' is decorated with [ObservableProperty] but is not declared 'private'. The source generator silently skips non-private fields. Mark the field 'private' so the generated public property pair compiles.",
+            title: "A field a member is generated from must be private",
+            messageFormat: "Field '{0}' is decorated with [{1}] but is not declared 'private'. The source generator skips non-private fields. Mark the field 'private' so the generator can generate the member from it.",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
-            description: "[ObservableProperty] generates a public property whose backing field is the decorated field. The pattern requires the backing field to be private — otherwise the public field and the generated public property would collide.");
+            description: "[ObservableProperty], [DependencyProperty], [StyledProperty], [AttachedProperty] and [RoutedEvent] generate a public member from a private field. A field that is not private is skipped: the field and the generated member would both be visible, and could collide.");
 
-    private static readonly DiagnosticDescriptor ObservablePropertyFieldNameNotCamelCaseDescriptor =
+    private static readonly DiagnosticDescriptor FieldNameNotCamelCaseDescriptor =
         new(
             id: "AtcXamlToolkit0004",
-            title: "[ObservableProperty] field must be camelCase",
-            messageFormat: "Field '{0}' is decorated with [ObservableProperty] but starts with an upper-case letter. The source generator silently skips PascalCase fields. Rename the field to camelCase so the generator can derive the public property name.",
+            title: "A field a member is generated from must be camelCase",
+            messageFormat: "Field '{0}' is decorated with [{1}] but starts with an upper-case letter. The source generator skips PascalCase fields. Rename the field to camelCase so the generator can derive the name of the generated member.",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
-            description: "The [ObservableProperty] generator infers the public property name by taking the field name and upper-casing the first letter. PascalCase fields would collide with the generated property of the same name; the generator therefore skips them.");
+            description: "The generators name the generated property or routed event after the field, with the first letter in upper case. A PascalCase field would collide with the generated member of the same name; the generator therefore skips it.");
 
     private static readonly DiagnosticDescriptor NotifyPropertyChangedForNonExistentTargetDescriptor =
         new(
@@ -268,6 +268,23 @@ internal static class DiagnosticFactory
         Location? location)
         => Diagnostic.Create(DuplicateGeneratedNameDescriptor, location ?? Location.None, name, className, reason);
 
+    private static readonly DiagnosticDescriptor IgnoredInPropertyTemplateDescriptor =
+        new(
+            id: "AtcXamlToolkit0020",
+            title: "The attribute has no effect in a property template",
+            messageFormat: "[{0}] in the property template '{1}' has no effect: {2}",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "A class marked [DependencyPropertyTemplate] gives the classes that use it the fields it declares with [DependencyProperty], [StyledProperty], [AttachedProperty] or [RoutedEvent]. Other generator attributes on the template, or on its members, are not carried over and generate nothing: put them on the classes that use the template.");
+
+    public static Diagnostic CreateIgnoredInPropertyTemplate(
+        string attributeName,
+        string templateName,
+        string reason,
+        Location? location)
+        => Diagnostic.Create(IgnoredInPropertyTemplateDescriptor, location ?? Location.None, attributeName, templateName, reason);
+
     public static Diagnostic CreateMoreThanOneUiDispatcherMember(
         string className,
         string memberNames,
@@ -280,15 +297,17 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(ObservablePropertyWithoutNotificationDescriptor, location, fieldName, className);
 
-    public static Diagnostic CreateObservablePropertyFieldNotPrivate(
+    public static Diagnostic CreateFieldNotPrivate(
         string fieldName,
-        Location location)
-        => Diagnostic.Create(ObservablePropertyFieldNotPrivateDescriptor, location, fieldName);
+        string attributeName,
+        Location? location)
+        => Diagnostic.Create(FieldNotPrivateDescriptor, location ?? Location.None, fieldName, attributeName);
 
-    public static Diagnostic CreateObservablePropertyFieldNameNotCamelCase(
+    public static Diagnostic CreateFieldNameNotCamelCase(
         string fieldName,
-        Location location)
-        => Diagnostic.Create(ObservablePropertyFieldNameNotCamelCaseDescriptor, location, fieldName);
+        string attributeName,
+        Location? location)
+        => Diagnostic.Create(FieldNameNotCamelCaseDescriptor, location ?? Location.None, fieldName, attributeName);
 
     public static Diagnostic CreateNotifyPropertyChangedForNonExistentTarget(
         string fieldName,
@@ -309,6 +328,28 @@ internal static class DiagnosticFactory
             location,
             fieldName,
             referencedCommandName);
+
+    private static readonly DiagnosticDescriptor ComputedPropertyReadsBaseClassPropertyDescriptor =
+        new(
+            id: "AtcXamlToolkit0021",
+            title: "[ComputedProperty] reads a property generated in a base class",
+            messageFormat: "Property '{0}' is decorated with [ComputedProperty] and reads '{1}', which is generated in the base class '{2}'. The setter generated there does not raise PropertyChanged for '{0}', so '{0}' is not updated when '{1}' changes. Declare the field of '{1}' in this class. Otherwise raise PropertyChanged for '{0}' yourself, for example from a PropertyChanged handler, and remove [ComputedProperty], or suppress this warning on '{0}' when it also reads properties of this class.",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: "[ComputedProperty] wires up its notification in the setters generated in the same class. A property generated from an [ObservableProperty] field of a base class has its setter generated in that class, which knows nothing of the computed properties of derived classes, so changing it does not raise PropertyChanged for the computed property.");
+
+    public static Diagnostic CreateComputedPropertyReadsBaseClassProperty(
+        string propertyName,
+        string basePropertyName,
+        string baseClassName,
+        Location location)
+        => Diagnostic.Create(
+            ComputedPropertyReadsBaseClassPropertyDescriptor,
+            location,
+            propertyName,
+            basePropertyName,
+            baseClassName);
 
     public static Diagnostic CreateComputedPropertyNoDependencies(
         string propertyName,

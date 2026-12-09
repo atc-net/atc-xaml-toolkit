@@ -40,7 +40,7 @@ internal static class DuplicateMemberHelper
 
             if (winners.TryGetValue(name, out var winner))
             {
-                duplicates.Add(CreateDuplicate(classSymbol, name, field, winner, renameAdvice));
+                duplicates.Add(CreateDuplicate(classSymbol, name, field, Describe(classSymbol, winner), renameAdvice));
                 continue;
             }
 
@@ -54,6 +54,46 @@ internal static class DuplicateMemberHelper
             .ToList();
     }
 
+    /// <summary>
+    /// Leaves out the fields that would generate a property an attribute on the class
+    /// declares already, and adds them to <paramref name="duplicates"/>.
+    /// </summary>
+    /// <typeparam name="T">What is generated from a field.</typeparam>
+    /// <param name="classSymbol">The class the members are generated in.</param>
+    /// <param name="candidates">The fields, with what each generates.</param>
+    /// <param name="getName">Gets the name a field generates.</param>
+    /// <param name="namesOfTheClass">The names of the properties the attributes on the class declare.</param>
+    /// <param name="duplicates">Receives the fields that are left out.</param>
+    /// <returns>The fields kept, in their order.</returns>
+    public static List<(IFieldSymbol Field, T Member)> LeaveOutNamesOfTheClass<T>(
+        INamedTypeSymbol classSymbol,
+        IReadOnlyList<(IFieldSymbol Field, T Member)> candidates,
+        Func<T, string> getName,
+        ISet<string> namesOfTheClass,
+        ICollection<DuplicateMemberToReport> duplicates)
+    {
+        var kept = new List<(IFieldSymbol Field, T Member)>();
+
+        foreach (var candidate in candidates)
+        {
+            var name = getName(candidate.Member);
+            if (!namesOfTheClass.Contains(name))
+            {
+                kept.Add(candidate);
+                continue;
+            }
+
+            duplicates.Add(CreateDuplicate(
+                classSymbol,
+                name,
+                candidate.Field,
+                "an attribute on the class",
+                "Remove the field, or the attribute."));
+        }
+
+        return kept;
+    }
+
     private static bool IsOwn(
         INamedTypeSymbol classSymbol,
         IFieldSymbol field)
@@ -63,11 +103,9 @@ internal static class DuplicateMemberHelper
         INamedTypeSymbol classSymbol,
         string name,
         IFieldSymbol field,
-        IFieldSymbol winner,
+        string winnerText,
         string renameAdvice)
     {
-        var winnerText = Describe(classSymbol, winner);
-
         if (IsOwn(classSymbol, field))
         {
             return new DuplicateMemberToReport(

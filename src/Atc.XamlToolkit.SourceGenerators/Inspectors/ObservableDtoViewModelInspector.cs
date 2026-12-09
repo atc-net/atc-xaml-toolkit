@@ -108,6 +108,11 @@ internal static class ObservableDtoViewModelInspector
             enableValidationOnInit = false;
         }
 
+        if (ObservableDtoViewModelInspectorHelper.GetIgnoredUseIsDirtyOption(attribute, inheritFromViewModel) is { } ignoredUseIsDirty)
+        {
+            ignoredOptions.Add(ignoredUseIsDirty);
+        }
+
         // Link computed properties to both DTO properties and custom observable properties
         var allProperties = new List<ObservablePropertyToGenerate>();
 
