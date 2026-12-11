@@ -82,6 +82,12 @@ public class WeakFunc<TResult>
     protected object? LiveReference { get; set; }
 
     /// <summary>
+    /// Gets or sets the tie that keeps a lambda's closure alive for as long as the owner given in the
+    /// constructor lives, when that owner is another object than the closure.
+    /// </summary>
+    private protected ConditionalWeakTable<object, object>? ClosureTie { get; set; }
+
+    /// <summary>
     /// Gets or sets a WeakReference to the target passed when constructing
     /// the WeakFunc. This is not necessarily the same as
     /// <see cref="FuncReference" />, for example if the
@@ -101,9 +107,9 @@ public class WeakFunc<TResult>
     /// Initializes a new instance of the <see cref="WeakFunc{TResult}"/> class.
     /// </summary>
     /// <param name="func">The Func that will be associated to this instance.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak. You should only set this
-    /// parameter to true if the action is using closures.</param>
+    /// <param name="keepTargetAlive">If true, the delegate's target is held strongly, which keeps the object
+    /// whose method it is alive. A lambda that captures variables does not need it: its closure is kept
+    /// alive anyway, by this instance, or for as long as the given owner lives.</param>
     public WeakFunc(
         Func<TResult>? func,
         bool keepTargetAlive = false)
@@ -116,9 +122,9 @@ public class WeakFunc<TResult>
     /// </summary>
     /// <param name="target">The Func owner.</param>
     /// <param name="func">The Func that will be associated to this instance.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak. You should only set this
-    /// parameter to true if the action is using closures.</param>
+    /// <param name="keepTargetAlive">If true, the delegate's target is held strongly, which keeps the object
+    /// whose method it is alive. A lambda that captures variables does not need it: its closure is kept
+    /// alive anyway, by this instance, or for as long as the given owner lives.</param>
     [SuppressMessage("Microsoft.Design", "CA1062:Validate arguments of public methods", MessageId = "1", Justification = "Method should fail with an exception if func is null.")]
     public WeakFunc(
         object? target,
@@ -142,22 +148,15 @@ public class WeakFunc<TResult>
         Method = func.Method;
         FuncReference = new WeakReference(func.Target);
 
-        LiveReference = keepTargetAlive
+        // A lambda that captures variables has a compiler-generated closure as its target, and
+        // only the delegate refers to it: keep it alive here, or for as long as the owner lives.
+        LiveReference = keepTargetAlive || ClosureLifetime.IsHeldByTheDelegate(target, func.Target)
             ? func.Target
             : null;
+        ClosureTie = LiveReference is null
+            ? ClosureLifetime.TieToOwner(target, func.Target)
+            : null;
         Reference = new WeakReference(target);
-
-#if DEBUG
-        if (FuncReference.Target is not null && !keepTargetAlive)
-        {
-            var type = FuncReference.Target.GetType();
-
-            if (type.Name.StartsWith("<>", StringComparison.Ordinal) && type.Name.Contains("DisplayClass", StringComparison.Ordinal))
-            {
-                Diagnostics.Debug.WriteLine("You are attempting to register a lambda with a closure without using keepTargetAlive. Are you sure?");
-            }
-        }
-#endif
     }
 
     /// <summary>
@@ -207,6 +206,16 @@ public class WeakFunc<TResult>
     /// </summary>
     public virtual void MarkForDeletion()
     {
+        // Release a tied closure now: the owner may live on, and the closure should not.
+        var localReference = Reference;
+        var localClosureTie = ClosureTie;
+
+        if (localReference?.Target is { } owner)
+        {
+            localClosureTie?.Remove(owner);
+        }
+
+        ClosureTie = null;
         Reference = null;
         FuncReference = null;
         LiveReference = null;

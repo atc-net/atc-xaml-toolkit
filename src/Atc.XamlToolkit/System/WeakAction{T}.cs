@@ -14,8 +14,9 @@ public sealed class WeakAction<T> : WeakAction, IExecuteWithObject
     /// Initializes a new instance of the <see cref="WeakAction{T}"/> class.
     /// </summary>
     /// <param name="action">The action that will be associated to this instance.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak.</param>
+    /// <param name="keepTargetAlive">If true, the delegate's target is held strongly, which keeps the object
+    /// whose method it is alive. A lambda that captures variables does not need it: its closure is kept
+    /// alive anyway, by this instance, or for as long as the given owner lives.</param>
     public WeakAction(
         Action<T>? action,
         bool keepTargetAlive = false)
@@ -28,8 +29,9 @@ public sealed class WeakAction<T> : WeakAction, IExecuteWithObject
     /// </summary>
     /// <param name="target">The action's owner.</param>
     /// <param name="action">The action that will be associated to this instance.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak.</param>
+    /// <param name="keepTargetAlive">If true, the delegate's target is held strongly, which keeps the object
+    /// whose method it is alive. A lambda that captures variables does not need it: its closure is kept
+    /// alive anyway, by this instance, or for as long as the given owner lives.</param>
     public WeakAction(
         object? target,
         Action<T>? action,
@@ -54,22 +56,15 @@ public sealed class WeakAction<T> : WeakAction, IExecuteWithObject
         Method = action.Method;
         ActionReference = new WeakReference(action.Target);
 
-        LiveReference = keepTargetAlive
+        // A lambda that captures variables has a compiler-generated closure as its target, and
+        // only the delegate refers to it: keep it alive here, or for as long as the owner lives.
+        LiveReference = keepTargetAlive || ClosureLifetime.IsHeldByTheDelegate(target, action.Target)
             ? action.Target
             : null;
+        ClosureTie = LiveReference is null
+            ? ClosureLifetime.TieToOwner(target, action.Target)
+            : null;
         Reference = new WeakReference(target);
-
-#if DEBUG
-        if (ActionReference.Target is not null && !keepTargetAlive)
-        {
-            var type = ActionReference.Target.GetType();
-
-            if (type.Name.StartsWith("<>", StringComparison.Ordinal) && type.Name.Contains("DisplayClass", StringComparison.Ordinal))
-            {
-                Diagnostics.Debug.WriteLine("You are attempting to register a lambda with a closure without using keepTargetAlive. Are you sure?");
-            }
-        }
-#endif
     }
 
     /// <inheritdoc />

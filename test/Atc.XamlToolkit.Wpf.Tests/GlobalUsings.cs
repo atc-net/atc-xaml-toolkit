@@ -2,6 +2,7 @@ global using System.ComponentModel;
 global using System.Diagnostics;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;
+global using System.Runtime.CompilerServices;
 global using System.Windows;
 global using System.Windows.Data;
 global using System.Windows.Input;

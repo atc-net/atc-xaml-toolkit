@@ -15,8 +15,9 @@ public interface IMessenger
     /// <param name="recipient">The recipient that will receive the messages.</param>
     /// <param name="action">The action that will be executed when a message
     /// of type TMessage is sent.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak.</param>
+    /// <param name="keepTargetAlive">If true, the action's target is held strongly until the registration is
+    /// removed, which keeps the recipient alive when the action is one of its methods. A lambda that captures
+    /// variables does not need it: its closure is kept alive for as long as the recipient lives.</param>
     void Register<TMessage>(
         object recipient,
         Action<TMessage> action,
@@ -38,8 +39,9 @@ public interface IMessenger
     /// token, will not be delivered to that recipient.</param>
     /// <param name="action">The action that will be executed when a message
     /// of type TMessage is sent.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak.</param>
+    /// <param name="keepTargetAlive">If true, the action's target is held strongly until the registration is
+    /// removed, which keeps the recipient alive when the action is one of its methods. A lambda that captures
+    /// variables does not need it: its closure is kept alive for as long as the recipient lives.</param>
     void Register<TMessage>(
         object recipient,
         object? token,
@@ -73,8 +75,9 @@ public interface IMessenger
     /// </param>
     /// <param name="action">The action that will be executed when a message
     /// of type TMessage is sent.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak.</param>
+    /// <param name="keepTargetAlive">If true, the action's target is held strongly until the registration is
+    /// removed, which keeps the recipient alive when the action is one of its methods. A lambda that captures
+    /// variables does not need it: its closure is kept alive for as long as the recipient lives.</param>
     void Register<TMessage>(
         object recipient,
         object? token,
@@ -103,8 +106,9 @@ public interface IMessenger
     /// </param>
     /// <param name="action">The action that will be executed when a message
     /// of type TMessage is sent.</param>
-    /// <param name="keepTargetAlive">If true, the target of the Action will
-    /// be kept as a hard reference, which might cause a memory leak.</param>
+    /// <param name="keepTargetAlive">If true, the action's target is held strongly until the registration is
+    /// removed, which keeps the recipient alive when the action is one of its methods. A lambda that captures
+    /// variables does not need it: its closure is kept alive for as long as the recipient lives.</param>
     void Register<TMessage>(
         object recipient,
         bool receiveDerivedMessagesToo,
