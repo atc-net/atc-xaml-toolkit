@@ -8,6 +8,7 @@ public interface IViewModelBase : IObservableObject, ICleanup, INotifyDataErrorI
     /// </summary>
     /// <value>
     /// <see langword="true" /> if this instance is enabled; otherwise, <see langword="false" />.
+    /// The default is <see langword="true" />.
     /// </value>
     bool IsEnabled { get; set; }
 
@@ -16,6 +17,7 @@ public interface IViewModelBase : IObservableObject, ICleanup, INotifyDataErrorI
     /// </summary>
     /// <value>
     /// <see langword="true" /> if this instance is visible; otherwise, <see langword="false" />.
+    /// The default is <see langword="true" />.
     /// </value>
     bool IsVisible { get; set; }
 
