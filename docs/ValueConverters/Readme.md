@@ -84,6 +84,8 @@ Or, in WPF and Avalonia, by the ValueConverter's Instance:
 
 WinUI XAML has no `x:Static`. In WinUI, declare the converter as a resource (in the page, or once in `App.xaml`) and use `{StaticResource}`, as shown above. This works with `{Binding}` and with `{x:Bind}`.
 
+WinUI passes a converter a language instead of a culture. The WinUI converters use the culture of the binding's `ConverterLanguage` (for example `ConverterLanguage=da-DK`). A binding without one passes an empty language, and then they use `CultureInfo.CurrentCulture`. So does a language that names no culture.
+
 Avalonia has no `Visibility` type: controls have a `bool` `IsVisible` property instead. So on Avalonia, the `...ToVisibility...` converters return `bool` (`true` for visible).
 
 ---
@@ -262,7 +264,7 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 **Key Features:**
 - **ConvertBack Support**: Full two-way binding support for seamless ViewModel integration
 - **Null Handling**: `null` shows as an empty text, and empty or whitespace text converts back to `null`, allowing optional numeric fields
-- **Culture-Aware**: Formats and parses with the culture the binding passes (WinUI: `CultureInfo.CurrentCulture`)
+- **Culture-Aware**: Formats and parses with the culture the binding passes (WinUI: the binding's `ConverterLanguage`, else `CultureInfo.CurrentCulture`)
 - **Validation**: Text that is not a whole number converts back to `null` instead of throwing an exception
 
 ---

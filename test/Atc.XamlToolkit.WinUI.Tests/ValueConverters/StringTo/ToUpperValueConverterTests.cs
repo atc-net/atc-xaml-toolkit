@@ -19,6 +19,21 @@ public sealed class ToUpperValueConverterTests
             converter.Convert(input, targetType: null, parameter: null, language: null));
 
     [Fact]
+    public void Convert_UsesTheLanguageOfTheBinding()
+        => Assert.Equal(
+            "\u0130",
+            converter.Convert("i", targetType: null, parameter: null, language: "tr-TR"));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a language")]
+    public void Convert_WithoutAUsableLanguage_UsesTheCurrentCulture(
+        string language)
+        => Assert.Equal(
+            "hello".ToUpper(CultureInfo.CurrentCulture),
+            converter.Convert("hello", targetType: null, parameter: null, language));
+
+    [Fact]
     public void ConvertBack_ThrowsNotSupportedException()
         => Assert.Throws<NotSupportedException>(
             () => converter.ConvertBack("test", targetType: null, parameter: null, language: null));

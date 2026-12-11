@@ -19,6 +19,12 @@ public sealed class ToLowerValueConverterTests
             converter.Convert(input, targetType: null, parameter: null, language: null));
 
     [Fact]
+    public void Convert_UsesTheLanguageOfTheBinding()
+        => Assert.Equal(
+            "\u0131",
+            converter.Convert("I", targetType: null, parameter: null, language: "tr-TR"));
+
+    [Fact]
     public void ConvertBack_ThrowsNotSupportedException()
         => Assert.Throws<NotSupportedException>(
             () => converter.ConvertBack("test", targetType: null, parameter: null, language: null));

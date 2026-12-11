@@ -48,12 +48,12 @@ public sealed class StringToNullableIntValueConverter :
     {
         if (value is null)
         {
-            return Convert(null, parameter, CultureInfo.CurrentCulture);
+            return Convert(null, parameter, ConverterLanguage.ToCulture(language));
         }
 
         if (value is int intValue)
         {
-            return Convert(intValue, parameter, CultureInfo.CurrentCulture);
+            return Convert(intValue, parameter, ConverterLanguage.ToCulture(language));
         }
 
         return null;
@@ -67,7 +67,7 @@ public sealed class StringToNullableIntValueConverter :
     {
         if (value is null)
         {
-            return ConvertBack(string.Empty, parameter, CultureInfo.CurrentCulture);
+            return ConvertBack(string.Empty, parameter, ConverterLanguage.ToCulture(language));
         }
 
         if (value is not string stringValue)
@@ -78,7 +78,7 @@ public sealed class StringToNullableIntValueConverter :
         // Handle empty or whitespace strings
         if (string.IsNullOrWhiteSpace(stringValue))
         {
-            return ConvertBack(stringValue, parameter, CultureInfo.CurrentCulture);
+            return ConvertBack(stringValue, parameter, ConverterLanguage.ToCulture(language));
         }
 
         // Filter out non-numeric characters (keep digits and minus sign)
@@ -88,6 +88,6 @@ public sealed class StringToNullableIntValueConverter :
                 .ToArray());
 
         // ConvertBack with the filtered value
-        return ConvertBack(filteredValue, parameter, CultureInfo.CurrentCulture);
+        return ConvertBack(filteredValue, parameter, ConverterLanguage.ToCulture(language));
     }
 }
