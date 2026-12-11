@@ -4,6 +4,10 @@ namespace Atc.XamlToolkit.Metadata;
 /// Specifies the valid numeric range and optional step increment for a property.
 /// All values are stored as <see cref="double"/> internally.
 /// </summary>
+/// <remarks>
+/// On a field, it is read only on an <c>[ObservableProperty]</c> field: the source generator copies it to the
+/// generated property. <see cref="PropertyMetadataDescriptor"/> reads public properties, so on any other field it has no effect.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false)]
 public sealed class PropertyRangeAttribute : Attribute
 {

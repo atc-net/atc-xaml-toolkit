@@ -25,6 +25,8 @@ internal static class QualifiedNames
     public const string RelayCommandAsync = "global::Atc.XamlToolkit.Command.RelayCommandAsync";
     public const string IUiDispatcher = "global::Atc.XamlToolkit.Threading.IUiDispatcher";
     public const string PropertyChangedEventArgsCache = "global::Atc.XamlToolkit.Mvvm.PropertyChangedEventArgsCache";
+    public const string ICultureChangeListener = "global::Atc.XamlToolkit.Mvvm.ICultureChangeListener";
+    public const string CultureChange = "global::Atc.XamlToolkit.Mvvm.CultureChange";
 
     public const string BooleanBoxes = "global::Atc.XamlToolkit.BooleanBoxes";
 

@@ -190,9 +190,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
             .Contain(
                 """
                             note = value;
+                            IsDirty = true;
                             OnNoteChanged(value);
                             RaisePropertyChanged(nameof(Note));
-                            IsDirty = true;
                 """.ReplaceLineEndings());
     }
 }

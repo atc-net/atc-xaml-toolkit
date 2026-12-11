@@ -53,6 +53,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - `ViewModelBase`, `ObservableObject`
   - Command interfaces and base implementations
   - Messaging system (Messenger, GenericMessage, etc.)
+  - `CultureChange.NotifyChanged()`, `ICultureChangeListener`, `[NotifyOnCultureChange]`: view models that follow a language or format switch (weak registry, two phases: every hook, then every raise)
   - Data converters base classes
   - Performance utilities (BooleanBoxes, WeakAction)
   - `Threading/`: `IUiDispatcher` (run work on the UI thread from a view model), `UiDispatcherPriority`, `InlineUiDispatcher` (runs inline, for tests)
@@ -155,6 +156,7 @@ The source generators use Roslyn to analyze code and generate boilerplate at com
 - Commands from methods: `[RelayCommand] private void Execute()` → `public IRelayCommand ExecuteCommand { get; }`
 - Computed properties: `[ComputedProperty]` automatically detects dependencies and generates notifications
 - DTO ViewModels: `[ObservableDtoViewModel]` wraps DTOs with INotifyPropertyChanged, IsDirty tracking, and validation
+- Culture: `[NotifyOnCultureChange]` on a field, property or class → the class implements `ICultureChangeListener` (`partial void OnCultureChanged()`, `protected virtual` `RefreshCultureDependentStateCore()` / `RaiseCultureDependentPropertiesCore()`, overridden base first); `ObservableObject` registers in its constructor, an `[INotifyPropertyChanged]` class on its first `PropertyChanged` subscriber (`CultureChangeInspector`, `AtcXamlToolkit0022` / `0023`)
 - INPC on plain classes: `[INotifyPropertyChanged]` adds `PropertyChanged` event + `RaisePropertyChanged` / `OnPropertyChanged` / `Set<T>` to a partial class without requiring `ObservableObject` inheritance; composes with `[ObservableProperty]`
 
 **Source Generator Attributes:**
@@ -219,8 +221,10 @@ Each platform package (Wpf, WinUI, Avalonia) has:
 - A `partial` class is handled when:
   - The class or one of its members carries `[DependencyProperty]`, `[StyledProperty]`, `[AttachedProperty]`, `[RoutedEvent]`, `[DefaultStyleKey]`, `[TemplatePartField]` or `[UseDependencyPropertyTemplate]` (any class name, any base class), OR
   - It inherits from `UserControl`, `DependencyObject`, `FrameworkElement`, OR
+  - It inherits from `AvaloniaObject` or `Window` (Avalonia windows and controls, the WinUI `Window`) and `ViewModelGeneratorHelper.CanRaisePropertyChanged` is false, so the two generators never both make its commands, OR
   - Its name ends with **"Attach"**, **"Behavior"**, or **"Helper"**
-- The last two rules only matter for `[RelayCommand]` in a control, behavior or helper; `[RelayCommand]` alone does not qualify a class, so view model commands stay with `ViewModelGenerator`
+- The last three rules only matter for `[RelayCommand]` in a control, window, behavior or helper; `[RelayCommand]` alone does not qualify a class, so view model commands stay with `ViewModelGenerator`
+- `ViewModelGeneratorHelper.GeneratesCommandsFor()` combines the three generators' rules; a `[RelayCommand]` in a partial class none of them handles is `AtcXamlToolkit0024`. `CompilationExtensions.LacksRelayCommandTypes()` (core package without a platform package) drops the commands in all three generators and reports `AtcXamlToolkit0026`
 - The check is `HasAnythingAroundFrameworkElement()` in `NamedTypeSymbolExtensions.cs`
 - A class marked `[DependencyPropertyTemplate]` gets no code of its own; its attributed fields are generated in every class that names it in `[UseDependencyPropertyTemplate(typeof(...))]` (`PropertyTemplateInspector.cs`, see `docs/SourceGenerators/PropertyTemplate.md`)
 - The fields the generator skips (not private, PascalCase, a routed event field that is not a `RoutedEvent` or ends with `Event`) and what a template carries besides its fields (`AtcXamlToolkit0020`) are reported by pipelines of their own in `FrameworkElementDiagnosticHelper.cs`, so a field or a template is reported once, also when the main pipeline drops the class

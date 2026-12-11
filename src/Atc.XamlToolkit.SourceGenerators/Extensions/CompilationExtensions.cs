@@ -6,6 +6,18 @@ internal static class CompilationExtensions
     private static readonly ConditionalWeakTable<Compilation, StrongBox<XamlPlatform>> PlatformCache = new();
 
     /// <summary>
+    /// Tells whether the compilation references the core package but no platform package: then
+    /// <c>[RelayCommand]</c> resolves, but the command types the generated code uses
+    /// (<c>Atc.XamlToolkit.Command.RelayCommand</c> and the others, which each platform package
+    /// declares) do not exist. No command is generated then, and <c>AtcXamlToolkit0026</c> says why.
+    /// </summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <returns>True when commands cannot be generated.</returns>
+    public static bool LacksRelayCommandTypes(this Compilation compilation)
+        => compilation.GetTypeByMetadataName("Atc.XamlToolkit.Mvvm.RelayCommandAttribute") is not null &&
+           compilation.GetTypeByMetadataName("Atc.XamlToolkit.Command.RelayCommand") is null;
+
+    /// <summary>
     /// Determines the XAML platform based on the compilation references.
     /// The result is cached per Compilation instance to avoid repeated lookups.
     /// </summary>

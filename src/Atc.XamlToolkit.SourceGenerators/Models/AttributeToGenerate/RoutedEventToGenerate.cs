@@ -49,10 +49,10 @@ internal sealed record RoutedEventToGenerate(
     public bool GenerateDocumentation { get; set; }
 
     /// <summary>
-    /// Gets or sets the options that were set on the attribute but have no effect, each as
-    /// <c>option|reason</c>. They are reported as diagnostics.
+    /// Gets or sets the options that were set on the attribute but have no effect. They are
+    /// reported as diagnostics.
     /// </summary>
-    public EquatableArray<string> IgnoredOptions { get; set; } = EquatableArray<string>.Empty;
+    public EquatableArray<IgnoredOption> IgnoredOptions { get; set; } = EquatableArray<IgnoredOption>.Empty;
 
     /// <summary>
     /// Gets or sets where the diagnostics for <see cref="IgnoredOptions"/> point; only set

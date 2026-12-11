@@ -9,6 +9,19 @@ public abstract class ObservableObject : IObservableObject
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type Type, string PropertyName), bool> VerifiedPropertyNames = new();
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="ObservableObject"/> class. An instance that implements
+    /// <see cref="ICultureChangeListener"/> is registered with <see cref="CultureChange"/>, held weakly.
+    /// </summary>
+    [SuppressMessage("Major Code Smell", "S3060:\"is\" should not be used with \"this\"", Justification = "OK - every derived class that is a listener registers here, once.")]
+    protected ObservableObject()
+    {
+        if (this is ICultureChangeListener listener)
+        {
+            CultureChange.Register(listener);
+        }
+    }
+
+    /// <summary>
     /// Occurs when a property value changes.
     /// </summary>
     public event PropertyChangedEventHandler? PropertyChanged;

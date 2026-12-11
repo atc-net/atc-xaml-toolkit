@@ -44,4 +44,10 @@ internal sealed record INotifyPropertyChangedTarget(
     /// <c>new</c>, so the generated code has no warning.
     /// </summary>
     public EquatableArray<string> HidingMembers { get; set; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the class follows the culture: it registers with
+    /// <c>CultureChange</c> when its <c>PropertyChanged</c> event gets its first subscriber.
+    /// </summary>
+    public bool FollowsCulture { get; set; }
 }

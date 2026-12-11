@@ -8,6 +8,7 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
 {
     private const string IgnoredOptionDiagnosticId = "AtcXamlToolkit0013";
     private const string UnsupportedSignatureDiagnosticId = "AtcXamlToolkit0016";
+    private const string TokenNeverCancelledDiagnosticId = "AtcXamlToolkit0027";
 
     private static string ViewModel(string members)
         => $$"""
@@ -172,6 +173,38 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.Equal(IgnoredOptionDiagnosticId, diagnostic.Id);
         Assert.Equal("SupportsCancellation = true", LocatedText(diagnostic));
         Assert.DoesNotContain("CancelCommand", GeneratedCode(inputCode), StringComparison.Ordinal);
+    }
+
+    // Without SupportsCancellation = true the command passes CancellationToken.None, a token that
+    // is never cancelled: an info diagnostic at the attribute says so.
+    [Theory]
+    [InlineData("RelayCommand", "private Task Load(CancellationToken cancellationToken) => Task.CompletedTask;")]
+    [InlineData("RelayCommand(ParameterValue = 5)", "private Task Load(int id, CancellationToken cancellationToken) => Task.CompletedTask;")]
+    [InlineData("RelayCommand(SupportsCancellation = false)", "private async ValueTask Load(CancellationToken cancellationToken) => await Task.Yield();")]
+    [InlineData("RelayCommand(AutoSetIsBusy = true)", "private async Task<int> Load(string text, CancellationToken cancellationToken) { await Task.Yield(); return 1; }")]
+    public void CancellationTokenParameter_WithoutSupportsCancellation_IsReportedAsInfo(
+        string attribute,
+        string member)
+    {
+        var inputCode = ViewModel($"[{attribute}] {member}");
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        var diagnostic = Assert.Single(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        Assert.Equal(TokenNeverCancelledDiagnosticId, diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
+        Assert.Equal(attribute, LocatedText(diagnostic));
+    }
+
+    [Theory]
+    [InlineData("[RelayCommand(SupportsCancellation = true)] private Task Load(CancellationToken cancellationToken) => Task.CompletedTask;")]
+    [InlineData("[RelayCommand] private void Save(CancellationToken cancellationToken) { }")]
+    public void CancellationTokenParameter_WithSupportsCancellationOrOnASynchronousMethod_IsNotReported(
+        string member)
+    {
+        var inputCode = ViewModel(member);
+
+        Assert.DoesNotContain(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode), x => x.Id == TokenNeverCancelledDiagnosticId);
     }
 
     [Theory]
@@ -458,6 +491,10 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
             """);
 
         AssertCompilesWithAllGenerators(inputCode);
-        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+
+        // Load and Refresh only get the info that their token is never cancelled.
+        var diagnostics = GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode);
+        Assert.Equal(2, diagnostics.Count);
+        Assert.All(diagnostics, x => Assert.Equal(TokenNeverCancelledDiagnosticId, x.Id));
     }
 }

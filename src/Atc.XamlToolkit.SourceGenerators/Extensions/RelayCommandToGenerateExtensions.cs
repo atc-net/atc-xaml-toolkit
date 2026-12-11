@@ -38,6 +38,45 @@ internal static class RelayCommandToGenerateExtensions
         this RelayCommandToGenerate relayCommandToGenerate)
         => char.ToLowerInvariant(relayCommandToGenerate.CommandName[0]) + relayCommandToGenerate.CommandName.Substring(1);
 
+    /// <summary>
+    /// Gets the name of the cancel command of a command: "Cancel" goes before the last
+    /// "Command" in the name, so <c>SendCommandsAsyncCommand</c> gives
+    /// <c>SendCommandsAsyncCancelCommand</c>.
+    /// </summary>
+    /// <param name="commandName">The command name, as a property or as a field name.</param>
+    /// <returns>The name of the cancel command.</returns>
+    public static string ToCancelCommandName(string commandName)
+    {
+        var index = commandName.LastIndexOf(NameConstants.Command, StringComparison.Ordinal);
+        return index < 0
+            ? commandName + "Cancel" + NameConstants.Command
+            : commandName.Insert(index, "Cancel");
+    }
+
+    /// <summary>
+    /// Gets the name of the method that cancels a command: "Cancel", then the command name
+    /// without its last "Command", so <c>SendCommandsAsyncCommand</c> gives
+    /// <c>CancelSendCommandsAsync</c>.
+    /// </summary>
+    /// <param name="relayCommandToGenerate">The command.</param>
+    /// <returns>The name of the cancel method.</returns>
+    public static string GetCancelMethodName(
+        this RelayCommandToGenerate relayCommandToGenerate)
+        => ToCancelMethodName(relayCommandToGenerate.CommandName);
+
+    /// <summary>
+    /// Gets the name of the method that cancels the command of the given name.
+    /// </summary>
+    /// <param name="commandName">The command name.</param>
+    /// <returns>The name of the cancel method.</returns>
+    public static string ToCancelMethodName(string commandName)
+    {
+        var index = commandName.LastIndexOf(NameConstants.Command, StringComparison.Ordinal);
+        return "Cancel" + (index < 0
+            ? commandName
+            : commandName.Remove(index, NameConstants.Command.Length));
+    }
+
     public static string GetGenericArgAsString(
         this RelayCommandToGenerate relayCommandToGenerate)
     {

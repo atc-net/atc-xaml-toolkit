@@ -5,6 +5,7 @@ namespace Atc.XamlToolkit.WinUISample.SourceGeneratorTesting.ShadowedNames;
 /// like the ones its generated code uses.
 /// </summary>
 [INotifyPropertyChanged]
+[NotifyOnCultureChange]
 public sealed partial class ShadowedNamesItem
 {
     [ObservableProperty]

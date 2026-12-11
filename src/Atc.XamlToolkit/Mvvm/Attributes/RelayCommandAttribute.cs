@@ -76,11 +76,20 @@ public sealed class RelayCommandAttribute : Attribute
     public bool AutoSetIsBusy { get; set; }
 
     /// <summary>
-    /// Gets or sets cancellation support.
-    /// - Null (default): Auto-detect from method signature (has CancellationToken parameter?)
-    /// - True: Force cancellation support (adds CancellationToken parameter if missing)
-    /// - False: Force no cancellation support (ignores CancellationToken parameter)
+    /// Gets or sets a value indicating whether the command can be cancelled. The default is <see langword="false" />.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// With <see langword="true" />, on a method that returns a <c>Task</c> or <c>ValueTask</c>, the command
+    /// passes its own token to the method's <c>CancellationToken</c> parameter, and the generator adds a
+    /// <c>{Name}CancelCommand</c> property and a <c>Cancel{Name}()</c> method.
+    /// </para>
+    /// <para>
+    /// With <see langword="false" />, a <c>CancellationToken</c> parameter gets <c>CancellationToken.None</c>
+    /// (reported as the info diagnostic <c>AtcXamlToolkit0027</c>). On a method that returns no task the option
+    /// has no effect (<c>AtcXamlToolkit0013</c>).
+    /// </para>
+    /// </remarks>
     public bool SupportsCancellation { get; set; }
 
     /// <summary>

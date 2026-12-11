@@ -171,7 +171,11 @@ internal abstract class BuilderBase
             AppendLine(classAttribute);
         }
 
-        AppendLine($"{toGenerate.ClassAccessModifier}{staticModifier} partial class {toGenerate.ClassName}{toGenerate.TypeParameterList}");
+        var baseList = toGenerate.BaseList.Length > 0
+            ? $" : {toGenerate.BaseList}"
+            : string.Empty;
+
+        AppendLine($"{toGenerate.ClassAccessModifier}{staticModifier} partial class {toGenerate.ClassName}{toGenerate.TypeParameterList}{baseList}");
         AppendLine("{");
         IncreaseIndent();
     }

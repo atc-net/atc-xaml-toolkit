@@ -3,6 +3,20 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 internal static class SymbolExtensions
 {
     private const string ObsoleteAttributeFullName = "System.ObsoleteAttribute";
+    private const string CompilerGeneratedAttributeFullName = "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
+
+    /// <summary>
+    /// Determines whether the compiler wrote the member, as it writes <c>Equals</c>, <c>ToString</c>,
+    /// <c>Deconstruct</c> and <c>&lt;Clone&gt;$</c> for a record. In the compilation such a member is
+    /// implicitly declared; read from another assembly it is not, but carries <c>[CompilerGenerated]</c>.
+    /// </summary>
+    /// <param name="symbol">The symbol.</param>
+    /// <returns>True when the compiler wrote the member; otherwise, false.</returns>
+    public static bool IsCompilerGenerated(this ISymbol symbol)
+        => symbol.IsImplicitlyDeclared ||
+           symbol
+               .GetAttributes()
+               .Any(a => a.AttributeClass?.ToDisplayString() == CompilerGeneratedAttributeFullName);
 
     public static bool IsObsolete(this ISymbol symbol)
         => symbol

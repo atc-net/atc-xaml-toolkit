@@ -6,6 +6,7 @@ namespace Atc.XamlToolkit.AvaloniaSample.SourceGeneratorTesting.ShadowedNames;
 public sealed partial class ShadowedNamesViewModel : ViewModelBase
 {
     [ObservableProperty(BroadcastOnChange = true)]
+    [NotifyOnCultureChange]
     private string name = string.Empty;
 
     [ObservableProperty]

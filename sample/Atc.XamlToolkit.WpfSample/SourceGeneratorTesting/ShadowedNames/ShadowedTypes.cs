@@ -21,6 +21,10 @@ public sealed class RelayCommandAsync;
 
 public interface INotifyPropertyChanged;
 
+public sealed class CultureChange;
+
+public interface ICultureChangeListener;
+
 public sealed class EqualityComparer<T>
 {
     public T? Value { get; set; }

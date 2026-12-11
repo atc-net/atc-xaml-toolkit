@@ -54,8 +54,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -70,8 +70,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -86,8 +86,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -150,8 +150,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { FirstName = value };
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -166,8 +166,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { LastName = value };
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -182,8 +182,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { Age = value };
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -248,8 +248,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { FirstName = value };
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -264,8 +264,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { LastName = value };
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -280,8 +280,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -346,8 +346,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { FirstName = value };
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -362,8 +362,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto = dto with { LastName = value };
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -435,8 +435,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -451,8 +451,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -467,8 +467,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -637,8 +637,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -653,8 +653,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -669,8 +669,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -745,8 +745,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -761,8 +761,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -837,8 +837,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -853,8 +853,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -869,8 +869,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -955,8 +955,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -974,8 +974,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -992,8 +992,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -1090,8 +1090,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(FirstName));
                     }
                 }
 
@@ -1109,8 +1109,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(LastName));
                     }
                 }
 
@@ -1127,8 +1127,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -1143,8 +1143,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         halloName = value;
-                        RaisePropertyChanged(nameof(HalloName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(HalloName));
                     }
                 }
 
@@ -1244,9 +1244,9 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
+                        IsDirty = true;
                         RaisePropertyChanged(nameof(FirstName));
                         RaisePropertyChanged(nameof(FullName));
-                        IsDirty = true;
                     }
                 }
 
@@ -1264,9 +1264,9 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
+                        IsDirty = true;
                         RaisePropertyChanged(nameof(LastName));
                         RaisePropertyChanged(nameof(FullName));
-                        IsDirty = true;
                     }
                 }
 
@@ -1283,8 +1283,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -1299,8 +1299,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         halloName = value;
-                        RaisePropertyChanged(nameof(HalloName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(HalloName));
                     }
                 }
 
@@ -1412,9 +1412,9 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
+                        IsDirty = true;
                         RaisePropertyChanged(nameof(FirstName));
                         RaisePropertyChanged(nameof(FullName));
-                        IsDirty = true;
                     }
                 }
 
@@ -1436,9 +1436,9 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
+                        IsDirty = true;
                         RaisePropertyChanged(nameof(LastName));
                         RaisePropertyChanged(nameof(FullName));
-                        IsDirty = true;
                     }
                 }
 
@@ -1455,8 +1455,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Age));
                     }
                 }
 
@@ -1471,8 +1471,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         halloName = value;
-                        RaisePropertyChanged(nameof(HalloName));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(HalloName));
                     }
                 }
 

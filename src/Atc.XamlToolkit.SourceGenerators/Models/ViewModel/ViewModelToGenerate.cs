@@ -28,6 +28,8 @@ internal sealed record ViewModelToGenerate(
     /// </summary>
     public DiagnosticLocation? ClassLocation { get; set; }
 
+    public CultureChangeToGenerate? CultureChange { get; set; }
+
     /// <summary>
     /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the
     /// same name; it is left out and reported as <c>AtcXamlToolkit0001</c>.

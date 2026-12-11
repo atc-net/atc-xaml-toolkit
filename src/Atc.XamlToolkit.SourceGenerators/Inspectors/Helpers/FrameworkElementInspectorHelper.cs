@@ -506,8 +506,8 @@ internal static class FrameworkElementInspectorHelper
         BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         string option,
         string reason)
-        => propertyToGenerate.IgnoredOptions = new EquatableArray<string>(
-            propertyToGenerate.IgnoredOptions.Append($"{option}|{reason}").ToArray());
+        => propertyToGenerate.IgnoredOptions = new EquatableArray<IgnoredOption>(
+            propertyToGenerate.IgnoredOptions.Append(new IgnoredOption(option, reason)).ToArray());
 
     // MetadataType asks for a metadata class. FrameworkPropertyMetadata is what the generator
     // picks as soon as a flag is set, so it is expressed as the flag None. PropertyMetadata

@@ -1089,4 +1089,30 @@ public sealed partial class ViewModelGeneratorTests
 
         AssertGeneratorRunResultAsEqual(expectedCode, generatorResult);
     }
+
+    [Fact]
+    public void AsyncRelayCommand_SupportsCancellation_MethodNameContainingCommand_InsertsCancelBeforeTheSuffixOnly()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            public partial class TestViewModel : ViewModelBase
+            {
+                [RelayCommand(SupportsCancellation = true)]
+                private async Task SendCommandsAsync(CancellationToken cancellationToken)
+                {
+                    await Task.Delay(1000, cancellationToken);
+                }
+            }
+            """;
+
+        var generatedCode = Assert.Single(RunGenerator<ViewModelGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
+
+        Assert.Contains("IRelayCommand? sendCommandsAsyncCancelCommand;", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("IRelayCommand SendCommandsAsyncCancelCommand => sendCommandsAsyncCancelCommand ??= ", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("public void CancelSendCommandsAsync()", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("SendCancelCommands", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("CancelSendsAsync", generatedCode, StringComparison.Ordinal);
+    }
 }

@@ -135,9 +135,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             // Also generate backing field for cancel command if supports cancellation
             if (cmd.SupportsCancellation && cmd.UseTask)
             {
-                var cancelFieldName = cmd
-                    .GetCommandAsFieldName()
-                    .Replace("Command", "CancelCommand");
+                var cancelFieldName = RelayCommandToGenerateExtensions.ToCancelCommandName(cmd.GetCommandAsFieldName());
                 builder.AppendLine($"private {QualifiedNames.IRelayCommand}? {cancelFieldName};");
             }
         }
@@ -277,10 +275,9 @@ internal abstract class CommandBuilderBase : BuilderBase
             if (cmd.SupportsCancellation && cmd.UseTask)
             {
                 builder.AppendLine();
-                var methodName = cmd.CommandName.Replace("Command", string.Empty);
-                var cancelCommandPropName = propName.Replace("Command", "CancelCommand");
-                var cancelCommandFieldName = fieldName.Replace("Command", "CancelCommand");
-                var cancelMethodName = $"Cancel{methodName}";
+                var cancelCommandPropName = RelayCommandToGenerateExtensions.ToCancelCommandName(propName);
+                var cancelCommandFieldName = RelayCommandToGenerateExtensions.ToCancelCommandName(fieldName);
+                var cancelMethodName = cmd.GetCancelMethodName();
 
                 if (cmd.GenerateDocumentation)
                 {
@@ -322,9 +319,8 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine();
             }
 
-            var methodName = cmd.CommandName.Replace("Command", string.Empty);
             var propName = cmd.GetCommandAsPropertyName();
-            var cancelMethodName = $"Cancel{methodName}";
+            var cancelMethodName = cmd.GetCancelMethodName();
 
             // Generate the cancel method
             if (cmd.GenerateDocumentation)

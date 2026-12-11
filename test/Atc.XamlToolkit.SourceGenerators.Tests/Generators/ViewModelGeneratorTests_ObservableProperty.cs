@@ -345,8 +345,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
                         IsDirty = true;
+                        RaisePropertyChanged(nameof(Name));
                     }
                 }
             }

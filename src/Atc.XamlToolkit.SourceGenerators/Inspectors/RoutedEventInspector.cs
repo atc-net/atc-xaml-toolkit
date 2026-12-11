@@ -202,9 +202,9 @@ internal static class RoutedEventInspector
 
         if (hasUnboundHandlerType)
         {
-            routedEvent.IgnoredOptions = new EquatableArray<string>(
+            routedEvent.IgnoredOptions = new EquatableArray<IgnoredOption>(
                 routedEvent.IgnoredOptions
-                    .Append($"{NameConstants.HandlerType}|an unbound generic handler type is only closed in a generic property template with as many type parameters; RoutedEventHandler is used")
+                    .Append(new IgnoredOption(NameConstants.HandlerType, "an unbound generic handler type is only closed in a generic property template with as many type parameters; RoutedEventHandler is used"))
                     .ToArray());
         }
 
@@ -254,22 +254,22 @@ internal static class RoutedEventInspector
     private static void NoteOptionsWithoutEffect(
         RoutedEventToGenerate routedEvent)
     {
-        var ignoredOptions = new List<string>(routedEvent.IgnoredOptions);
+        var ignoredOptions = new List<IgnoredOption>(routedEvent.IgnoredOptions);
 
         if (routedEvent is { RaiseMethodAccessModifier: not null, GenerateRaiseMethod: false })
         {
-            ignoredOptions.Add($"{NameConstants.RaiseMethodAccessModifier}|no Raise method is generated without GenerateRaiseMethod = true");
+            ignoredOptions.Add(new IgnoredOption(NameConstants.RaiseMethodAccessModifier, "no Raise method is generated without GenerateRaiseMethod = true"));
         }
 
         if (!routedEvent.IsOwnerTypeStatic &&
             !routedEvent.GenerateHandlerMethods)
         {
-            ignoredOptions.Add($"{NameConstants.GenerateHandlerMethods}|handler methods are only generated in a static class; this class gets an event");
+            ignoredOptions.Add(new IgnoredOption(NameConstants.GenerateHandlerMethods, "handler methods are only generated in a static class; this class gets an event"));
         }
 
         if (ignoredOptions.Count != routedEvent.IgnoredOptions.Count)
         {
-            routedEvent.IgnoredOptions = new EquatableArray<string>(ignoredOptions.ToArray());
+            routedEvent.IgnoredOptions = new EquatableArray<IgnoredOption>(ignoredOptions.ToArray());
         }
     }
 
@@ -318,6 +318,6 @@ internal static class RoutedEventInspector
             ? "a static class cannot raise an event; raise it on the element with RaiseEvent"
             : "the event args of the handler type cannot be created without guessing; only RoutedEventHandler, RoutedPropertyChangedEventHandler<T> and EventHandler<TArgs> are supported";
 
-        routedEvent.IgnoredOptions = new EquatableArray<string>([$"{NameConstants.GenerateRaiseMethod}|{reason}"]);
+        routedEvent.IgnoredOptions = new EquatableArray<IgnoredOption>([new IgnoredOption(NameConstants.GenerateRaiseMethod, reason)]);
     }
 }

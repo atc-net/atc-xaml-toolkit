@@ -6,6 +6,8 @@ namespace Atc.XamlToolkit.SourceGenerators.Generators;
 [Generator]
 public sealed class ViewModelGenerator : IIncrementalGenerator
 {
+    private const string PropertyChangedCore = nameof(PropertyChangedCore);
+
     /// <summary>
     /// Initializes the source generator.
     /// </summary>
@@ -99,6 +101,11 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         viewModelBuilder.GenerateProperties(viewModelToGenerate.PropertiesToGenerate);
 
         viewModelBuilder.GenerateRelayCommandMethods(viewModelBuilder, viewModelToGenerate.RelayCommandsToGenerate);
+
+        if (viewModelToGenerate.CultureChange is not null)
+        {
+            viewModelBuilder.GenerateCultureChange(viewModelToGenerate.CultureChange);
+        }
 
         viewModelBuilder.GenerateEnd();
 
@@ -208,6 +215,34 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         sb.AppendLine($"{indent}    /// </summary>");
     }
 
+    // A class that follows the culture registers with CultureChange when the event gets its first
+    // subscriber: it has no base constructor to register in. It catches up on a culture change
+    // made between its construction and that subscription.
+    private static void AppendCultureFollowingPropertyChangedEvent(
+        StringBuilder sb,
+        INotifyPropertyChangedTarget target,
+        string indent)
+    {
+        sb.AppendLine($"{indent}    private readonly int cultureGenerationAtCreation = {QualifiedNames.CultureChange}.Generation;");
+        sb.AppendLine();
+        sb.AppendLine($"{indent}    private int cultureChangeRegistration;");
+        sb.AppendLine();
+        sb.AppendLine($"{indent}    private event {QualifiedNames.PropertyChangedEventHandler}? {PropertyChangedCore};");
+        sb.AppendLine();
+        AppendSummary(sb, target, indent, "Occurs when a property value changes.");
+        sb.AppendLine($"{indent}    public {New(target, NameConstants.PropertyChanged)}event {QualifiedNames.PropertyChangedEventHandler}? PropertyChanged");
+        sb.AppendLine($"{indent}    {{");
+        sb.AppendLine($"{indent}        add");
+        sb.AppendLine($"{indent}        {{");
+
+        // The subscriber is added first, so that a hook that throws while catching up does not drop it.
+        sb.AppendLine($"{indent}            {PropertyChangedCore} += value;");
+        sb.AppendLine($"{indent}            {QualifiedNames.CultureChange}.RegisterOnFirstSubscriber(this, ref cultureChangeRegistration, cultureGenerationAtCreation);");
+        sb.AppendLine($"{indent}        }}");
+        sb.AppendLine($"{indent}        remove => {PropertyChangedCore} -= value;");
+        sb.AppendLine($"{indent}    }}");
+    }
+
     private static void AppendINotifyPropertyChangedClass(
         StringBuilder sb,
         INotifyPropertyChangedTarget target,
@@ -223,12 +258,25 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
 
         sb.AppendLine($"{indent}{target.AccessModifier} partial class {target.ClassName}{target.TypeParameterList} : {QualifiedNames.INotifyPropertyChanged}");
         sb.AppendLine($"{indent}{{");
-        AppendSummary(sb, target, indent, "Occurs when a property value changes.");
-        sb.AppendLine($"{indent}    public {New(target, NameConstants.PropertyChanged)}event {QualifiedNames.PropertyChangedEventHandler}? PropertyChanged;");
+
+        if (target.FollowsCulture)
+        {
+            AppendCultureFollowingPropertyChangedEvent(sb, target, indent);
+        }
+        else
+        {
+            AppendSummary(sb, target, indent, "Occurs when a property value changes.");
+            sb.AppendLine($"{indent}    public {New(target, NameConstants.PropertyChanged)}event {QualifiedNames.PropertyChangedEventHandler}? PropertyChanged;");
+        }
+
         sb.AppendLine();
+        var eventToRaise = target.FollowsCulture
+            ? PropertyChangedCore
+            : NameConstants.PropertyChanged;
+
         AppendSummary(sb, target, indent, "Raises the <see cref=\"PropertyChanged\"/> event for a property.");
         sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.RaisePropertyChanged)}void RaisePropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");
-        sb.AppendLine($"{indent}        => PropertyChanged?.Invoke(this, {QualifiedNames.PropertyChangedEventArgsCache}.Get(propertyName));");
+        sb.AppendLine($"{indent}        => {eventToRaise}?.Invoke(this, {QualifiedNames.PropertyChangedEventArgsCache}.Get(propertyName));");
         sb.AppendLine();
         AppendSummary(sb, target, indent, "Raises the <see cref=\"PropertyChanged\"/> event for a property.");
         sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.OnPropertyChanged)}void OnPropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");

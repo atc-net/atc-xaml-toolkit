@@ -1,0 +1,30 @@
+; Shipped analyzer releases
+; https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md
+
+## Release 4.2.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+AtcXamlToolkit0001 | Hint | Warning | DiagnosticFactory
+AtcXamlToolkit0002 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0003 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0004 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0005 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0006 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0007 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0008 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0009 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0010 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0011 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0012 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0013 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0014 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0015 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0016 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0017 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0018 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0019 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0020 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0021 | Usage | Warning | DiagnosticFactory

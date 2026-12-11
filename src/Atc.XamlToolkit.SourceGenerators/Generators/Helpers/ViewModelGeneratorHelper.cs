@@ -50,6 +50,12 @@ internal static class ViewModelGeneratorHelper
             return true;
         }
 
+        // A class that follows the culture with only the class attribute, like an [INotifyPropertyChanged] class
+        if (HasNotifyOnCultureChangeAttribute(classDeclaration.AttributeLists))
+        {
+            return true;
+        }
+
         // Also accept if class has any members with ViewModel-related attributes
         // This catches classes without explicit base list but using our attributes
         return classDeclaration.Members.Any(member => member switch
@@ -107,7 +113,10 @@ internal static class ViewModelGeneratorHelper
                     NameConstants.NotifyCanExecuteChangedFor or NameConstants.NotifyCanExecuteChangedForAttribute or
 
                     // Opts the setter into inline validation via ObservableValidator.ValidateProperty
-                    NameConstants.NotifyDataErrorInfo or NameConstants.NotifyDataErrorInfoAttribute)
+                    NameConstants.NotifyDataErrorInfo or NameConstants.NotifyDataErrorInfoAttribute or
+
+                    // Raises the property when the culture changes
+                    NameConstants.NotifyOnCultureChange or NameConstants.NotifyOnCultureChangeAttribute)
                 {
                     return true;
                 }
@@ -198,8 +207,17 @@ internal static class ViewModelGeneratorHelper
                 allComputedProperties);
         }
 
+        // Without a platform package there are no command types to generate (AtcXamlToolkit0026).
+        if (context.SemanticModel.Compilation.LacksRelayCommandTypes())
+        {
+            allRelayCommands.Clear();
+        }
+
+        var cultureChange = CultureChangeInspector.Inspect(context.SemanticModel.Compilation, classSymbol);
+
         if (allObservableProperties.Count == 0 &&
-            allRelayCommands.Count == 0)
+            allRelayCommands.Count == 0 &&
+            cultureChange is null)
         {
             return null;
         }
@@ -232,7 +250,35 @@ internal static class ViewModelGeneratorHelper
                 ? null
                 : DiagnosticLocation.From(classSymbol.Locations[0]),
             DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(result.DuplicateCommands.ToArray()),
+            CultureChange = cultureChange,
+            BaseList = cultureChange is { OverridesBase: false }
+                ? QualifiedNames.ICultureChangeListener
+                : string.Empty,
         };
+    }
+
+    /// <summary>
+    /// Checks if the attribute lists contain <c>[NotifyOnCultureChange]</c>, by name.
+    /// </summary>
+    /// <param name="attributeLists">The attribute lists of a declaration.</param>
+    /// <returns>True when one of the attributes is named NotifyOnCultureChange.</returns>
+    public static bool HasNotifyOnCultureChangeAttribute(
+        SyntaxList<AttributeListSyntax> attributeLists)
+    {
+        foreach (var attributeList in attributeLists)
+        {
+            foreach (var attribute in attributeList.Attributes)
+            {
+                if (attribute.GetSimpleAttributeName()
+                    is NameConstants.NotifyOnCultureChange
+                    or NameConstants.NotifyOnCultureChangeAttribute)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -319,6 +365,7 @@ internal static class ViewModelGeneratorHelper
             IsSealed = classSymbol.IsSealed,
             GenerateDocumentation = FrameworkElementInspectorHelper.HasGenerateDocumentationDefaultAttribute(classSymbol),
             HidingMembers = GetHidingMembers(classSymbol),
+            FollowsCulture = CultureChangeInspector.FollowsCulture(classSymbol),
         };
     }
 
@@ -477,6 +524,24 @@ internal static class ViewModelGeneratorHelper
            ClassOrBaseClassHasINotifyPropertyChangedAttribute(classSymbol);
 
     /// <summary>
+    /// Tells whether one of the generators makes the commands of the class's <c>[RelayCommand]</c>
+    /// methods: <see cref="ObservableDtoViewModelGenerator"/> for a DTO view model it emits,
+    /// <see cref="ViewModelGenerator"/> for a class that can raise <c>PropertyChanged</c>, and
+    /// <see cref="FrameworkElementGenerator"/> for a control, a window, a behavior or a helper.
+    /// The same checks decide it in each generator.
+    /// </summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <param name="classSymbol">The class.</param>
+    /// <returns>True when a generator makes the commands; otherwise, false.</returns>
+    public static bool GeneratesCommandsFor(
+        Compilation compilation,
+        INamedTypeSymbol classSymbol)
+        => ObservableDtoViewModelGeneratorHelper.EmitsClass(compilation, classSymbol) ||
+           CanRaisePropertyChanged(classSymbol) ||
+           (!PropertyTemplateInspector.IsTemplate(classSymbol) &&
+            classSymbol.HasAnythingAroundFrameworkElement());
+
+    /// <summary>
     /// Tells why <c>[INotifyPropertyChanged]</c> does not apply to the class as written, for
     /// <c>AtcXamlToolkit0017</c>, and whether nothing is generated for it then.
     /// </summary>
@@ -557,11 +622,14 @@ internal static class ViewModelGeneratorHelper
                 continue;
             }
 
-            if (attribute.ConstructorArguments.Length > 0 &&
-                attribute.ConstructorArguments[0].Value is string explicitName &&
-                !string.IsNullOrEmpty(explicitName))
+            // Read the name as ObservablePropertyInspector does: from the attribute's syntax too,
+            // so the name is found while the attribute is not resolved.
+            if (attribute.ExtractConstructorArgumentValues().TryGetValue(NameConstants.Name, out var explicitName) &&
+                !string.IsNullOrWhiteSpace(explicitName))
             {
-                return explicitName!.EnsureFirstCharacterToUpper();
+                return explicitName!
+                    .RemovePrefixFromField()
+                    .EnsureFirstCharacterToUpper();
             }
         }
 

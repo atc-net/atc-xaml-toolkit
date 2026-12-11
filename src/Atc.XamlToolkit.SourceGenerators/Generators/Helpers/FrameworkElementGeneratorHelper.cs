@@ -163,6 +163,12 @@ internal static class FrameworkElementGeneratorHelper
             duplicateCommands = result.DuplicateCommands;
         }
 
+        // Without a platform package there are no command types to generate (AtcXamlToolkit0026).
+        if (context.SemanticModel.Compilation.LacksRelayCommandTypes())
+        {
+            allRelayCommands.Clear();
+        }
+
         // The documentation of a template's fields can have placeholders for what the class is about
         foreach (var property in allAttachedProperties.Cast<BaseFrameworkElementPropertyToGenerate>().Concat(allDependencyProperties))
         {
