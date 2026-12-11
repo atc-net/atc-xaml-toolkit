@@ -27,7 +27,7 @@ bool changed = service.StyleFile("Views/MainWindow.xaml");
 - `StyleFile` formats a file in place and returns whether it changed. It keeps the file's encoding, or writes UTF-8 with a byte order mark when `forceUtf8Bom` is `true`. It throws for a file that is not UTF-8 and has no byte order mark.
 - The options are used as given: no `Settings.XamlStyler` or `.editorconfig` is looked up. To load a `Settings.XamlStyler`:
   - `new XamlStylerOptions(path)` or `XamlStylerOptions.FromConfigFile(path)` fall back to the defaults when the file is not valid.
-  - `XamlStylerOptions.Parse(json)` throws `JsonException` for an invalid file, so a tool can report it.
+  - `XamlStylerOptions.Parse(json)` throws `JsonException` for an invalid file, so a tool can report it. A file is invalid when it is not JSON, when a value has the wrong type, or when a value cannot be used: `null` for a text or a list (such as `"AttributeOrderingRuleGroups": null`), or a number that is not one of an option's values (such as `"ReorderSetters": 9`). The message names the key.
   - `XamlStylerOptions.FindConfigFile(startPath)` returns the nearest `Settings.XamlStyler` upwards, up to the drive root.
 
 ## XamlFileFormatter
@@ -59,7 +59,7 @@ On top of `XamlStylerService` it:
 - formats until the output stops changing, at most three passes, so a file it wrote is reported as unchanged the next time;
 - keeps the file's line endings, final newline and byte order mark unless `.editorconfig` sets `end_of_line`, `insert_final_newline` or `charset`;
 - leaves a file completely untouched when its settings set `SuppressProcessing`, line endings, final newline and byte order mark included;
-- refuses a result that lost an element, attribute, text or comment (`XamlContentGuard`);
+- refuses a result that lost or changed an element, attribute, text or comment, or a space that is shown between inline elements (`XamlContentGuard`), and a file whose result it cannot check because the file is not well-formed XML (for example an undeclared entity such as `&nbsp;`, which the styler itself reads as text);
 - writes through a temporary file next to the original, so a failed write never leaves half a file, and retries for up to about a second while another program (an editor, a file watcher, a virus scanner) has the file open;
 - reports every problem as a result for that file instead of throwing.
 
@@ -88,7 +88,7 @@ Console.Write(result.FormattedText ?? result.OriginalText);
 | `FilePath` | The full path, or `null` for `FormatText` |
 | `OriginalText`, `FormattedText` | The text before and after; `FormattedText` is `null` for an error |
 | `Written` | Whether the file was written |
-| `ErrorMessage`, `ErrorLine`, `ErrorColumn` | Why it failed; line and column for invalid XAML |
+| `ErrorMessage`, `ErrorLine`, `ErrorColumn` | Why it failed; line and column in the file for invalid XAML |
 | `Warnings` | For example that the output still changed after three passes |
 | `Settings` | The settings that were used |
 
@@ -177,7 +177,7 @@ The file then sets `IndentSize` and `IndentWithTabs`, so `.editorconfig` no long
 | `PutAttributeOrderRuleGroupsOnSeparateLines` | `SeparateByGroups` | `false` | `true`, `false` | Start a new line for each group of `AttributeOrderingRuleGroups` |
 | `AttributeIndentation` | `AttributeIndentation` | `0` | A number | Spaces to indent attributes on their own lines. 0: under the first attribute with `KeepFirstAttributeOnSameLine`, else one level deeper than the element |
 | `AttributeIndentationStyle` | `AttributeIndentationStyle` | `1` | `0` Mixed, `1` Spaces | With tabs: `Mixed` writes the attribute indentation as tabs and spaces, `Spaces` writes tabs for the element's level and spaces for the rest |
-| `RemoveDesignTimeReferences` | `RemoveDesignTimeReferences` | `false` | `true`, `false` | Remove the `xmlns:d` and `xmlns:mc` declarations and every `d:` and `mc:` attribute |
+| `RemoveDesignTimeReferences` | `RemoveDesignTimeReferences` | `false` | `true`, `false` | Remove the `xmlns:d` and `xmlns:mc` declarations, every `d:` and `mc:` attribute, and every `d:` element with its content. `mc:` elements, such as `mc:AlternateContent`, stay, and so does `xmlns:mc` while they use it |
 | `IgnoreDesignTimeReferencePrefix` | `IgnoreDesignTimeReferencePrefix` | `false` | `true`, `false` | Order design-time attributes, such as `d:Width`, as if they had no prefix |
 | `EnableAttributeReordering` | `EnableAttributeReordering` | `true` | `true`, `false` | Order the attributes by `AttributeOrderingRuleGroups` |
 | `AttributeOrderingRuleGroups` | `AttributeOrderingRuleGroups` | See below | An array of strings; each holds names, separated by commas, with `*` as a wildcard | The order of the attribute groups |
@@ -244,6 +244,6 @@ The default of `AttributeOrderingRuleGroups`:
 
 - `XamlFileFormatter` and `XamlStylerSettingsResolver` are not thread-safe. Use one instance per thread.
 - Files are read as UTF-8, or in the encoding their byte order mark names. Other files are reported, not changed.
-- The content guard compares elements, attributes, text and comments, with spaces, tabs, line breaks, commas and quotes in their values ignored. A no-break space counts as content, except in a comment, which is written trimmed and does not render. It does not compare namespace declarations or text that is only whitespace, except inside `xml:space="preserve"`, where text is compared exactly, white space included.
-- A comment is written on a line of its own, also between two inline elements (`<Run Text="a" /><!-- c --><Run Text="b" />`), where the line break is shown as a space. In `xml:space="preserve"` content that would add text, a line break and an indent, on every run, so `XamlFileFormatter` reports such a file as an `Error` and leaves it unchanged; `XamlStylerService` still formats it.
+- The content guard compares elements and attributes by name and namespace (`x:Name` and `Name` differ), with spaces, tabs, line breaks, commas and quotes in attribute values ignored, and text and comments. In text, each run of spaces, tabs and line breaks counts as one space, and those at its start and end are ignored. In an element with a `Run`, `Span`, `Bold`, `Italic`, `Underline`, `Hyperlink`, `LineBreak` or `InlineUIContainer` among its children, the white space between the children is shown, so a space added or removed there is a difference; in other elements it is not compared. A no-break space counts as content, except in a comment, which is written trimmed and does not render. It does not compare namespace declarations. Inside `xml:space="preserve"` text is compared exactly, white space included.
+- A comment, and an element that is not inline (a `Button` in a `TextBlock`), is written on a line of its own, also where no white space separates it from inline content (`<Run Text="a" /><!-- c --><Run Text="b" />`, `a<Run Text="b" />c<Button />`); there the line break is shown as a space. In `xml:space="preserve"` content a comment adds text, a line break and an indent, on every run. `XamlFileFormatter` reports such a file as an `Error` and leaves it unchanged when the content guard sees it: always in `xml:space="preserve"` content, and elsewhere when the element holds one of the inline elements above. `XamlStylerService` still formats it.
 - On Linux and macOS, writing through a temporary file replaces a symbolic link with a regular file, and the file gets default permissions.

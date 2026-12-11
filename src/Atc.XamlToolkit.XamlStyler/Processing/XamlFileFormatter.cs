@@ -218,7 +218,7 @@ public sealed class XamlFileFormatter
         var difference = XamlContentGuard.FindDifference(original, formatted, settings.Options);
         if (difference is not null)
         {
-            return Error(filePath, original, $"Formatting was stopped because it would change the content: {difference}.", settings);
+            return Error(filePath, original, $"Formatting was stopped by the content check: {difference}.", settings);
         }
 
         var status = string.Equals(original, formatted, StringComparison.Ordinal)

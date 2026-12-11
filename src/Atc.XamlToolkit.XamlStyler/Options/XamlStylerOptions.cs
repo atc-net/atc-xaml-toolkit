@@ -244,6 +244,49 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         return options;
     }
 
+    // A null text or list, or an enum number with no name, deserializes without an error but
+    // fails every file later (NullReferenceException, NotImplementedException).
+    private static void ThrowIfNotUsable(XamlStylerOptions loaded)
+    {
+        ThrowIfNull(loaded.FirstLineAttributes, "FirstLineAttributes");
+        ThrowIfNull(loaded.NoNewLineElements, "NewlineExemptionElements");
+        ThrowIfNull(loaded.NoNewLineMarkupExtensions, "NoNewLineMarkupExtensions");
+        ThrowIfNull(loaded.ThicknessAttributes, "ThicknessAttributes");
+
+        if (loaded.AttributeOrderingRuleGroups is null ||
+            Array.Exists(loaded.AttributeOrderingRuleGroups, x => x is null))
+        {
+            throw new JsonException("'AttributeOrderingRuleGroups' must be a list of texts, without null.");
+        }
+
+        ThrowIfUndefined(loaded.AttributeIndentationStyle, "AttributeIndentationStyle");
+        ThrowIfUndefined(loaded.RootElementLineBreakRule, "RootElementLineBreakRule");
+        ThrowIfUndefined(loaded.ReorderVSM, "ReorderVSM");
+        ThrowIfUndefined(loaded.ReorderSetters, "ReorderSetters");
+        ThrowIfUndefined(loaded.ThicknessStyle, "ThicknessSeparator");
+    }
+
+    private static void ThrowIfNull(
+        string? value,
+        string key)
+    {
+        if (value is null)
+        {
+            throw new JsonException($"'{key}' must be a text, not null.");
+        }
+    }
+
+    private static void ThrowIfUndefined<TEnum>(
+        TEnum value,
+        string key)
+        where TEnum : struct, Enum
+    {
+        if (!Enum.IsDefined(typeof(TEnum), value))
+        {
+            throw new JsonException($"'{key}' is {Convert.ToInt64(value, CultureInfo.InvariantCulture)}, which is not one of the values {string.Join(", ", Enum.GetNames(typeof(TEnum)))}.");
+        }
+    }
+
     private bool TryLoadConfiguration(string json)
     {
         try
@@ -275,6 +318,8 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         {
             return false;
         }
+
+        ThrowIfNotUsable(loaded);
 
         IndentSize = loaded.IndentSize > 0 ? loaded.IndentSize : FallbackIndentSize;
         IndentWithTabs = loaded.IndentWithTabs;

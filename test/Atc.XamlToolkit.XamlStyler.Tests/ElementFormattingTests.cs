@@ -223,6 +223,40 @@ public sealed class ElementFormattingTests
         StyleWith(result).Should().Be(result, "formatting should be idempotent");
     }
 
+    // Bold, Italic, Underline and Hyperlink derive from Span: their content is text, so a line
+    // break between two of their children would be shown as a space. They are formatted as Span is.
+    public static TheoryData<string, string, string> AdjacentContentInSpanTypes()
+    {
+        var data = new TheoryData<string, string, string>();
+
+        foreach (var name in new[] { "Span", "Bold", "Italic", "Underline", "Hyperlink" })
+        {
+            data.Add(name, "a<Run Text=\"b\" />", $"    <TextBlock><{name}>|            a<Run Text=\"b\" /></{name}></TextBlock>");
+            data.Add(name, "<Run Text=\"a\" />b", $"    <TextBlock><{name}><Run Text=\"a\" />b</{name}></TextBlock>");
+            data.Add(name, "<Run Text=\"a\" /><Run Text=\"b\" />", $"    <TextBlock><{name}><Run Text=\"a\" /><Run Text=\"b\" /></{name}></TextBlock>");
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(AdjacentContentInSpanTypes))]
+    public void InlineContent_InASpanType_WithoutWhitespace_GetsNoLineBreakBetweenItsChildren(
+        string elementName,
+        string content,
+        string expectedLines)
+    {
+        ArgumentNullException.ThrowIfNull(expectedLines);
+
+        var xaml = WrapXaml($"\n    <TextBlock><{elementName}>{content}</{elementName}></TextBlock>\n");
+
+        var result = StyleWith(xaml);
+
+        result.Should().Be(ExpectedDocument(expectedLines));
+        StyleWith(result).Should().Be(result, "formatting should be idempotent");
+        XamlContentGuard.FindDifference(xaml, result, new XamlStylerOptions()).Should().BeNull("the content guard should accept the result");
+    }
+
     private static string ExpectedDocument(string lines)
         => string.Join(
             Environment.NewLine,

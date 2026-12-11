@@ -73,6 +73,9 @@ internal sealed class DocumentManipulationService
         removalService.NamespaceDeclarations.Add(XNamespace.Get($"{{{XNamespace.Xmlns.NamespaceName}}}mc"));
         removalService.Attributes.Add(new AttributeSelector("*", "d", null));
         removalService.Attributes.Add(new AttributeSelector("*", "mc", null));
+
+        // mc: elements, such as mc:AlternateContent, carry content and stay.
+        removalService.ElementPrefixes.Add("d");
         removalService.Initialize(element);
         return removalService;
     }

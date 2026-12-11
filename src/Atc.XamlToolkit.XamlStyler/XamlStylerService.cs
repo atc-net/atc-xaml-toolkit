@@ -53,7 +53,18 @@ public sealed class XamlStylerService
         }
 
         var escapedDocument = xmlEscapingService.EscapeDocument(xamlSource);
-        var xDocument = XDocument.Parse(escapedDocument, LoadOptions.PreserveWhitespace);
+        XDocument xDocument;
+
+        try
+        {
+            xDocument = XDocument.Parse(escapedDocument, LoadOptions.PreserveWhitespace);
+        }
+        catch (XmlException ex)
+        {
+            // The position and the quoted text are of the escaped document; report the source's.
+            throw xmlEscapingService.ToSourceException(ex, escapedDocument);
+        }
+
         var manipulatedDocument = documentManipulationService.ManipulateDocument(xDocument);
 
         var ignoredNamespacesPrefixes = FindIgnoredNamespaces(manipulatedDocument);

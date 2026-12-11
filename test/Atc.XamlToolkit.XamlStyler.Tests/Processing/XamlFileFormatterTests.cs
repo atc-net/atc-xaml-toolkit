@@ -87,6 +87,83 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().BeNull();
     }
 
+    // The styler masks entity references and xmlns prefixes before it parses; an error after one
+    // on the same line must still point at the column of the file, and quote the file's text.
+    [Theory]
+    [InlineData("<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"a &amp; b\" Tag=x />\n</Grid>", "<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"a XXXXX b\" Tag=x />\n</Grid>")]
+    [InlineData("<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"&#x2014;&lt;&gt;\" Tag=x />\n</Grid>", "<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"XXXXXXXXXXXXXXXX\" Tag=x />\n</Grid>")]
+    [InlineData("<Grid xmlns=\"urn:a\" xmlns:local=\"urn:b\" Tag=x />", "<Grid xmlns=\"urn:a\" xmlns_local=\"urn:b\" Tag=x />")]
+    public void FormatText_InvalidXamlAfterAMaskedText_ReportsTheColumnOfTheFile(
+        string xaml,
+        string sameLengthWithoutMaskedText)
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var settings = new XamlStylerSettings(new XamlStylerOptions());
+        var expected = formatter.FormatText(sameLengthWithoutMaskedText, settings);
+
+        // Act
+        var result = formatter.FormatText(xaml, settings);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorLine.Should().Be(expected.ErrorLine);
+        result.ErrorColumn.Should().Be(expected.ErrorColumn);
+    }
+
+    [Fact]
+    public void FormatText_InvalidXamlWithAnEntityInTheQuotedText_QuotesTheTextOfTheFile()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var result = formatter.FormatText("<Grid xmlns=\"urn:a\"><a&amp;b></c></Grid>", new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().Contain("a&amp;b").And.NotContain("__amp__").And.NotContain("__scln__");
+    }
+
+    // The styler formats an undeclared entity reference as text, but the content guard cannot
+    // read the original to check the result, so nothing is written.
+    [Fact]
+    public void FormatText_UndeclaredEntityReference_ReturnsErrorAndNoText()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        const string xaml = "<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><TextBlock>a&nbsp;b</TextBlock></Grid>";
+
+        // Act
+        var result = formatter.FormatText(xaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().Contain("nbsp");
+        result.FormattedText.Should().BeNull();
+    }
+
+    // The styler puts a comment, and an element that is not inline, on a line of its own; next to
+    // inline content without white space that adds a space that is shown.
+    [Theory]
+    [InlineData("<Run Text=\"x\" /><!-- c -->world")]
+    [InlineData("a<Run Text=\"x\" />b<Button />c")]
+    public void FormatText_LineBreakAddedInInlineContent_ReturnsErrorAndNoText(
+        string content)
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var xaml = $"<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">{content}</TextBlock>";
+
+        // Act
+        var result = formatter.FormatText(xaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.ErrorMessage.Should().Contain("inline content");
+        result.FormattedText.Should().BeNull();
+    }
+
     [Fact]
     public void FormatText_LfInput_KeepsLfLineEndings()
     {

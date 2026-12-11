@@ -206,6 +206,109 @@ public sealed class XamlContentGuardTests
         difference.Should().BeNull();
     }
 
+    // The content of a Hyperlink is text: a line break between two of its Runs is shown as a space.
+    [Fact]
+    public void FindDifference_WhitespaceAddedBetweenInlineElements_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation}><Hyperlink><Run Text=\"a\" /><Run Text=\"b\" /></Hyperlink></TextBlock>";
+        var formatted = $"<TextBlock {Presentation}><Hyperlink>\n    <Run Text=\"a\" />\n    <Run Text=\"b\" /></Hyperlink></TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("Hyperlink");
+    }
+
+    [Fact]
+    public void FindDifference_WhitespaceAddedBetweenTextAndInlineElement_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation}><Bold>a<Run Text=\"b\" /></Bold></TextBlock>";
+        var formatted = $"<TextBlock {Presentation}><Bold>\n    a\n    <Run Text=\"b\" /></Bold></TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("Bold");
+    }
+
+    // Spaces, tabs and line breaks between inline elements are shown as one space, and those
+    // after the start tag and before the end tag are not shown.
+    [Fact]
+    public void FindDifference_SpaceBetweenInlineElementsBecameALineBreak_ReturnsNull()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation}>Hello <Run Text=\"a\" /> <!-- c --> <Run Text=\"b\" /></TextBlock>";
+        var formatted = $"<TextBlock {Presentation}>\n    Hello <Run Text=\"a\" />\n    <!--  c  -->\n    <Run Text=\"b\" />\n</TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().BeNull();
+    }
+
+    [Fact]
+    public void FindDifference_SpaceBetweenWordsRemoved_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation}>Hello world</TextBlock>";
+        var formatted = $"<TextBlock {Presentation}>Helloworld</TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("text");
+    }
+
+    [Fact]
+    public void FindDifference_XNameBecameName_NamesTheAttribute()
+    {
+        // Arrange
+        const string xamlNamespace = "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+        var original = $"<Button {Presentation} {xamlNamespace} x:Name=\"A\" />";
+        var formatted = $"<Button {Presentation} {xamlNamespace} Name=\"A\" />";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("x:Name");
+    }
+
+    [Fact]
+    public void FindDifference_ElementMovedToAnotherNamespace_NamesTheElement()
+    {
+        // Arrange
+        var original = $"<Grid {Presentation} xmlns:local=\"urn:local\"><local:Button /></Grid>";
+        var formatted = $"<Grid {Presentation} xmlns:local=\"urn:local\"><Button /></Grid>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, formatted, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("local:Button");
+    }
+
+    // The styler reads entity references as text, so it formats a document that XML parsers
+    // reject; without the original there is nothing to check the result against.
+    [Fact]
+    public void FindDifference_OriginalNotWellFormed_IsReported()
+    {
+        // Arrange
+        var original = $"<TextBlock {Presentation}>a&nbsp;b</TextBlock>";
+
+        // Act
+        var difference = XamlContentGuard.FindDifference(original, original, new XamlStylerOptions());
+
+        // Assert
+        difference.Should().Contain("original").And.Contain("nbsp");
+    }
+
     [Fact]
     public void FindDifference_CommentRemoved_IsReported()
     {

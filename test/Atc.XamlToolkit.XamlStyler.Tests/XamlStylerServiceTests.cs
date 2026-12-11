@@ -576,6 +576,66 @@ public sealed class XamlStylerServiceTests : IDisposable
         result.Should().Contain("xmlns:b=\"urn:same\"");
     }
 
+    // A design-time element (d:...) needs the d namespace and mc:Ignorable="d": removing them
+    // while the element stays gives XAML that no longer compiles. The element goes too.
+    [Fact]
+    public void StyleDocument_RemoveDesignTimeReferences_RemovesDesignTimeElements()
+    {
+        // Arrange
+        var xaml = """
+            <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                         mc:Ignorable="d">
+                <ListView>
+                    <d:ListView.ItemsSource>
+                        <x:Array xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Type="x:String" />
+                    </d:ListView.ItemsSource>
+                </ListView>
+            </UserControl>
+            """;
+        var options = new XamlStylerOptions { RemoveDesignTimeReferences = true };
+
+        // Act
+        var result = new XamlStylerService(options).StyleDocument(xaml);
+
+        // Assert
+        result.Should().NotContain("ItemsSource");
+        result.Should().NotContain("expression/blend/2008");
+        result.Should().Contain("<ListView />");
+    }
+
+    // An mc: element carries content, so it stays, and so must the declaration of its prefix.
+    [Fact]
+    public void StyleDocument_RemoveDesignTimeReferences_KeepsMarkupCompatibilityElementsAndTheirPrefix()
+    {
+        // Arrange
+        var xaml = """
+            <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                         mc:Ignorable="d"
+                         d:DesignWidth="100">
+                <mc:AlternateContent>
+                    <mc:Fallback>
+                        <Grid />
+                    </mc:Fallback>
+                </mc:AlternateContent>
+            </UserControl>
+            """;
+        var options = new XamlStylerOptions { RemoveDesignTimeReferences = true };
+
+        // Act
+        var result = new XamlStylerService(options).StyleDocument(xaml);
+
+        // Assert
+        result.Should().Contain("xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"");
+        result.Should().Contain("<mc:AlternateContent>");
+        result.Should().Contain("<mc:Fallback>");
+        result.Should().NotContain("[mc]");
+        result.Should().NotContain("DesignWidth");
+    }
+
     [Fact]
     public void StyleDocument_RemoveDesignTimeReferences_KeepsAPrefixThatIsRedeclaredForAnotherNamespace()
     {
