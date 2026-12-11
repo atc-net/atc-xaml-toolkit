@@ -361,6 +361,30 @@ internal static class DiagnosticFactory
             typeName,
             constants);
 
+    // Warning, not Info as for AtcXamlToolkit0027: the attribute never worked on such a field, so the
+    // property was missing from the editor without a word. A project that treats warnings as errors
+    // can lower it with dotnet_diagnostic.AtcXamlToolkit0029.severity in .editorconfig.
+    private static readonly DiagnosticDescriptor MetadataAttributeOnFieldDescriptor =
+        new(
+            id: "AtcXamlToolkit0029",
+            title: "A property metadata attribute on a field is not read",
+            messageFormat: "[{0}] on field '{1}' has no effect: PropertyMetadataDescriptor reads properties, and only the attributes of an [ObservableProperty] field are copied to its generated property. Put the attribute on the property, or add [ObservableProperty] to the field.",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "PropertyDisplay, PropertyRange, PropertyEditorHint and PropertyBrowsable may be put on a field so that they can go on an [ObservableProperty] field: the generator copies them to the generated property, where PropertyMetadataDescriptor reads them. On any other field nothing reads them, so the property is not listed or described as the attribute says.");
+
+    public static Diagnostic CreateMetadataAttributeOnField(
+        string attributeName,
+        string fieldName,
+        Location? location)
+        => Diagnostic.Create(
+            MetadataAttributeOnFieldDescriptor,
+            location ?? Location.None,
+            attributeName,
+            fieldName);
+
     // Info, not Warning: commands like this were generated without a word up to 4.2.0, and a new
     // warning would break the builds of projects that treat warnings as errors.
     private static readonly DiagnosticDescriptor CancellationTokenNeverCancelledDescriptor =

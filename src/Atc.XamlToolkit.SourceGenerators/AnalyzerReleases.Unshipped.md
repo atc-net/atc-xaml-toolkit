@@ -12,6 +12,7 @@ AtcXamlToolkit0025 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0026 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0027 | Usage | Info | DiagnosticFactory
 AtcXamlToolkit0028 | Usage | Error | DiagnosticFactory
+AtcXamlToolkit0029 | Usage | Warning | DiagnosticFactory
 
 ### Changed Rules
 

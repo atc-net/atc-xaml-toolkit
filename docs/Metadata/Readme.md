@@ -7,7 +7,7 @@ The `Atc.XamlToolkit.Metadata` namespace, in the `Atc.XamlToolkit` package, desc
 - Only public instance properties with a getter are read.
 - A property is listed only when it has `[PropertyDisplay]`. Properties without it are left out.
 - `[PropertyBrowsable(false)]` or `[Browsable(false)]` leaves a property out. `[PropertyBrowsable(true)]` wins over `[Browsable(false)]`.
-- The attributes can also be put on an `[ObservableProperty]` field: the source generator copies them to the generated property. On any other field they are not read.
+- The attributes can also be put on an `[ObservableProperty]` field: the source generator copies them to the generated property. On any other field they are not read, and the generator reports the warning `AtcXamlToolkit0029` at the attribute.
 
 ## 🔖 Attributes
 

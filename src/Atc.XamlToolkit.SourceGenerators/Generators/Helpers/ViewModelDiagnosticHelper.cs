@@ -28,6 +28,110 @@ internal static class ViewModelDiagnosticHelper
         RegisterObservableDtoViewModelDiagnostics(context);
         RegisterINotifyPropertyChangedDiagnostics(context);
         RegisterNotifyOnCultureChangeDiagnostics(context);
+        RegisterMetadataAttributeOnFieldDiagnostics(context);
+    }
+
+    // The Metadata attributes, without the Attribute suffix as written in [PropertyDisplay].
+    private static readonly string[] MetadataAttributeNames =
+    [
+        "PropertyBrowsable",
+        "PropertyDisplay",
+        "PropertyEditorHint",
+        "PropertyRange",
+    ];
+
+    private static void RegisterMetadataAttributeOnFieldDiagnostics(
+        IncrementalGeneratorInitializationContext context)
+    {
+        // A Metadata attribute on a field without [ObservableProperty] (AtcXamlToolkit0029):
+        // only that field's attributes are copied to a property, where they are read.
+        var metadataAttributesOnFields = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (syntaxNode, _) => IsMetadataAttributeOnFieldTarget(syntaxNode),
+                transform: static (ctx, cancellationToken) => GetMetadataAttributesOnField(ctx, cancellationToken))
+            .Where(static problems => problems.Count > 0)
+            .WithTrackingName("ViewModelGenerator.MetadataAttributeOnFieldDiagnostics")
+            .Combine(context.CompilationProvider);
+
+        context.RegisterSourceOutput(
+            metadataAttributesOnFields,
+            static (spc, pair) =>
+            {
+                var (problems, compilation) = pair;
+
+                foreach (var problem in problems)
+                {
+                    spc.ReportDiagnostic(
+                        DiagnosticFactory.CreateMetadataAttributeOnField(
+                            problem.AttributeName,
+                            problem.FieldName,
+                            problem.Location?.ToLocation(compilation)));
+                }
+            });
+    }
+
+    private static bool IsMetadataAttributeOnFieldTarget(SyntaxNode syntaxNode)
+    {
+        if (syntaxNode is not FieldDeclarationSyntax { AttributeLists.Count: > 0 } fieldDeclaration)
+        {
+            return false;
+        }
+
+        foreach (var attributeList in fieldDeclaration.AttributeLists)
+        {
+            foreach (var attribute in attributeList.Attributes)
+            {
+                if (GetMetadataAttributeName(attribute.GetSimpleAttributeName()) is not null)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static EquatableArray<MetadataAttributeOnFieldToReport> GetMetadataAttributesOnField(
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
+    {
+        var fieldDeclaration = (FieldDeclarationSyntax)context.Node;
+        var problems = new List<MetadataAttributeOnFieldToReport>();
+
+        foreach (var variable in fieldDeclaration.Declaration.Variables)
+        {
+            if (context.SemanticModel.GetDeclaredSymbol(variable, cancellationToken) is not IFieldSymbol fieldSymbol ||
+                ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol))
+            {
+                continue;
+            }
+
+            foreach (var attribute in fieldSymbol.GetAttributes())
+            {
+                if (attribute.AttributeClass is not { TypeKind: not TypeKind.Error } attributeClass ||
+                    attributeClass.ContainingNamespace?.ToDisplayString() != "Atc.XamlToolkit.Metadata" ||
+                    GetMetadataAttributeName(attributeClass.Name) is not { } attributeName)
+                {
+                    continue;
+                }
+
+                problems.Add(new MetadataAttributeOnFieldToReport(attributeName, fieldSymbol.Name, DiagnosticLocation.From(attribute)));
+            }
+        }
+
+        return new EquatableArray<MetadataAttributeOnFieldToReport>(problems.ToArray());
+    }
+
+    // The Metadata attribute name without the Attribute suffix; null for any other name.
+    private static string? GetMetadataAttributeName(string name)
+    {
+        var withoutSuffix = name.EndsWith(NameConstants.Attribute, StringComparison.Ordinal)
+            ? name.Substring(0, name.Length - NameConstants.Attribute.Length)
+            : name;
+
+        return Array.IndexOf(MetadataAttributeNames, withoutSuffix) >= 0
+            ? withoutSuffix
+            : null;
     }
 
     private static void RegisterNotifyOnCultureChangeDiagnostics(
