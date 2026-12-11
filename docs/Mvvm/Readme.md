@@ -212,8 +212,8 @@ using var listener = new WeakEventListener<MyViewModel, JobCompletedEventArgs>(
 
 | Member | When to wire | Default behavior |
 |---|---|---|
-| `OnLoaded(sender, e)` | `Loaded` (WPF / Avalonia) or `Activated` / `Loaded` (WinUI 3) | Auto-maximises if the host element is at least as large as the primary screen's working area. |
-| `OnClosing(sender, e)` | `Closing` (WPF / Avalonia) or `Closed` (WinUI 3) | Shuts down the application: on WPF and Avalonia with the protected `ApplicationExitCode` (override to set a non-zero code), on WinUI 3 with `Application.Current.Exit()`, which takes no exit code. |
+| `OnLoaded(sender, e)` | `Loaded` (WPF / Avalonia) or `Activated` / `Loaded` (WinUI 3) | Auto-maximises if the host element is at least as large as the primary screen's working area. Virtual: override it to do more, and call `base.OnLoaded` to keep the auto-maximise. |
+| `OnClosing(sender, e)` | `Closing` (WPF / Avalonia) or `Closed` (WinUI 3) | Shuts down the application: on WPF and Avalonia with the protected `ApplicationExitCode` (override to set a non-zero code), on WinUI 3 with `Application.Current.Exit()`, which takes no exit code. On WPF and Avalonia only when the main window closes (see [Closing and shutdown](#closing-and-shutdown)). Does nothing when `e.Cancel` is already `true`. Virtual: override it, and call `base.OnClosing` to shut down. |
 | `OnKeyDown(sender, e)` | `KeyDown` on the window (WinUI 3: on the window content, with the `Window` as sender) | Toggles fullscreen on **F11** and marks the key handled. Virtual: override it to add shortcuts, and call `base.OnKeyDown` first to keep F11. |
 | `OnKeyUp(sender, e)` | `KeyUp` on the window (WinUI 3: on the window content) | Does nothing. Virtual: override it to handle key releases. |
 | `ApplicationExitCommand` | Bind to a Close / Exit menu item | Invokes `OnClosing`. |
@@ -275,9 +275,36 @@ private void MainWindow_OnKeyUp(object sender, KeyEventArgs e)
     => ((MainWindowViewModel)DataContext).OnKeyUp(sender, e);
 ```
 
+### Closing and shutdown
+
+On WPF and Avalonia, `OnClosing` shuts the application down only when the main window closes:
+
+- The main window is `Application.Current.MainWindow` on WPF and `IClassicDesktopStyleApplicationLifetime.MainWindow` on Avalonia. WPF makes the first window an application creates its main window, until it closes.
+- When the sender is another window, `OnClosing` does nothing, and that window closes on its own. A second window can share the main window's view model, or a test can show the main window in an application that has a main window of its own, without shutting the application down.
+- When the application has no main window, any window shuts it down, as before. The `ApplicationExitCommand` always shuts it down.
+- If your app starts with another window, such as a login window that it hides instead of closing, set `MainWindow` to the window that stays open. Otherwise closing that window does not shut the app down.
+
+`OnClosing` does nothing when `e.Cancel` is already `true`, so wire it after any `Closing` handler that may cancel the close. Cancelling after `OnClosing` is too late on WPF: `Application.Shutdown` is queued and closes every window, cancelled or not. To ask before the app closes, override it:
+
+```csharp
+public override void OnClosing(object sender, CancelEventArgs e)
+{
+    ArgumentNullException.ThrowIfNull(e);
+
+    if (HasUnsavedChanges && !ConfirmDiscardChanges())
+    {
+        e.Cancel = true;
+    }
+
+    // Shuts down only when the close goes ahead
+    base.OnClosing(sender, e);
+}
+```
+
 ### WinUI 3 notes
 
 - WinUI 3 has no `Window.WindowState` property; chrome state lives on `AppWindow.Presenter`. `MainWindowViewModelBase` resolves the `AppWindow` from the `Window` via `WindowNative.GetWindowHandle` + `Win32Interop.GetWindowIdFromWindow`, so the sender passed to `OnLoaded` / `OnKeyDown` **must** be the `Window` itself for the auto-maximise and F11 features to work; with any other sender, such as the window content, they do nothing. A WinUI `Window` has no `KeyDown` event: handle `KeyDown` on its content and pass the window (`this`) as sender.
+- WinUI 3 has no main window to compare the sender with, so `OnClosing` exits the app for any window: wire only the main window's `Closed` to it.
 - `Window.Closed` uses `WindowEventArgs`, not `CancelEventArgs`. Bridge it in your wiring code: construct a `new CancelEventArgs()` and forward to `OnClosing` (the platform won't honour `Cancel = true` from `Closed`, but the contract is preserved for cross-platform code).
 - See the [WinUI threading remarks on `RelayCommandAsync`](../Command/Readme.md) for how `IsExecuting` bindings work with `x:Bind` on async commands.
 

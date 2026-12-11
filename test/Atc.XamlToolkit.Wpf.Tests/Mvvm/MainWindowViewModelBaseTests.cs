@@ -35,6 +35,49 @@ public sealed class MainWindowViewModelBaseTests
     }
 
     [Fact]
+    public void OnLoaded_Overridden_IsCalled()
+    {
+        // Arrange - called through the interface, as the code-behind of a window does
+        var viewModel = new LifecycleMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+
+        // Act
+        sut.OnLoaded(this, new RoutedEventArgs());
+
+        // Assert
+        Assert.Equal([nameof(IMainWindowViewModelBase.OnLoaded)], viewModel.Calls);
+    }
+
+    [Fact]
+    public void OnClosing_Overridden_IsCalled()
+    {
+        // Arrange - with no Application in this process, the base has nothing to shut down
+        Assert.Null(Application.Current);
+        var viewModel = new LifecycleMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+
+        // Act
+        sut.OnClosing(this, new CancelEventArgs());
+
+        // Assert
+        Assert.Equal([nameof(IMainWindowViewModelBase.OnClosing)], viewModel.Calls);
+    }
+
+    [Fact]
+    public void OnClosing_WithoutAnApplication_DoesNothing()
+    {
+        // Arrange
+        Assert.Null(Application.Current);
+        var sut = new TestMainWindowViewModelBase();
+
+        // Act
+        var exception = Record.Exception(() => sut.OnClosing(this, new CancelEventArgs()));
+
+        // Assert
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public void OnKeyDown_Overridden_HandlesTheShortcutOfTheDerivedViewModel()
         => StaThreadRunner.Run(() =>
         {

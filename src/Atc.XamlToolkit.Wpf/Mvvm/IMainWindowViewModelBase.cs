@@ -37,6 +37,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
     /// <summary>
     /// Wire to <c>FrameworkElement.Loaded</c>. The default implementation auto-maximises when the
     /// host element is at least as large as the primary screen — useful for full-screen kiosk apps.
+    /// It is virtual: override it to do more when the window is loaded, and call
+    /// <c>base.OnLoaded</c> to keep the auto-maximise.
     /// </summary>
     /// <param name="sender">The sender (typically the main window).</param>
     /// <param name="e">The routed event data.</param>
@@ -45,12 +47,19 @@ public interface IMainWindowViewModelBase : IViewModelBase
         RoutedEventArgs e);
 
     /// <summary>
-    /// Wire to <c>Window.Closing</c>. The default implementation calls
-    /// <see cref="System.Windows.Application.Shutdown(int)"/> with the protected
-    /// <c>ApplicationExitCode</c>.
+    /// Wire to <c>Window.Closing</c>, after any handler that may cancel the close.
+    /// The default implementation calls <see cref="System.Windows.Application.Shutdown(int)"/> with
+    /// the protected <c>ApplicationExitCode</c>. It does nothing when the close is already cancelled,
+    /// when there is no <see cref="System.Windows.Application"/>, or when the sender is a window other
+    /// than <see cref="System.Windows.Application.MainWindow"/>: that window closes on its own. It is
+    /// virtual: override it, for example to ask before the app closes, and call
+    /// <c>base.OnClosing</c> to shut down.
     /// </summary>
     /// <param name="sender">The sender (typically the main window).</param>
-    /// <param name="e">The cancel event data — set <c>e.Cancel = true</c> to abort shutdown.</param>
+    /// <param name="e">
+    /// The cancel event data. When <c>e.Cancel</c> is already <c>true</c>, the app is not shut down;
+    /// setting it after this call is too late, because the shutdown has been queued.
+    /// </param>
     void OnClosing(
         object sender,
         CancelEventArgs e);

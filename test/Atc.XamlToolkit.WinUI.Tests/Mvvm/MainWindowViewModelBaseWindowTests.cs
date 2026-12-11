@@ -36,6 +36,23 @@ public sealed class MainWindowViewModelBaseWindowTests(XamlUiThread ui)
     }
 
     [Fact]
+    public async Task OnLoaded_Overridden_IsCalledAndStillMaximizesThroughTheBase()
+    {
+        // Arrange - called through the interface, as the code-behind of a window does
+        using var host = new XamlWindowHost(ui);
+        var viewModel = new LifecycleMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+        await host.ShowAsync(host.Run(() => new Grid { Width = 100_000, Height = 50 }));
+
+        // Act
+        host.Run(() => sut.OnLoaded(host.Window, new RoutedEventArgs()));
+
+        // Assert
+        Assert.Equal([nameof(IMainWindowViewModelBase.OnLoaded)], host.Run(() => viewModel.Calls.ToList()));
+        Assert.Equal(OverlappedPresenterState.Maximized, host.Run(() => GetState(host.Window)));
+    }
+
+    [Fact]
     public async Task OnLoaded_ContentLargerThanTheWorkAreaOnlyInPhysicalPixels_MaximizesTheWindow()
     {
         // Arrange - the content is narrower than the work area in device-independent pixels,

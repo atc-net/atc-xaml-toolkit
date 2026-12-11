@@ -37,7 +37,9 @@ public interface IMainWindowViewModelBase : IViewModelBase
     /// <summary>
     /// Wire to <c>Window.Activated</c> or <c>FrameworkElement.Loaded</c>. The default
     /// implementation auto-maximises when the window content is at least as large as the
-    /// primary <see cref="Microsoft.UI.Windowing.DisplayArea"/>'s working area.
+    /// primary <see cref="Microsoft.UI.Windowing.DisplayArea"/>'s working area. It is virtual:
+    /// override it to do more when the window is loaded, and call <c>base.OnLoaded</c> to keep
+    /// the auto-maximise.
     /// </summary>
     /// <param name="sender">The sender — must be a <see cref="Microsoft.UI.Xaml.Window"/> for the auto-maximise check to run.</param>
     /// <param name="e">The routed event data.</param>
@@ -46,8 +48,11 @@ public interface IMainWindowViewModelBase : IViewModelBase
         RoutedEventArgs e);
 
     /// <summary>
-    /// Wire to <c>Window.Closed</c>. The default implementation calls
-    /// <see cref="Microsoft.UI.Xaml.Application.Exit"/>.
+    /// Wire to <c>Window.Closed</c> of the main window only: WinUI has no main window to compare
+    /// the sender with, so the default implementation calls
+    /// <see cref="Microsoft.UI.Xaml.Application.Exit"/> for any window. It does nothing when
+    /// <c>e.Cancel</c> is already <c>true</c>. It is virtual: override it to do more before the
+    /// app exits, and call <c>base.OnClosing</c> to exit.
     /// </summary>
     /// <param name="sender">The sender of the event.</param>
     /// <param name="e">The cancel event data — note WinUI's <c>Window.Closed</c> uses <c>WindowEventArgs</c>; bridge to <see cref="CancelEventArgs"/> in the wiring code.</param>

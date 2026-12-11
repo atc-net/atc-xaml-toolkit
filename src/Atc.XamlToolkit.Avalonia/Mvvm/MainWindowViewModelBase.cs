@@ -32,7 +32,7 @@ namespace Atc.XamlToolkit.Mvvm
             => applicationExitCommand ??= new RelayCommand(ApplicationExitCommandHandler);
 
         /// <inheritdoc />
-        public void OnLoaded(
+        public virtual void OnLoaded(
             object sender,
             EventArgs e)
         {
@@ -52,15 +52,28 @@ namespace Atc.XamlToolkit.Mvvm
         }
 
         /// <inheritdoc />
-        public void OnClosing(
+        public virtual void OnClosing(
             object sender,
             CancelEventArgs e)
         {
-            // Shutdown the application via the classic desktop style application lifetime.
-            if (Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktopLifetime)
+            ArgumentNullException.ThrowIfNull(e);
+
+            if (e.Cancel ||
+                Avalonia.Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktopLifetime)
             {
-                desktopLifetime.TryShutdown(ApplicationExitCode);
+                return;
             }
+
+            // A window other than the main window closes on its own, and the app goes on
+            if (sender is Window window &&
+                desktopLifetime.MainWindow is { } mainWindow &&
+                !ReferenceEquals(window, mainWindow))
+            {
+                return;
+            }
+
+            // Shutdown the application via the classic desktop style application lifetime.
+            desktopLifetime.TryShutdown(ApplicationExitCode);
         }
 
         /// <inheritdoc />
