@@ -11,7 +11,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
     private readonly XmlEscapingService xmlEscapingService;
     private readonly IList<string> noNewLineElementsList;
     private readonly IList<string> firstLineAttributes;
-    private readonly string[] inlineCollections = ["TextBlock", "RichTextBlock", "Paragraph", "Run", "Span", "InlineUIContainer", "AnchoredBlock"];
+    private readonly string[] inlineCollections = ["TextBlock", "RichTextBlock", "Paragraph", "Run", "Span", "Bold", "Italic", "Underline", "Hyperlink", "InlineUIContainer", "AnchoredBlock"];
     private readonly string[] inlineTypes = ["Paragraph", "Run", "Span", "InlineUIContainer", "AnchoredBlock", "Hyperlink", "Bold", "Italic", "Underline", "LineBreak"];
 
     public ElementDocumentProcessor(

@@ -192,6 +192,35 @@ public sealed class XamlStylerSettingsResolverTests
         settings.ConfigFileError.Should().NotBeNullOrEmpty();
     }
 
+    // A value of the right JSON kind that the formatter cannot use failed every file, with a
+    // NullReferenceException or a NotImplementedException; it is now a config error naming the key.
+    [Theory]
+    [InlineData("{ \"AttributeOrderingRuleGroups\": null }", "AttributeOrderingRuleGroups")]
+    [InlineData("{ \"AttributeOrderingRuleGroups\": [ \"x:Class\", null ] }", "AttributeOrderingRuleGroups")]
+    [InlineData("{ \"NewlineExemptionElements\": null }", "NewlineExemptionElements")]
+    [InlineData("{ \"FirstLineAttributes\": null }", "FirstLineAttributes")]
+    [InlineData("{ \"NoNewLineMarkupExtensions\": null }", "NoNewLineMarkupExtensions")]
+    [InlineData("{ \"ThicknessAttributes\": null }", "ThicknessAttributes")]
+    [InlineData("{ \"ReorderSetters\": 9 }", "ReorderSetters")]
+    [InlineData("{ \"ReorderVSM\": 7 }", "ReorderVSM")]
+    [InlineData("{ \"RootElementLineBreakRule\": -1 }", "RootElementLineBreakRule")]
+    [InlineData("{ \"AttributeIndentationStyle\": 5 }", "AttributeIndentationStyle")]
+    [InlineData("{ \"ThicknessSeparator\": 4 }", "ThicknessSeparator")]
+    public void Resolve_ConfigValueTheFormatterCannotUse_ReportsTheErrorWithTheKey(
+        string json,
+        string key)
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText("Settings.XamlStyler", json);
+
+        // Act
+        var settings = new XamlStylerSettingsResolver().Resolve(temp.PathOf("MainView.xaml"));
+
+        // Assert
+        settings.ConfigFileError.Should().Contain(key);
+    }
+
     [Fact]
     public void Resolve_EditorConfigCharsetNewlineAndLineEnding_MapToTheHandling()
     {

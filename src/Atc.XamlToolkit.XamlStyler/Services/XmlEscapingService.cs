@@ -6,6 +6,8 @@ internal sealed class XmlEscapingService
     private readonly Regex htmlReservedCharRestoreRegex = new(@"__amp__(?<entity>[\d\D][^;]{1,7})__scln__", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
     private readonly Regex xmlnsAliasesBypassRegex = new(@"xmlns(?<colonprefix>:(?<prefix>[\w.\-]+))\s*=\s*(?<quote>[""'])(?<ns>[^""']+)\k<quote>", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
     private readonly Regex xmlnsAliasesBypassRestoreRegex = new(@"xmlns:(?<prefix>[\w.\-]+)\s*=\s*""\[(\k<prefix>)\](?<ns>[^""]+)""", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private readonly Regex xmlnsAliasesBypassMarkRegex = new(@"xmlns:(?<prefix>[\w.\-]+)\s*=\s*""\[\k<prefix>\]", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private readonly Regex lineBreakRegex = new(@"\r\n|\n|\r", RegexOptions.Compiled, TimeSpan.FromSeconds(5));
 
     public string EscapeDocument(string source)
     {
@@ -20,6 +22,75 @@ internal sealed class XmlEscapingService
         source = htmlReservedCharRestoreRegex.Replace(source, @"&${entity};");
         source = xmlnsAliasesBypassRestoreRegex.Replace(source, @"xmlns:${prefix}=""${ns}""");
         return source;
+    }
+
+    /// <summary>
+    /// Turns an error in parsing the escaped document into one about the source: the column
+    /// without the text the escaping added on that line, and the message with the source's text.
+    /// </summary>
+    /// <param name="exception">The error in parsing the escaped document.</param>
+    /// <param name="escapedDocument">The escaped document.</param>
+    /// <returns>The error for the source.</returns>
+    public XmlException ToSourceException(
+        XmlException exception,
+        string escapedDocument)
+    {
+        var lineNumber = exception.LineNumber;
+        var linePosition = exception.LinePosition;
+
+        if (lineNumber <= 0)
+        {
+            return new XmlException(UnescapeDocument(exception.Message), exception);
+        }
+
+        // The message ends with the position, in the runtime's language: take it off, as the
+        // constructor adds the position it is given.
+        var message = exception.Message;
+        var positionSuffix = new XmlException(string.Empty, innerException: null, lineNumber, linePosition).Message.Trim();
+        if (message.EndsWith(positionSuffix, StringComparison.Ordinal))
+        {
+            message = message.Substring(0, message.Length - positionSuffix.Length).TrimEnd();
+        }
+
+        var lines = lineBreakRegex.Split(escapedDocument);
+        if (linePosition > 0 && lineNumber <= lines.Length)
+        {
+            var line = lines[lineNumber - 1];
+            linePosition -= CountAddedCharacters(line.Substring(0, Math.Min(linePosition - 1, line.Length)));
+        }
+
+        return new XmlException(UnescapeDocument(message), exception, lineNumber, linePosition);
+    }
+
+    // '&' became __amp__ (6 more characters) and ';' became __scln__ (7 more) in each entity
+    // reference; each xmlns:prefix value got [prefix] at its start.
+    private int CountAddedCharacters(string escapedText)
+    {
+        var added = (CountOccurrences(escapedText, "__amp__") * 6) +
+                    (CountOccurrences(escapedText, "__scln__") * 7);
+
+        foreach (Match match in xmlnsAliasesBypassMarkRegex.Matches(escapedText))
+        {
+            added += match.Groups["prefix"].Length + 2;
+        }
+
+        return added;
+    }
+
+    private static int CountOccurrences(
+        string text,
+        string value)
+    {
+        var count = 0;
+        var index = text.IndexOf(value, StringComparison.Ordinal);
+
+        while (index >= 0)
+        {
+            count++;
+            index = text.IndexOf(value, index + value.Length, StringComparison.Ordinal);
+        }
+
+        return count;
     }
 
     internal string RestoreXmlnsAliasesBypass(string source) =>

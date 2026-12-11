@@ -554,7 +554,7 @@ On WinUI, `MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValue
 | `XamlFileFormatter` | Format a file or text with the settings that apply to it; returns `XamlFormatResult` (unchanged, changed or error with line and column) |
 | `XamlStylerSettingsResolver` | Settings for a file: nearest `Settings.XamlStyler` (up to the solution or repository folder), then `.editorconfig`, then defaults; tells where each value came from |
 | `EditorConfigResolver` | `.editorconfig` properties for a file |
-| `XamlContentGuard` | Detects a formatting result that lost an element, attribute, text or comment |
+| `XamlContentGuard` | Detects a formatting result that lost or changed an element, attribute, text or comment, or a space shown between inline elements |
 | `XamlStylerConfigFile` | Writes a `Settings.XamlStyler` with the upstream key names |
 
 ```csharp
