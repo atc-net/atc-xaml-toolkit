@@ -12,13 +12,11 @@ public class RelayCommand<T> : RelayCommandBase<T>
     /// <summary>
     /// Initializes a new instance of the <see cref="RelayCommand{T}"/> class that can always execute.
     /// </summary>
-    /// <param name="execute">The execution logic. IMPORTANT: If the action causes a closure,
-    /// you must set keepTargetAlive to true to avoid side effects.</param>
-    /// <param name="canExecute">The execution status logic. IMPORTANT: If the func causes a closure,
-    /// you must set keepTargetAlive to true to avoid side effects.</param>
+    /// <param name="execute">The execution logic.</param>
+    /// <param name="canExecute">The execution status logic.</param>
     /// <param name="keepTargetAlive">
-    /// If true, the target of the Action will be kept as a hard reference,
-    /// which might cause a memory leak. You should only set this parameter to true if the action is causing a closure.
+    /// If true, the command holds its delegates' targets strongly, which keeps an object whose method one of
+    /// them is alive. A lambda that captures variables does not need it: the command keeps its closure alive anyway.
     /// </param>
     /// <exception cref="ArgumentNullException">If the execute argument is null.</exception>
     public RelayCommand(

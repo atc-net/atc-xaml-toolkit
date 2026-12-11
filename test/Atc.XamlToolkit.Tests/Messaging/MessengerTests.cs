@@ -609,6 +609,56 @@ public sealed class MessengerTests
         }
     }
 
+    [Fact]
+    public void Register_WithAClosure_StillReceives_AfterAGarbageCollection_WhileTheRecipientLives()
+    {
+        // Arrange
+        var messenger = new Messenger();
+        var recipient = new object();
+        var received = new List<int>();
+        RegisterAClosure(messenger, recipient, received, offset: 1);
+        ForceFullGarbageCollection();
+
+        // Act
+        messenger.Send(new GenericMessage<int>(10));
+
+        // Assert
+        received.Should().Equal(11);
+        GC.KeepAlive(recipient);
+    }
+
+    [Fact]
+    public void Register_WithAClosureThatCapturesTheRecipient_LetsTheRecipientGo()
+    {
+        // Arrange
+        var messenger = new Messenger();
+        var recipient = RegisterAClosureThatCapturesItsRecipient(messenger);
+
+        // Act
+        ForceFullGarbageCollection();
+
+        // Assert
+        recipient.IsAlive.Should().BeFalse("the registration must not keep its recipient alive");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RegisterAClosure(
+        Messenger messenger,
+        object recipient,
+        List<int> received,
+        int offset)
+        => messenger.Register<GenericMessage<int>>(recipient, message => received.Add(message.Content + offset));
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference RegisterAClosureThatCapturesItsRecipient(
+        Messenger messenger)
+    {
+        var recipient = new List<int>();
+        var offset = 1;
+        messenger.Register<GenericMessage<int>>(recipient, message => recipient.Add(message.Content + offset));
+        return new WeakReference(recipient);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void RegisterAndAbandonRecipient<TMessage>(
         Messenger messenger)

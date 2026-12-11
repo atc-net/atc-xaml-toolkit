@@ -50,16 +50,17 @@ public class RelayCommandAsync : RelayCommandAsyncBase
     /// Initializes a new instance of the <see cref="RelayCommandAsync"/> class that can always execute.
     /// </summary>
     /// <param name="execute">
-    /// The execution logic. IMPORTANT: If the action causes a closure, you must set keepTargetAlive to true to avoid side effects.
+    /// The execution logic.
     /// </param>
     /// <param name="canExecute">
-    /// The execution status logic. IMPORTANT: If the func causes a closure, you must set keepTargetAlive to true to avoid side effects.
+    /// The execution status logic.
     /// </param>
     /// <param name="errorHandler">
     /// The error handler used to process exceptions that occur during command execution.
     /// </param>
     /// <param name="keepTargetAlive">
-    /// If true, the target of the Action will be kept as a hard reference, which might cause a memory leak. Only set this to true if the action is causing a closure.
+    /// If true, the command holds its delegates' targets strongly, which keeps an object whose method one of
+    /// them is alive. A lambda that captures variables does not need it: the command keeps its closure alive anyway.
     /// </param>
     /// <exception cref="ArgumentNullException">If the execute argument is null.</exception>
     public RelayCommandAsync(
@@ -88,16 +89,17 @@ public class RelayCommandAsync : RelayCommandAsyncBase
     /// Initializes a new instance of the <see cref="RelayCommandAsync"/> class with cancellation support.
     /// </summary>
     /// <param name="execute">
-    /// The execution logic with cancellation token support. IMPORTANT: If the action causes a closure, you must set keepTargetAlive to true to avoid side effects.
+    /// The execution logic with cancellation token support.
     /// </param>
     /// <param name="canExecute">
-    /// The execution status logic. IMPORTANT: If the func causes a closure, you must set keepTargetAlive to true to avoid side effects.
+    /// The execution status logic.
     /// </param>
     /// <param name="errorHandler">
     /// The error handler used to process exceptions that occur during command execution.
     /// </param>
     /// <param name="keepTargetAlive">
-    /// If true, the target of the Action will be kept as a hard reference, which might cause a memory leak. Only set this to true if the action is causing a closure.
+    /// If true, the command holds its delegates' targets strongly, which keeps an object whose method one of
+    /// them is alive. A lambda that captures variables does not need it: the command keeps its closure alive anyway.
     /// </param>
     /// <exception cref="ArgumentNullException">If the execute argument is null.</exception>
     public RelayCommandAsync(
