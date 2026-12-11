@@ -32,7 +32,7 @@ public sealed class NullToVisibilityVisibleValueConverter :
         => Convert(
             value,
             parameter,
-            CultureInfo.CurrentCulture);
+            ConverterLanguage.ToCulture(language));
 
     object? Microsoft.UI.Xaml.Data.IValueConverter.ConvertBack(
         object? value,
@@ -48,6 +48,6 @@ public sealed class NullToVisibilityVisibleValueConverter :
         return ConvertBack(
             visibility,
             parameter,
-            CultureInfo.CurrentCulture);
+            ConverterLanguage.ToCulture(language));
     }
 }

@@ -29,7 +29,7 @@ public sealed class StringNullOrEmptyToBoolValueConverter :
             value,
             targetType,
             parameter,
-            CultureInfo.CurrentCulture);
+            ConverterLanguage.ToCulture(language));
 
     object? Microsoft.UI.Xaml.Data.IValueConverter.ConvertBack(
         object? value,
@@ -40,5 +40,5 @@ public sealed class StringNullOrEmptyToBoolValueConverter :
             value,
             targetType,
             parameter,
-            CultureInfo.CurrentCulture);
+            ConverterLanguage.ToCulture(language));
 }

@@ -68,7 +68,7 @@ The repository is organized into distinct platform-specific and shared packages:
 - **Atc.XamlToolkit.WinUI** - WinUI 3-specific implementation:
   - WinUI command implementations
   - WinUI behaviors
-  - WinUI value converters
+  - WinUI value converters (they use the culture of the binding's `ConverterLanguage`, else `CultureInfo.CurrentCulture`: internal `ConverterLanguage.ToCulture()`)
   - MainWindowViewModelBase for WinUI lifecycle
   - `WinUiDispatcher` (create it on the UI thread, or pass the `DispatcherQueue`)
 
