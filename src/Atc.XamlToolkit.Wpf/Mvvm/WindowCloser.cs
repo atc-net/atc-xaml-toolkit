@@ -302,7 +302,8 @@ public static class WindowCloser
         }
 
         // Setting DialogResult closes a window shown with ShowDialog; a window shown with Show is
-        // closed with Close instead. An exception from a Closing handler reaches the caller.
+        // closed with Close instead. An exception from a Closing handler is not caught here: it reaches
+        // the caller, or, on a machine with a pen or touch device, the dispatcher's UnhandledException.
         private bool TrySetDialogResult(bool? dialogResult)
         {
             if (!IsShownAsDialog() || window.DialogResult == dialogResult)

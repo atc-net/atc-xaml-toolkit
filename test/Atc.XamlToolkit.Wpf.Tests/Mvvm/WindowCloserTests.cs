@@ -383,22 +383,30 @@ public sealed class WindowCloserTests
         });
 
     [Fact]
-    public void RequestWhenAClosingHandlerThrows_ThrowsTheException()
+    public void RequestWhenAClosingHandlerThrows_LeavesTheExceptionToTheAppAndDoesNotCloseAgain()
         => StaThreadRunner.Run(() =>
         {
             // Arrange
             var viewModel = new CloseRequestingViewModel();
             var window = CreateWindow();
             WindowCloser.SetSource(window, viewModel);
-            window.Closing += (_, _) => throw new InvalidOperationException("Thrown by the app.");
+            var closingCalls = 0;
+            window.Closing += (_, _) =>
+            {
+                closingCalls++;
+                throw new InvalidOperationException("Thrown by the app.");
+            };
+            var exceptions = HandleDispatcherExceptions(window.Dispatcher);
             window.Show();
             StaThreadRunner.PumpDispatcher();
 
             // Act
-            var exception = Record.Exception(() => viewModel.Close(dialogResult: null));
+            viewModel.Close(dialogResult: null);
+            PumpFor(MessageBoxTime);
 
             // Assert
-            Assert.Equal("Thrown by the app.", exception?.Message);
+            Assert.Equal("Thrown by the app.", Assert.Single(exceptions).Message);
+            Assert.Equal(1, closingCalls);
         });
 
     [Fact]
@@ -523,23 +531,30 @@ public sealed class WindowCloserTests
         });
 
     [Fact]
-    public void ShowDialog_RequestWhenAClosingHandlerThrows_ThrowsTheException()
+    public void ShowDialog_RequestWhenAClosingHandlerThrows_LeavesTheExceptionToTheAppAndDoesNotCloseAgain()
         => StaThreadRunner.Run(() =>
         {
             // Arrange
             var viewModel = new CloseRequestingViewModel();
             var window = CreateWindow();
             WindowCloser.SetSource(window, viewModel);
-            window.Closing += (_, _) => throw new InvalidOperationException("Thrown by the app.");
-            Exception? exception = null;
+            var closingCalls = 0;
+            window.Closing += (_, _) =>
+            {
+                closingCalls++;
+                throw new InvalidOperationException("Thrown by the app.");
+            };
+            var exceptions = HandleDispatcherExceptions(window.Dispatcher);
             window.Loaded += (_, _) => _ = window.Dispatcher.BeginInvoke(
-                () => exception = Record.Exception(() => viewModel.Close(dialogResult: true)));
+                () => viewModel.Close(dialogResult: true));
 
             // Act
             _ = ShowDialogWithTimeout(window);
+            PumpFor(MessageBoxTime);
 
             // Assert
-            Assert.Equal("Thrown by the app.", exception?.Message);
+            Assert.Equal("Thrown by the app.", Assert.Single(exceptions).Message);
+            Assert.Equal(1, closingCalls);
         });
 
     [Fact]
@@ -683,6 +698,25 @@ public sealed class WindowCloserTests
 
         Dispatcher.PushFrame(frame);
         timer.Stop();
+    }
+
+    // An exception from a Closing handler leaves the window procedure that WPF runs the handler in.
+    // Whether it then reaches the caller of Close depends on the machine: with a pen or touch device
+    // WPF hooks the thread's window messages, Windows sends WM_CLOSE through the kernel, and an
+    // exception that leaves the window procedure ends the process (0xC000041D). The dispatcher
+    // raises UnhandledException first on every machine, so the tests take the exception there, as
+    // an app does with Application.DispatcherUnhandledException.
+    private static List<Exception> HandleDispatcherExceptions(
+        Dispatcher dispatcher)
+    {
+        var exceptions = new List<Exception>();
+        dispatcher.UnhandledException += (_, e) =>
+        {
+            exceptions.Add(e.Exception);
+            e.Handled = true;
+        };
+
+        return exceptions;
     }
 
     private static void CancelTheFirstClose(Window window)
