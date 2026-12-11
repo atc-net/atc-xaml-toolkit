@@ -31,7 +31,7 @@ Use `FocusBehavior` in XAML:
 |----------|------|-------------|
 | `HasInitialFocus` | `bool` | If `true`, element receives focus when the behavior is attached/loaded |
 | `IsFocused` | `bool` | Two-way bindable property to track and control focus state |
-| `SelectAllOnFocus` | `bool` | If `true`, selects all text when element receives focus (TextBox only) |
+| `SelectAllOnFocus` | `bool` | If `true`, selects all text when element receives focus (TextBox only). On WPF, a click that gives the TextBox the focus selects all and does not place the caret; the next click places it |
 | `FocusTrigger` | `object` | When this property changes, focus is set to the element |
 
 ## Platform-Specific Usage

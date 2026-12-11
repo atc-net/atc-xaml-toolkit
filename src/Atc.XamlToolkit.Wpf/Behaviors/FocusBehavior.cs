@@ -68,6 +68,11 @@ public class FocusBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
     /// Gets or sets a value indicating whether all text should be selected when the element receives focus.
     /// This only applies to TextBox controls.
     /// </summary>
+    /// <remarks>
+    /// A left click that gives the TextBox the focus selects all its text and does nothing else, so the
+    /// TextBox does not move the caret to the click point. A click on a TextBox that already has the
+    /// keyboard focus places the caret as usual.
+    /// </remarks>
     public bool SelectAllOnFocus
     {
         get => (bool)GetValue(SelectAllOnFocusProperty);
@@ -94,6 +99,7 @@ public class FocusBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
             AssociatedObject.GotFocus += OnGotFocus;
             AssociatedObject.LostFocus += OnLostFocus;
             AssociatedObject.Loaded += OnLoaded;
+            AssociatedObject.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
 
             if (AssociatedObject.IsLoaded && HasInitialFocus)
             {
@@ -110,6 +116,7 @@ public class FocusBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
             AssociatedObject.GotFocus -= OnGotFocus;
             AssociatedObject.LostFocus -= OnLostFocus;
             AssociatedObject.Loaded -= OnLoaded;
+            AssociatedObject.PreviewMouseLeftButtonDown -= OnPreviewMouseLeftButtonDown;
         }
 
         base.OnDetaching();
@@ -159,6 +166,24 @@ public class FocusBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
         {
             textBox.SelectAll();
         }
+    }
+
+    private void OnPreviewMouseLeftButtonDown(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        // The TextBox takes the focus in its own mouse-down handler and then moves the caret to the
+        // click point, which undoes the SelectAll of GotFocus. Take the focus here and end the press.
+        if (!SelectAllOnFocus ||
+            AssociatedObject is not System.Windows.Controls.TextBox textBox ||
+            textBox.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        textBox.Focus();
+        textBox.SelectAll();
+        e.Handled = true;
     }
 
     private void OnLostFocus(
