@@ -76,6 +76,85 @@ public sealed class MainWindowViewModelBaseTests
         });
 
     [Fact]
+    public void OnLoaded_Overridden_IsCalled()
+    {
+        // Arrange - called through the interface, as the code-behind of a window does
+        var viewModel = new LifecycleMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+
+        // Act
+        sut.OnLoaded(this, EventArgs.Empty);
+
+        // Assert
+        Assert.Equal([nameof(IMainWindowViewModelBase.OnLoaded)], viewModel.Calls);
+    }
+
+    [Theory]
+    [InlineData(ApplicationScenario.AnotherWindowCloses, false)]
+    [InlineData(ApplicationScenario.TheMainWindowCloses, true)]
+    [InlineData(ApplicationScenario.TheMainWindowsCloseIsCancelled, false)]
+    [InlineData(ApplicationScenario.AWindowClosesWithoutAMainWindow, true)]
+    [InlineData(ApplicationScenario.TheExitCommandRuns, true)]
+    public void OnClosing_ShutsTheApplicationDown_OnlyForTheMainWindowOrTheExitCommand(
+        ApplicationScenario scenario,
+        bool expectedShutDown)
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange - called through the interface, as the code-behind of a window does
+            var viewModel = new LifecycleMainWindowViewModel();
+            IMainWindowViewModelBase sut = viewModel;
+            var mainWindow = new global::Avalonia.Controls.Window();
+            var otherWindow = new global::Avalonia.Controls.Window();
+            var lifetime = HeadlessTestApplication.Lifetime;
+            lifetime.ClearReceivedCalls();
+            lifetime.MainWindow.Returns(
+                scenario == ApplicationScenario.AWindowClosesWithoutAMainWindow
+                    ? null
+                    : mainWindow);
+
+            try
+            {
+                // Act
+                switch (scenario)
+                {
+                    case ApplicationScenario.AnotherWindowCloses:
+                        sut.OnClosing(otherWindow, new CancelEventArgs());
+                        break;
+                    case ApplicationScenario.TheMainWindowCloses:
+                        sut.OnClosing(mainWindow, new CancelEventArgs());
+                        break;
+                    case ApplicationScenario.TheMainWindowsCloseIsCancelled:
+                        sut.OnClosing(mainWindow, new CancelEventArgs(cancel: true));
+                        break;
+                    case ApplicationScenario.AWindowClosesWithoutAMainWindow:
+                        sut.OnClosing(otherWindow, new CancelEventArgs());
+                        break;
+                    case ApplicationScenario.TheExitCommandRuns:
+                        sut.ApplicationExitCommand.Execute(parameter: null);
+                        break;
+                    default:
+                        throw new InvalidOperationException($"Unknown scenario: {scenario}");
+                }
+
+                // Assert
+                Assert.Equal([nameof(IMainWindowViewModelBase.OnClosing)], viewModel.Calls);
+
+                if (expectedShutDown)
+                {
+                    lifetime.Received(1).TryShutdown(LifecycleMainWindowViewModel.ExitCode);
+                }
+                else
+                {
+                    lifetime.DidNotReceiveWithAnyArgs().TryShutdown(default);
+                }
+            }
+            finally
+            {
+                lifetime.MainWindow.Returns((global::Avalonia.Controls.Window?)null);
+            }
+        });
+
+    [Fact]
     public void OnKeyDown_Overridden_HandlesTheShortcutOfTheDerivedViewModel()
     {
         // Arrange - called through the interface, as the code-behind of a window does

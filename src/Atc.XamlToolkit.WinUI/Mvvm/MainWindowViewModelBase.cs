@@ -15,7 +15,7 @@ namespace Atc.XamlToolkit.Mvvm
             => applicationExitCommand ??= new RelayCommand(ApplicationExitCommandHandler);
 
         /// <inheritdoc />
-        public void OnLoaded(
+        public virtual void OnLoaded(
             object sender,
             RoutedEventArgs e)
         {
@@ -50,10 +50,17 @@ namespace Atc.XamlToolkit.Mvvm
         }
 
         /// <inheritdoc />
-        public void OnClosing(
+        public virtual void OnClosing(
             object sender,
             CancelEventArgs e)
         {
+            ArgumentNullException.ThrowIfNull(e);
+
+            if (e.Cancel)
+            {
+                return;
+            }
+
             Application.Current.Exit();
         }
 

@@ -32,4 +32,18 @@ public sealed class MainWindowViewModelBaseTests
         // Assert
         Assert.Equal(expected, actual);
     }
+
+    [Fact]
+    public void OnClosing_Overridden_IsCalled()
+    {
+        // Arrange - called through the interface, as the code-behind of a window does
+        var viewModel = new LifecycleMainWindowViewModel();
+        IMainWindowViewModelBase sut = viewModel;
+
+        // Act
+        sut.OnClosing(this, new CancelEventArgs());
+
+        // Assert
+        Assert.Equal([nameof(IMainWindowViewModelBase.OnClosing)], viewModel.Calls);
+    }
 }

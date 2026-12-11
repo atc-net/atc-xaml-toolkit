@@ -31,7 +31,7 @@ public class MainWindowViewModelBase : ViewModelBase, IMainWindowViewModelBase
         => applicationExitCommand ??= new RelayCommand(ApplicationExitCommandHandler);
 
     /// <inheritdoc />
-    public void OnLoaded(
+    public virtual void OnLoaded(
         object sender,
         RoutedEventArgs e)
     {
@@ -44,11 +44,27 @@ public class MainWindowViewModelBase : ViewModelBase, IMainWindowViewModelBase
     }
 
     /// <inheritdoc />
-    public void OnClosing(
+    public virtual void OnClosing(
         object sender,
         CancelEventArgs e)
     {
-        Application.Current.Shutdown(ApplicationExitCode);
+        ArgumentNullException.ThrowIfNull(e);
+
+        if (e.Cancel ||
+            Application.Current is not { } application)
+        {
+            return;
+        }
+
+        // A window other than the main window closes on its own, and the app goes on
+        if (sender is Window window &&
+            application.MainWindow is { } mainWindow &&
+            !ReferenceEquals(window, mainWindow))
+        {
+            return;
+        }
+
+        application.Shutdown(ApplicationExitCode);
     }
 
     /// <inheritdoc />

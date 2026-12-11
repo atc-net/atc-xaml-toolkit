@@ -37,7 +37,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
     /// <summary>
     /// Wire to <c>Control.Loaded</c> or <c>Window.Opened</c>. The default implementation
     /// auto-maximises when the host control's <c>Bounds</c> match or exceed the primary screen's
-    /// working area.
+    /// working area. It is virtual: override it to do more when the window is loaded, and call
+    /// <c>base.OnLoaded</c> to keep the auto-maximise.
     /// </summary>
     /// <param name="sender">The sender — typically the main window or its content control.</param>
     /// <param name="e">The event data.</param>
@@ -46,12 +47,17 @@ public interface IMainWindowViewModelBase : IViewModelBase
         EventArgs e);
 
     /// <summary>
-    /// Wire to <c>Window.Closing</c>. The default implementation requests application shutdown
-    /// via <see cref="IClassicDesktopStyleApplicationLifetime.TryShutdown(int)"/>; if shutdown is
-    /// vetoed (e.g., by another window's Closing handler), the call is a no-op.
+    /// Wire to <c>Window.Closing</c>, after any handler that may cancel the close.
+    /// The default implementation requests application shutdown via
+    /// <see cref="IClassicDesktopStyleApplicationLifetime.TryShutdown(int)"/>; if shutdown is
+    /// vetoed (e.g., by another window's Closing handler), the call is a no-op. It does nothing when
+    /// the close is already cancelled, when the application has no classic desktop lifetime, or when
+    /// the sender is a window other than <see cref="IClassicDesktopStyleApplicationLifetime.MainWindow"/>:
+    /// that window closes on its own. It is virtual: override it, for example to ask before the app
+    /// closes, and call <c>base.OnClosing</c> to shut down.
     /// </summary>
     /// <param name="sender">The sender of the event.</param>
-    /// <param name="e">The cancel event data — set <c>e.Cancel = true</c> to abort shutdown.</param>
+    /// <param name="e">The cancel event data. When <c>e.Cancel</c> is already <c>true</c>, the app is not shut down.</param>
     void OnClosing(
         object sender,
         CancelEventArgs e);
