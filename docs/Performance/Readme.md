@@ -318,9 +318,11 @@ Use a constant only with a property type that has the member:
 
 | Constants | Property types |
 |-----------|----------------|
-| `MaxValue`, `MinValue` | `int`, `long`, `uint`, `ulong`, `decimal`, `double`, `float` |
+| `MaxValue`, `MinValue` | `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `nint`, `nuint`, `decimal`, `double`, `float` |
 | `MinusOne`, `One`, `Zero` | `decimal` |
 | `NaN`, `NegativeInfinity`, `NegativeZero`, `E`, `Epsilon`, `Pi`, `PositiveInfinity`, `Tau` | `double`, `float` |
+
+A constant on a number type that does not have it, such as `NaN` on a `uint`, is the error `AtcXamlToolkit0028`, reported at the `DefaultValue`.
 
 ---
 
