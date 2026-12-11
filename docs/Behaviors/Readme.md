@@ -122,5 +122,5 @@ dotnet add package Atc.XamlToolkit.Avalonia
 ## See Also
 
 - [MVVM Framework](../Mvvm/Readme.md)
-- [Commands](../Mvvm/Readme.md#commands)
+- [Commands](../Command/Readme.md)
 - [Getting Started Guide](../GettingStarted.md)

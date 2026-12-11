@@ -2,6 +2,8 @@
 
 The Atc.XamlToolkit provides a powerful **Messenger** pattern implementation for decoupled communication between ViewModels and other components.
 
+The messenger and the message types are in the `Atc.XamlToolkit.Messaging` namespace. `ViewModelBase` is in `Atc.XamlToolkit.Mvvm`.
+
 ## Why Use Messaging?
 
 - ✅ **Loose Coupling** - Components don't need direct references to each other
@@ -24,6 +26,9 @@ Messenger.Default.Send(new GenericMessage<User>(currentUser));
 ### Registering for Messages
 
 ```csharp
+using Atc.XamlToolkit.Messaging;
+using Atc.XamlToolkit.Mvvm;
+
 public class MainViewModel : ViewModelBase
 {
     public MainViewModel()
@@ -47,14 +52,49 @@ public class MainViewModel : ViewModelBase
         // Handle user data...
     }
 
-    protected override void Cleanup()
+    public override void Cleanup()
     {
         // Don't forget to unregister!
-        Messenger.Default.Unregister(this);
+        Messenger.Default.UnRegister(this);
         base.Cleanup();
     }
 }
 ```
+
+`ViewModelBase.Cleanup()` also unregisters the view model from its `MessengerInstance` (see [Always Unregister](#1-always-unregister)).
+
+### Registering with `IRecipient<T>`
+
+A class can implement `IRecipient<TMessage>` instead of passing a method. The `MessengerExtensions` methods register and unregister it:
+
+```csharp
+using Atc.XamlToolkit.Messaging;
+using Atc.XamlToolkit.Mvvm;
+
+public sealed class UserPanelViewModel : ViewModelBase, IRecipient<GenericMessage<User>>
+{
+    public UserPanelViewModel()
+    {
+        // Calls Receive for every GenericMessage<User>
+        MessengerInstance.Register(this);
+    }
+
+    public void Receive(GenericMessage<User> message)
+    {
+        var user = message.Content;
+        // Handle user data...
+    }
+}
+```
+
+| Extension method | What it does |
+|------------------|--------------|
+| `Register<TMessage>(recipient, keepTargetAlive = false)` | Registers `recipient.Receive` for `TMessage`. |
+| `Register<TMessage>(recipient, token, keepTargetAlive = false)` | The same, for messages sent with `token`. |
+| `Register<TMessage>(recipient, receiveDerivedMessagesToo, keepTargetAlive = false)` | The same, and also for messages derived from `TMessage`. |
+| `UnRegister<TMessage>(recipient)` | Removes the registration for `TMessage`. |
+
+A class that implements `IRecipient<T>` for more than one message type must name the type: `MessengerInstance.Register<GenericMessage<User>>(this)`.
 
 ## Message Types
 
@@ -206,25 +246,106 @@ Messenger.Default.Register<NotificationMessageWithCallback>(this, msg =>
 });
 ```
 
+## Registration and Sending Options
+
+`IMessenger` has these members:
+
+| Member | What it does |
+|--------|--------------|
+| `Register<TMessage>(recipient, action, keepTargetAlive = false)` | Calls `action` for every `TMessage` sent without a token. |
+| `Register<TMessage>(recipient, token, action, keepTargetAlive = false)` | Calls `action` for every `TMessage` sent with an equal token. |
+| `Register<TMessage>(recipient, receiveDerivedMessagesToo, action, keepTargetAlive = false)` | Also calls `action` for message types derived from `TMessage`. |
+| `Register<TMessage>(recipient, token, receiveDerivedMessagesToo, action, keepTargetAlive = false)` | Both of the above. |
+| `Send<TMessage>(message)` | Sends to the recipients registered without a token. |
+| `Send<TMessage>(message, token)` | Sends to the recipients registered with an equal token. |
+| `Send<TMessage, TTarget>(message)` | Sends only to recipients of type `TTarget` (or derived from it). |
+| `UnRegister(recipient)` | Removes all registrations of the recipient. |
+| `UnRegister<TMessage>(recipient)` | Removes the recipient's registrations for `TMessage`. |
+| `UnRegister<TMessage>(recipient, token)` | The same, for one token. |
+| `UnRegister<TMessage>(recipient, action)` / `UnRegister<TMessage>(recipient, token, action)` | Removes one handler. |
+
+### Lambdas that capture variables
+
+The messenger holds the recipient through a weak reference. A handler that is a method of the recipient, or a lambda that only uses `this`, lives as long as the recipient.
+
+A lambda that captures a local variable or a parameter works the same way. The compiler moves the captured variables to a hidden object that only the handler refers to. The messenger keeps that object alive for as long as the recipient lives, and lets it go with the recipient or when you unregister. It does not keep the recipient alive, also when the lambda uses `this`:
+
+```csharp
+using Atc.XamlToolkit.Messaging;
+using Atc.XamlToolkit.Mvvm;
+
+public sealed class StatusBarViewModel : ViewModelBase
+{
+    public void ListenFor(string notification)
+    {
+        // The lambda captures 'notification'; the handler works for as long as this view model lives.
+        MessengerInstance.Register<NotificationMessage>(
+            this,
+            msg =>
+            {
+                if (msg.Notification == notification)
+                {
+                    StatusText = notification;
+                }
+            });
+    }
+
+    public string StatusText { get; private set; } = string.Empty;
+}
+```
+
+Versions up to 4.2.0 held that hidden object weakly, so such a handler stopped being called after a garbage collection, with no error. There, pass `keepTargetAlive: true` for a lambda that captures variables.
+
+### Holding the handler strongly (`keepTargetAlive`)
+
+`keepTargetAlive: true` makes the messenger hold the handler's target strongly until you unregister it. You only need it for a handler that is a method of an object other than the recipient, when nothing else keeps that object alive. When the target is the recipient, the recipient stays alive too. Unregister when you are done, for example with `Cleanup()`.
+
+The command classes keep a lambda's hidden object alive too, for as long as the command lives. Their `keepTargetAlive` parameter only matters for a method of another object: it applies to the `execute` and `canExecute` delegates of `RelayCommand` and to the `canExecute` delegate of `RelayCommandAsync`.
+
+### Receiving derived messages
+
+By default a recipient gets only messages of exactly the registered type. Pass `receiveDerivedMessagesToo: true` to also get messages of derived types, or of types that implement the registered interface:
+
+```csharp
+// Called for NotificationMessage, NotificationMessageAction, GenericMessage<T>, ...
+Messenger.Default.Register<MessageBase>(
+    this,
+    receiveDerivedMessagesToo: true,
+    msg => Console.WriteLine($"Message from {msg.Sender}"));
+```
+
+The messenger routes a message by the type argument of `Send`, not by the type of the object. `Send<MessageBase>(notification)` does not reach a recipient registered for exactly `NotificationMessage`.
+
+### Sending to one type of recipient
+
+`Send<TMessage, TTarget>` delivers the message only to recipients of type `TTarget`, or of a type derived from it or implementing it:
+
+```csharp
+// Only InventoryViewModel instances receive this message
+Messenger.Default.Send<NotificationMessage, InventoryViewModel>(
+    new NotificationMessage("Refresh"));
+```
+
 ## Best Practices
 
 ### 1. Always Unregister
 
-Memory leaks can occur if you don't unregister message handlers:
+The messenger holds a recipient through a weak reference, so a recipient is not kept alive by default. But a recipient you no longer use still receives messages until the garbage collector removes it. A recipient registered with `keepTargetAlive: true` stays alive until you unregister it.
+
+`ViewModelBase.Cleanup()` unregisters the view model from its `MessengerInstance`. Call `Cleanup()` when the view model is no longer used. Override it to release other resources:
 
 ```csharp
 public class MyViewModel : ViewModelBase
 {
     public MyViewModel()
     {
-        Messenger.Default.Register<NotificationMessage>(this, HandleMessage);
+        MessengerInstance.Register<NotificationMessage>(this, HandleMessage);
     }
 
-    protected override void Cleanup()
+    public override void Cleanup()
     {
-        // Critical: Unregister to prevent memory leaks
-        Messenger.Default.Unregister(this);
-        base.Cleanup();
+        // Release other resources here
+        base.Cleanup(); // Unregisters this view model from MessengerInstance
     }
 
     private void HandleMessage(NotificationMessage msg)
@@ -233,6 +354,8 @@ public class MyViewModel : ViewModelBase
     }
 }
 ```
+
+A class that does not derive from `ViewModelBase` unregisters itself, for example with `Messenger.Default.UnRegister(this)`.
 
 > **Listening to non-Messenger events?** When the source is something *outside* the Messenger system — a model's `INotifyCollectionChanged` or `INotifyPropertyChanged`, a third-party event you don't own — see [Weak event listening](../Mvvm/Readme.md#-weak-event-listening) for the `WeakCollectionChangedListener` / `WeakPropertyChangedListener` sugar helpers (and the underlying `WeakEventListener<TSubscriber, TEventArgs>` primitive).
 
@@ -287,6 +410,8 @@ Messenger.Default.Register<GenericMessage<string>>(
     "ViewGroup1", // Token
     HandleMessage);
 ```
+
+Tokens are compared with `Equals`. A recipient registered without a token does not receive a message sent with a token, and a recipient registered with a token does not receive a message sent without one.
 
 ### 5. Keep Messages Simple
 
@@ -428,6 +553,35 @@ Messenger.Default.Register<NotificationMessageAction<List<Customer>>>(this, msg 
 
 ## Testing with Messenger
 
+### Injecting a messenger
+
+`ViewModelBase` has a protected constructor that takes an `IMessenger`. The view model uses it through the protected `MessengerInstance` property. Without one, `MessengerInstance` is `Messenger.Default`.
+
+```csharp
+using Atc.XamlToolkit.Messaging;
+using Atc.XamlToolkit.Mvvm;
+
+public class MyViewModel : ViewModelBase
+{
+    public MyViewModel()
+    {
+    }
+
+    public MyViewModel(IMessenger messenger)
+        : base(messenger)
+    {
+    }
+
+    public void ExecuteAction()
+    {
+        // ...
+        MessengerInstance.Send(new NotificationMessage("ActionCompleted"));
+    }
+}
+```
+
+A test then gives each view model its own `new Messenger()`, and tests do not share messages. With dependency injection, register one `IMessenger` (for example `Messenger.Default`) and take it in the constructor.
+
 ### Unit Testing Message Sending
 
 ```csharp
@@ -435,27 +589,52 @@ Messenger.Default.Register<NotificationMessageAction<List<Customer>>>(this, msg 
 public void Should_Send_Message_When_Action_Executed()
 {
     // Arrange
-    var viewModel = new MyViewModel();
+    var messenger = new Messenger();
+    var viewModel = new MyViewModel(messenger);
     var messageReceived = false;
 
-    Messenger.Default.Register<NotificationMessage>(this, msg =>
-    {
-        if (msg.Notification == "ActionCompleted")
+    // The lambda captures a local variable; the messenger keeps it alive as long as the recipient.
+    messenger.Register<NotificationMessage>(
+        this,
+        msg =>
         {
-            messageReceived = true;
-        }
-    });
+            if (msg.Notification == "ActionCompleted")
+            {
+                messageReceived = true;
+            }
+        });
 
     // Act
     viewModel.ExecuteAction();
 
     // Assert
     Assert.True(messageReceived);
-
-    // Cleanup
-    Messenger.Default.Unregister(this);
 }
 ```
+
+### Replacing `Messenger.Default`
+
+Code that uses `Messenger.Default` directly can be tested with these static methods:
+
+- `Messenger.OverrideDefault(messenger)` makes `Messenger.Default` return the given messenger.
+- `Messenger.Reset()` clears the default. The next read of `Messenger.Default` creates a new `Messenger`. The instance method `ResetAll()` does the same.
+
+```csharp
+public sealed class OrderTests : IDisposable
+{
+    private readonly Messenger messenger = new();
+
+    public OrderTests()
+        => Messenger.OverrideDefault(messenger);
+
+    public void Dispose()
+        => Messenger.Reset();
+}
+```
+
+A view model reads `Messenger.Default` when it is created, so override the default before you create it. `Messenger.Default` is shared by the whole process: do not run tests that replace it in parallel.
+
+When `Send` comes across a registration whose recipient was collected, the messenger removes such registrations. `RequestCleanup()` asks for that cleanup; `Cleanup()` runs it at once.
 
 ### Mocking Message Reception
 

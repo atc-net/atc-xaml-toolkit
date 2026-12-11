@@ -1,6 +1,6 @@
 # 🛟 Error handling for async commands — `IErrorHandler`
 
-`IErrorHandler` is the toolkit's hook for catching exceptions that escape an async `[RelayCommand]` body. Bind one in at construction time and your command body gets a quiet, predictable failure path: the exception lands at `HandleError(Exception)` instead of vanishing into the dispatcher and surfacing as a runtime crash later.
+`IErrorHandler` is the toolkit's hook for catching exceptions that escape the body of a `RelayCommandAsync` or `RelayCommandAsync<T>`. Bind one in at construction time and your command body gets a quiet, predictable failure path: when the command runs through `ICommand.Execute` (a button, a key binding), the exception lands at `HandleError(Exception)` instead of escaping to the UI thread and ending the process.
 
 ## The interface
 
@@ -13,7 +13,7 @@ public interface IErrorHandler
 }
 ```
 
-One method. The implementation chooses what to do with the exception — log, telemetry, user-facing toast, fail-fast in dev — and returns. Whatever you do, **return promptly**: the call happens on whichever context completed the failed `await`, so a long block here will stall the dispatcher.
+One method. The implementation chooses what to do with the exception — log, telemetry, user-facing toast, fail-fast in dev — and returns. Whatever you do, **return promptly**: `HandleError` runs on the thread that called `Execute`, through that thread's synchronization context. For a button that is the UI thread, so a long block here stalls the UI.
 
 ## Where it wires in
 
@@ -46,16 +46,16 @@ Generated commands (the `[RelayCommand]` attribute) **don't** currently take an 
 
 ## Async-only — and that's deliberate
 
-The `try/catch (Exception ex) when (errorHandler is not null)` block lives in `RelayCommandAsyncBase.ExecuteAsync` — **only async commands route exceptions through `HandleError`**. Synchronous `RelayCommand` / `RelayCommand<T>` deliberately let exceptions propagate to the binding system, where they surface as binding-failure traces in the debug output (`PresentationTraceSources` on WPF, `DebugSettings.BindingFailed` on WinUI, `Logger` on Avalonia).
+The `try/catch (Exception ex) when (errorHandler is not null)` block lives in `RelayCommandAsyncBase.Execute(object?)` (and `RelayCommandAsyncBase<T>.Execute(object?)`), the `ICommand` method that a button calls — **only async commands route exceptions through `HandleError`**. `ExecuteAsync` has no catch (see [`ExecuteAsync` never calls the handler](#executeasync-never-calls-the-handler)). Synchronous `RelayCommand` / `RelayCommand<T>` take no handler and let exceptions propagate to the caller. For a button that is the UI thread, so the exception reaches the app's unhandled-exception event.
 
 Why the asymmetry?
 
 - A sync command's exception is on the UI dispatcher anyway. A handler is rarely useful — wrap your `execute` body in a try/catch yourself if you want one.
-- An async command's exception lands wherever the awaited continuation resumed. Without an interception point, the exception either gets observed nowhere (silently swallowed by the framework) or kills the process via `TaskScheduler.UnobservedTaskException`. Neither is the UX you want.
+- `ICommand.Execute` returns `void`, so an async command runs its work in an `async void` method. An exception that leaves an `async void` method is raised on the caller's synchronization context: on the UI thread it reaches the app's unhandled-exception event (for example `Application.DispatcherUnhandledException` on WPF or `Application.UnhandledException` on WinUI), and if nothing handles it there, the process ends. The handler is the interception point before that.
 
 If you genuinely need a sync error sink: don't try to retrofit one through `IErrorHandler`. Use a delegating wrapper around your sync action.
 
-## Three behaviours you should know
+## Four behaviours you should know
 
 ### `OperationCanceledException` is silently swallowed
 
@@ -70,7 +70,7 @@ catch (Exception ex) when (errorHandler is not null)
 }
 ```
 
-The `OperationCanceledException` catch sits **before** the handler catch. Cancellation never reaches `HandleError`. This is intentional — when a `CancellationToken` is triggered (typically because the user clicked Cancel on a `[RelayCommand(SupportsCancellation = true)]` command), the cancellation is the success path, not an error. If you want cancellation visibility, instrument the cancellation site (the `Cancel{Command}()` method, or the post-cancel cleanup) — not the error handler.
+The `OperationCanceledException` catch in `Execute` sits **before** the handler catch. Cancellation never reaches `HandleError`. This is intentional — when a `CancellationToken` is triggered (typically because the user clicked Cancel on a `[RelayCommand(SupportsCancellation = true)]` command), the cancellation is the success path, not an error. If you want cancellation visibility, instrument the cancellation site (the `Cancel{Command}()` method, or the post-cancel cleanup) — not the error handler.
 
 ### Parameter-conversion failures **are** routed
 
@@ -90,9 +90,15 @@ ParseCommand = new RelayCommandAsync<int>(
 
 Without an error handler, the conversion failure becomes a no-op (the command silently doesn't run). With one, you get the diagnostic.
 
-### A null `errorHandler` re-throws
+### Without a handler, the exception escapes
 
-The `when (errorHandler is not null)` filter means: when there's no handler, the catch doesn't engage and the exception propagates. The same mechanic that routes errors to your handler routes them up the dispatch stack when no handler is present. This matters for tests — wire a recording handler in unit tests so async-command failures fail loud rather than vanishing.
+The `when (errorHandler is not null)` filter means: when there's no handler, the catch doesn't engage. The exception leaves `Execute`, which is `async void`, and is raised on the caller's synchronization context. For a button that is the UI thread's unhandled-exception event; if nothing handles it there, the process ends. A parameter that cannot be converted is the exception: without a handler, the command does nothing.
+
+### `ExecuteAsync` never calls the handler
+
+`ExecuteAsync` has no catch. `await command.ExecuteAsync(...)` hands every exception, also `OperationCanceledException`, to the code that awaits; `HandleError` is not called.
+
+This is what you want in a unit test: await `ExecuteAsync` and assert on the exception. A recording handler sees nothing on that path. To test the handler path, call `Execute(...)` instead. It returns at the first `await` that does not complete at once, so wait until the command has finished (`IsExecuting` is `false` again) before you check the handler.
 
 ## Patterns
 
@@ -112,17 +118,20 @@ Register once in DI, inject into every view-model that owns async commands.
 
 ### User-facing toast / dialog
 
-If you want to surface errors to the user, **don't** call `MessageBox.Show(...)` synchronously — `HandleError` runs on the awaited-continuation context, which may not be the UI thread. Marshal:
+If you want to surface errors to the user, keep the handler short and don't block in it. `HandleError` runs on the thread that called `Execute`: the UI thread for a button, but a pool thread when code calls `Execute` from one. A handler that can be used from both marshals to the UI thread through `IUiDispatcher`:
 
 ```csharp
-public sealed class ToastErrorHandler(IDispatcher dispatcher, IToastService toasts) : IErrorHandler
+using Atc.XamlToolkit.Command;
+using Atc.XamlToolkit.Threading;
+
+public sealed class ToastErrorHandler(IUiDispatcher uiDispatcher, IToastService toasts) : IErrorHandler
 {
     public void HandleError(Exception ex)
-        => dispatcher.InvokeAsyncIfRequired(() => toasts.Error(ex.Message));
+        => uiDispatcher.Post(() => toasts.Error(ex.Message));
 }
 ```
 
-The toolkit ships `Dispatcher.InvokeAsyncIfRequired(...)` on all three platforms (see [Dispatcher extensions](../Mvvm/Readme.md)) — same code on each.
+`IUiDispatcher` has an implementation for each platform (`WpfUiDispatcher`, `WinUiDispatcher`, `AvaloniaUiDispatcher`), so the handler is the same code on each. `Post` queues the work and returns at once. See [UI dispatcher](../Threading/Readme.md); for the platform `Dispatcher` extension methods, see [Dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions).
 
 ### View-model-wide handler
 
@@ -151,7 +160,7 @@ public partial class CustomerViewModel : ViewModelBase
 For small apps and prototypes, a static singleton works:
 
 ```csharp
-public static class GlobalErrorHandler : IErrorHandler
+public sealed class GlobalErrorHandler : IErrorHandler
 {
     public static GlobalErrorHandler Instance { get; } = new();
 
@@ -169,10 +178,10 @@ Acceptable for sample apps and tests; in production, prefer DI so the handler is
 
 | Anti-pattern | Why |
 |---|---|
-| Rethrow inside `HandleError` | The toolkit's catch was the last line of defense — rethrowing climbs into framework code that has no further interception. Process termination via `TaskScheduler.UnobservedTaskException` is likely. |
-| Block the calling thread | `HandleError` runs on whichever context resumed the failed `await`. A blocking call (`Thread.Sleep`, `.Result`, `.Wait()`) stalls the dispatcher in WPF/WinUI samples. Use async-throughout — but `HandleError` itself is `void`, so you can't `await` inside it. Marshal asynchronously to a background queue if you need long work. |
-| Show a modal dialog without dispatcher marshalling | `MessageBox.Show` from a background thread on WPF deadlocks; `ContentDialog.ShowAsync` on WinUI throws `RPC_E_WRONG_THREAD`. Marshal first. |
-| Treat `OperationCanceledException` as an error | It never reaches the handler — the catch order in `RelayCommandAsyncBase` filters it out. Don't write defensive code that re-checks. |
+| Rethrow inside `HandleError` | The toolkit's catch was the last line of defense — rethrowing leaves the `async void` `Execute` and reaches the app's unhandled-exception event. If nothing handles it there, the process ends. |
+| Block the calling thread | `HandleError` runs on the thread that called `Execute`, for a button the UI thread. A blocking call (`Thread.Sleep`, `.Result`, `.Wait()`) stalls the UI. Use async-throughout — but `HandleError` itself is `void`, so you can't `await` inside it. Marshal asynchronously to a background queue if you need long work. |
+| Show a dialog from a thread that is not the UI thread | When code calls `Execute` from a pool thread, `HandleError` runs there. UI objects belong to the UI thread: `ContentDialog.ShowAsync` on WinUI throws `RPC_E_WRONG_THREAD`, and WPF and Avalonia controls throw `InvalidOperationException`. Marshal through `IUiDispatcher` first. |
+| Treat `OperationCanceledException` as an error | It never reaches the handler — the catch order in `Execute` filters it out. Don't write defensive code that re-checks. |
 | Use `IErrorHandler` for **sync** commands | Sync commands don't route to the handler. Wrap your sync `execute` in a try/catch if you need one. |
 | Catch all and discard | Even `Debug.WriteLine` is better than `catch { }`. Silent failures are diagnosis-hostile. |
 
@@ -180,18 +189,17 @@ Acceptable for sample apps and tests; in production, prefer DI so the handler is
 
 ### With `AutoSetIsBusy = true`
 
-`AutoSetIsBusy` wraps the `execute` body in `try { IsBusy = true; … } finally { IsBusy = false; }`. The handler runs **after** the inner exception escapes the body but **before** the finally fires — so by the time `HandleError` is called, `IsBusy` is still `true`. The `finally` block resets it as the call unwinds:
+`AutoSetIsBusy` is an option of the generated commands, and generated commands take no handler (see above). The generator puts `IsBusy = true; try { … } finally { IsBusy = false; }` inside the delegate it passes to `RelayCommandAsync`. So the `finally` runs first, and the exception leaves the delegate after `IsBusy` is `false` again. With no handler, it then escapes `Execute`:
 
 ```
 [user clicks Save]
 → IsBusy = true
 → SaveAsync() throws
-→ errorHandler.HandleError(ex)        // IsBusy is still true here
-→ IsBusy = false (in finally)
-→ command returns
+→ IsBusy = false (generated finally)
+→ the exception leaves Execute (no handler on a generated command)
 ```
 
-If you want a guaranteed `IsBusy == false` at the time the handler reports the error, observe `IsBusy` from the handler; don't try to reorder.
+A manual `RelayCommandAsync` with a handler and its own `try`/`finally` around the body behaves the same way: the `finally` runs, then `HandleError`. By the time `HandleError` is called, `IsBusy` is already `false`.
 
 ### With `SupportsCancellation = true`
 
@@ -199,12 +207,12 @@ Cancellation does not reach the handler (see above). The cancel command's `CanEx
 
 ### With `AsyncCommandCancellation` patterns
 
-The full async cancellation guide ([AsyncCommandCancellation.md](AsyncCommandCancellation.md)) shows three concrete examples — each one wires `errorHandler:` on the `RelayCommandAsync` constructor in the same shape as above.
+The full async cancellation guide ([AsyncCommandCancellation.md](AsyncCommandCancellation.md)) shows one example that wires `errorHandler:` on the `RelayCommandAsync` constructor in the same shape as above: [With CanExecute and Error Handling](AsyncCommandCancellation.md#with-canexecute-and-error-handling).
 
 ## Cross-references
 
 - [`IErrorHandler` source](../../src/Atc.XamlToolkit/Command/IErrorHandler.cs)
-- [`RelayCommandAsyncBase.ExecuteAsync`](../../src/Atc.XamlToolkit/Command/RelayCommandAsyncBase.cs) — the actual try/catch site
+- [`RelayCommandAsyncBase.Execute`](../../src/Atc.XamlToolkit/Command/RelayCommandAsyncBase.cs) — the actual try/catch site
 - [Async cancellation — full guide](AsyncCommandCancellation.md)
 - [Commands overview](Readme.md)
 - [Source-generated `[RelayCommand]`](../SourceGenerators/ViewModel.md)

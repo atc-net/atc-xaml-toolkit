@@ -22,6 +22,7 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
     - [🧵 UI Dispatcher](#-ui-dispatcher)
     - [⚙️ Source Generators](#️-source-generators)
     - [🚀 Performance Optimizations](#-performance-optimizations)
+    - [🖌️ XAML Styling Engine](#️-xaml-styling-engine)
     - [🔧 Utilities](#-utilities)
   - [🚀 Quick Start](#-quick-start)
     - [Installation](#installation)
@@ -31,9 +32,11 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
   - [📚 Documentation](#-documentation)
     - [Get Started](#get-started)
     - [Core Concepts](#core-concepts)
+    - [XAML Styling](#xaml-styling)
     - [Advanced Topics](#advanced-topics)
     - [Platform-Specific (Framework Elements)](#platform-specific-framework-elements)
     - [Source Generator Examples](#source-generator-examples)
+    - [IDE snippets](#ide-snippets)
   - [🎯 Complete Feature List](#-complete-feature-list)
     - [Core MVVM Components](#core-mvvm-components)
     - [Commands](#commands)
@@ -42,6 +45,7 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
     - [Value Converters](#value-converters)
     - [Performance Optimizations](#performance-optimizations)
     - [Utilities](#utilities)
+    - [XAML Styling Engine](#xaml-styling-engine)
   - [🌟 Why Choose Atc.XamlToolkit?](#-why-choose-atcxamltoolkit)
   - [How to contribute](#how-to-contribute)
 
@@ -50,9 +54,14 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
 ### 🏗️ MVVM Foundation
 
 - **ViewModelBase** - Base class with INotifyPropertyChanged + Data-Annotations validation
+- **[ObservableValidator](docs/Mvvm/Readme.md#-form-validation-with-data-annotations)** - `INotifyDataErrorInfo` with Data-Annotations validation; `ViewModelBase` derives from it
 - **[MainWindowViewModelBase](docs/Mvvm/Readme.md#-mainwindowviewmodelbase)** - Main-window lifecycle (Loaded / Closing / KeyDown / KeyUp), F11 fullscreen toggle, `ApplicationExitCommand`
 - **[ViewModelDialogBase](docs/Mvvm/Readme.md#-closing-a-dialog-from-its-view-model)** - Dialog-specific ViewModels that close their own window (`RequestClose`, WPF `WindowCloser`)
 - **ObservableObject** - Lightweight observable pattern
+- **[`[INotifyPropertyChanged]`](docs/Mvvm/Readme.md#-inpc-on-plain-classes-with-inotifypropertychanged)** - Change notification on a class that cannot derive from `ObservableObject`
+- **[Weak event listeners](docs/Mvvm/Readme.md#-weak-event-listening)** - `WeakPropertyChangedListener`, `WeakCollectionChangedListener` and `WeakEventListener<TSubscriber, TEventArgs>`
+- **[Property metadata](docs/Metadata/Readme.md)** - Display name, group, range and editor hints for properties, read with `PropertyMetadataDescriptor`
+- **[BindingErrorTraceListener](docs/Diagnostics/BindingErrorTraceListener.md)** - Raises an event for every binding error, so you can log it or show it
 
 ### ⚡ Commands
 
@@ -60,8 +69,8 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
 - **RelayCommandAsync** / **`RelayCommandAsync<T>`** - Async/await commands for responsive UIs with [cancellation token support](docs/Command/AsyncCommandCancellation.md)
   - **IDisposable support** - Async command interfaces inherit from `IDisposable` for proper resource cleanup
   - **Auto-generated DisposeCommands()** - Source generator creates helper method for disposing all cancellable commands
-- **Automatic CanExecute refresh** - Commands automatically update UI state
-- **Error handling support** - Built-in `IErrorHandler` interface for graceful error management
+- **CanExecute refresh** - `RaiseCanExecuteChanged()`, or generated from `DependentCommandNames` and `[NotifyCanExecuteChangedFor]`; on WPF, `CanExecute` is also read again after user input ([when `CanExecute` is re-read](docs/Command/Readme.md#when-canexecute-is-re-read))
+- **Error handling support** - The async commands take an `IErrorHandler` for exceptions from a command run by the UI ([error handling](docs/Command/ErrorHandling.md))
 
 ### 🔔 Messaging System
 
@@ -71,6 +80,8 @@ Decouple your ViewModels with a powerful messaging infrastructure:
 - **GenericMessage&lt;T&gt;** - Send typed messages between components
 - **NotificationMessage** - Simple notifications with optional callbacks
 - **PropertyChangedMessage&lt;T&gt;** - Broadcast property changes across ViewModels
+- **IRecipient&lt;T&gt;** - Register a class that handles a message type, with the `MessengerExtensions` methods
+- **IMessenger** - Inject a messenger into a view model, or replace `Messenger.Default` in tests
 
 Perfect for scenarios like:
 
@@ -199,8 +210,8 @@ Extensive collection of ready-to-use XAML converters for WPF, WinUI, and Avaloni
 - `BoolToVisibilityCollapsedValueConverter`
 - `BoolToVisibilityVisibleValueConverter`
 - `BoolToWidthValueConverter`
-- `MultiBoolToBoolValueConverter` (AND/OR logic)
-- `MultiBoolToVisibilityVisibleValueConverter`
+- `MultiBoolToBoolValueConverter` (AND/OR logic; WinUI has no `MultiBinding`, so on WinUI it is for code only)
+- `MultiBoolToVisibilityVisibleValueConverter` (on WinUI, for code only)
 
 #### String Converters
 
@@ -208,6 +219,7 @@ Extensive collection of ready-to-use XAML converters for WPF, WinUI, and Avaloni
 - `StringNullOrEmptyToInverseBoolValueConverter`
 - `StringNullOrEmptyToVisibilityVisibleValueConverter`
 - `StringNullOrEmptyToVisibilityCollapsedValueConverter`
+- `StringToNullableIntValueConverter`
 - `ToLowerValueConverter` / `ToUpperValueConverter`
 
 #### Null Converters
@@ -223,6 +235,7 @@ See detailed [Value Converters documentation](docs/ValueConverters/Readme.md)
 - **WpfUiDispatcher** / **WinUiDispatcher** / **AvaloniaUiDispatcher** - One per platform; without a UI (unit tests, shutdown) the work runs on the calling thread
 - **InlineUiDispatcher** - Runs everything on the calling thread, for unit tests
 - **Generated `AutoSetIsBusy` code** sets `IsBusy` through the view model's `IUiDispatcher` when it has one
+- **[Dispatcher extensions](docs/Threading/Readme.md#-dispatcher-extensions)** - `InvokeIfRequired`, `InvokeAsyncIfRequired` and `BeginInvokeIfRequired` on each platform's own dispatcher
 
 See the [UI Dispatcher documentation](docs/Threading/Readme.md)
 
@@ -231,8 +244,12 @@ See the [UI Dispatcher documentation](docs/Threading/Readme.md)
 Eliminate boilerplate with powerful code generation:
 
 - **[ObservableProperty]** - Auto-generate properties with change notification
+  - **[NotifyPropertyChangedFor]** - Also raise `PropertyChanged` for other properties
+  - **[NotifyCanExecuteChangedFor]** - Call `RaiseCanExecuteChanged()` on commands when the property changes
+  - **[NotifyDataErrorInfo]** - Validate the property in its setter
 - **[ComputedProperty]** - Auto-detect dependencies for computed properties and generate automatic notifications
 - **[RelayCommand]** - Auto-generate command properties from methods
+- **[INotifyPropertyChanged]** - Add change notification to a class that cannot derive from `ObservableObject`
   - `SupportsCancellation = true` generates cancel methods and `DisposeCommands()` helper for proper resource cleanup
 - **[ObservableDtoViewModel]** - Auto-generate ViewModel wrappers for DTOs/POCOs with:
   - `IsDirty` tracking for change detection
@@ -285,8 +302,8 @@ See the [XAML Styling Engine documentation](docs/XamlStyler/Readme.md)
 ### 🔧 Utilities
 
 - **DesignModeHelper** - Detect design-time vs runtime for better designer experience
-- **Base Converter Classes** - `ValueConverterBase` and `MultiValueConverterBase` for creating custom converters
-- **Error Handling** - `IErrorHandler` interface for centralized command error management
+- **Base Converter Classes** - `ValueConverterBase<TInput, TOutput>` and `MultiValueConverterBase<TInput, TOutput>` for creating custom converters
+- **Error Handling** - `IErrorHandler` interface for centralized error handling in the async commands
 
 ## 🚀 Quick Start
 
@@ -325,7 +342,7 @@ dotnet add package Atc.XamlToolkit.XamlStyler
 public partial class MainViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private string userName;
+    private string userName = string.Empty;
 
     [ObservableProperty]
     private bool isLoading;
@@ -351,13 +368,15 @@ public partial class MainViewModel : ViewModelBase
 
 ## NuGet Packages Provided in this Repository
 
-| Nuget package                                                                                                                                                                                          | Description                                         | Dependencies                           |
-|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|----------------------------------------|
-| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.svg?label=Atc.XamlToolkit&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit)                            | Base package with ViewModelBase, ObservableObject   | Atc & Atc.XamlToolkit.SourceGenerators |
-| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.Wpf.svg?label=Atc.XamlToolkit.Wpf&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.Wpf)                | RelayCommand, MainWindowViewModelBase for WPF       | Atc.XamlToolkit.SourceGenerators       |
-| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.WinUI.svg?label=Atc.XamlToolkit.WinUI&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.WinUI)          | RelayCommand, MainWindowViewModelBase for WinUI     | Atc.XamlToolkit                        |
-| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.Avalonia.svg?label=Atc.XamlToolkit.Avalonia&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.Avalonia) | RelayCommand, MainWindowViewModelBase for Avalonia  | Atc.XamlToolkit                        |
-| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.XamlStyler.svg?label=Atc.XamlToolkit.XamlStyler&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.XamlStyler) | XAML styling and formatting engine | None |
+| Nuget package                                                                                                                                                                                                  | Description                                                     | Dependencies                                                       |
+|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|--------------------------------------------------------------------|
+| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.svg?label=Atc.XamlToolkit&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit)                                    | Base package with ViewModelBase, ObservableObject and the source generators | Atc                                                                |
+| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.Wpf.svg?label=Atc.XamlToolkit.Wpf&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.Wpf)                        | RelayCommand, MainWindowViewModelBase for WPF                   | Atc.XamlToolkit, Microsoft.Xaml.Behaviors.Wpf                      |
+| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.WinUI.svg?label=Atc.XamlToolkit.WinUI&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.WinUI)                  | RelayCommand, MainWindowViewModelBase for WinUI                 | Atc.XamlToolkit, Microsoft.WindowsAppSDK, Microsoft.Windows.SDK.BuildTools, Microsoft.Xaml.Behaviors.WinUI.Managed |
+| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.Avalonia.svg?label=Atc.XamlToolkit.Avalonia&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.Avalonia)         | RelayCommand, MainWindowViewModelBase for Avalonia              | Atc.XamlToolkit, Avalonia, Avalonia.Xaml.Behaviors                 |
+| [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.XamlStyler.svg?label=Atc.XamlToolkit.XamlStyler&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.XamlStyler) | XAML styling and formatting engine                              | None on net10.0; System.Text.Json and Microsoft.Bcl.Memory on netstandard2.0 |
+
+The source generators are not a package of their own: `Atc.XamlToolkit` carries them as an analyzer, so every platform package brings them along.
 
 ## 📚 Documentation
 
@@ -371,20 +390,23 @@ public partial class MainViewModel : ViewModelBase
 - [MVVM Framework](docs/Mvvm/Readme.md) - ViewModels, `MainWindowViewModelBase` lifecycle, and validation
 - [Commands](docs/Command/Readme.md) - `RelayCommand`, `RelayCommandAsync`, error handling
 - [Async Command Cancellation](docs/Command/AsyncCommandCancellation.md) - CancellationToken support, `AutoSetIsBusy`, `IsExecuting`
-- [Messaging System](docs/Messaging/Readme.md) - Decoupled communication between components
+- [Messaging System](docs/Messaging/Readme.md) - Decoupled communication between components, `IRecipient<T>`, injecting an `IMessenger`
 - [Behaviors](docs/Behaviors/Readme.md) - EventToCommandBehavior and declarative behaviors
-- [UI Dispatcher](docs/Threading/Readme.md) - `IUiDispatcher`: update bound state on the UI thread from view models, testable with `InlineUiDispatcher`
+- [UI Dispatcher](docs/Threading/Readme.md) - `IUiDispatcher`: update bound state on the UI thread from view models, testable with `InlineUiDispatcher`; [dispatcher extensions](docs/Threading/Readme.md#-dispatcher-extensions)
 - [Source Generators](docs/SourceGenerators/Readme.md) - Decision tree, platform matrix, generator deep-dives
 
 ### XAML Styling
 
 - [XAML Styling Engine](docs/XamlStyler/Readme.md) - Format XAML from code or a tool, with the settings from `Settings.XamlStyler` and `.editorconfig`
+- [XAML Styling options](docs/XamlStyler/Readme.md#options) - Every option with its `Settings.XamlStyler` key, default and allowed values
 
 ### Advanced Topics
 
 - [Value Converters](docs/ValueConverters/Readme.md) - Complete converter reference
 - [Performance Optimizations](docs/Performance/Readme.md) - BooleanBoxes, WeakAction, and more
 - [Utilities and Helpers](docs/Utilities/Readme.md) - DesignModeHelper, base classes, and utilities
+- [Property Metadata](docs/Metadata/Readme.md) - Attributes and `PropertyMetadataDescriptor` for a property grid or settings page
+- [BindingErrorTraceListener](docs/Diagnostics/BindingErrorTraceListener.md) - Binding errors as an event, on WPF, WinUI and Avalonia
 
 ### Platform-Specific (Framework Elements)
 
@@ -411,9 +433,14 @@ Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual St
 | Component | Description | Package |
 |-----------|-------------|---------|
 | `ViewModelBase` | Base ViewModel with INotifyPropertyChanged | Atc.XamlToolkit |
+| `ObservableValidator` | `INotifyDataErrorInfo` with Data-Annotations validation | Atc.XamlToolkit |
 | `MainWindowViewModelBase` | Main window lifecycle management | Atc.XamlToolkit.Wpf/WinUI/Avalonia |
 | `ViewModelDialogBase` | Dialog-specific ViewModels | Atc.XamlToolkit |
+| `WindowCloser` | Closes a window when its `ViewModelDialogBase` asks for it | Atc.XamlToolkit.Wpf |
 | `ObservableObject` | Lightweight observable pattern | Atc.XamlToolkit |
+| `WeakPropertyChangedListener`, `WeakCollectionChangedListener`, `WeakEventListener<TSubscriber, TEventArgs>` | Listen to events without keeping the listener alive | Atc.XamlToolkit |
+| `PropertyMetadataDescriptor` | Reads the property metadata attributes | Atc.XamlToolkit |
+| `BindingErrorTraceListener` | Binding errors as an event | Atc.XamlToolkit.Wpf/WinUI/Avalonia |
 
 ### Commands
 
@@ -426,8 +453,8 @@ Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual St
 
 All commands support:
 
-- ✅ `CanExecute` with automatic refresh
-- ✅ Error handling via `IErrorHandler`
+- ✅ `CanExecute`, read again after `RaiseCanExecuteChanged()` ([when `CanExecute` is re-read](docs/Command/Readme.md#when-canexecute-is-re-read))
+- ✅ Error handling via `IErrorHandler` for the async commands
 - ✅ Auto-generation via `[RelayCommand]` attribute
 - ✅ [Cancellation token support](docs/Command/AsyncCommandCancellation.md) for async commands
 
@@ -436,6 +463,8 @@ All commands support:
 | Type | Purpose |
 |------|---------|
 | `Messenger` | Central message bus |
+| `IMessenger` | The messenger's interface, for injection and tests |
+| `IRecipient<T>` | A class that handles one message type; registered with `MessengerExtensions` |
 | `GenericMessage<T>` | Typed message passing |
 | `NotificationMessage` | String-based notifications |
 | `NotificationMessageAction` | Messages with callbacks |
@@ -448,6 +477,10 @@ All commands support:
 | Generator | Platform | Description |
 |-----------|----------|-------------|
 | `[ObservableProperty]` | WPF, WinUI, Avalonia | Auto-generate observable properties |
+| `[NotifyPropertyChangedFor]` | WPF, WinUI, Avalonia | Raise `PropertyChanged` for other properties when an `[ObservableProperty]` changes |
+| `[NotifyCanExecuteChangedFor]` | WPF, WinUI, Avalonia | Call `RaiseCanExecuteChanged()` on commands when an `[ObservableProperty]` changes |
+| `[NotifyDataErrorInfo]` | WPF, WinUI, Avalonia | Validate an `[ObservableProperty]` in its setter |
+| `[INotifyPropertyChanged]` | WPF, WinUI, Avalonia | Add `PropertyChanged` and its helpers to a class that does not derive from `ObservableObject` |
 | `[ComputedProperty]` | WPF, WinUI, Avalonia | Auto-detect dependencies for computed properties and generate automatic property change notifications |
 | `[RelayCommand]` | WPF, WinUI, Avalonia | Auto-generate command properties |
 | `[DependencyProperty]` | WPF, WinUI | Auto-generate dependency properties |
@@ -487,6 +520,12 @@ All commands support:
 - `NullToVisibilityCollapsedValueConverter`
 - `NullToVisibilityVisibleValueConverter`
 
+**Number Converters** (WPF, WinUI & Avalonia):
+
+- `StringToNullableIntValueConverter`
+
+On WinUI, `MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValueConverter` can only be used from code, because WinUI has no `MultiBinding`.
+
 ### Performance Optimizations
 
 | Optimization | Benefit |
@@ -501,9 +540,9 @@ All commands support:
 | Utility | Purpose |
 |---------|---------|
 | `DesignModeHelper` | Detect design-time vs runtime |
-| `ValueConverterBase` | Base class for custom converters |
-| `MultiValueConverterBase` | Base class for multi-value converters |
-| `IErrorHandler` | Centralized error handling |
+| `ValueConverterBase<TInput, TOutput>` | Base class for custom converters |
+| `MultiValueConverterBase<TInput, TOutput>` | Base class for multi-value converters |
+| `IErrorHandler` | Centralized error handling for the async commands |
 
 ### XAML Styling Engine
 
@@ -520,6 +559,7 @@ All commands support:
 
 ```csharp
 using Atc.XamlToolkit.XamlStyler;
+using Atc.XamlToolkit.XamlStyler.Options;
 
 // Format a XAML file in-place
 var options = new XamlStylerOptions();

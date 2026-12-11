@@ -15,6 +15,7 @@ The [atc-auto-formatter](https://github.com/atc-net/atc-auto-formatter) CLI is b
 
 ```csharp
 using Atc.XamlToolkit.XamlStyler;
+using Atc.XamlToolkit.XamlStyler.Options;
 
 var service = new XamlStylerService(new XamlStylerOptions());
 
@@ -152,6 +153,86 @@ File.WriteAllText(
 ```
 
 The file then sets `IndentSize` and `IndentWithTabs`, so `.editorconfig` no longer decides the indentation. Remove both keys to take it from `.editorconfig`.
+
+## Options
+
+`XamlStylerOptions`, in the `Atc.XamlToolkit.XamlStyler.Options` namespace, holds the settings. In a `Settings.XamlStyler`:
+
+- Keys are matched without regard to case. A key the engine does not know is ignored, without a warning.
+- Four keys differ from the property names: `NewlineExemptionElements`, `SeparateByGroups`, `ThicknessSeparator` and `CommentPadding`. A property name used as a key, such as `"ThicknessStyle"`, is ignored.
+- Enum values must be numbers, for example `"ReorderVSM": 1`. A name, such as `"First"`, makes the file invalid: `settings.ConfigFileError` says why, and `XamlStylerOptions.Parse` throws `JsonException`.
+- Comments and trailing commas are allowed.
+- A key that is left out keeps its default. An empty file (`{}`) gives the same options as `new XamlStylerOptions()`.
+
+| Property | `Settings.XamlStyler` key | Default | Values | What it does |
+|----------|---------------------------|---------|--------|--------------|
+| `IndentSize` | `IndentSize` | `4` | A number | Spaces per indentation level. 0 or less: taken from `.editorconfig`, else 4 |
+| `IndentWithTabs` | `IndentWithTabs` | not set | `true`, `false` | Indent with tabs. Not set: taken from `.editorconfig` `indent_style`, else spaces |
+| `AttributesTolerance` | `AttributesTolerance` | `2` | A number | An element with this many attributes or fewer keeps them on one line |
+| `KeepFirstAttributeOnSameLine` | `KeepFirstAttributeOnSameLine` | `false` | `true`, `false` | Keep the first attribute on the line of the element |
+| `FirstLineAttributes` | `FirstLineAttributes` | `""` | Attribute names, separated by commas | Attributes that stay on the line of the element |
+| `MaxAttributeCharactersPerLine` | `MaxAttributeCharactersPerLine` | `0` | A number; 0 is no limit | Start a new line when a line of attributes gets longer |
+| `MaxAttributesPerLine` | `MaxAttributesPerLine` | `1` | A number; 0 is no limit | Attributes per line, once the attributes are on more than one line |
+| `NoNewLineElements` | `NewlineExemptionElements` | See below | Element names, separated by commas | Elements that keep all their attributes on one line |
+| `PutAttributeOrderRuleGroupsOnSeparateLines` | `SeparateByGroups` | `false` | `true`, `false` | Start a new line for each group of `AttributeOrderingRuleGroups` |
+| `AttributeIndentation` | `AttributeIndentation` | `0` | A number | Spaces to indent attributes on their own lines. 0: under the first attribute with `KeepFirstAttributeOnSameLine`, else one level deeper than the element |
+| `AttributeIndentationStyle` | `AttributeIndentationStyle` | `1` | `0` Mixed, `1` Spaces | With tabs: `Mixed` writes the attribute indentation as tabs and spaces, `Spaces` writes tabs for the element's level and spaces for the rest |
+| `RemoveDesignTimeReferences` | `RemoveDesignTimeReferences` | `false` | `true`, `false` | Remove the `xmlns:d` and `xmlns:mc` declarations and every `d:` and `mc:` attribute |
+| `IgnoreDesignTimeReferencePrefix` | `IgnoreDesignTimeReferencePrefix` | `false` | `true`, `false` | Order design-time attributes, such as `d:Width`, as if they had no prefix |
+| `EnableAttributeReordering` | `EnableAttributeReordering` | `true` | `true`, `false` | Order the attributes by `AttributeOrderingRuleGroups` |
+| `AttributeOrderingRuleGroups` | `AttributeOrderingRuleGroups` | See below | An array of strings; each holds names, separated by commas, with `*` as a wildcard | The order of the attribute groups |
+| `OrderAttributesByName` | `OrderAttributesByName` | `true` | `true`, `false` | Order the attributes in a group by name |
+| `PutEndingBracketOnNewLine` | `PutEndingBracketOnNewLine` | `false` | `true`, `false` | Put the `>` or `/>` on a line of its own |
+| `RemoveEndingTagOfEmptyElement` | `RemoveEndingTagOfEmptyElement` | `true` | `true`, `false` | Write `<Element></Element>` as `<Element />` |
+| `SpaceBeforeClosingSlash` | `SpaceBeforeClosingSlash` | `true` | `true`, `false` | Write `<Element />` instead of `<Element/>` |
+| `RootElementLineBreakRule` | `RootElementLineBreakRule` | `0` | `0` Default, `1` Always, `2` Never | The attributes of the root element: as for other elements, always on their own lines, or never |
+| `ReorderVSM` | `ReorderVSM` | `2` | `0` None, `1` First, `2` Last | Move `VisualStateManager.VisualStateGroups` to the first or last child, or leave it |
+| `ReorderGridChildren` | `ReorderGridChildren` | `false` | `true`, `false` | Order the children of a `Grid` by `Grid.Row`, then `Grid.Column` |
+| `ReorderCanvasChildren` | `ReorderCanvasChildren` | `false` | `true`, `false` | Order the children of a `Canvas` by `Canvas.Left`, `Canvas.Top`, `Canvas.Right`, `Canvas.Bottom` |
+| `ReorderSetters` | `ReorderSetters` | `0` | `0` None, `1` Property, `2` TargetName, `3` TargetNameThenProperty | Order the `Setter` elements |
+| `FormatMarkupExtension` | `FormatMarkupExtension` | `true` | `true`, `false` | Format markup extensions, such as `{Binding ...}` |
+| `NoNewLineMarkupExtensions` | `NoNewLineMarkupExtensions` | `"x:Bind, Binding"` | Markup extension names, separated by commas | Markup extensions that stay on one line |
+| `ThicknessStyle` | `ThicknessSeparator` | `2` | `0` None, `1` Space, `2` Comma | The separator in the values of `ThicknessAttributes`; `None` leaves the values as written |
+| `ThicknessAttributes` | `ThicknessAttributes` | `"Margin, Padding, BorderThickness, ThumbnailClipMargin"` | Attribute names, separated by commas | The attributes `ThicknessSeparator` applies to |
+| `CommentSpaces` | `CommentPadding` | `2` | A number | Spaces between `<!--` or `-->` and the comment text |
+| `SuppressProcessing` | `SuppressProcessing` | `false` | `true`, `false` | Leave the files unchanged |
+| `LineEnding` | none | `0` Auto | `0` Auto, `1` LF, `2` CRLF | Not read from `Settings.XamlStyler`. `XamlFileFormatter` takes it from `.editorconfig` `end_of_line`; with `Auto` it keeps the file's line endings. Set it in code for `XamlStylerService` |
+
+The default of `NewlineExemptionElements`:
+
+```text
+RadialGradientBrush, GradientStop, LinearGradientBrush, ScaleTransform, SkewTransform, RotateTransform, TranslateTransform, Trigger, Condition, Setter
+```
+
+The default of `AttributeOrderingRuleGroups`:
+
+```json
+[
+  "x:Class",
+  "xmlns, xmlns:x",
+  "xmlns:*",
+  "x:Key, Key, x:Name, Name, x:Uid, Uid, Title",
+  "Grid.Row, Grid.RowSpan, Grid.Column, Grid.ColumnSpan, Canvas.Left, Canvas.Top, Canvas.Right, Canvas.Bottom",
+  "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight",
+  "Margin, Padding, HorizontalAlignment, VerticalAlignment, HorizontalContentAlignment, VerticalContentAlignment, Panel.ZIndex",
+  "*:*, *",
+  "PageSource, PageIndex, Offset, Color, TargetName, Property, Value, StartPoint, EndPoint",
+  "mc:Ignorable, d:IsDataSource, d:LayoutOverrides, d:IsStaticText",
+  "Storyboard.*, From, To, Duration"
+]
+```
+
+`XamlStylerConfigFile.CreateJson(new XamlStylerOptions())` writes every key with its default (see [Create a Settings.XamlStyler](#create-a-settingsxamlstyler)). A `Settings.XamlStyler` that sets only a few keys:
+
+```json
+{
+  // Enum values are numbers: 1 = First
+  "ReorderVSM": 1,
+  "ThicknessSeparator": 1,
+  "CommentPadding": 1,
+  "SeparateByGroups": true,
+}
+```
 
 ## Working alongside the Visual Studio extension
 

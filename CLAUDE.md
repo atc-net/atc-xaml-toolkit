@@ -122,8 +122,8 @@ The toolkit is built around the MVVM pattern with the following core components:
 
 1. **ViewModelBase** - Base class for all ViewModels with:
    - INotifyPropertyChanged implementation via ObservableObject
-   - INotifyDataErrorChanged implementation with validation support
-   - Built-in properties: IsEnable, IsVisible, IsBusy, IsDirty, IsSelected
+   - INotifyDataErrorInfo implementation with validation support (through `ObservableValidator`)
+   - Built-in properties: IsEnabled, IsVisible, IsBusy, IsDirty, IsSelected
    - Messenger integration for decoupled communication
    - Validation infrastructure using DataAnnotations
    - All ViewModelBase properties are marked with `[JsonIgnore]` to prevent serialization issues
@@ -307,7 +307,7 @@ When working on source generators:
 
 ### ViewModelBase Properties
 
-All built-in ViewModelBase properties (IsEnable, IsVisible, IsBusy, IsDirty, IsSelected) are marked with `[System.Text.Json.Serialization.JsonIgnore]` to prevent serialization issues when ViewModels are serialized.
+All built-in ViewModelBase properties (IsEnabled, IsVisible, IsBusy, IsDirty, IsSelected) are marked with `[System.Text.Json.Serialization.JsonIgnore]` to prevent serialization issues when ViewModels are serialized.
 
 ### Validation
 
@@ -348,6 +348,8 @@ Comprehensive documentation is in the `./docs/` folder:
 - Behaviors documentation in `docs/Behaviors/`
 - Command documentation in `docs/Command/`
 - Messaging documentation in `docs/Messaging/`
+- Property metadata (`Atc.XamlToolkit.Metadata`) documentation in `docs/Metadata/`
+- `BindingErrorTraceListener` documentation in `docs/Diagnostics/`
 - UI dispatcher (`IUiDispatcher`) documentation in `docs/Threading/`
 - MVVM documentation in `docs/Mvvm/`
 - Source generator documentation in `docs/SourceGenerators/`

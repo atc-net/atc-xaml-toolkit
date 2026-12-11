@@ -32,7 +32,7 @@ public sealed partial class CustomersViewModel(
 {
     public ObservableCollection<Customer> Customers { get; } = [];
 
-    [RelayCommand(AutoSetIsBusy = true)]
+    [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         var customers = await repository
@@ -160,3 +160,93 @@ The member is read at each update, so a dispatcher assigned to a property after 
 With two or more members at the level that decides, the generator reports `AtcXamlToolkit0015` and uses the platform's dispatcher. A field takes precedence over a property, so a field and a property do not conflict.
 
 The generator uses the member only in view models. `[RelayCommand(AutoSetIsBusy = true)]` in controls, behaviors and `[ObservableDtoViewModel]` classes keeps the platform's dispatcher.
+
+## 🧰 Dispatcher extensions
+
+Each platform package also has extension methods on the platform's own dispatcher. On the UI thread they run the action at once; from another thread they queue it. Use them in code that already holds a dispatcher, such as a view, a control or a behavior. In a view model, take an `IUiDispatcher` instead: it does not tie the view model to a platform, and `InlineUiDispatcher` replaces it in unit tests. The generated `AutoSetIsBusy` code uses these methods when the view model has no `IUiDispatcher` member.
+
+| Platform | Class | Namespace | Extends |
+|----------|-------|-----------|---------|
+| WPF | `DispatcherExtensions` | `System.Windows.Threading` | `Dispatcher` |
+| WinUI | `DispatcherQueueExtensions` | `Microsoft.UI.Dispatching` | `DispatcherQueue` |
+| Avalonia | `DispatcherExtensions` | `Avalonia.Threading` | `Dispatcher` |
+
+The classes are in the namespace of the dispatcher type, so the `using` for the dispatcher is all you need.
+
+| Method | Returns | From another thread |
+|--------|---------|---------------------|
+| `InvokeIfRequired(action, priority)` | `void` | WPF and Avalonia: waits until the action ran (`Invoke`). WinUI: queues the action and returns at once, without waiting |
+| `InvokeAsyncIfRequired(action, priority)` | `Task` | Queues the action; the task completes when it ran |
+| `BeginInvokeIfRequired(action, priority)` | `Task` | Queues the action; the task completes when it ran |
+
+The priority is used only when the action is queued:
+
+- **WPF:** `DispatcherPriority priority = DispatcherPriority.Normal`.
+- **WinUI:** `DispatcherQueuePriority priority = DispatcherQueuePriority.Normal`.
+- **Avalonia:** `DispatcherPriority` is a struct and cannot be a default value, so each method has an overload without a priority, which uses `DispatcherPriority.Default`.
+
+Platform differences:
+
+- **WPF `BeginInvokeIfRequired`:** an exception thrown by the action is carried by the task; it does not reach the dispatcher's unhandled-exception handling. When the dispatcher shuts down before the action runs, the task is canceled. On the UI thread, an exception of the action is thrown to the caller.
+- **WinUI:** when the queue no longer accepts work (it is shutting down), `InvokeIfRequired` drops the action silently, and `InvokeAsyncIfRequired` and `BeginInvokeIfRequired` return a canceled task. A caller off the UI thread that awaits the task goes on on the thread pool, unless it has a synchronization context of its own.
+- **Avalonia:** `BeginInvokeIfRequired` does the same as `InvokeAsyncIfRequired`; Avalonia has no separate `BeginInvoke`.
+
+Unlike `IUiDispatcher`, the extensions need a dispatcher to be called on. A unit test often has none: on WPF, `Application.Current` is `null` there. That is one more reason to give a view model an `IUiDispatcher`.
+
+**WPF**
+
+```csharp
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Threading;
+
+public sealed class LogViewModel
+{
+    public ObservableCollection<string> Lines { get; } = [];
+
+    // Called from any thread
+    public Task AddLineAsync(string line)
+        => Application.Current.Dispatcher.InvokeAsyncIfRequired(
+            () => Lines.Add(line),
+            DispatcherPriority.Background);
+}
+```
+
+**WinUI**
+
+```csharp
+using System.Collections.ObjectModel;
+using Microsoft.UI.Dispatching;
+
+public sealed class LogViewModel
+{
+    // Created on the UI thread
+    private readonly DispatcherQueue dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+
+    public ObservableCollection<string> Lines { get; } = [];
+
+    // Called from any thread
+    public Task AddLineAsync(string line)
+        => dispatcherQueue.InvokeAsyncIfRequired(
+            () => Lines.Add(line),
+            DispatcherQueuePriority.Low);
+}
+```
+
+**Avalonia**
+
+```csharp
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+
+public sealed class LogViewModel
+{
+    public ObservableCollection<string> Lines { get; } = [];
+
+    // Called from any thread
+    public Task AddLineAsync(string line)
+        => Dispatcher.UIThread.InvokeAsyncIfRequired(
+            () => Lines.Add(line),
+            DispatcherPriority.Background);
+}
+```

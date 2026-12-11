@@ -547,5 +547,5 @@ private void SelectionChanged(SelectionChangedEventArgs args) { }
 
 - [Behaviors Overview](Readme.md)
 - [MVVM Framework](../Mvvm/Readme.md)
-- [Commands](../Mvvm/Readme.md#commands)
+- [Commands](../Command/Readme.md)
 - [Source Generators](../SourceGenerators/ViewModel.md)

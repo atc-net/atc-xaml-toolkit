@@ -15,7 +15,7 @@
 | `RelayCommandAsync` | `async Task` work, no parameter, optional `CancellationToken` overload | `Func<Task> execute` or `Func<CancellationToken, Task> execute` |
 | `RelayCommandAsync<T>` | `async Task` work with a typed parameter | `Func<T, Task>` or `Func<T, CancellationToken, Task>` |
 
-All four are available on every platform package (WPF / WinUI / Avalonia); their public API is identical. WinUI's async variants additionally marshal `PropertyChanged(IsExecuting)` to the UI thread (see the [WinUI threading note](AsyncCommandCancellation.md#winui-threading-and-isexecuting-binding) below).
+All four are available on every platform package (WPF / WinUI / Avalonia); their public API is identical. WinUI's async variants additionally marshal `PropertyChanged(IsExecuting)` to the UI thread (see [Platform-specific implementation notes](AsyncCommandCancellation.md#platform-specific-implementation-notes)). When `CanExecute` is read again differs per platform: see [When `CanExecute` is re-read](#when-canexecute-is-re-read).
 
 ## Quick recipes
 
@@ -25,6 +25,7 @@ All four are available on every platform package (WPF / WinUI / Avalonia); their
 public partial class CustomerViewModel : ViewModelBase
 {
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string? customerName;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -37,7 +38,7 @@ public partial class CustomerViewModel : ViewModelBase
 }
 ```
 
-The generator emits `public IRelayCommand SaveCommand` and re-evaluates `CanSave` whenever `CustomerName` changes (because the `CanExecute` method's expression closes over an observable property).
+The generator emits `public IRelayCommand SaveCommand`. `[NotifyCanExecuteChangedFor(nameof(SaveCommand))]` makes the generated `CustomerName` setter call `SaveCommand.RaiseCanExecuteChanged()`, so the button reads `CanSave` again on every platform. The generator does not look inside `CanSave`: without the attribute (or `DependentCommandNames`), nothing tells the button that `CanSave` may have changed. See [When `CanExecute` is re-read](#when-canexecute-is-re-read).
 
 ### Typed-parameter command
 
@@ -72,7 +73,7 @@ private async Task LoadAsync(CancellationToken cancellationToken)
 }
 ```
 
-The generator emits `LoadCommand`, `LoadCancelCommand`, and `CancelLoad()`; the body is wrapped in a `try`/`finally` that marshals `IsBusy = true/false` onto the UI dispatcher. See [Async cancellation](AsyncCommandCancellation.md) for the full story.
+The generator emits `LoadAsyncCommand`, `LoadAsyncCancelCommand`, and `CancelLoadAsync()`: the command name keeps the `Async` of the method name (see [Generated command names](../SourceGenerators/ViewModel.md#-generated-command-names)). The body is wrapped in a `try`/`finally` that marshals `IsBusy = true/false` onto the UI dispatcher. See [Async cancellation](AsyncCommandCancellation.md) for the full story.
 
 ### Manual command (no source generator)
 
@@ -84,6 +85,9 @@ public class MyViewModel : ViewModelBase
     public MyViewModel()
     {
         SaveCommand = new RelayCommand(SaveCore, () => !HasErrors);
+
+        // HasErrors is not a generated property: tell the command when it may have changed.
+        ErrorsChanged += (_, _) => SaveCommand.RaiseCanExecuteChanged();
     }
 
     private void SaveCore() { … }
@@ -92,9 +96,51 @@ public class MyViewModel : ViewModelBase
 
 Use this when you can't use the generator (e.g., a non-partial class, a base type that isn't `ViewModelBase`, or commands constructed at runtime from a factory).
 
+## When `CanExecute` is re-read
+
+A button calls `CanExecute` again only when the command raises `CanExecuteChanged`. What raises it depends on the platform:
+
+| Platform | What raises `CanExecuteChanged` |
+|---|---|
+| WPF | The commands hook `CommandManager.RequerySuggested`. WPF raises it after keyboard and mouse input and focus changes, and when code calls `CommandManager.InvalidateRequerySuggested()`. A value set from code (a timer, an `await` that completes, a message) is not re-read until the next input. |
+| WinUI, Avalonia | Only a call to `RaiseCanExecuteChanged()` on that command. |
+
+On all three platforms an async command also raises it when it starts and when it ends, so its button is disabled while it runs.
+
+There are three ways to call `RaiseCanExecuteChanged()`:
+
+- `[NotifyCanExecuteChangedFor(nameof(SaveCommand))]` on an `[ObservableProperty]` field.
+- `DependentCommandNames = [nameof(SaveCommand)]` on `[ObservableProperty]`.
+- A direct call, when the state that `CanExecute` reads is not a generated property:
+
+```csharp
+public partial class ConnectionViewModel : ViewModelBase
+{
+    private bool isConnected;
+
+    [RelayCommand(CanExecute = nameof(CanSend))]
+    private void Send()
+    {
+        // …send…
+    }
+
+    private bool CanSend() => isConnected;
+
+    public void OnConnectionChanged(bool connected)
+    {
+        isConnected = connected;
+        SendCommand.RaiseCanExecuteChanged();
+    }
+}
+```
+
+On WPF, `RaiseCanExecuteChanged()` calls `CommandManager.InvalidateRequerySuggested()`, which makes WPF re-read every command, not only this one. On WinUI and Avalonia it raises the event on the calling thread, so call it on the UI thread.
+
+Write the same calls for all three platforms. Code that works on WPF only because the next mouse click re-reads every command does not work on WinUI or Avalonia.
+
 ## Error handling
 
-All four commands accept an optional `IErrorHandler errorHandler`:
+The two async commands, `RelayCommandAsync` and `RelayCommandAsync<T>`, accept an optional `IErrorHandler errorHandler`. The sync commands take none:
 
 ```csharp
 public class LogErrorHandler : IErrorHandler
@@ -108,7 +154,7 @@ public MyViewModel()
 }
 ```
 
-For async commands, exceptions thrown by the `execute` delegate **and** parameter-conversion failures are routed to `HandleError`. For sync commands, only parameter-conversion failures are caught (your `execute` delegate's exceptions propagate to the binding system as before; wrap in your own try/catch if you need to swallow them).
+When an async command runs through `Execute` (a button, a key binding), exceptions thrown by the `execute` delegate **and** parameter-conversion failures are routed to `HandleError`. `await command.ExecuteAsync(...)` never calls the handler: the exception goes to the code that awaits. Sync commands have no handler: a parameter that cannot be converted makes the command do nothing, and an exception from your `execute` delegate goes to the caller (for a button, the UI thread's unhandled-exception event). Wrap the body in your own try/catch if you need to catch it.
 
 See **[ErrorHandling.md](ErrorHandling.md)** for the full contract: when handlers fire (and when they don't — `OperationCanceledException` is silently swallowed), implementation patterns (logger / toast / view-model-wide), and the anti-patterns that turn a useful diagnostic hook into a process-killer.
 
