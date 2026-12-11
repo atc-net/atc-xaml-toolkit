@@ -47,6 +47,8 @@ BindingErrorTraceListener.StartTrace();
 
 The `ShowMessageBoxOnError` static property can also be flipped at runtime if you want to toggle the dialog UX based on a feature flag.
 
+To write binding errors to a file instead, for a UI test to read, use [`BindingErrorTrace`](https://github.com/atc-net/atc-wpf/blob/main/src/Atc.Wpf/Diagnostics/BindingErrorTrace_Readme.md) in Atc.Wpf.
+
 ## WinUI 3
 
 ```csharp

@@ -10,6 +10,7 @@ namespace Atc.XamlToolkit.Diagnostics;
 /// choice (logger, file, telemetry). Keep <see cref="ShowMessageBoxOnError"/> off in production —
 /// a modal dialog per binding error blocks the UI. The default is <c>true</c> for backward
 /// compatibility with earlier toolkit versions.
+/// To write binding errors to a file instead, for a UI test to read, use <c>BindingErrorTrace</c> in Atc.Wpf.
 /// </remarks>
 public sealed class BindingErrorTraceListener : DefaultTraceListener
 {
