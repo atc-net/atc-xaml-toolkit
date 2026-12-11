@@ -172,7 +172,11 @@ public sealed class XamlFileFormatter
 
         try
         {
-            WriteAtomically(result.FilePath!, result.FormattedText!, encoding);
+            if (!WriteAtomically(result.FilePath!, result.FormattedText!, encoding, content.Bytes))
+            {
+                return Error(result.FilePath, content.Text, "The file was changed by another program while it was formatted, and was left as that program saved it. Format it again.", result.Settings);
+            }
+
             result.Written = true;
             return result;
         }
@@ -341,7 +345,7 @@ public sealed class XamlFileFormatter
         try
         {
             var text = (encoding ?? StrictUtf8).GetString(bytes, preambleLength, bytes.Length - preambleLength);
-            content = new FileContent(text, encoding ?? StrictUtf8, preambleLength > 0);
+            content = new FileContent(text, encoding ?? StrictUtf8, preambleLength > 0, bytes);
             error = null;
             return true;
         }
@@ -383,10 +387,16 @@ public sealed class XamlFileFormatter
         return (null, 0);
     }
 
-    private static void WriteAtomically(
+    /// <summary>
+    /// Writes the text to a temporary file and replaces the file with it, unless the file no
+    /// longer holds the bytes that were read, for example because an editor saved it meanwhile.
+    /// </summary>
+    /// <returns><see langword="false"/> when the file was changed by someone else and was left as it is.</returns>
+    private static bool WriteAtomically(
         string path,
         string text,
-        Encoding encoding)
+        Encoding encoding,
+        byte[] bytesRead)
     {
         var directory = Path.GetDirectoryName(path) ?? ".";
         var tempPath = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
@@ -399,13 +409,14 @@ public sealed class XamlFileFormatter
                 writer.Write(text);
             }
 
-            ReplaceWithRetry(tempPath, path);
+            return ReplaceWithRetry(tempPath, path, bytesRead);
         }
         catch (IOException ex) when (ex.HResult is UnableToMoveReplacement or UnableToMoveReplacement2 && !File.Exists(path))
         {
             // Without a backup file, ReplaceFile can remove the original and then fail to rename the
             // temporary file into its place; finish that rename so the file is not lost.
             File.Move(tempPath, path);
+            return true;
         }
         finally
         {
@@ -417,16 +428,16 @@ public sealed class XamlFileFormatter
         }
     }
 
-    private static void ReplaceWithRetry(
+    private static bool ReplaceWithRetry(
         string tempPath,
-        string path)
+        string path,
+        byte[] bytesRead)
     {
         foreach (var delay in ReplaceRetryDelaysInMilliseconds)
         {
             try
             {
-                File.Replace(tempPath, path, destinationBackupFileName: null);
-                return;
+                return ReplaceIfUnchanged(tempPath, path, bytesRead);
             }
             catch (IOException ex) when (ex.HResult is SharingViolation or UnableToRemoveReplaced)
             {
@@ -434,7 +445,50 @@ public sealed class XamlFileFormatter
             }
         }
 
+        return ReplaceIfUnchanged(tempPath, path, bytesRead);
+    }
+
+    // The check runs right before each attempt, so a save made while the formatter waited for the
+    // file is kept. A save in the moment between the check and the replace is not seen.
+    private static bool ReplaceIfUnchanged(
+        string tempPath,
+        string path,
+        byte[] bytesRead)
+    {
+        if (!HoldsBytes(path, bytesRead))
+        {
+            return false;
+        }
+
         File.Replace(tempPath, path, destinationBackupFileName: null);
+        return true;
+    }
+
+    private static bool HoldsBytes(
+        string path,
+        byte[] expected)
+    {
+        // Every sharing flag, so a program that has the file open does not stop the check.
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (stream.Length != expected.Length)
+        {
+            return false;
+        }
+
+        var actual = new byte[expected.Length];
+        var count = 0;
+        while (count < actual.Length)
+        {
+            var read = stream.Read(actual, count, actual.Length - count);
+            if (read == 0)
+            {
+                return false;
+            }
+
+            count += read;
+        }
+
+        return actual.SequenceEqual(expected);
     }
 
     private static XamlFormatResult Suppressed(
@@ -463,14 +517,18 @@ public sealed class XamlFileFormatter
         public FileContent(
             string text,
             Encoding encoding,
-            bool hasBom)
+            bool hasBom,
+            byte[] bytes)
         {
             Text = text;
             Encoding = encoding;
             HasBom = hasBom;
+            Bytes = bytes;
         }
 
         public string Text { get; }
+
+        public byte[] Bytes { get; }
 
         public Encoding Encoding { get; }
 

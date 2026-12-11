@@ -457,6 +457,54 @@ public sealed class XamlFileFormatterTests
         Directory.GetFiles(temp.Root, "*.tmp").Should().BeEmpty();
     }
 
+    [Fact]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2925:\"Thread.Sleep\" should not be used in tests", Justification = "The editor polls the folder on a thread of its own, so a busy thread pool cannot delay it.")]
+    public void FormatFile_FileSavedByAnotherProgramWhileTheWriteWaits_KeepsThatSave()
+    {
+        // Arrange: an editor holds the file without delete sharing, so the formatter waits to
+        // replace it, and saves new text into it while the formatter waits.
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows blocks a replace while the file is open.");
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteText("MainWindow.xaml", UnformattedXaml);
+        var saved = Encoding.UTF8.GetBytes("<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" />");
+        var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var editor = new Thread(
+            () =>
+            {
+                // The formatter writes its temporary file after it has read the file, and
+                // before its first attempt to replace it: from then on it is waiting.
+                var waitUntil = DateTime.UtcNow.AddSeconds(30);
+                while (Directory.GetFiles(temp.Root, "*.tmp").Length == 0 &&
+                       DateTime.UtcNow < waitUntil)
+                {
+                    Thread.Sleep(5);
+                }
+
+                using (var save = new FileStream(path, FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite))
+                {
+                    save.Write(saved, 0, saved.Length);
+                }
+
+                holder.Dispose();
+            })
+        {
+            IsBackground = true,
+        };
+        editor.Start();
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+        editor.Join();
+        holder.Dispose();
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Error);
+        result.Written.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("changed by another program");
+        File.ReadAllBytes(path).Should().Equal(saved);
+        Directory.GetFiles(temp.Root, "*.tmp").Should().BeEmpty();
+    }
+
     private static byte[] WithBom(string text)
         => [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(text)];
 

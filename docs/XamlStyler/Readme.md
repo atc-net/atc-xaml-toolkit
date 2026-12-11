@@ -60,7 +60,7 @@ On top of `XamlStylerService` it:
 - keeps the file's line endings, final newline and byte order mark unless `.editorconfig` sets `end_of_line`, `insert_final_newline` or `charset`;
 - leaves a file completely untouched when its settings set `SuppressProcessing`, line endings, final newline and byte order mark included;
 - refuses a result that lost or changed an element, attribute, text or comment, or a space that is shown between inline elements (`XamlContentGuard`), and a file whose result it cannot check because the file is not well-formed XML (for example an undeclared entity such as `&nbsp;`, which the styler itself reads as text);
-- writes through a temporary file next to the original, so a failed write never leaves half a file, and retries for up to about a second while another program (an editor, a file watcher, a virus scanner) has the file open;
+- writes through a temporary file next to the original, so a failed write never leaves half a file, and retries for up to about a second while another program (an editor, a file watcher, a virus scanner) has the file open. Before each attempt it checks that the file still holds what was read, so a save made meanwhile is not overwritten;
 - reports every problem as a result for that file instead of throwing.
 
 ### Check, format or format text
@@ -98,7 +98,8 @@ A file gets an `Error` result when:
 - it cannot be read, or it is not UTF-8 and has no byte order mark;
 - a `Settings.XamlStyler` or `.editorconfig` that applies to it cannot be read or used;
 - the result would lose content;
-- it cannot be written.
+- it cannot be written;
+- another program, such as an editor, saved it while it was formatted. The file keeps that save; format it again.
 
 Only invalid arguments throw: `null` text or settings, or an empty path.
 
