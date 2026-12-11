@@ -43,6 +43,39 @@ internal static class FrameworkElementDiagnosticHelper
     }
 
     /// <summary>
+    /// Registers the report of a <c>DefaultValue</c> that names a <c>PropertyDefaultValueConstants</c>
+    /// constant the property type does not have, on a field and on a class attribute such as
+    /// <c>[StyledProperty&lt;uint&gt;]</c>. It is reported once, where it is written.
+    /// </summary>
+    /// <param name="context">The initialization context.</param>
+    public static void RegisterDefaultValueDiagnostics(
+        IncrementalGeneratorInitializationContext context)
+    {
+        var defaultValueProblems = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (syntaxNode, _) => IsDefaultValueCandidate(syntaxNode),
+                transform: static (ctx, cancellationToken) => GetDefaultValueProblem(ctx, cancellationToken))
+            .Where(static problem => problem is not null)
+            .WithTrackingName("FrameworkElementGenerator.DefaultValueProblems")
+            .Combine(context.CompilationProvider);
+
+        context.RegisterSourceOutput(
+            defaultValueProblems,
+            static (spc, pair) =>
+            {
+                var (problem, compilation) = pair;
+
+                spc.ReportDiagnostic(
+                    DiagnosticFactory.CreateDefaultValueConstantNotOnType(
+                        problem!.Value,
+                        problem.MemberName,
+                        problem.TypeName,
+                        problem.Constants,
+                        problem.Location?.ToLocation(compilation)));
+            });
+    }
+
+    /// <summary>
     /// Registers the report of what a property template carries besides the fields it gives
     /// the classes that use it: generator attributes on the template, and on its methods and
     /// other fields. Each is reported once, where it is written.
@@ -191,6 +224,107 @@ internal static class FrameworkElementDiagnosticHelper
         => attributeClassName.EndsWith(NameConstants.Attribute, StringComparison.Ordinal)
             ? attributeClassName.Substring(0, attributeClassName.Length - NameConstants.Attribute.Length)
             : attributeClassName;
+
+    private static bool IsDefaultValueCandidate(SyntaxNode syntaxNode)
+    {
+        if (syntaxNode is not AttributeSyntax { ArgumentList.Arguments.Count: > 0 } attribute ||
+            attribute.GetSimpleAttributeName()
+                is not (NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute
+                or NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute
+                or NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute))
+        {
+            return false;
+        }
+
+        return GetDefaultValueArgument(attribute) is not null;
+    }
+
+    private static AttributeArgumentSyntax? GetDefaultValueArgument(
+        AttributeSyntax attribute)
+        => attribute.ArgumentList?.Arguments.FirstOrDefault(
+            static x => x.NameEquals?.Name.Identifier.ValueText == NameConstants.DefaultValue);
+
+    // Only a constant name can be missing: a number or any other text is the generator's
+    // business elsewhere.
+    private static DefaultValueProblemToReport? GetDefaultValueProblem(
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
+    {
+        var attribute = (AttributeSyntax)context.Node;
+        var semanticModel = context.SemanticModel;
+
+        if (GetDefaultValueArgument(attribute) is not { } argument ||
+            semanticModel.GetConstantValue(argument.Expression, cancellationToken) is not { HasValue: true, Value: string value } ||
+            semanticModel.GetSymbolInfo(attribute, cancellationToken).Symbol is not IMethodSymbol { ContainingType: { TypeKind: not TypeKind.Error } attributeClass } ||
+            !attributeClass.IsToolkitTypeOrUnresolved() ||
+            GetPropertyTypeAndMemberName(attribute, attributeClass, semanticModel, cancellationToken) is not var (propertyType, memberName) ||
+            GetNumericTypeKeyword(propertyType) is not { } typeKeyword ||
+            !DefaultValueConstants.IsMissingOn(typeKeyword, value))
+        {
+            return null;
+        }
+
+        return new DefaultValueProblemToReport(
+            value,
+            memberName,
+            typeKeyword,
+            DefaultValueConstants.DescribeConstantsOf(typeKeyword),
+            DiagnosticLocation.From(argument.Expression.GetLocation()));
+    }
+
+    // The type argument of an attribute on the class, such as [StyledProperty<uint>("Count")],
+    // or else the type of the field the attribute is on.
+    private static (ITypeSymbol PropertyType, string MemberName)? GetPropertyTypeAndMemberName(
+        AttributeSyntax attribute,
+        INamedTypeSymbol attributeClass,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        if (attributeClass.TypeArguments.Length == 1)
+        {
+            var propertyNameArgument = attribute.ArgumentList!.Arguments.FirstOrDefault(static x => x.NameEquals is null);
+            var propertyName = propertyNameArgument is null
+                ? null
+                : semanticModel.GetConstantValue(propertyNameArgument.Expression, cancellationToken).Value as string;
+
+            return (attributeClass.TypeArguments[0], propertyName ?? attributeClass.Name);
+        }
+
+        if (attribute.Parent?.Parent is FieldDeclarationSyntax fieldDeclaration &&
+            semanticModel.GetTypeInfo(fieldDeclaration.Declaration.Type, cancellationToken).Type is { } fieldType)
+        {
+            return (fieldType, fieldDeclaration.Declaration.Variables[0].Identifier.ValueText);
+        }
+
+        return null;
+    }
+
+    // The C# keyword of a numeric type, also inside Nullable<T>; null for any other type.
+    private static string? GetNumericTypeKeyword(ITypeSymbol type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } nullableType)
+        {
+            type = nullableType.TypeArguments[0];
+        }
+
+        return type.SpecialType switch
+        {
+            SpecialType.System_Byte => "byte",
+            SpecialType.System_SByte => "sbyte",
+            SpecialType.System_Int16 => "short",
+            SpecialType.System_UInt16 => "ushort",
+            SpecialType.System_Int32 => "int",
+            SpecialType.System_UInt32 => "uint",
+            SpecialType.System_Int64 => "long",
+            SpecialType.System_UInt64 => "ulong",
+            SpecialType.System_IntPtr => "nint",
+            SpecialType.System_UIntPtr => "nuint",
+            SpecialType.System_Single => "float",
+            SpecialType.System_Double => "double",
+            SpecialType.System_Decimal => "decimal",
+            _ => null,
+        };
+    }
 
     private static bool IsFieldCandidate(SyntaxNode syntaxNode)
     {

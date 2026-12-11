@@ -336,6 +336,31 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(RelayCommandWithoutPlatformPackageDescriptor, location, methodName);
 
+    private static readonly DiagnosticDescriptor DefaultValueConstantNotOnTypeDescriptor =
+        new(
+            id: "AtcXamlToolkit0028",
+            title: "DefaultValue names a constant the property type does not have",
+            messageFormat: "DefaultValue '{0}' of '{1}' names a constant that '{2}' does not have. Use one of its constants ({3}), or a number.",
+            category: "Usage",
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "PropertyDefaultValueConstants names the constants of the numeric types, but not every type has every constant: only double and float have NaN, the infinities, E, Pi, Tau and Epsilon, and only decimal has MinusOne, One and Zero. The generated code would read the constant on the property type, such as uint.NaN, which does not compile. The generator writes the default of the type instead and reports this error.");
+
+    public static Diagnostic CreateDefaultValueConstantNotOnType(
+        string value,
+        string memberName,
+        string typeName,
+        string constants,
+        Location? location)
+        => Diagnostic.Create(
+            DefaultValueConstantNotOnTypeDescriptor,
+            location ?? Location.None,
+            value,
+            memberName,
+            typeName,
+            constants);
+
     // Info, not Warning: commands like this were generated without a word up to 4.2.0, and a new
     // warning would break the builds of projects that treat warnings as errors.
     private static readonly DiagnosticDescriptor CancellationTokenNeverCancelledDescriptor =

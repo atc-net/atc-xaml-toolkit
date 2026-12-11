@@ -49,6 +49,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
 
         FrameworkElementGeneratorHelper.RegisterRoutedEventOnNonWpfDiagnostic(context);
         FrameworkElementDiagnosticHelper.RegisterFieldDiagnostics(context);
+        FrameworkElementDiagnosticHelper.RegisterDefaultValueDiagnostics(context);
         FrameworkElementDiagnosticHelper.RegisterPropertyTemplateDiagnostics(context);
         FrameworkElementGeneratorHelper.RegisterMissingPartialDiagnostic(context);
     }

@@ -84,7 +84,7 @@ The generated files write every type they use with `global::` and its namespace 
 
 The generator surfaces these diagnostics at compile time so common misuses are caught up front instead of silently producing nothing.
 
-All are warnings except two errors and one info message. `AtcXamlToolkit0008` is an error because reading a property in the cycle overflows the stack, and `AtcXamlToolkit0009` because the generated code cannot compile then. `AtcXamlToolkit0027` is an info message. Each diagnostic links to this table, and points at the code it is about: the field, the attribute, the method or the class. Suppress one there with `#pragma warning disable AtcXamlToolkit####` or `[SuppressMessage]`, or for the whole project with `dotnet_diagnostic.AtcXamlToolkit####.severity` in `.editorconfig`.
+All are warnings except three errors and one info message. `AtcXamlToolkit0008` is an error because reading a property in the cycle overflows the stack, and `AtcXamlToolkit0009` and `AtcXamlToolkit0028` because the generated code cannot compile then. `AtcXamlToolkit0027` is an info message. Each diagnostic links to this table, and points at the code it is about: the field, the attribute, the method or the class. Suppress one there with `#pragma warning disable AtcXamlToolkit####` or `[SuppressMessage]`, or for the whole project with `dotnet_diagnostic.AtcXamlToolkit####.severity` in `.editorconfig`.
 
 | Id | Severity | When it fires | What to fix |
 |---|---|---|---|
@@ -115,6 +115,7 @@ All are warnings except two errors and one info message. `AtcXamlToolkit0008` is
 | `AtcXamlToolkit0025` | Warning | An `[ObservableDtoViewModel]` class derives from neither `ObservableObject` nor `ViewModelBase`. Nothing is generated for it: no wrapper properties, no constructor, no commands. | Derive from `ViewModelBase` (or `ObservableObject`). |
 | `AtcXamlToolkit0026` | Warning | A `[RelayCommand]` method is in a project that references `Atc.XamlToolkit` but no platform package, so the command types the generated code uses do not exist. No command is generated, instead of code that does not compile. | Reference `Atc.XamlToolkit.Wpf`, `Atc.XamlToolkit.WinUI` or `Atc.XamlToolkit.Avalonia`, or declare the command property by hand in the shared library. |
 | `AtcXamlToolkit0027` | Info | A `[RelayCommand]` method that returns a `Task` or `ValueTask` has a `CancellationToken` parameter, but the attribute does not set `SupportsCancellation = true`, so the command passes `CancellationToken.None`, which is never cancelled. | Set `SupportsCancellation = true` to pass the command's token and get a cancel command, or remove the parameter. To raise it to a warning: `dotnet_diagnostic.AtcXamlToolkit0027.severity = warning` in `.editorconfig`. |
+| `AtcXamlToolkit0028` | Error | The `DefaultValue` of `[DependencyProperty]`, `[StyledProperty]` or `[AttachedProperty]` names a `PropertyDefaultValueConstants` constant that the number type of the property does not have, such as `NaN` on a `uint` or `One` on a `double`. The generated code would read `uint.NaN`, which does not exist; the type's default is generated instead. | Use a constant the type has (see the table under `PropertyDefaultValueConstants` in `docs/Performance/Readme.md`), a number, or change the type of the property. |
 
 ## Architecture & decisions
 

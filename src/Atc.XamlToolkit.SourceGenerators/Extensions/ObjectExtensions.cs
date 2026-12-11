@@ -2,32 +2,6 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions;
 
 internal static class ObjectExtensions
 {
-    private static readonly string[] AllowedIntLongConst = [
-        "MaxValue",
-        "MinValue",
-    ];
-
-    private static readonly string[] AllowedDecimalConst = [
-        "MaxValue",
-        "MinValue",
-        "MinusOne",
-        "One",
-        "Zero",
-    ];
-
-    private static readonly string[] AllowedDoubleFloatConst = [
-        "MaxValue",
-        "MinValue",
-        "NaN",
-        "NegativeInfinity",
-        "NegativeZero",
-        "E",
-        "Epsilon",
-        "Pi",
-        "PositiveInfinity",
-        "Tau",
-    ];
-
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static string? TransformDefaultValueIfNeeded(
         this object? defaultValue,
@@ -58,6 +32,13 @@ internal static class ObjectExtensions
         var parts = type.Split('.');
         var lastPart = parts[parts.Length - 1].RemoveNullableSuffix();
 
+        // A constant the type does not have, such as NaN on a uint, is reported as
+        // AtcXamlToolkit0028. The default of the type keeps that error the only one.
+        if (DefaultValueConstants.IsMissingOn(lastPart, strDefaultValue))
+        {
+            return SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform, qualifiedType);
+        }
+
         switch (lastPart)
         {
             case "bool":
@@ -78,7 +59,7 @@ internal static class ObjectExtensions
 
                 break;
             case "decimal":
-                if (AllowedDecimalConst.Any(x => x.Equals(strDefaultValue, StringComparison.Ordinal)))
+                if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
                 {
                     strDefaultValue = "decimal." + strDefaultValue;
                 }
@@ -97,7 +78,7 @@ internal static class ObjectExtensions
 
                 break;
             case "double":
-                if (AllowedDoubleFloatConst.Any(x => x.Equals(strDefaultValue, StringComparison.Ordinal)))
+                if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
                 {
                     strDefaultValue = "double." + strDefaultValue;
                 }
@@ -127,7 +108,7 @@ internal static class ObjectExtensions
 
                 break;
             case "float":
-                if (AllowedDoubleFloatConst.Any(x => x.Equals(strDefaultValue, StringComparison.Ordinal)))
+                if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
                 {
                     strDefaultValue = "float." + strDefaultValue;
                 }
@@ -157,7 +138,7 @@ internal static class ObjectExtensions
 
                 break;
             case "uint":
-                if (AllowedDoubleFloatConst.Any(x => x.Equals(strDefaultValue, StringComparison.Ordinal)))
+                if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
                 {
                     strDefaultValue = "uint." + strDefaultValue;
                 }
@@ -186,7 +167,7 @@ internal static class ObjectExtensions
 
                 break;
             case "ulong":
-                if (AllowedDoubleFloatConst.Any(x => x.Equals(strDefaultValue, StringComparison.Ordinal)))
+                if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
                 {
                     strDefaultValue = "ulong." + strDefaultValue;
                 }
@@ -219,7 +200,7 @@ internal static class ObjectExtensions
                 {
                     strDefaultValue = "0";
                 }
-                else if (AllowedIntLongConst.Any(x => x.Equals(strDefaultValue, StringComparison.Ordinal)))
+                else if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
                 {
                     strDefaultValue = lastPart + "." + strDefaultValue;
                 }
@@ -236,6 +217,10 @@ internal static class ObjectExtensions
                 if (strDefaultValue.Length == 0)
                 {
                     strDefaultValue = SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform);
+                }
+                else if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
+                {
+                    strDefaultValue = lastPart + "." + strDefaultValue;
                 }
                 else if (long.TryParse(strDefaultValue, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _))
                 {
@@ -268,6 +253,10 @@ internal static class ObjectExtensions
                 {
                     strDefaultValue = SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform);
                 }
+                else if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
+                {
+                    strDefaultValue = lastPart + "." + strDefaultValue;
+                }
                 else if (!strDefaultValue.StartsWith("(byte)", StringComparison.Ordinal))
                 {
                     strDefaultValue = "(byte)" + strDefaultValue;
@@ -278,6 +267,10 @@ internal static class ObjectExtensions
                 if (strDefaultValue.Length == 0)
                 {
                     strDefaultValue = SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform);
+                }
+                else if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
+                {
+                    strDefaultValue = lastPart + "." + strDefaultValue;
                 }
                 else if (!strDefaultValue.StartsWith("(sbyte)", StringComparison.Ordinal))
                 {
@@ -290,6 +283,10 @@ internal static class ObjectExtensions
                 {
                     strDefaultValue = SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform);
                 }
+                else if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
+                {
+                    strDefaultValue = lastPart + "." + strDefaultValue;
+                }
                 else if (!strDefaultValue.StartsWith("(short)", StringComparison.Ordinal))
                 {
                     strDefaultValue = "(short)" + strDefaultValue;
@@ -300,6 +297,10 @@ internal static class ObjectExtensions
                 if (strDefaultValue.Length == 0)
                 {
                     strDefaultValue = SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform);
+                }
+                else if (DefaultValueConstants.IsConstantOf(lastPart, strDefaultValue))
+                {
+                    strDefaultValue = lastPart + "." + strDefaultValue;
                 }
                 else if (!strDefaultValue.StartsWith("(ushort)", StringComparison.Ordinal))
                 {
