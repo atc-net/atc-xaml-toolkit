@@ -172,8 +172,8 @@ internal static class ObservableDtoViewModelInspectorHelper
 
             if (command.SupportsCancellation)
             {
-                Add(takenNames, command.CommandName.Replace(NameConstants.Command, "CancelCommand"), signatureKey: null, reason: null);
-                Add(takenNames, "Cancel" + command.CommandName.Replace(NameConstants.Command, string.Empty), signatureKey: "0()", reason: null);
+                Add(takenNames, RelayCommandToGenerateExtensions.ToCancelCommandName(command.CommandName), signatureKey: null, reason: null);
+                Add(takenNames, command.GetCancelMethodName(), signatureKey: "0()", reason: null);
             }
         }
 

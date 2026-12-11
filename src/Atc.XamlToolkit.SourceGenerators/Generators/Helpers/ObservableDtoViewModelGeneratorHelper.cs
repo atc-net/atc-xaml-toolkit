@@ -135,6 +135,11 @@ internal static class ObservableDtoViewModelGeneratorHelper
             return null;
         }
 
+        // Without a platform package there are no command types to generate (AtcXamlToolkit0026).
+        var customCommands = context.SemanticModel.Compilation.LacksRelayCommandTypes()
+            ? []
+            : result.CustomCommands.ToArray();
+
         return new ObservableDtoViewModelToGenerate(
             NamespaceName: classSymbol.GetNamespaceName(),
             ClassName: classSymbol.Name,
@@ -148,7 +153,7 @@ internal static class ObservableDtoViewModelGeneratorHelper
             Properties: new EquatableArray<DtoPropertyInfo>(result.Properties.ToArray()),
             Methods: new EquatableArray<DtoMethodInfo>(result.Methods.ToArray()),
             CustomProperties: new EquatableArray<ObservablePropertyToGenerate>(result.CustomProperties.ToArray()),
-            CustomCommands: new EquatableArray<RelayCommandToGenerate>(result.CustomCommands.ToArray()),
+            CustomCommands: new EquatableArray<RelayCommandToGenerate>(customCommands),
             ComputedProperties: new EquatableArray<ComputedPropertyToGenerate>(result.ComputedProperties.ToArray()),
             XamlPlatform: context.SemanticModel.Compilation.GetXamlPlatform())
         {
@@ -181,7 +186,9 @@ internal static class ObservableDtoViewModelGeneratorHelper
     /// <item><description>Optional computed properties with dependency tracking</description></item>
     /// </list>
     /// </remarks>
-    private static bool HasObservableDtoViewModelAttribute(
+    /// <param name="attributeLists">The attribute lists of a class declaration.</param>
+    /// <returns>True when one of them has the attribute; otherwise, false.</returns>
+    public static bool HasObservableDtoViewModelAttribute(
         SyntaxList<AttributeListSyntax> attributeLists)
     {
         foreach (var attributeList in attributeLists)

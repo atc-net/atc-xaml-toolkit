@@ -4,6 +4,10 @@ namespace Atc.XamlToolkit.Metadata;
 /// Specifies whether a property should be visible in dynamic property editors.
 /// Use <c>[PropertyBrowsable(false)]</c> to explicitly hide a property that would otherwise be included.
 /// </summary>
+/// <remarks>
+/// On a field, it is read only on an <c>[ObservableProperty]</c> field: the source generator copies it to the
+/// generated property. <see cref="PropertyMetadataDescriptor"/> reads public properties, so on any other field it has no effect.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false)]
 public sealed class PropertyBrowsableAttribute : Attribute
 {

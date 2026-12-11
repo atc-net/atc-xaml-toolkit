@@ -5,6 +5,10 @@ namespace Atc.XamlToolkit.Metadata;
 /// Specifies display metadata for a property, including its friendly name, group, sort order, and description.
 /// Properties without this attribute are excluded from dynamic property editors (opt-in model).
 /// </summary>
+/// <remarks>
+/// On a field, it is read only on an <c>[ObservableProperty]</c> field: the source generator copies it to the
+/// generated property. <see cref="PropertyMetadataDescriptor"/> reads public properties, so on any other field it has no effect.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false)]
 [SuppressMessage("Design", "CA1019:Define accessors for attribute arguments", Justification = "GroupName and Order are intentionally settable as both positional and named parameters.")]
 public sealed class PropertyDisplayAttribute : Attribute

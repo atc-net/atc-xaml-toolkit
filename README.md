@@ -59,6 +59,7 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
 - **[ViewModelDialogBase](docs/Mvvm/Readme.md#-closing-a-dialog-from-its-view-model)** - Dialog-specific ViewModels that close their own window (`RequestClose`, WPF `WindowCloser`)
 - **ObservableObject** - Lightweight observable pattern
 - **[`[INotifyPropertyChanged]`](docs/Mvvm/Readme.md#-inpc-on-plain-classes-with-inotifypropertychanged)** - Change notification on a class that cannot derive from `ObservableObject`
+- **[CultureChange](docs/Mvvm/Readme.md#-texts-that-follow-a-language-switch)** - Texts that follow a language or format switch: `[NotifyOnCultureChange]` and one call to `CultureChange.NotifyChanged()`
 - **[Weak event listeners](docs/Mvvm/Readme.md#-weak-event-listening)** - `WeakPropertyChangedListener`, `WeakCollectionChangedListener` and `WeakEventListener<TSubscriber, TEventArgs>`
 - **[Property metadata](docs/Metadata/Readme.md)** - Display name, group, range and editor hints for properties, read with `PropertyMetadataDescriptor`
 - **[BindingErrorTraceListener](docs/Diagnostics/BindingErrorTraceListener.md)** - Raises an event for every binding error, so you can log it or show it
@@ -247,6 +248,7 @@ Eliminate boilerplate with powerful code generation:
   - **[NotifyPropertyChangedFor]** - Also raise `PropertyChanged` for other properties
   - **[NotifyCanExecuteChangedFor]** - Call `RaiseCanExecuteChanged()` on commands when the property changes
   - **[NotifyDataErrorInfo]** - Validate the property in its setter
+- **[NotifyOnCultureChange]** - Raise a property when the language or the formats change
 - **[ComputedProperty]** - Auto-detect dependencies for computed properties and generate automatic notifications
 - **[RelayCommand]** - Auto-generate command properties from methods
 - **[INotifyPropertyChanged]** - Add change notification to a class that cannot derive from `ObservableObject`
@@ -480,6 +482,7 @@ All commands support:
 | `[NotifyPropertyChangedFor]` | WPF, WinUI, Avalonia | Raise `PropertyChanged` for other properties when an `[ObservableProperty]` changes |
 | `[NotifyCanExecuteChangedFor]` | WPF, WinUI, Avalonia | Call `RaiseCanExecuteChanged()` on commands when an `[ObservableProperty]` changes |
 | `[NotifyDataErrorInfo]` | WPF, WinUI, Avalonia | Validate an `[ObservableProperty]` in its setter |
+| `[NotifyOnCultureChange]` | WPF, WinUI, Avalonia | Raise a property when `CultureChange.NotifyChanged()` is called after a language or format switch |
 | `[INotifyPropertyChanged]` | WPF, WinUI, Avalonia | Add `PropertyChanged` and its helpers to a class that does not derive from `ObservableObject` |
 | `[ComputedProperty]` | WPF, WinUI, Avalonia | Auto-detect dependencies for computed properties and generate automatic property change notifications |
 | `[RelayCommand]` | WPF, WinUI, Avalonia | Auto-generate command properties |

@@ -8,6 +8,14 @@ public sealed partial class TestRelayCommandViewModel : ViewModelBase
 
     public static bool CanExecuteMethodParameterString(string val) => true;
 
+    private string cultureName = global::System.Globalization.CultureInfo.CurrentUICulture.Name;
+
+    [NotifyOnCultureChange]
+    public string CultureName => cultureName;
+
+    partial void OnCultureChanged()
+        => cultureName = global::System.Globalization.CultureInfo.CurrentUICulture.Name;
+
     [RelayCommand]
     public void RelayCommandNoParameter()
     {

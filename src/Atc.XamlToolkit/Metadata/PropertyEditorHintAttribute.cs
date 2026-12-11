@@ -4,6 +4,10 @@ namespace Atc.XamlToolkit.Metadata;
 /// Specifies a hint to the UI editor about which control type to use for editing a property,
 /// overriding the default control selection based on the property's type.
 /// </summary>
+/// <remarks>
+/// On a field, it is read only on an <c>[ObservableProperty]</c> field: the source generator copies it to the
+/// generated property. <see cref="PropertyMetadataDescriptor"/> reads public properties, so on any other field it has no effect.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false)]
 public sealed class PropertyEditorHintAttribute : Attribute
 {

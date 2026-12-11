@@ -644,7 +644,7 @@ public partial class CustomerEditViewModel : ViewModelBase
 
 **Note:** Your ViewModel must have an `IsDirty` property for this feature to work. `ViewModelBase` includes this property by default.
 
-Listen for the change of `IsDirty` itself, as above. `[NotifyCanExecuteChangedFor]` on a `UseIsDirty` field does not help here: the generated setter raises `CanExecuteChanged` before it sets `IsDirty`, so `CanSave` still reads the old value.
+The generated setter sets `IsDirty` right after the field, before it raises `PropertyChanged` or `CanExecuteChanged`, so `[NotifyCanExecuteChangedFor(nameof(SaveCommand))]` on a `UseIsDirty` field refreshes `CanSave` with the new value. Listening for the change of `IsDirty` itself, as above, also works. Up to version 4.2.0 the setter set `IsDirty` last, and `CanSave` read the old value.
 
 ### ✅ Inline Validation with `[NotifyDataErrorInfo]`
 
@@ -692,6 +692,55 @@ public string FirstName
 
 **Why the inline call.** Without `[NotifyDataErrorInfo]`, code that listens to `PropertyChanged` and immediately reads `HasErrors` may see *stale* error state — the validator hasn't seen the new value yet. With `[NotifyDataErrorInfo]`, the validation runs *before* the change notification, so listeners always see the post-change error state.
 
+### 🌍 Texts that follow the culture with `[NotifyOnCultureChange]`
+
+`[NotifyOnCultureChange]` marks a property whose value depends on the culture. When the app calls `CultureChange.NotifyChanged()` after a language or format switch, the property is raised, in every view model that is alive. The wiring in the app is shown in [Texts that follow a language switch](../Mvvm/Readme.md#-texts-that-follow-a-language-switch).
+
+| On | What is raised |
+|----|----------------|
+| An `[ObservableProperty]` field | The generated property (its `PropertyName` when set) |
+| A property declared in the class (a getter, or a `[ComputedProperty]`) | That property |
+| The class | Nothing more: the class follows the culture, so its `OnCultureChanged()` runs |
+
+The class gets a `partial void OnCultureChanged()` declaration. Implement it to make again the texts the view model keeps in fields; it is optional. For
+
+```csharp
+public partial class CustomerViewModel : ViewModelBase
+{
+    [NotifyOnCultureChange]
+    public string Title => Resources.Customer_Title;
+}
+```
+
+the generator writes
+
+```csharp
+public partial class CustomerViewModel : global::Atc.XamlToolkit.Mvvm.ICultureChangeListener
+{
+    partial void OnCultureChanged();
+
+    void global::Atc.XamlToolkit.Mvvm.ICultureChangeListener.RefreshCultureDependentState()
+        => RefreshCultureDependentStateCore();
+
+    void global::Atc.XamlToolkit.Mvvm.ICultureChangeListener.RaiseCultureDependentProperties()
+        => RaiseCultureDependentPropertiesCore();
+
+    protected virtual void RefreshCultureDependentStateCore()
+        => OnCultureChanged();
+
+    protected virtual void RaiseCultureDependentPropertiesCore()
+    {
+        RaisePropertyChanged(nameof(Title));
+    }
+}
+```
+
+- **Two phases.** `NotifyChanged()` first runs the hooks of every registered view model, then raises the marked properties of every one of them. No marked property is raised before every hook has run, so a getter can read a text another view model makes in its hook. (A hook that sets an `[ObservableProperty]` raises that property at once, as any setter does.)
+- **Base class first.** A class derived from one that follows the culture overrides the two methods and calls the base class first, in both phases. In a sealed class the methods are private.
+- **Registration.** A class derived from `ObservableObject` registers in `ObservableObject`'s constructor. A class with `[INotifyPropertyChanged]` registers when its `PropertyChanged` event gets its first subscriber: its event gets `add` and `remove` accessors, and it runs its hooks once at that moment when the culture changed after it was created. The registry holds the view models weakly.
+- **Errors.** A hook or a property that throws does not stop the others. When all have run, one exception is rethrown; several are thrown as an `AggregateException`.
+- **Diagnostics.** The attribute on a field without `[ObservableProperty]`, a static member, a property without a getter or an indexer is reported as `AtcXamlToolkit0022`. A class that cannot follow the culture is reported as `AtcXamlToolkit0023`, and gets no culture code: one that neither derives from `ObservableObject` nor has `[INotifyPropertyChanged]`, an `[ObservableDtoViewModel]` class, a class whose `PropertyChanged` comes from an `[INotifyPropertyChanged]` base class that does not follow the culture (put the class attribute on that base class), and a class whose base class implements `ICultureChangeListener` by hand. A class that is not `partial` is reported as `AtcXamlToolkit0002`.
+
 ## ⚡ Attributes for `RelayCommand` Source-Generation
 
 The `RelayCommand` attribute generates `IRelayCommand` properties, eliminating manual command setup.
@@ -729,7 +778,7 @@ The name of the generated command property comes from the method:
 - `Command` is added, unless the name already ends with `Command`.
 - `Async` is kept: `LoadAsync` gives `LoadAsyncCommand`. To get `LoadCommand`, write `[RelayCommand("Load")]`.
 - If the result is the method name itself, `X` is added, because a property and a method cannot have the same name: `RunCommand` gives `RunCommandX`.
-- With `SupportsCancellation = true`, the cancel command is `{Name}CancelCommand` and the cancel method is `Cancel{Name}()`, where `{Name}` is the command name without `Command`.
+- With `SupportsCancellation = true`, the cancel command is `{Name}CancelCommand` and the cancel method is `Cancel{Name}()`, where `{Name}` is the command name without its `Command` suffix. A `Command` inside the name stays: `SendCommandsAsync` gives `SendCommandsAsyncCancelCommand` and `CancelSendCommandsAsync()`.
 
 | Method | Attribute | Command | Cancel command | Cancel method |
 |---|---|---|---|---|
@@ -858,7 +907,7 @@ private async Task ProcessAsync(CancellationToken cancellationToken)
 // - CancelProcessAsync() method
 ```
 
-Without `SupportsCancellation = true`, the generated command calls the method with `CancellationToken.None`, and there is no cancel command or cancel method.
+Without `SupportsCancellation = true`, the generated command calls the method with `CancellationToken.None`, and there is no cancel command or cancel method. The info diagnostic `AtcXamlToolkit0027` points this out at the attribute.
 
 **Usage without CancellationToken parameter:**
 
@@ -1633,6 +1682,7 @@ public partial class PersonViewModel
 - The `dto` field is **not readonly** when the record has primary constructor parameters, allowing reassignment with `with` expressions
 - The `dto` field **is readonly** for regular classes or records with only regular properties
 - The `dto` field is **never readonly** for a struct or a record struct, so that its setters change the view model's copy
+- A record from another project or a NuGet package (a Contracts project, say) gets the same view model as a record in the view model's own project
 
 ### 🖨️ ToString Generation
 

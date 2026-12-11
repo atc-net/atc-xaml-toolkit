@@ -410,6 +410,6 @@ internal static class ObservableDtoViewModelInspector
         }
 
         // Check if the method is explicitly declared (not compiler-generated, e.g., records)
-        return !toStringMethod.IsImplicitlyDeclared;
+        return !toStringMethod.IsCompilerGenerated();
     }
 }

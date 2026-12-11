@@ -4,6 +4,7 @@ internal static class NameConstants
 {
     public const string AfterChangedCallback = nameof(AfterChangedCallback);
     public const string Attach = nameof(Attach);
+    public const string AvaloniaObject = nameof(AvaloniaObject);
     public const string AttachedProperty = nameof(AttachedProperty);
     public const string Attribute = nameof(Attribute);
     public const string AttachedPropertyAttribute = nameof(AttachedPropertyAttribute);
@@ -56,6 +57,11 @@ internal static class NameConstants
     public const string NotifyCanExecuteChangedForAttribute = nameof(NotifyCanExecuteChangedForAttribute);
     public const string NotifyDataErrorInfo = nameof(NotifyDataErrorInfo);
     public const string NotifyDataErrorInfoAttribute = nameof(NotifyDataErrorInfoAttribute);
+    public const string NotifyOnCultureChange = nameof(NotifyOnCultureChange);
+    public const string NotifyOnCultureChangeAttribute = nameof(NotifyOnCultureChangeAttribute);
+    public const string ICultureChangeListener = nameof(ICultureChangeListener);
+    public const string RefreshCultureDependentStateCore = nameof(RefreshCultureDependentStateCore);
+    public const string RaiseCultureDependentPropertiesCore = nameof(RaiseCultureDependentPropertiesCore);
     public const string NotifyPropertyChangedFor = nameof(NotifyPropertyChangedFor);
     public const string NotifyPropertyChangedForAttribute = nameof(NotifyPropertyChangedForAttribute);
     public const string ObservableDtoViewModel = nameof(ObservableDtoViewModel);
@@ -118,6 +124,7 @@ internal static class NameConstants
     public const string Task = nameof(Task);
     public const string UseIsDirty = nameof(UseIsDirty);
     public const string UserControl = nameof(UserControl);
+    public const string Window = nameof(Window);
     public const string ValidateValueCallback = nameof(ValidateValueCallback);
     public const string ValueTask = nameof(ValueTask);
     public const string ViewModel = nameof(ViewModel);

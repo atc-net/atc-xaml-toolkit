@@ -13,6 +13,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Release tracking: RS2000-RS2008 check that each diagnostic ID is listed with its category and severity -->
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Pinned to 5.9.0, the compiler of the .NET 10 SDK 10.0.4xx, which is what consumers need at least. A consumer's
          compiler must be at least this version to run the generator: a newer version, such as 5.12.0 from the .NET 11 SDK,
          makes consumers on the .NET 10 SDK lose the generated code (CS9057). Raise it only with the minimum SDK -->

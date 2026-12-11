@@ -34,6 +34,10 @@ public interface IRelayCommandAsync;
 
 public interface INotifyPropertyChanged;
 
+public sealed class CultureChange;
+
+public interface ICultureChangeListener;
+
 public interface IDisposable;
 
 public sealed class EqualityComparer<T>

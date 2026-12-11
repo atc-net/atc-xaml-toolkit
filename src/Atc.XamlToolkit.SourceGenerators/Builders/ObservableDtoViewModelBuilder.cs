@@ -137,6 +137,12 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
                     ? $"dto = dto with {{ {property.Name} = value }};"
                     : $"dto.{property.Name} = value;");
 
+                // IsDirty is set before any notification, so a listener reads the new state.
+                if (viewModelToGenerate.UseIsDirty)
+                {
+                    AppendLine("IsDirty = true;");
+                }
+
                 AppendLine($"RaisePropertyChanged(nameof({property.Name}));");
 
                 // Raise property changed for computed properties that depend on this property
@@ -146,11 +152,6 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
                     {
                         AppendLine($"RaisePropertyChanged(nameof({computedProperty.Name}));");
                     }
-                }
-
-                if (viewModelToGenerate.UseIsDirty)
-                {
-                    AppendLine("IsDirty = true;");
                 }
 
                 DecreaseIndent();

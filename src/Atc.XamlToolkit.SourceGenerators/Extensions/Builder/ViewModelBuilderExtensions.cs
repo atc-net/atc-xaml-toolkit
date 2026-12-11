@@ -22,6 +22,71 @@ internal static class ViewModelBuilderExtensions
         builder.AppendTypeStart(viewModelToGenerate);
     }
 
+    /// <summary>
+    /// Appends the <c>ICultureChangeListener</c> implementation: the <c>OnCultureChanged()</c> hook and
+    /// the two phases, which a derived class that follows the culture overrides, calling the base class first.
+    /// </summary>
+    /// <param name="builder">The builder to append to.</param>
+    /// <param name="cultureChange">The culture-change part of the view model.</param>
+    public static void GenerateCultureChange(
+        this ViewModelBuilder builder,
+        CultureChangeToGenerate cultureChange)
+    {
+        builder.AppendLineBeforeMember();
+        builder.AppendLine("partial void OnCultureChanged();");
+
+        if (!cultureChange.OverridesBase)
+        {
+            builder.AppendLineBeforeMember();
+            builder.AppendLine($"void {QualifiedNames.ICultureChangeListener}.RefreshCultureDependentState()");
+            builder.AppendLine($"    => {NameConstants.RefreshCultureDependentStateCore}();");
+            builder.AppendLineBeforeMember();
+            builder.AppendLine($"void {QualifiedNames.ICultureChangeListener}.RaiseCultureDependentProperties()");
+            builder.AppendLine($"    => {NameConstants.RaiseCultureDependentPropertiesCore}();");
+        }
+
+        var modifiers = cultureChange.OverridesBase
+            ? "protected override"
+            : cultureChange.IsSealed
+                ? "private"
+                : "protected virtual";
+
+        builder.AppendLineBeforeMember();
+        builder.AppendLine($"{modifiers} void {NameConstants.RefreshCultureDependentStateCore}()");
+
+        if (cultureChange.OverridesBase)
+        {
+            builder.AppendLine("{");
+            builder.IncreaseIndent();
+            builder.AppendLine($"base.{NameConstants.RefreshCultureDependentStateCore}();");
+            builder.AppendLine("OnCultureChanged();");
+            builder.DecreaseIndent();
+            builder.AppendLine("}");
+        }
+        else
+        {
+            builder.AppendLine("    => OnCultureChanged();");
+        }
+
+        builder.AppendLineBeforeMember();
+        builder.AppendLine($"{modifiers} void {NameConstants.RaiseCultureDependentPropertiesCore}()");
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+
+        if (cultureChange.OverridesBase)
+        {
+            builder.AppendLine($"base.{NameConstants.RaiseCultureDependentPropertiesCore}();");
+        }
+
+        foreach (var propertyName in cultureChange.PropertyNames)
+        {
+            builder.AppendLine($"RaisePropertyChanged(nameof({propertyName}));");
+        }
+
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+    }
+
     public static void GenerateProperties(
         this ViewModelBuilder builder,
         IEnumerable<ObservablePropertyToGenerate>? propertiesToGenerate)
@@ -121,6 +186,13 @@ internal static class ViewModelBuilderExtensions
 
         builder.AppendLine($"{p.BackingFieldName} = value;");
 
+        // IsDirty is set before any notification, so a listener (a dependent property, the
+        // CanExecute of a command refreshed below, a Changed hook) reads the new state.
+        if (p.UseIsDirty)
+        {
+            builder.AppendLine("IsDirty = true;");
+        }
+
         // [NotifyDataErrorInfo] — validate inline so listeners reading
         // HasErrors after the PropertyChanged event see the up-to-date
         // error state. ValidateProperty does not throw on invalid values;
@@ -160,11 +232,6 @@ internal static class ViewModelBuilderExtensions
         if (p.BroadcastOnChange)
         {
             builder.AppendLine($"Broadcast({nameofName}, oldValue, value);");
-        }
-
-        if (p.UseIsDirty)
-        {
-            builder.AppendLine("IsDirty = true;");
         }
 
         if (p.AfterChangedCallback is not null)

@@ -32,6 +32,11 @@ internal abstract record GenerateBase(
     public EquatableArray<string> ClassAttributes { get; set; } = EquatableArray<string>.Empty;
 
     /// <summary>
+    /// Gets or sets the base list the generated declaration adds, without the colon; empty for none.
+    /// </summary>
+    public string BaseList { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets the file name stem of the class: <see cref="HintName"/>, else namespace and class name.
     /// </summary>
     public string HintNameOrDefault

@@ -25,7 +25,161 @@ internal static class ViewModelDiagnosticHelper
         RegisterComputedPropertyDiagnostics(context);
         RegisterNotifyDataErrorInfoDiagnostics(context);
         RegisterRelayCommandDiagnostics(context);
+        RegisterObservableDtoViewModelDiagnostics(context);
         RegisterINotifyPropertyChangedDiagnostics(context);
+        RegisterNotifyOnCultureChangeDiagnostics(context);
+    }
+
+    private static void RegisterNotifyOnCultureChangeDiagnostics(
+        IncrementalGeneratorInitializationContext context)
+    {
+        // [NotifyOnCultureChange] on a member that has no property to raise (AtcXamlToolkit0022),
+        // or in a class that cannot follow the culture (AtcXamlToolkit0023).
+        var notifyOnCultureChangeDiagnostics = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (syntaxNode, _) => IsNotifyOnCultureChangeDiagnosticTarget(syntaxNode),
+                transform: static (ctx, _) => ToEquatableArray(GetNotifyOnCultureChangeDiagnostics(ctx)))
+            .Where(static diagnostics => !diagnostics.IsEmpty)
+            .WithTrackingName("ViewModelGenerator.NotifyOnCultureChangeDiagnostics");
+
+        context.RegisterSourceOutput(
+            notifyOnCultureChangeDiagnostics,
+            static (spc, diagnostics) => ReportAll(spc, diagnostics));
+    }
+
+    private static bool IsNotifyOnCultureChangeDiagnosticTarget(
+        SyntaxNode syntaxNode)
+        => syntaxNode is ClassDeclarationSyntax classDeclaration &&
+           (ViewModelGeneratorHelper.HasNotifyOnCultureChangeAttribute(classDeclaration.AttributeLists) ||
+            classDeclaration.Members.Any(member => member is BasePropertyDeclarationSyntax or FieldDeclarationSyntax &&
+                                                   ViewModelGeneratorHelper.HasNotifyOnCultureChangeAttribute(member.AttributeLists)));
+
+    private static List<Diagnostic>? GetNotifyOnCultureChangeDiagnostics(
+        GeneratorSyntaxContext context)
+    {
+        var classDeclaration = (ClassDeclarationSyntax)context.Node;
+        if (context.SemanticModel.GetDeclaredSymbol(classDeclaration) is not { } classSymbol)
+        {
+            return null;
+        }
+
+        List<Diagnostic>? diagnostics = null;
+
+        foreach (var member in classDeclaration.Members)
+        {
+            foreach (var (symbol, location) in GetDeclaredMembers(context.SemanticModel, member))
+            {
+                if (GetNotRaisedReason(symbol) is { } reason)
+                {
+                    diagnostics ??= [];
+                    diagnostics.Add(DiagnosticFactory.CreateNotifyOnCultureChangeMemberNotRaised(symbol.Name, reason, location));
+                }
+            }
+        }
+
+        if (IsFirstNotifyOnCultureChangeDeclaration(classSymbol, classDeclaration) &&
+            CultureChangeInspector.FollowsCulture(classSymbol) &&
+            GetNotFollowingReason(context.SemanticModel.Compilation, classSymbol) is { } classReason)
+        {
+            diagnostics ??= [];
+            diagnostics.Add(DiagnosticFactory.CreateNotifyOnCultureChangeClassNotFollowing(
+                classSymbol.Name,
+                classReason,
+                classDeclaration.Identifier.GetLocation()));
+        }
+
+        return diagnostics;
+    }
+
+    // The fields and properties a member declaration declares, with the location of their name.
+    private static IEnumerable<(ISymbol Symbol, Location Location)> GetDeclaredMembers(
+        SemanticModel semanticModel,
+        MemberDeclarationSyntax member)
+    {
+        switch (member)
+        {
+            case FieldDeclarationSyntax field:
+                foreach (var variable in field.Declaration.Variables)
+                {
+                    if (semanticModel.GetDeclaredSymbol(variable) is { } fieldSymbol)
+                    {
+                        yield return (fieldSymbol, variable.Identifier.GetLocation());
+                    }
+                }
+
+                break;
+            case PropertyDeclarationSyntax property when semanticModel.GetDeclaredSymbol(property) is { } propertySymbol:
+                yield return (propertySymbol, property.Identifier.GetLocation());
+                break;
+            case IndexerDeclarationSyntax indexer when semanticModel.GetDeclaredSymbol(indexer) is { } indexerSymbol:
+                yield return (indexerSymbol, indexer.ThisKeyword.GetLocation());
+                break;
+        }
+    }
+
+    private static string? GetNotRaisedReason(ISymbol symbol)
+    {
+        if (!symbol.GetAttributes().Any(x => x.GetToolkitAttributeName()
+                is NameConstants.NotifyOnCultureChange
+                or NameConstants.NotifyOnCultureChangeAttribute))
+        {
+            return null;
+        }
+
+        if (symbol.IsStatic)
+        {
+            return "it is static";
+        }
+
+        return symbol switch
+        {
+            IFieldSymbol field when !ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(field)
+                => "it is a field without [ObservableProperty]",
+            IPropertySymbol { IsIndexer: true }
+                => "it is an indexer",
+            IPropertySymbol { GetMethod: null }
+                => "the property has no getter",
+            _ => null,
+        };
+    }
+
+    private static string? GetNotFollowingReason(
+        Compilation compilation,
+        INamedTypeSymbol classSymbol)
+    {
+        if (ObservableDtoViewModelGeneratorHelper.EmitsClass(compilation, classSymbol))
+        {
+            return "it is generated by [ObservableDtoViewModel], which does not support it";
+        }
+
+        if (!ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol))
+        {
+            return "it neither derives from ObservableObject nor has [INotifyPropertyChanged]";
+        }
+
+        return CultureChangeInspector.GetChainProblem(compilation, classSymbol);
+    }
+
+    // The class is reported once, at the first of its declarations that uses the attribute.
+    private static bool IsFirstNotifyOnCultureChangeDeclaration(
+        INamedTypeSymbol classSymbol,
+        ClassDeclarationSyntax classDeclaration)
+    {
+        foreach (var syntaxReference in classSymbol.DeclaringSyntaxReferences)
+        {
+            if (syntaxReference.SyntaxTree == classDeclaration.SyntaxTree &&
+                syntaxReference.Span == classDeclaration.Span)
+            {
+                return true;
+            }
+
+            if (IsNotifyOnCultureChangeDiagnosticTarget(syntaxReference.GetSyntax()))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void RegisterINotifyPropertyChangedDiagnostics(
@@ -262,6 +416,84 @@ internal static class ViewModelDiagnosticHelper
         }
     }
 
+    // No command is generated for the method: the project has the core package only, so there are
+    // no command types (AtcXamlToolkit0026), or no generator makes commands for its class (AtcXamlToolkit0024).
+    private static Diagnostic? GetNoCommandGeneratedDiagnostic(
+        Compilation compilation,
+        IMethodSymbol methodSymbol,
+        MethodDeclarationSyntax methodDeclaration)
+    {
+        if (compilation.LacksRelayCommandTypes())
+        {
+            return DiagnosticFactory.CreateRelayCommandWithoutPlatformPackage(
+                methodSymbol.Name,
+                methodDeclaration.Identifier.GetLocation());
+        }
+
+        return GetClassWithoutCommands(compilation, methodSymbol) is { } className
+            ? DiagnosticFactory.CreateRelayCommandInClassWithoutCommands(
+                methodSymbol.Name,
+                className,
+                methodDeclaration.Identifier.GetLocation())
+            : null;
+    }
+
+    // The name of the method's class when no generator makes its commands (AtcXamlToolkit0024).
+    // A class that is not partial is reported as AtcXamlToolkit0002, and an [ObservableDtoViewModel]
+    // class without a toolkit base class as AtcXamlToolkit0025.
+    private static string? GetClassWithoutCommands(
+        Compilation compilation,
+        IMethodSymbol methodSymbol)
+    {
+        if (methodSymbol.ContainingType is not { TypeKind: TypeKind.Class } classSymbol ||
+            !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
+            classSymbol.HasObservableDtoViewModelAttribute() ||
+            ViewModelGeneratorHelper.GeneratesCommandsFor(compilation, classSymbol))
+        {
+            return null;
+        }
+
+        return classSymbol.Name;
+    }
+
+    private static void RegisterObservableDtoViewModelDiagnostics(
+        IncrementalGeneratorInitializationContext context)
+    {
+        // [ObservableDtoViewModel] on a partial class without a toolkit base class, for which
+        // nothing is generated (AtcXamlToolkit0025). A class that is not partial is AtcXamlToolkit0002.
+        var observableDtoViewModelDiagnostics = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax classDeclaration &&
+                                                     classDeclaration.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword)) &&
+                                                     ObservableDtoViewModelGeneratorHelper.HasObservableDtoViewModelAttribute(classDeclaration.AttributeLists),
+                transform: static (ctx, _) => ToEquatableArray(GetObservableDtoViewModelDiagnostics(ctx)))
+            .Where(static diagnostics => !diagnostics.IsEmpty)
+            .WithTrackingName("ViewModelGenerator.ObservableDtoViewModelDiagnostics");
+
+        context.RegisterSourceOutput(
+            observableDtoViewModelDiagnostics,
+            static (spc, diagnostics) => ReportAll(spc, diagnostics));
+    }
+
+    private static List<Diagnostic>? GetObservableDtoViewModelDiagnostics(
+        GeneratorSyntaxContext context)
+    {
+        var classDeclaration = (ClassDeclarationSyntax)context.Node;
+        if (context.SemanticModel.GetDeclaredSymbol(classDeclaration) is not { } classSymbol ||
+            !classSymbol.HasObservableDtoViewModelAttribute() ||
+            classSymbol.CheckBaseClasses().HasAnyBase)
+        {
+            return null;
+        }
+
+        return
+        [
+            DiagnosticFactory.CreateObservableDtoViewModelWithoutBase(
+                classSymbol.Name,
+                classDeclaration.Identifier.GetLocation()),
+        ];
+    }
+
     private static bool IsRelayCommandMethodTarget(SyntaxNode syntaxNode)
         => syntaxNode is MethodDeclarationSyntax { AttributeLists.Count: > 0 } methodDeclaration &&
            methodDeclaration.AttributeLists
@@ -292,6 +524,11 @@ internal static class ViewModelDiagnosticHelper
             return null;
         }
 
+        if (GetNoCommandGeneratedDiagnostic(context.SemanticModel.Compilation, methodSymbol, methodDeclaration) is { } noCommandDiagnostic)
+        {
+            return [noCommandDiagnostic];
+        }
+
         // The same check makes RelayCommandInspector skip the method.
         if (RelayCommandInspector.GetUnsupportedSignatureReason(methodSymbol) is { } reason)
         {
@@ -305,7 +542,7 @@ internal static class ViewModelDiagnosticHelper
         }
 
         var supportsCancellationDiagnostics = RelayCommandInspector.ReturnsTask(methodSymbol)
-            ? null
+            ? GetTokenNeverCancelledDiagnostics(methodSymbol, relayCommandAttributes)
             : GetIgnoredSupportsCancellationDiagnostics(context, methodSymbol, relayCommandAttributes);
 
         var canExecuteDiagnostics = GetIgnoredCanExecuteDiagnostics(context, methodSymbol, relayCommandAttributes);
@@ -321,6 +558,37 @@ internal static class ViewModelDiagnosticHelper
         }
 
         return supportsCancellationDiagnostics;
+    }
+
+    // A Task method with a CancellationToken parameter, under a [RelayCommand] without
+    // SupportsCancellation = true: the command passes CancellationToken.None (AtcXamlToolkit0027,
+    // at the attribute).
+    private static List<Diagnostic>? GetTokenNeverCancelledDiagnostics(
+        IMethodSymbol methodSymbol,
+        List<AttributeData> relayCommandAttributes)
+    {
+        if (!methodSymbol.Parameters.Any(x => RelayCommandToGenerateExtensions.IsCancellationTokenTypeName(x.Type.ToFullyQualifiedTypeName())))
+        {
+            return null;
+        }
+
+        List<Diagnostic>? diagnostics = null;
+
+        foreach (var attribute in relayCommandAttributes)
+        {
+            if (attribute.NamedArguments.Any(x => x.Key == NameConstants.SupportsCancellation && x.Value.Value is true) ||
+                attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax attributeSyntax)
+            {
+                continue;
+            }
+
+            diagnostics ??= [];
+            diagnostics.Add(DiagnosticFactory.CreateCancellationTokenNeverCancelled(
+                methodSymbol.Name,
+                attributeSyntax.GetLocation()));
+        }
+
+        return diagnostics;
     }
 
     // CanExecute that names only members of base classes the class cannot use: the location is
@@ -542,8 +810,11 @@ internal static class ViewModelDiagnosticHelper
             return false;
         }
 
-        // Class-level [INotifyPropertyChanged] attribute also requires partial.
-        if (ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(classDeclaration.AttributeLists))
+        // Class-level [INotifyPropertyChanged], [NotifyOnCultureChange] and [ObservableDtoViewModel]
+        // attributes also require partial.
+        if (ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(classDeclaration.AttributeLists) ||
+            ViewModelGeneratorHelper.HasNotifyOnCultureChangeAttribute(classDeclaration.AttributeLists) ||
+            ObservableDtoViewModelGeneratorHelper.HasObservableDtoViewModelAttribute(classDeclaration.AttributeLists))
         {
             return true;
         }
@@ -567,9 +838,11 @@ internal static class ViewModelDiagnosticHelper
         var classDeclaration = (ClassDeclarationSyntax)context.Node;
 
         // A property template need not be partial; what it carries besides its fields is
-        // reported as AtcXamlToolkit0020.
+        // reported as AtcXamlToolkit0020. A class with a framework-element attribute is reported by
+        // FrameworkElementGenerator, so a class with both kinds of attributes is reported once.
         if (context.SemanticModel.GetDeclaredSymbol(classDeclaration) is { } classSymbol &&
-            PropertyTemplateInspector.IsTemplate(classSymbol))
+            (PropertyTemplateInspector.IsTemplate(classSymbol) ||
+             classSymbol.HasFrameworkElementAttribute()))
         {
             return null;
         }

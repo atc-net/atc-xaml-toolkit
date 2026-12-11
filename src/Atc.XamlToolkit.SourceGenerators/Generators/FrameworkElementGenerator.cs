@@ -200,14 +200,12 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
 
         foreach (var (memberName, ignoredOption, location) in ignoredOptions)
         {
-            var separator = ignoredOption.IndexOf('|');
-
             context.ReportDiagnostic(
                 DiagnosticFactory.CreateIgnoredOption(
-                    ignoredOption.Substring(0, separator),
+                    ignoredOption.Option,
                     memberName,
                     frameworkElementToGenerate.ClassName,
-                    ignoredOption.Substring(separator + 1),
+                    ignoredOption.Reason,
                     location?.ToLocation(compilation)));
         }
     }

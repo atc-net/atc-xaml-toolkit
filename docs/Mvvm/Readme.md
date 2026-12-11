@@ -264,24 +264,51 @@ using var listener = new WeakEventListener<MyViewModel, JobCompletedEventArgs>(
 
 A property that reads a text in code, such as `public string Status => Resources.Status_Ok;`, gives its binding the text of the language at that moment. After a language switch, the binding keeps showing the old text until something raises `PropertyChanged` for the property.
 
-Raise it with an empty name when the language changes. Then every binding on the view model reads its property again and runs its converter again, on WPF, WinUI and Avalonia. Each view model that shows texts subscribes on its own, so a view model no longer has to call down to its rows and tiles:
+Mark such a property with `[NotifyOnCultureChange]`, and call `CultureChange.NotifyChanged()` once after each switch. The source generator raises `PropertyChanged` for the marked properties of every view model that is alive, and for nothing else. A text the view model keeps in a field is made again in `OnCultureChanged()`:
 
 ```csharp
-public sealed class OperationTileViewModel : ViewModelBase
+public sealed partial class OperationTileViewModel : ViewModelBase
 {
-    public OperationTileViewModel()
+    private readonly int itemCount;
+
+    public OperationTileViewModel(int itemCount)
     {
-        // CultureManager is Atc.Wpf's; use your app's own event when it has one
-        CultureManager.UiCultureChanged += (_, _) => RaisePropertyChanged(string.Empty);
+        this.itemCount = itemCount;
+        UpdateSummary();
     }
 
+    // Read from the resources each time: raised on a switch
+    [NotifyOnCultureChange]
     public string Status => Resources.Status_Ok;
+
+    // Kept in a field: made again on a switch; its setter raises it
+    [ObservableProperty]
+    private string summary = string.Empty;
+
+    partial void OnCultureChanged()
+        => UpdateSummary();
+
+    private void UpdateSummary()
+        => Summary = string.Format(CultureInfo.CurrentCulture, Resources.Summary_Format, itemCount);
 }
 ```
 
-- `CultureManager.UiCultureChanged` in Atc.Wpf keeps no subscriber alive, so the view model needs no unsubscribe. For an event that holds on to its subscribers, use a [weak event listener](#-weak-event-listening).
+Call `NotifyChanged()` from one place in the app, on the UI thread:
+
+```csharp
+// CultureManager is Atc.Wpf's; use your app's own events when it has them
+CultureManager.UiCultureChanged += (_, _) => CultureChange.NotifyChanged();
+CultureManager.FormatCultureChanged += (_, _) => CultureChange.NotifyChanged();
+```
+
+- **Language and formats.** A change of the formats (dates, numbers) counts too, hence the two lines: a switch of both calls it twice, which only raises the texts twice. Atc.Wpf is to call it itself in a later version; the lines above can then go.
+- **UI thread.** The view models run on the calling thread and raise `PropertyChanged`, which bindings expect on the UI thread.
+- **No unsubscribe.** A view model registers itself when it is created and is held weakly. A class with `[INotifyPropertyChanged]` registers when its `PropertyChanged` event gets its first subscriber, and catches up on a switch it missed.
+- **Order.** Every `OnCultureChanged()` of every view model runs before any marked property is raised, base class first, so a getter can read a text that another view model makes in its hook. A hook that sets an `[ObservableProperty]`, as above, raises it at once.
+- **Without the generator.** Implement `ICultureChangeListener` and register the object with `CultureChange.Register`; a class derived from `ObservableObject` registers itself.
 - On WinUI, a `{x:Bind}` binding follows `PropertyChanged` only with `Mode=OneWay` or `Mode=TwoWay`; its default is `OneTime`.
-- To leave the other bindings alone, raise `PropertyChanged` for the text properties by name instead.
+
+The generated code, the rules and the diagnostics are in [Texts that follow the culture](../SourceGenerators/ViewModel.md#-texts-that-follow-the-culture-with-notifyonculturechange).
 
 ---
 

@@ -87,7 +87,9 @@ internal static class FieldSymbolExtensions
             or NameConstants.NotifyCanExecuteChangedForAttribute
             or NameConstants.NotifyCanExecuteChangedFor
             or NameConstants.NotifyDataErrorInfoAttribute
-            or NameConstants.NotifyDataErrorInfo;
+            or NameConstants.NotifyDataErrorInfo
+            or NameConstants.NotifyOnCultureChangeAttribute
+            or NameConstants.NotifyOnCultureChange;
     }
 
     public static List<string>? ExtractDocumentationComments(

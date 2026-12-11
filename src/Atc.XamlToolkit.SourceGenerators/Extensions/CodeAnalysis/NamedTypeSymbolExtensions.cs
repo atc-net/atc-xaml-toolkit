@@ -16,25 +16,7 @@ internal static class NamedTypeSymbolExtensions
             ? new HashSet<string>(ignorePropertyNames, StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
 
-        var isRecord = namedTypeSymbol.IsRecord;
-
-        // Get primary constructor parameters for records
-        var primaryConstructorParameters = new HashSet<string>(StringComparer.Ordinal);
-
-        if (isRecord)
-        {
-            var primaryConstructor = namedTypeSymbol.Constructors.FirstOrDefault(c =>
-                c.Parameters.Length > 0 &&
-                c.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is RecordDeclarationSyntax);
-
-            if (primaryConstructor is not null)
-            {
-                foreach (var parameter in primaryConstructor.Parameters)
-                {
-                    primaryConstructorParameters.Add(parameter.Name);
-                }
-            }
-        }
+        var primaryConstructorParameters = GetPrimaryConstructorParameterNames(namedTypeSymbol);
 
         var properties = new List<DtoPropertyInfo>();
 
@@ -70,7 +52,7 @@ internal static class NamedTypeSymbolExtensions
                     continue;
                 }
 
-                properties.Add(CreateDtoPropertyInfo(p, isRecord, primaryConstructorParameters, accessingAssembly, isInherited, viewModelClass));
+                properties.Add(CreateDtoPropertyInfo(p, primaryConstructorParameters, accessingAssembly, isInherited, viewModelClass));
             }
 
             hidingNames.UnionWith(type
@@ -87,6 +69,45 @@ internal static class NamedTypeSymbolExtensions
     /// DTO's assembly, most derived first. A base type from another assembly, such as
     /// <c>List&lt;T&gt;</c> or <c>Exception</c>, is not the DTO's own data.
     /// </summary>
+    /// <summary>
+    /// Gets the names of the parameters of a record's primary constructor, the properties a view model
+    /// sets with a <c>with</c> expression. A record in the compilation has the constructor in its syntax.
+    /// A record from another assembly has no syntax: there, the compiler-generated <c>Deconstruct</c>,
+    /// which a record gets for its primary constructor, names the same parameters. That is also how a
+    /// record struct from another assembly is found, which Roslyn does not report as a record.
+    /// </summary>
+    private static HashSet<string> GetPrimaryConstructorParameterNames(
+        INamedTypeSymbol namedTypeSymbol)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var isFromSource = !namedTypeSymbol.DeclaringSyntaxReferences.IsEmpty;
+        if (isFromSource && !namedTypeSymbol.IsRecord)
+        {
+            return names;
+        }
+
+        var primaryConstructor = namedTypeSymbol.Constructors.FirstOrDefault(c =>
+            c.Parameters.Length > 0 &&
+            c.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is RecordDeclarationSyntax);
+
+        var parameters = primaryConstructor?.Parameters ??
+                         namedTypeSymbol
+                             .GetMembers("Deconstruct")
+                             .OfType<IMethodSymbol>()
+                             .FirstOrDefault(m => m.DeclaringSyntaxReferences.IsEmpty && m.IsCompilerGenerated())?
+                             .Parameters;
+
+        if (parameters is not null)
+        {
+            foreach (var parameter in parameters.Value)
+            {
+                names.Add(parameter.Name);
+            }
+        }
+
+        return names;
+    }
+
     private static List<INamedTypeSymbol> GetTypesToWrap(
         INamedTypeSymbol namedTypeSymbol)
     {
@@ -119,14 +140,12 @@ internal static class NamedTypeSymbolExtensions
 
     private static DtoPropertyInfo CreateDtoPropertyInfo(
         IPropertySymbol p,
-        bool isRecord,
         HashSet<string> primaryConstructorParameters,
         IAssemblySymbol? accessingAssembly,
         bool isInherited,
         INamedTypeSymbol? viewModelClass)
     {
-        var isRecordParameter = isRecord &&
-                                primaryConstructorParameters.Contains(p.Name);
+        var isRecordParameter = primaryConstructorParameters.Contains(p.Name);
 
         // A setter the view model cannot call makes the property read-only.
         // Init-only record parameters are still writable through a 'with' expression.
@@ -196,7 +215,8 @@ internal static class NamedTypeSymbolExtensions
             foreach (var m in type.GetMembers().OfType<IMethodSymbol>())
             {
                 if (m.DeclaredAccessibility != Accessibility.Public ||
-                    m is not { IsStatic: false, MethodKind: MethodKind.Ordinary, IsImplicitlyDeclared: false } ||
+                    m is not { IsStatic: false, MethodKind: MethodKind.Ordinary } ||
+                    m.IsCompilerGenerated() ||
                     m.Name == "ToString" ||
                     m.IsGenericMethod ||
                     OverridesObjectMember(m) ||
@@ -614,6 +634,17 @@ internal static class NamedTypeSymbolExtensions
                 NameConstants.UserControl,
                 NameConstants.DependencyObject,
                 NameConstants.FrameworkElement))
+        {
+            return true;
+        }
+
+        // An Avalonia control or window (AvaloniaObject), and a WinUI window, which is not a
+        // DependencyObject: their [RelayCommand] methods get commands here. A view model among them
+        // gets its commands from ViewModelGenerator, so it is left out, or both would generate them.
+        if (classSymbol.InheritsFrom(
+                NameConstants.AvaloniaObject,
+                NameConstants.Window) &&
+            !ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol))
         {
             return true;
         }

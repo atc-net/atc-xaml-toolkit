@@ -18,6 +18,11 @@ public abstract class GeneratorTestBase
         // base-type chain past first-hop user-declared bases.
         System.Reflection.Assembly.Load("Atc.XamlToolkit");
 
+        // The platform package declares the command types generated code uses (RelayCommand, ...).
+        // Loading it makes them part of every compilation, whatever the other tests loaded before.
+        // It does not load Avalonia itself, so the platform found is still the WPF fallback.
+        System.Reflection.Assembly.Load("Atc.XamlToolkit.Avalonia");
+
         metadataReferences = AppDomain
             .CurrentDomain
             .GetAssemblies()
@@ -29,9 +34,120 @@ public abstract class GeneratorTestBase
     internal static (GeneratorRunResult GeneratorResult, ImmutableArray<Diagnostic> Diagnostics) RunGenerator<T>(
         params string[] inputCodes)
         where T : IIncrementalGenerator, new()
-    {
-        var inputCompilation = CreateCompilation(inputCodes);
+        => RunGenerator<T>(CreateCompilation(inputCodes));
 
+    /// <summary>
+    /// Runs the generator on the input with <paramref name="referencedCode"/> compiled into an
+    /// assembly of its own and passed as a metadata reference, as a type from another project
+    /// (a Contracts project, a NuGet package) reaches the generator: without syntax.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="referencedCode">The source of the referenced assembly.</param>
+    /// <param name="inputCodes">The source files of the compilation the generator runs on.</param>
+    /// <returns>The generator's run result and diagnostics.</returns>
+    internal static (GeneratorRunResult GeneratorResult, ImmutableArray<Diagnostic> Diagnostics) RunGeneratorWithReferencedAssembly<T>(
+        string referencedCode,
+        params string[] inputCodes)
+        where T : IIncrementalGenerator, new()
+        => RunGenerator<T>(CreateCompilation(inputCodes).AddReferences(CreateAssemblyReference(referencedCode)));
+
+    /// <summary>
+    /// Runs the generator on the input, which references <paramref name="reference"/>.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="reference">The referenced assembly.</param>
+    /// <param name="inputCodes">The source files of the compilation the generator runs on.</param>
+    /// <returns>The generator's run result and diagnostics.</returns>
+    internal static (GeneratorRunResult GeneratorResult, ImmutableArray<Diagnostic> Diagnostics) RunGeneratorWithReferencedAssembly<T>(
+        MetadataReference reference,
+        params string[] inputCodes)
+        where T : IIncrementalGenerator, new()
+        => RunGenerator<T>(CreateCompilation(inputCodes).AddReferences(reference));
+
+    /// <summary>
+    /// Compiles <paramref name="code"/> into an assembly in memory and returns a metadata reference to it.
+    /// </summary>
+    /// <param name="code">The source of the assembly.</param>
+    /// <returns>The metadata reference.</returns>
+    internal static MetadataReference CreateAssemblyReference(string code)
+        => Emit(CreateReferencedCompilation(code));
+
+    /// <summary>
+    /// Runs the generator on <paramref name="code"/>, compiles the result into an assembly in memory
+    /// and returns a metadata reference to it: a base class from a project or a NuGet package that
+    /// uses the toolkit, whose private fields the referencing compilation does not see.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="code">The source of the assembly.</param>
+    /// <returns>The metadata reference.</returns>
+    internal static MetadataReference CreateGeneratedAssemblyReference<T>(
+        string code)
+        where T : IIncrementalGenerator, new()
+    {
+        CSharpGeneratorDriver
+            .Create(new T().AsSourceGenerator())
+            .RunGeneratorsAndUpdateCompilation(CreateReferencedCompilation(code), out var outputCompilation, out _);
+
+        return Emit(outputCompilation);
+    }
+
+    /// <summary>
+    /// Runs the generator on the input, which references <paramref name="reference"/>, and returns
+    /// the compile errors of the result, followed by the generated sources when there are any.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="reference">The referenced assembly.</param>
+    /// <param name="inputCodes">The source files of the compilation the generator runs on.</param>
+    /// <returns>The problems found; empty when the result compiles.</returns>
+    internal static IReadOnlyList<string> CompileWithReferencedAssembly<T>(
+        MetadataReference reference,
+        params string[] inputCodes)
+        where T : IIncrementalGenerator, new()
+    {
+        var inputCompilation = CSharpCompilation.Create(
+            "compilation",
+            inputCodes.Select(x => CSharpSyntaxTree.ParseText(x)),
+            ConsumerMetadataReferences.Value.Append(reference),
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: NullableContextOptions.Enable));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new T().AsSourceGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(
+            inputCompilation,
+            out var outputCompilation,
+            out _);
+
+        return CollectCompileProblems(driver.GetRunResult(), outputCompilation, []);
+    }
+
+    // The references of a consumer project, so that generated code (INotifyPropertyChanged and
+    // the like) compiles in the referenced assembly.
+    private static CSharpCompilation CreateReferencedCompilation(string code)
+        => CSharpCompilation.Create(
+            "ReferencedAssembly",
+            [CSharpSyntaxTree.ParseText(code)],
+            ConsumerMetadataReferences.Value,
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: NullableContextOptions.Enable));
+
+    private static MetadataReference Emit(Compilation compilation)
+    {
+        using var stream = new MemoryStream();
+        var emitResult = compilation.Emit(stream);
+        if (!emitResult.Success)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, emitResult.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error)));
+        }
+
+        return MetadataReference.CreateFromImage(stream.ToArray());
+    }
+
+    private static (GeneratorRunResult GeneratorResult, ImmutableArray<Diagnostic> Diagnostics) RunGenerator<T>(
+        Compilation inputCompilation)
+        where T : IIncrementalGenerator, new()
+    {
         T generator = new();
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(incrementalGenerators: generator);
@@ -347,6 +463,34 @@ public abstract class GeneratorTestBase
             .Diagnostics
             .ToList();
 
+    /// <summary>
+    /// Runs all three generators for a library that references the core package only, with no
+    /// platform package (a view-model library shared by a WPF and an Avalonia app), and returns the
+    /// compile problems and the IDs of the generators' diagnostics.
+    /// </summary>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The compile problems, empty when the result compiles, and the diagnostic IDs.</returns>
+    internal static (IReadOnlyList<string> Problems, IReadOnlyList<string> DiagnosticIds) CompileWithAllGeneratorsForCoreOnlyConsumer(
+        params string[] inputCodes)
+    {
+        var runResult = RunAllGeneratorsForConsumer(
+            useConsumerGlobalUsings: true,
+            inputCodes,
+            out var outputCompilation,
+            ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x)));
+
+        return (
+            CollectCompileProblems(runResult, outputCompilation, []),
+            runResult.Diagnostics.Select(x => x.Id).ToList());
+    }
+
+    private static bool IsPlatformReference(MetadataReference reference)
+    {
+        var fileName = Path.GetFileName(reference.Display ?? string.Empty);
+        return fileName.StartsWith("Avalonia.", StringComparison.Ordinal) ||
+               fileName.Equals("Atc.XamlToolkit.Avalonia.dll", StringComparison.Ordinal);
+    }
+
     private static IReadOnlyList<string> CompileWithAllGenerators(
         bool useConsumerGlobalUsings,
         string[] inputCodes)
@@ -366,7 +510,8 @@ public abstract class GeneratorTestBase
     private static GeneratorDriverRunResult RunAllGeneratorsForConsumer(
         bool useConsumerGlobalUsings,
         string[] inputCodes,
-        out Compilation outputCompilation)
+        out Compilation outputCompilation,
+        IEnumerable<MetadataReference>? references = null)
     {
         const string consumerGlobalUsings =
             """
@@ -388,7 +533,7 @@ public abstract class GeneratorTestBase
         var inputCompilation = CSharpCompilation.Create(
             "compilation",
             syntaxTrees,
-            ConsumerMetadataReferences.Value,
+            references ?? ConsumerMetadataReferences.Value,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
