@@ -204,6 +204,31 @@ using var listener = new WeakEventListener<MyViewModel, JobCompletedEventArgs>(
 
 ---
 
+## 🌍 Texts that follow a language switch
+
+A property that reads a text in code, such as `public string Status => Resources.Status_Ok;`, gives its binding the text of the language at that moment. After a language switch, the binding keeps showing the old text until something raises `PropertyChanged` for the property.
+
+Raise it with an empty name when the language changes. Then every binding on the view model reads its property again and runs its converter again, on WPF, WinUI and Avalonia. Each view model that shows texts subscribes on its own, so a view model no longer has to call down to its rows and tiles:
+
+```csharp
+public sealed class OperationTileViewModel : ViewModelBase
+{
+    public OperationTileViewModel()
+    {
+        // CultureManager is Atc.Wpf's; use your app's own event when it has one
+        CultureManager.UiCultureChanged += (_, _) => RaisePropertyChanged(string.Empty);
+    }
+
+    public string Status => Resources.Status_Ok;
+}
+```
+
+- `CultureManager.UiCultureChanged` in Atc.Wpf keeps no subscriber alive, so the view model needs no unsubscribe. For an event that holds on to its subscribers, use a [weak event listener](#-weak-event-listening).
+- On WinUI, a `{x:Bind}` binding follows `PropertyChanged` only with `Mode=OneWay` or `Mode=TwoWay`; its default is `OneTime`.
+- To leave the other bindings alone, raise `PropertyChanged` for the text properties by name instead.
+
+---
+
 ## 🪟 MainWindowViewModelBase
 
 `MainWindowViewModelBase` extends `ViewModelBase` with the lifecycle and chrome glue that almost every desktop app needs: a Loaded hook that auto-maximises when the window is at least as large as the screen, a Closing hook that drives orderly shutdown, an F11 fullscreen toggle, and an `ApplicationExitCommand` for menu / button binding. Each platform package ships its own implementation behind a shared interface (`IMainWindowViewModelBase`).
