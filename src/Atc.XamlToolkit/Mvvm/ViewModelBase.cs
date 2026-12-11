@@ -20,8 +20,9 @@ namespace Atc.XamlToolkit.Mvvm;
 /// </remarks>
 public abstract class ViewModelBase : ObservableValidator, IViewModelBase
 {
-    private bool isEnabled;
-    private bool isVisible;
+    // A view bound to a new view model is enabled and shown until the view model says otherwise.
+    private bool isEnabled = true;
+    private bool isVisible = true;
     private bool isBusy;
     private bool isDirty;
     private bool isSelected;

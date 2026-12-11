@@ -91,8 +91,13 @@ public sealed class UserPanelViewModel : ViewModelBase, IRecipient<GenericMessag
 |------------------|--------------|
 | `Register<TMessage>(recipient, keepTargetAlive = false)` | Registers `recipient.Receive` for `TMessage`. |
 | `Register<TMessage>(recipient, token, keepTargetAlive = false)` | The same, for messages sent with `token`. |
-| `Register<TMessage>(recipient, receiveDerivedMessagesToo, keepTargetAlive = false)` | The same, and also for messages derived from `TMessage`. |
+| `RegisterDerived<TMessage>(recipient, keepTargetAlive = false)` | Registers `recipient.Receive` for `TMessage` and the types derived from it. |
+| `RegisterDerived<TMessage>(recipient, token, keepTargetAlive = false)` | The same, for messages sent with `token`. |
 | `UnRegister<TMessage>(recipient)` | Removes the registration for `TMessage`. |
+
+> **A `bool` after the recipient means `keepTargetAlive`.** `Register<BaseMessage>(this, true)` keeps the recipient alive and does not deliver derived messages. To receive derived messages, call `RegisterDerived<BaseMessage>(this)`.
+>
+> **Upgrading from 4.2.0 or earlier:** the overload `Register<TMessage>(recipient, receiveDerivedMessagesToo, keepTargetAlive = false)` is removed, because a single `true` never reached it. Replace a call to it with `RegisterDerived<TMessage>(recipient, keepTargetAlive)`. A call with the argument named no longer compiles. A call with two `bool` values, such as `Register<BaseMessage>(this, true, false)`, still compiles, but now as the token overload with the token `true`, so it gets no messages sent without a token: replace it too.
 
 A class that implements `IRecipient<T>` for more than one message type must name the type: `MessengerInstance.Register<GenericMessage<User>>(this)`.
 

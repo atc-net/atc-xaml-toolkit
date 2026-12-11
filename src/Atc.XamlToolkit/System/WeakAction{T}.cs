@@ -145,13 +145,26 @@ public sealed class WeakAction<T> : WeakAction, IExecuteWithObject
     /// what type T represents.
     /// </summary>
     /// <param name="parameter">The parameter that will be passed to the action after
-    ///     being casted to T.</param>
+    ///     being casted to T. It can be <see langword="null"/> when T is a reference type or a
+    ///     nullable value type.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="parameter"/> is <see langword="null"/> and T is a value type that is not nullable.
+    /// </exception>
     public void ExecuteWithObject(object? parameter)
     {
-        ArgumentNullException.ThrowIfNull(parameter);
+        if (parameter is null)
+        {
+            // A boxed default is null for a reference type or a nullable value type.
+            if (default(T) is not null)
+            {
+                throw new ArgumentNullException(nameof(parameter));
+            }
 
-        var parameterCasted = (T)parameter;
-        Execute(parameterCasted);
+            Execute(default);
+            return;
+        }
+
+        Execute((T)parameter);
     }
 
     /// <summary>

@@ -71,6 +71,20 @@ public sealed class ViewModelBaseTests
     }
 
     [Fact]
+    public void NewViewModel_IsEnabledAndVisible_AndNotBusyDirtyOrSelected()
+    {
+        // Act - a view bound to a new view model is enabled and shown until the view model says otherwise.
+        var sut = new TestViewModel();
+
+        // Assert
+        Assert.True(sut.IsEnabled);
+        Assert.True(sut.IsVisible);
+        Assert.False(sut.IsBusy);
+        Assert.False(sut.IsDirty);
+        Assert.False(sut.IsSelected);
+    }
+
+    [Fact]
     public void ViewModelId_IsStablePerInstance_AndUniqueAcrossInstances()
     {
         // Arrange

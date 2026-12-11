@@ -46,6 +46,20 @@ The `Atc.XamlToolkit.Wpf`, `Atc.XamlToolkit.WinUI`, or `Atc.XamlToolkit.Avalonia
 
 ---
 
+## 🚦 Built-in state: `IsEnabled`, `IsVisible`, `IsBusy`, `IsDirty`, `IsSelected`
+
+`ViewModelBase` has five `bool` properties a view can bind to. Each raises `PropertyChanged` when it changes, and none is serialized (`[JsonIgnore]`).
+
+| Property | Starts as | Typical use |
+|----------|-----------|-------------|
+| `IsEnabled` | `true` | Bind a panel's `IsEnabled` to it. |
+| `IsVisible` | `true` | Bind a panel's visibility to it (through `BoolToVisibilityVisibleValueConverter` on WPF and WinUI). |
+| `IsBusy` | `false` | A busy indicator; see below. |
+| `IsDirty` | `false` | Unsaved changes; set by `UseIsDirty` and `[ObservableDtoViewModel]`. |
+| `IsSelected` | `false` | The selected item of a list of view models. |
+
+`IsEnabled` and `IsVisible` start as `true`: a view bound to a new view model is enabled and shown until the view model says otherwise. Up to version 4.2.0 they started as `false`.
+
 ## ⏳ Busy state: `SetIsBusy` and `WaitUntilNotBusy`
 
 `ViewModelBase` has an `IsBusy` property and two helpers for it:
