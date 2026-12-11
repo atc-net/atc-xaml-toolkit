@@ -22,7 +22,7 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
     protected CancellationTokenSource? cancellationTokenSource;
     private readonly List<CancellationTokenSource> runningTokenSources = [];
-    private int executionCount;
+    private readonly AsyncExecutionCount executionCount = new();
 
     /// <summary>
     /// Gets a value indicating whether the command is currently executing.
@@ -296,10 +296,12 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
             }
         }
 
-        BeginExecution();
-
         try
         {
+            // Inside the try: when an IsExecuting or CanExecuteChanged handler throws as the run
+            // starts, the finally still ends the run, so the command does not stay executing.
+            BeginExecution();
+
             if (executeWithCancellation is not null)
             {
                 await executeWithCancellation(parameter, runTokenSource!.Token).ConfigureAwait(true);
@@ -362,24 +364,22 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
 
     private void BeginExecution()
     {
-        if (Interlocked.Increment(ref executionCount) != 1)
+        if (!executionCount.Begin(ref isExecuting))
         {
             return;
         }
 
-        isExecuting = true;
         OnPropertyChanged(nameof(IsExecuting));
         RaiseCanExecuteChanged();
     }
 
     private void EndExecution()
     {
-        if (Interlocked.Decrement(ref executionCount) != 0)
+        if (!executionCount.End(ref isExecuting))
         {
             return;
         }
 
-        isExecuting = false;
         OnPropertyChanged(nameof(IsExecuting));
         RaiseCanExecuteChanged();
     }

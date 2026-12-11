@@ -16,6 +16,7 @@ namespace Atc.XamlToolkit.Command;
 /// </remarks>
 public class RelayCommandAsync<T> : RelayCommandAsyncBase<T>
 {
+    private readonly CanExecuteChangedEvent canExecuteChanged = new();
     private readonly DispatcherQueue? dispatcherQueue;
 
     /// <summary>
@@ -99,14 +100,18 @@ public class RelayCommandAsync<T> : RelayCommandAsyncBase<T>
     /// <summary>
     /// Occurs when changes occur that affect whether the command should execute.
     /// </summary>
-    public override event EventHandler? CanExecuteChanged;
+    public override event EventHandler? CanExecuteChanged
+    {
+        add => canExecuteChanged.Add(value);
+        remove => canExecuteChanged.Remove(value);
+    }
 
     /// <summary>
     /// Raises the <see cref="CanExecuteChanged"/> event.
     /// </summary>
     public override void RaiseCanExecuteChanged()
     {
-        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        canExecuteChanged.Raise(this);
     }
 
     /// <inheritdoc />

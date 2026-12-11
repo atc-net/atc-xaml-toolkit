@@ -74,7 +74,7 @@ The `OperationCanceledException` catch in `Execute` sits **before** the handler 
 
 ### Parameter-conversion failures **are** routed
 
-When you bind `CommandParameter="abc"` to a typed `IRelayCommandAsync<int>`, the toolkit tries to `Convert.ChangeType` the string. On failure (`InvalidCastException`, `FormatException`, `OverflowException`) it routes the conversion exception through your handler:
+When you bind `CommandParameter="abc"` to a typed `IRelayCommandAsync<int>`, the toolkit tries to `Convert.ChangeType` the string (for a type such as `Guid` or `TimeSpan`, its `TypeConverter`). On failure (`InvalidCastException`, `FormatException`, `OverflowException`) it routes the conversion exception through your handler:
 
 ```csharp
 public IRelayCommandAsync<int> ParseCommand { get; }

@@ -58,7 +58,7 @@ private void Delete(Customer customer)
 
 The toolkit converts the `object?` parameter from the binding to `T` via `IConvertible` when possible. Conversion failures (overflow, wrong type, bad format) are caught — the command becomes a no-op rather than throwing — and async commands additionally route the conversion exception through the registered `IErrorHandler`.
 
-Text is converted with the invariant culture, as XAML literals are (`CommandParameter="1.5"` is 1.5 on every machine). Enum and nullable value types are supported (`"Edit"` for a `RelayCommand<Mode>`, `"5"` for a `RelayCommand<int?>`). `CanExecute` converts the parameter the same way as `Execute`. A parameter of another type that cannot be converted to `T` is ignored.
+Text is converted with the invariant culture, as XAML literals are (`CommandParameter="1.5"` is 1.5 on every machine). Enum and nullable value types are supported (`"Edit"` for a `RelayCommand<Mode>`, `"5"` for a `RelayCommand<int?>`). Text for `Guid`, `TimeSpan`, `Uri`, `DateTimeOffset` and other types with a `TypeConverter` that reads text is converted by that converter (`CommandParameter="7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6"` for a `[RelayCommand] void Open(Guid id)`). `CanExecute` converts the parameter the same way as `Execute`. A parameter of another type that cannot be converted to `T` is ignored.
 
 **Null pass-through.** When the binding evaluates to `null` and `T` is a reference type, the toolkit invokes your delegate with `null`. The .NET runtime cannot distinguish `Customer` from `Customer?` (both resolve to the same `Type`), so the toolkit can't conditionally skip execution based on declared nullability — guard the parameter inside your delegate if `null` is unsafe. When `T` is a value type, a null parameter is replaced with `default(T)`.
 
@@ -134,7 +134,9 @@ public partial class ConnectionViewModel : ViewModelBase
 }
 ```
 
-On WPF, `RaiseCanExecuteChanged()` calls `CommandManager.InvalidateRequerySuggested()`, which makes WPF re-read every command, not only this one. On WinUI and Avalonia it raises the event on the calling thread, so call it on the UI thread.
+On WPF, `RaiseCanExecuteChanged()` calls `CommandManager.InvalidateRequerySuggested()`, which makes WPF re-read every command, not only this one.
+
+`RaiseCanExecuteChanged()` can be called from any thread, on all three platforms. A call from another thread, such as a background callback, a `[NotifyCanExecuteChangedFor]` property set there, or the end of an async command awaited on a worker, is queued to the dispatcher of the thread the button subscribed on, normally the UI thread, and the button is updated there. On the UI thread itself, WinUI and Avalonia raise the event before the call returns; WPF raises it a moment later, when the dispatcher is idle.
 
 Write the same calls for all three platforms. Code that works on WPF only because the next mouse click re-reads every command does not work on WinUI or Avalonia.
 

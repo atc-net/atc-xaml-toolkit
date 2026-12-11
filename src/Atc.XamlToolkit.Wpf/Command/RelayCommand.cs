@@ -8,7 +8,7 @@ namespace Atc.XamlToolkit.Command;
 /// </summary>
 public sealed class RelayCommand : RelayCommandBase
 {
-    private EventHandler requerySuggestedLocal = null!;
+    private readonly CanExecuteChangedEvent canExecuteChanged = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RelayCommand"/> class that can always execute.
@@ -38,56 +38,24 @@ public sealed class RelayCommand : RelayCommandBase
     {
         add
         {
-            if (wfCanExecute is null)
+            if (wfCanExecute is not null)
             {
-                return;
+                canExecuteChanged.Add(value);
             }
-
-            EventHandler handler2;
-            var canExecuteChanged = requerySuggestedLocal;
-
-            do
-            {
-                handler2 = canExecuteChanged;
-                var handler3 = (EventHandler)Delegate.Combine(handler2, value);
-                canExecuteChanged = Interlocked.CompareExchange(
-                    ref requerySuggestedLocal,
-                    handler3,
-                    handler2);
-            }
-            while (canExecuteChanged != handler2);
-
-            CommandManager.RequerySuggested += value;
         }
 
         remove
         {
-            if (wfCanExecute is null)
+            if (wfCanExecute is not null)
             {
-                return;
+                canExecuteChanged.Remove(value);
             }
-
-            EventHandler handler2;
-            var canExecuteChanged = requerySuggestedLocal;
-
-            do
-            {
-                handler2 = canExecuteChanged;
-                var handler3 = (EventHandler)Delegate.Remove(handler2, value)!;
-                canExecuteChanged = Interlocked.CompareExchange(
-                    ref requerySuggestedLocal,
-                    handler3,
-                    handler2);
-            }
-            while (canExecuteChanged != handler2);
-
-            CommandManager.RequerySuggested -= value;
         }
     }
 
     /// <inheritdoc />
     public override void RaiseCanExecuteChanged()
     {
-        CommandManager.InvalidateRequerySuggested();
+        canExecuteChanged.Raise();
     }
 }

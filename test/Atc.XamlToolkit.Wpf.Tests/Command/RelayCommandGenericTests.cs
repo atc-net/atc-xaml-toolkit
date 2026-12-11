@@ -233,6 +233,126 @@ public sealed class RelayCommandGenericTests
     }
 
     [Fact]
+    public void Execute_ConvertsStringParameter_ToAGuid()
+    {
+        // Arrange - CommandParameter="7f2c1e0a-..." on a [RelayCommand] void Open(Guid id)
+        Guid? actual = null;
+        var command = new RelayCommand<Guid>(value => actual = value);
+
+        // Act
+        command.Execute("7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6");
+
+        // Assert
+        Assert.Equal(new Guid("7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6"), actual);
+    }
+
+    [Fact]
+    public void Execute_ConvertsStringParameter_ToANullableGuid()
+    {
+        // Arrange
+        Guid? actual = null;
+        var command = new RelayCommand<Guid?>(value => actual = value);
+
+        // Act
+        command.Execute("7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6");
+
+        // Assert
+        Assert.Equal(new Guid("7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6"), actual);
+    }
+
+    [Fact]
+    public void Execute_ConvertsStringParameter_ToATimeSpan_WithInvariantCulture()
+    {
+        // Arrange
+        var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("da-DK");
+
+        try
+        {
+            TimeSpan? actual = null;
+            var command = new RelayCommand<TimeSpan>(value => actual = value);
+
+            // Act
+            command.Execute("1.02:03:04.5");
+
+            // Assert
+            Assert.Equal(new TimeSpan(1, 2, 3, 4, 500), actual);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("https://example.com/orders/42")]
+    [InlineData("orders/42")]
+    public void Execute_ConvertsStringParameter_ToAUri(string text)
+    {
+        // Arrange
+        Uri? actual = null;
+        var command = new RelayCommand<Uri>(value => actual = value);
+
+        // Act
+        command.Execute(text);
+
+        // Assert
+        Assert.Equal(new Uri(text, UriKind.RelativeOrAbsolute), actual);
+    }
+
+    [Fact]
+    public void Execute_ConvertsStringParameter_ToADateTimeOffset()
+    {
+        // Arrange
+        DateTimeOffset? actual = null;
+        var command = new RelayCommand<DateTimeOffset>(value => actual = value);
+
+        // Act
+        command.Execute("2026-12-11T10:30:00+01:00");
+
+        // Assert
+        Assert.Equal(new DateTimeOffset(2026, 12, 11, 10, 30, 0, TimeSpan.FromHours(1)), actual);
+    }
+
+    [Fact]
+    public void CanExecute_ConvertsStringParameter_ToAGuid()
+    {
+        // Arrange
+        Guid? passed = null;
+        var command = new RelayCommand<Guid>(
+            _ => { },
+            value =>
+            {
+                passed = value;
+                return true;
+            });
+
+        // Act
+        var canExecute = command.CanExecute("7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6");
+
+        // Assert
+        Assert.True(canExecute);
+        Assert.Equal(new Guid("7f2c1e0a-3b4d-4c5e-8f60-718293a4b5c6"), passed);
+    }
+
+    [Theory]
+    [InlineData("not a guid")]
+    [InlineData("")]
+    public void Execute_DoesNotRunOrThrow_WhenTheTextIsNotAGuid(string text)
+    {
+        // Arrange
+        var executed = false;
+        var command = new RelayCommand<Guid>(_ => executed = true);
+
+        // Act
+        var exception = Record.Exception(() => command.Execute(text));
+
+        // Assert
+        Assert.Null(exception);
+        Assert.False(executed);
+    }
+
+    [Fact]
     public void Execute_ConvertsStringParameter_ToNullableValueType()
     {
         // Arrange
