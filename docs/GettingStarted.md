@@ -2,6 +2,12 @@
 
 This guide will help you get started with Atc.XamlToolkit for building MVVM applications in WPF, WinUI, or Avalonia.
 
+## Requirements
+
+- The .NET SDK 10.0.400 or later, or Visual Studio 2026 18.9 or later. The source generators run in the C# compiler, and they need the compiler of that SDK or later.
+- With an older SDK or Visual Studio, the generators do not run. The build reports warning **CS9057**: "The analyzer assembly '...Atc.XamlToolkit.SourceGenerators.dll' references version '5.9.0.0' of the compiler, which is newer than the currently running version '...'". It is easy to miss, because errors for every generated member follow it, such as CS0103 "The name 'SaveCommand' does not exist in the current context".
+- `dotnet --version` shows the SDK in use. A `global.json` in the repository can pin an older one; raise its `version` or its `rollForward`.
+
 ## Installation
 
 ### For WPF Projects

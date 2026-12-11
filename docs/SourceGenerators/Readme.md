@@ -68,6 +68,7 @@ The generated files write every type they use with `global::` and its namespace 
 
 ## Common pitfalls
 
+- **Nothing is generated, and the build reports CS9057** — the compiler is older than the generators need: they need the .NET SDK 10.0.400 or later, or Visual Studio 2026 18.9 or later. The warning is followed by errors for each generated member (CS0103 "The name 'SaveCommand' does not exist", missing properties), which are easy to take for the real problem. See [Requirements](../GettingStarted.md#requirements).
 - **Class isn't `partial`** — every generator emits a partial class, so a class that is not `partial` gets no generated code. The generators report it as `AtcXamlToolkit0002`, for view model attributes and for the framework-element attributes (`[DependencyProperty]`, `[AttachedProperty]`, `[RoutedEvent]`, `[DefaultStyleKey]`, `[TemplatePartField]`).
 - **Field rules for `[DependencyProperty]`, `[StyledProperty]`, `[AttachedProperty]` and `[RoutedEvent]`** — the field must be `private` and start with a lower-case letter or an underscore. Other fields are skipped and reported as `AtcXamlToolkit0003` / `0004`, also in a property template. A `[RoutedEvent]` field must also be a `RoutedEvent`, and its name must not end with `Event`, which the generated field adds; such a field is reported as `AtcXamlToolkit0013`.
 - **Field naming for `[ObservableProperty]`** — fields must be camelCase (`firstName`); the generator produces PascalCase properties (`FirstName`). Validation attributes can sit on either the field or the generated property.
