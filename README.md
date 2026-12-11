@@ -363,7 +363,7 @@ public partial class MainViewModel : ViewModelBase
 
 ## Requirements
 
-- [.NET >= 10.0.400 - SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), or Visual Studio 2026 18.9 or later: the source generators need its C# compiler
+- [.NET >= 10.0.400 - SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), or Visual Studio 2026 18.9 or later: the source generators need its C# compiler. With an older one the build reports warning CS9057 and generates nothing, see [Requirements](docs/GettingStarted.md#requirements)
 - [.NET 10 - Runtime for Avalonia](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 - [.NET 10 - Desktop Runtime for WPF](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 - [.NET 10 - Desktop Runtime for WinUI 3](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
