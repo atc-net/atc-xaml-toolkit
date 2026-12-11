@@ -9,6 +9,8 @@ namespace Atc.XamlToolkit.Command;
 /// <typeparam name="T">The type of the command parameter.</typeparam>
 public class RelayCommandAsync<T> : RelayCommandAsyncBase<T>
 {
+    private readonly CanExecuteChangedEvent canExecuteChanged = new();
+
     /// <summary>
     /// Initializes a new instance of the <see cref="RelayCommandAsync{T}"/> class that can always execute.
     /// </summary>
@@ -72,13 +74,17 @@ public class RelayCommandAsync<T> : RelayCommandAsyncBase<T>
     /// <summary>
     /// Occurs when changes occur that affect whether the command should execute.
     /// </summary>
-    public override event EventHandler? CanExecuteChanged;
+    public override event EventHandler? CanExecuteChanged
+    {
+        add => canExecuteChanged.Add(value);
+        remove => canExecuteChanged.Remove(value);
+    }
 
     /// <summary>
     /// Raises the <see cref="CanExecuteChanged"/> event.
     /// </summary>
     public override void RaiseCanExecuteChanged()
     {
-        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        canExecuteChanged.Raise(this);
     }
 }

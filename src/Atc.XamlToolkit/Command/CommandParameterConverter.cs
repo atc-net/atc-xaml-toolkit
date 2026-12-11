@@ -6,11 +6,16 @@ namespace Atc.XamlToolkit.Command;
 /// </summary>
 internal static class CommandParameterConverter
 {
+    private static readonly ConcurrentDictionary<Type, TypeConverter?> TextConverters = new();
+
     /// <summary>
     /// Converts <paramref name="parameter"/> to <typeparamref name="T"/> when it is an
     /// <see cref="IConvertible"/> of another type; otherwise returns it unchanged.
     /// Text is read with the invariant culture, as XAML literals are culture-invariant.
-    /// Enum and <see cref="Nullable{T}"/> parameter types are supported.
+    /// Enum and <see cref="Nullable{T}"/> parameter types are supported, and text for a type that is
+    /// not <see cref="IConvertible"/> (<see cref="Guid"/>, <see cref="TimeSpan"/>, <see cref="Uri"/>,
+    /// <see cref="DateTimeOffset"/>, a type with a <see cref="TypeConverterAttribute"/>) is read by the
+    /// type's <see cref="TypeConverter"/>.
     /// </summary>
     /// <typeparam name="T">The command parameter type.</typeparam>
     /// <param name="parameter">The raw command parameter.</param>
@@ -20,12 +25,25 @@ internal static class CommandParameterConverter
     /// <exception cref="OverflowException">The parameter is out of the range of <typeparamref name="T"/>.</exception>
     public static object? Convert<T>(object? parameter)
     {
-        if (parameter is null or T or not IConvertible)
+        if (parameter is null or T)
         {
             return parameter;
         }
 
         var targetType = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+
+        // A XAML CommandParameter is text. A type Convert.ChangeType cannot make from text is read
+        // by its type converter, with the invariant culture, as XAML reads it.
+        if (parameter is string text &&
+            GetTextConverter(targetType) is { } textConverter)
+        {
+            return ConvertFromText(textConverter, text, targetType);
+        }
+
+        if (parameter is not IConvertible)
+        {
+            return parameter;
+        }
 
         return targetType.IsEnum
             ? ConvertToEnum(targetType, parameter)
@@ -88,6 +106,42 @@ internal static class CommandParameterConverter
 
         var text = value.ToString()!;
         return text.Length > 0 && !char.IsDigit(text[0]) && text[0] != '-';
+    }
+
+    // The type converter of a type that is neither an enum nor IConvertible, when it reads text.
+    private static TypeConverter? GetTextConverter(Type targetType)
+    {
+        if (targetType.IsEnum ||
+            typeof(IConvertible).IsAssignableFrom(targetType))
+        {
+            return null;
+        }
+
+        return TextConverters.GetOrAdd(targetType, CreateTextConverter);
+    }
+
+    private static TypeConverter? CreateTextConverter(Type targetType)
+    {
+        var converter = TypeDescriptor.GetConverter(targetType);
+        return converter.CanConvertFrom(typeof(string))
+            ? converter
+            : null;
+    }
+
+    private static object? ConvertFromText(
+        TypeConverter converter,
+        string text,
+        Type targetType)
+    {
+        try
+        {
+            return converter.ConvertFromInvariantString(text);
+        }
+        catch (Exception ex) when (ex is not FormatException)
+        {
+            // Type converters differ in what they throw: ArgumentException, NotSupportedException, ...
+            throw new FormatException($"'{text}' is not a {targetType.Name}.", ex);
+        }
     }
 
     /// <summary>

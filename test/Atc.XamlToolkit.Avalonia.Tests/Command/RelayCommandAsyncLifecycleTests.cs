@@ -175,4 +175,94 @@ public sealed class RelayCommandAsyncLifecycleTests
         errorHandler.DidNotReceive().HandleError(Arg.Any<Exception>());
         Assert.False(command.IsExecuting);
     }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenAnIsExecutingHandlerThrowsAsTheRunStarts_EndsTheRun_AndTheCommandCanRunAgain()
+    {
+        var runs = 0;
+        using var command = new RelayCommandAsync(_ =>
+        {
+            runs++;
+            return Task.CompletedTask;
+        });
+        ThrowOnFirstIsExecutingChange(command);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => command.ExecuteAsync(null));
+
+        Assert.False(command.IsExecuting);
+        Assert.True(command.CanExecute(null));
+        Assert.Null(Record.Exception(command.Cancel));
+
+        await command.ExecuteAsync(null);
+
+        Assert.Equal(1, runs);
+        Assert.False(command.IsExecuting);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenAnIsExecutingHandlerThrowsAsTheRunStarts_EndsTheRun_AndTheCommandCanRunAgain_Generic()
+    {
+        var runs = 0;
+        using var command = new RelayCommandAsync<int>((_, _) =>
+        {
+            runs++;
+            return Task.CompletedTask;
+        });
+        ThrowOnFirstIsExecutingChange(command);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => command.ExecuteAsync(1));
+
+        Assert.False(command.IsExecuting);
+        Assert.True(command.CanExecute(1));
+        Assert.Null(Record.Exception(command.Cancel));
+
+        await command.ExecuteAsync(1);
+
+        Assert.Equal(1, runs);
+        Assert.False(command.IsExecuting);
+    }
+
+    // A guard rather than a reproduction: the window between the count and the flag is a few
+    // instructions wide, so the race this covers shows only now and then without the fix.
+    [Fact]
+    public async Task IsExecuting_IsTrueWhileARunIsInProgress_WhenRunsStartAndEndOnSeveralThreads()
+    {
+        var sawNotExecuting = 0;
+        RelayCommandAsync? command = null;
+        command = new RelayCommandAsync(async () =>
+        {
+            await Task.Yield();
+
+            if (!command!.IsExecuting)
+            {
+                Interlocked.Exchange(ref sawNotExecuting, 1);
+            }
+        });
+
+        using (command)
+        {
+            var runs = Enumerable
+                .Range(0, 2000)
+                .Select(_ => Task.Run(() => command.ExecuteAsync(null), TestContext.Current.CancellationToken));
+
+            await Task.WhenAll(runs);
+
+            Assert.Equal(0, sawNotExecuting);
+            Assert.False(command.IsExecuting);
+        }
+    }
+
+    private static void ThrowOnFirstIsExecutingChange(
+        INotifyPropertyChanged command)
+    {
+        var armed = true;
+        command.PropertyChanged += (_, e) =>
+        {
+            if (armed && e.PropertyName == "IsExecuting")
+            {
+                armed = false;
+                throw new InvalidOperationException("A handler failed.");
+            }
+        };
+    }
 }

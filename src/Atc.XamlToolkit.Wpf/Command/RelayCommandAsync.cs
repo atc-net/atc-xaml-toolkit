@@ -7,7 +7,7 @@ namespace Atc.XamlToolkit.Command;
 /// </summary>
 public class RelayCommandAsync : RelayCommandAsyncBase
 {
-    private EventHandler requerySuggestedLocal = null!;
+    private readonly CanExecuteChangedEvent canExecuteChanged = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RelayCommandAsync"/> class that can always execute.
@@ -74,48 +74,13 @@ public class RelayCommandAsync : RelayCommandAsyncBase
     /// </summary>
     public override event EventHandler? CanExecuteChanged
     {
-        add
-        {
-            EventHandler handler2;
-            var canExecuteChanged = requerySuggestedLocal;
-
-            do
-            {
-                handler2 = canExecuteChanged;
-                var handler3 = (EventHandler)Delegate.Combine(handler2, value);
-                canExecuteChanged = Interlocked.CompareExchange(
-                    ref requerySuggestedLocal,
-                    handler3,
-                    handler2);
-            }
-            while (canExecuteChanged != handler2);
-
-            CommandManager.RequerySuggested += value;
-        }
-
-        remove
-        {
-            EventHandler handler2;
-            var canExecuteChanged = requerySuggestedLocal;
-
-            do
-            {
-                handler2 = canExecuteChanged;
-                var handler3 = (EventHandler)Delegate.Remove(handler2, value)!;
-                canExecuteChanged = Interlocked.CompareExchange(
-                    ref requerySuggestedLocal,
-                    handler3,
-                    handler2);
-            }
-            while (canExecuteChanged != handler2);
-
-            CommandManager.RequerySuggested -= value;
-        }
+        add => canExecuteChanged.Add(value);
+        remove => canExecuteChanged.Remove(value);
     }
 
     /// <inheritdoc />
     public override void RaiseCanExecuteChanged()
     {
-        CommandManager.InvalidateRequerySuggested();
+        canExecuteChanged.Raise();
     }
 }
