@@ -39,12 +39,15 @@ public partial class MainViewModel : ViewModelBase
     private string userName = "Guest";
 
     [ObservableProperty]
+    private string greeting = string.Empty;
+
+    [ObservableProperty]
     private bool isLoading;
 
     [RelayCommand]
     private void SayHello()
     {
-        MessageBox.Show($"Hello, {UserName}!");
+        Greeting = $"Hello, {UserName}!";
     }
 
     [RelayCommand]
@@ -73,6 +76,7 @@ public partial class MainViewModel : ViewModelBase
 <Window x:Class="MyApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:atcToolkitValueConverters="clr-namespace:Atc.XamlToolkit.ValueConverters;assembly=Atc.XamlToolkit.Wpf"
         xmlns:viewModels="clr-namespace:MyApp.ViewModels"
         Title="My App" Height="300" Width="400">
 
@@ -89,6 +93,9 @@ public partial class MainViewModel : ViewModelBase
                 Command="{Binding SayHelloCommand}"
                 Margin="0,0,0,10" />
 
+        <TextBlock Text="{Binding Greeting}"
+                   Margin="0,0,0,10" />
+
         <Button Content="Load Data"
                 Command="{Binding LoadDataAsyncCommand}"
                 Margin="0,0,0,10" />
@@ -96,43 +103,61 @@ public partial class MainViewModel : ViewModelBase
         <ProgressBar IsIndeterminate="True"
                      Height="20"
                      Visibility="{Binding IsLoading,
-                                         Converter={StaticResource BoolToVisibilityConverter}}" />
+                                         Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
     </StackPanel>
 </Window>
 ```
 
 **For WinUI:**
 
+A WinUI 3 `Window` has no `DataContext` and no `Resources`. Expose the view model as a property of the window and bind to it with `{x:Bind}`:
+
 ```xml
 <Window x:Class="MyApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:viewModels="using:MyApp.ViewModels"
         Title="My App">
-
-    <Window.DataContext>
-        <viewModels:MainViewModel />
-    </Window.DataContext>
 
     <StackPanel Margin="20">
         <TextBlock Text="User Name:" />
-        <TextBox Text="{Binding UserName, Mode=TwoWay}"
+        <TextBox Text="{x:Bind ViewModel.UserName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  Margin="0,5,0,10" />
 
         <Button Content="Say Hello"
-                Command="{Binding SayHelloCommand}"
+                Command="{x:Bind ViewModel.SayHelloCommand}"
                 Margin="0,0,0,10" />
 
+        <TextBlock Text="{x:Bind ViewModel.Greeting, Mode=OneWay}"
+                   Margin="0,0,0,10" />
+
         <Button Content="Load Data"
-                Command="{Binding LoadDataAsyncCommand}"
+                Command="{x:Bind ViewModel.LoadDataAsyncCommand}"
                 Margin="0,0,0,10" />
 
         <ProgressBar IsIndeterminate="True"
                      Height="20"
-                     Visibility="{Binding IsLoading,
-                                         Converter={StaticResource BoolToVisibilityConverter}}" />
+                     Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
     </StackPanel>
 </Window>
+```
+
+`{x:Bind}` turns a `bool` into a `Visibility` by itself. A converter in `{x:Bind}` (`Converter={StaticResource ...}`) does not compile directly in a `Window`; use converters in a `Page` or a `UserControl` (see [Using Value Converters](#using-value-converters)).
+
+```csharp
+using Microsoft.UI.Xaml;
+using MyApp.ViewModels;
+
+namespace MyApp;
+
+public sealed partial class MainWindow : Window
+{
+    public MainWindow()
+    {
+        InitializeComponent();
+    }
+
+    public MainViewModel ViewModel { get; } = new();
+}
 ```
 
 **For Avalonia:**
@@ -146,9 +171,9 @@ public partial class MainViewModel : ViewModelBase
         Title="My App"
         Width="400" Height="300">
 
-    <Design.DataContext>
+    <Window.DataContext>
         <vm:MainViewModel />
-    </Design.DataContext>
+    </Window.DataContext>
 
     <StackPanel Margin="20">
         <TextBlock Text="User Name:" />
@@ -158,6 +183,9 @@ public partial class MainViewModel : ViewModelBase
         <Button Content="Say Hello"
                 Command="{Binding SayHelloCommand}"
                 Margin="0,0,0,10" />
+
+        <TextBlock Text="{Binding Greeting}"
+                   Margin="0,0,0,10" />
 
         <Button Content="Load Data"
                 Command="{Binding LoadDataAsyncCommand}"
@@ -170,14 +198,17 @@ public partial class MainViewModel : ViewModelBase
 </Window>
 ```
 
+`<Design.DataContext>` sets the view model for the designer only. Set the runtime `DataContext` as above, or in code.
+
 ### What Just Happened?
 
 The source generators automatically created:
 
 1. **UserName Property** - Full property with INotifyPropertyChanged
-2. **IsLoading Property** - Full property with INotifyPropertyChanged
-3. **SayHelloCommand** - RelayCommand that calls SayHello()
-4. **LoadDataAsyncCommand** - RelayCommandAsync that calls LoadDataAsync()
+2. **Greeting Property** - Full property with INotifyPropertyChanged
+3. **IsLoading Property** - Full property with INotifyPropertyChanged
+4. **SayHelloCommand** - RelayCommand that calls SayHello()
+5. **LoadDataAsyncCommand** - RelayCommandAsync that calls LoadDataAsync(). The command name keeps `Async`: it is the method name plus `Command`.
 
 No boilerplate code required! 🎉
 
@@ -230,13 +261,21 @@ public partial class MyViewModel : ViewModelBase
 }
 ```
 
+The generated command keeps `Async` in its name: `SaveAsync()` gives `SaveAsyncCommand`.
+
+```xml
+<Button Content="Save"
+        Command="{Binding SaveAsyncCommand}" />
+```
+
 ### Commands with CanExecute
 
 ```csharp
 public partial class MyViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private string userName;
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string userName = string.Empty;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
@@ -251,7 +290,14 @@ public partial class MyViewModel : ViewModelBase
 }
 ```
 
-The command automatically refreshes when `UserName` changes!
+`[NotifyCanExecuteChangedFor]` calls `SaveCommand.RaiseCanExecuteChanged()` each time `UserName` changes, so the button follows the text on WPF, WinUI and Avalonia. `DependentCommandNames` on `[ObservableProperty]` does the same (see [Notify Commands](#notify-commands)).
+
+Without it, the command is not re-read when `UserName` changes:
+
+- **WPF**: the commands listen to `CommandManager.RequerySuggested`, which WPF raises on keyboard and mouse input and focus changes. A value set from code, for example after an `await`, may leave the button in the wrong state until the next input.
+- **WinUI and Avalonia**: `CanExecute` is read again only when the command raises `CanExecuteChanged`, that is through `DependentCommandNames`, `[NotifyCanExecuteChangedFor]` or a call to `RaiseCanExecuteChanged()`.
+
+To refresh a command by hand, call `SaveCommand.RaiseCanExecuteChanged()`.
 
 ## Property Dependencies
 
@@ -327,13 +373,15 @@ public class InventoryViewModel : ViewModelBase
         // Update inventory
     }
 
-    protected override void Cleanup()
+    public override void Cleanup()
     {
-        Messenger.Default.Unregister(this);
+        Messenger.Default.UnRegister(this);
         base.Cleanup();
     }
 }
 ```
+
+`ViewModelBase.Cleanup()` already calls `MessengerInstance.UnRegister(this)`. `MessengerInstance` is `Messenger.Default` unless you pass another messenger to the constructor. Call `Cleanup()` when the view model is no longer used.
 
 ## Using Value Converters
 
@@ -347,7 +395,25 @@ xmlns:converters="clr-namespace:Atc.XamlToolkit.ValueConverters;assembly=Atc.Xam
                                Converter={x:Static converters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 ```
 
+### In WinUI
+
+WinUI XAML has no `x:Static`. Declare the converter as a resource:
+
+```xml
+xmlns:converters="using:Atc.XamlToolkit.ValueConverters"
+
+<Page.Resources>
+    <converters:BoolToVisibilityVisibleValueConverter x:Key="BoolToVisibilityVisibleValueConverter" />
+</Page.Resources>
+
+<TextBlock Text="Data loaded!"
+           Visibility="{x:Bind ViewModel.IsDataLoaded, Mode=OneWay,
+                               Converter={StaticResource BoolToVisibilityVisibleValueConverter}}" />
+```
+
 ### In Avalonia
+
+Avalonia controls have a `bool` `IsVisible` property instead of `Visibility`, so on Avalonia the `...ToVisibility...` converters return `bool`:
 
 ```xml
 xmlns:converters="clr-namespace:Atc.XamlToolkit.ValueConverters;assembly=Atc.XamlToolkit.Avalonia"
@@ -362,17 +428,18 @@ xmlns:converters="clr-namespace:Atc.XamlToolkit.ValueConverters;assembly=Atc.Xam
 ### Dependency Properties (WPF & WinUI 3)
 
 ```csharp
+[DependencyProperty<string>("Title", DefaultValue = "Untitled")]
+[DependencyProperty<bool>("IsExpanded", DefaultValue = true)]
 public partial class CustomControl : UserControl
 {
     public CustomControl()
     {
         InitializeComponent();
     }
-
-    [DependencyProperty<string>("Title", DefaultValue = "Untitled")]
-    [DependencyProperty<bool>("IsExpanded", DefaultValue = true)]
 }
 ```
+
+The generic attributes go on the class. You can also put `[DependencyProperty]` on a private field, such as `private string title;`.
 
 **Note:** WinUI 3 uses simpler `PropertyMetadata` and doesn't support advanced WPF features like `CoerceValueCallback` or `ValidateValueCallback`.
 
@@ -471,14 +538,14 @@ public partial class MyViewModel : ViewModelBase
 
 - Private fields should be camelCase: `userName`
 - Generated properties will be PascalCase: `UserName`
-- Commands get "Command" suffix: `SaveCommand`
+- Commands get "Command" suffix: `Save()` gives `SaveCommand`, and `SaveAsync()` gives `SaveAsyncCommand` (the `Async` stays)
 
 ### 3. Always Unregister Messages
 
 ```csharp
-protected override void Cleanup()
+public override void Cleanup()
 {
-    Messenger.Default.Unregister(this);
+    Messenger.Default.UnRegister(this);
     base.Cleanup();
 }
 ```
@@ -491,6 +558,8 @@ private void Save() { }
 
 private bool CanSave() => /* condition */;
 ```
+
+Add `[NotifyCanExecuteChangedFor(nameof(SaveCommand))]` or `DependentCommandNames` to the fields that `CanSave` reads, so the command is re-read when they change.
 
 ### 5. Notify Dependencies
 
@@ -507,6 +576,13 @@ private string firstName;
 ```csharp
 public partial class DataViewModel : ViewModelBase
 {
+    private readonly IItemService itemService;
+
+    public DataViewModel(IItemService itemService)
+    {
+        this.itemService = itemService;
+    }
+
     [ObservableProperty]
     private bool isLoading;
 
@@ -520,7 +596,7 @@ public partial class DataViewModel : ViewModelBase
 
         try
         {
-            var data = await .GetAllAsync();
+            var data = await itemService.GetAllAsync();
             Items.Clear();
             foreach (var item in data)
             {
@@ -540,10 +616,10 @@ public partial class DataViewModel : ViewModelBase
 ```csharp
 public partial class FormViewModel : ViewModelBase
 {
-    [ObservableProperty(DependentCommandNames = [nameof(SubmitCommand)])]
+    [ObservableProperty(DependentCommandNames = [nameof(SubmitAsyncCommand)])]
     private string email;
 
-    [ObservableProperty(DependentCommandNames = [nameof(SubmitCommand)])]
+    [ObservableProperty(DependentCommandNames = [nameof(SubmitAsyncCommand)])]
     private string password;
 
     [RelayCommand(CanExecute = nameof(CanSubmit))]
@@ -607,6 +683,7 @@ Now that you've got the basics, explore these topics:
 Check out the sample projects in the repository:
 
 - **Atc.XamlToolkit.WpfSample** - WPF sample application
+- **Atc.XamlToolkit.WinUISample** - WinUI 3 sample application
 - **Atc.XamlToolkit.AvaloniaSample** - Avalonia sample application
 
 These samples demonstrate real-world usage of all features.

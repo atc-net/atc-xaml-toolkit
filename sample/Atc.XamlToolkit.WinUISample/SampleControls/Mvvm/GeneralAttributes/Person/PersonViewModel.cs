@@ -55,4 +55,19 @@ public partial class PersonViewModel : ViewModelBase
 
     public string ThePropertyError
         => GetErrors(nameof(TheProperty)).Cast<string>().FirstOrDefault() ?? string.Empty;
+
+    // x:Bind re-reads a property only when PropertyChanged names it, and a WinUI
+    // command re-reads CanExecute only when it raises CanExecuteChanged.
+    // Both are refreshed here whenever the validation errors change.
+    protected override void OnErrorsChanged(string propertyName)
+    {
+        base.OnErrorsChanged(propertyName);
+
+        RaisePropertyChanged(nameof(FirstNameError));
+        RaisePropertyChanged(nameof(LastNameError));
+        RaisePropertyChanged(nameof(AgeError));
+        RaisePropertyChanged(nameof(EmailError));
+        RaisePropertyChanged(nameof(ThePropertyError));
+        SaveCommand.RaiseCanExecuteChanged();
+    }
 }

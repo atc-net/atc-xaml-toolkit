@@ -18,6 +18,8 @@ When building custom controls or ViewModels, you often need different behavior i
 ### API
 
 ```csharp
+namespace Atc.XamlToolkit.Helpers;
+
 public static class DesignModeHelper
 {
     /// <summary>
@@ -26,6 +28,14 @@ public static class DesignModeHelper
     public static bool IsInDesignMode { get; }
 }
 ```
+
+Each platform package has its own `DesignModeHelper` with the same API:
+
+| Package | `IsInDesignMode` reads |
+|---------|------------------------|
+| `Atc.XamlToolkit.Wpf` | `DesignerProperties.GetIsInDesignMode(new DependencyObject())` |
+| `Atc.XamlToolkit.WinUI` | `Windows.ApplicationModel.DesignMode.DesignModeEnabled` |
+| `Atc.XamlToolkit.Avalonia` | `Design.IsDesignMode` |
 
 ### Usage Examples
 
@@ -124,9 +134,10 @@ public class ResourceManager
 
 ### Platform Support
 
-Available in both:
+Available in all three platform packages:
 
 - ✅ **Atc.XamlToolkit.Wpf**
+- ✅ **Atc.XamlToolkit.WinUI**
 - ✅ **Atc.XamlToolkit.Avalonia**
 
 ### Best Practices
@@ -142,150 +153,307 @@ Available in both:
 
 ### Overview
 
-Creating custom value converters is common in XAML applications. The toolkit provides base classes that simplify converter implementation.
+Creating custom value converters is common in XAML applications. The `Atc.XamlToolkit` package has two typed base classes in the `Atc.XamlToolkit.Data.Converters` namespace:
+
+- `ValueConverterBase<TInput, TOutput>` for a single value
+- `MultiValueConverterBase<TInput, TOutput>` for several values
+
+You write `Convert` and `ConvertBack` with your own types. The base class checks the incoming `object` values and casts them for you.
+
+The base classes implement the toolkit's own `IValueConverter` and `IMultiValueConverter` interfaces (namespace `Atc.XamlToolkit.Data.Converters`), not the platform's. A converter you use in XAML must also implement the platform's interface and pass each call on to the base class, as the built-in converters do. The samples below show how, for each platform.
 
 ### ValueConverterBase
-
-Base class for single-value converters implementing `IValueConverter`.
 
 #### API
 
 ```csharp
-public abstract class ValueConverterBase : IValueConverter
+namespace Atc.XamlToolkit.Data.Converters;
+
+public abstract class ValueConverterBase<TInput, TOutput> : IValueConverter
 {
-    protected abstract object Convert(
-        object value,
-        Type targetType,
-        object parameter,
+    public abstract TOutput Convert(
+        TInput value,
+        object? parameter,
         CultureInfo culture);
 
-    protected virtual object ConvertBack(
-        object value,
-        Type targetType,
-        object parameter,
-        CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
+    public abstract TInput ConvertBack(
+        TOutput value,
+        object? parameter,
+        CultureInfo culture);
 }
 ```
 
-#### Usage Example
+- Both methods are abstract. A one-way converter throws `NotSupportedException` from `ConvertBack`.
+- `targetType` is not passed on.
+- A `null` value is passed on as `default` when the type can hold `null` (a reference type or a `Nullable<T>`).
+- A value of another type, or a `null` the type cannot hold, throws `UnexpectedTypeException`.
+
+#### Usage Example (WPF)
 
 ```csharp
-public class TemperatureConverter : ValueConverterBase
+using System.Globalization;
+using Atc.XamlToolkit.Data.Converters;
+
+namespace MyApp.Converters;
+
+public sealed class CelsiusToFahrenheitValueConverter :
+    ValueConverterBase<double, string>,
+    System.Windows.Data.IValueConverter
 {
-    protected override object Convert(
-        object value,
-        Type targetType,
-        object parameter,
+    public static readonly CelsiusToFahrenheitValueConverter Instance = new();
+
+    public override string Convert(
+        double value,
+        object? parameter,
         CultureInfo culture)
-    {
-        if (value is double celsius)
-        {
-            // Convert Celsius to Fahrenheit
-            return celsius * 9.0 / 5.0 + 32.0;
-        }
+        => string.Format(culture, "{0:0.0} °F", (value * 9.0 / 5.0) + 32.0);
 
-        return DependencyProperty.UnsetValue;
-    }
-
-    protected override object ConvertBack(
-        object value,
-        Type targetType,
-        object parameter,
+    public override double ConvertBack(
+        string value,
+        object? parameter,
         CultureInfo culture)
-    {
-        if (value is double fahrenheit)
-        {
-            // Convert Fahrenheit to Celsius
-            return (fahrenheit - 32.0) * 5.0 / 9.0;
-        }
+        => throw new NotSupportedException("This is a OneWay converter.");
 
-        return DependencyProperty.UnsetValue;
-    }
+    // Pass the WPF calls on to the typed methods above.
+    object? System.Windows.Data.IValueConverter.Convert(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture)
+        => ((IValueConverter)this).Convert(value, targetType, parameter, culture);
+
+    object? System.Windows.Data.IValueConverter.ConvertBack(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture)
+        => ((IValueConverter)this).ConvertBack(value, targetType, parameter, culture);
+}
+```
+
+#### Usage Example (WinUI)
+
+WinUI's `IValueConverter` takes a `string language` instead of a `CultureInfo`. The built-in converters pass `CultureInfo.CurrentCulture` on:
+
+```csharp
+using System.Globalization;
+using Atc.XamlToolkit.Data.Converters;
+
+namespace MyApp.Converters;
+
+public sealed class CelsiusToFahrenheitValueConverter :
+    ValueConverterBase<double, string>,
+    Microsoft.UI.Xaml.Data.IValueConverter
+{
+    public static readonly CelsiusToFahrenheitValueConverter Instance = new();
+
+    public override string Convert(
+        double value,
+        object? parameter,
+        CultureInfo culture)
+        => string.Format(culture, "{0:0.0} °F", (value * 9.0 / 5.0) + 32.0);
+
+    public override double ConvertBack(
+        string value,
+        object? parameter,
+        CultureInfo culture)
+        => throw new NotSupportedException("This is a OneWay converter.");
+
+    // Pass the WinUI calls on to the typed methods above.
+    object? Microsoft.UI.Xaml.Data.IValueConverter.Convert(
+        object? value,
+        Type targetType,
+        object? parameter,
+        string language)
+        => ((IValueConverter)this).Convert(value, targetType, parameter, CultureInfo.CurrentCulture);
+
+    object? Microsoft.UI.Xaml.Data.IValueConverter.ConvertBack(
+        object? value,
+        Type targetType,
+        object? parameter,
+        string language)
+        => ((IValueConverter)this).ConvertBack(value, targetType, parameter, CultureInfo.CurrentCulture);
+}
+```
+
+#### Usage Example (Avalonia)
+
+```csharp
+using System.Globalization;
+using Atc.XamlToolkit.Data.Converters;
+
+namespace MyApp.Converters;
+
+public sealed class CelsiusToFahrenheitValueConverter :
+    ValueConverterBase<double, string>,
+    Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly CelsiusToFahrenheitValueConverter Instance = new();
+
+    public override string Convert(
+        double value,
+        object? parameter,
+        CultureInfo culture)
+        => string.Format(culture, "{0:0.0} °F", (value * 9.0 / 5.0) + 32.0);
+
+    public override double ConvertBack(
+        string value,
+        object? parameter,
+        CultureInfo culture)
+        => throw new NotSupportedException("This is a OneWay converter.");
+
+    // Pass the Avalonia calls on to the typed methods above.
+    object? Avalonia.Data.Converters.IValueConverter.Convert(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture)
+        => ((IValueConverter)this).Convert(value, targetType, parameter, culture);
+
+    object? Avalonia.Data.Converters.IValueConverter.ConvertBack(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture)
+        => ((IValueConverter)this).ConvertBack(value, targetType, parameter, culture);
 }
 ```
 
 ### MultiValueConverterBase
 
-Base class for multi-value converters implementing `IMultiValueConverter`.
-
 #### API
 
 ```csharp
-public abstract class MultiValueConverterBase : IMultiValueConverter
+namespace Atc.XamlToolkit.Data.Converters;
+
+public abstract class MultiValueConverterBase<TInput, TOutput> : IMultiValueConverter
 {
-    protected abstract object Convert(
-        object[] values,
-        Type targetType,
-        object parameter,
+    public abstract TOutput Convert(
+        TInput[] values,
+        object? parameter,
         CultureInfo culture);
 
-    protected virtual object[] ConvertBack(
-        object value,
-        Type[] targetTypes,
-        object parameter,
-        CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
+    public abstract object?[]? ConvertBack(
+        TOutput value,
+        object? parameter,
+        CultureInfo culture);
 }
 ```
 
-#### Usage Example
+Each value must be a `TInput`; a `null` is passed on when `TInput` can hold `null`. Any other value throws `UnexpectedTypeException`.
+
+WPF and Avalonia have multi-value bindings. WinUI has no `MultiBinding` and no `IMultiValueConverter`, so on WinUI a multi-value converter can only be called from code.
+
+#### Usage Example (WPF)
+
+WPF passes `DependencyProperty.UnsetValue` for a child binding that has no value yet. Return `UnsetValue` in that case, as the built-in converters do; the base class would throw on it.
 
 ```csharp
-public class FullNameConverter : MultiValueConverterBase
+using System.Globalization;
+using System.Windows;
+using Atc.XamlToolkit.Data.Converters;
+
+namespace MyApp.Converters;
+
+public sealed class FullNameMultiValueConverter :
+    MultiValueConverterBase<string?, string>,
+    System.Windows.Data.IMultiValueConverter
 {
-    protected override object Convert(
-        object[] values,
+    public static readonly FullNameMultiValueConverter Instance = new();
+
+    public override string Convert(
+        string?[] values,
+        object? parameter,
+        CultureInfo culture)
+        => string.Join(' ', values.Where(x => !string.IsNullOrEmpty(x)));
+
+    public override object?[]? ConvertBack(
+        string value,
+        object? parameter,
+        CultureInfo culture)
+        => throw new NotSupportedException("This is a OneWay converter.");
+
+    object? System.Windows.Data.IMultiValueConverter.Convert(
+        object?[] values,
         Type targetType,
-        object parameter,
+        object? parameter,
         CultureInfo culture)
     {
-        if (values.Length >= 2 &&
-            values[0] is string firstName &&
-            values[1] is string lastName)
+        if (Array.Exists(values, x => x == DependencyProperty.UnsetValue))
         {
-            return $"{firstName} {lastName}";
+            return DependencyProperty.UnsetValue;
         }
 
-        return string.Empty;
+        return ((IMultiValueConverter)this).Convert(values, targetType, parameter, culture);
     }
 
-    protected override object[] ConvertBack(
-        object value,
+    object?[] System.Windows.Data.IMultiValueConverter.ConvertBack(
+        object? value,
         Type[] targetTypes,
-        object parameter,
+        object? parameter,
+        CultureInfo culture)
+        => throw new NotSupportedException("This is a OneWay converter.");
+}
+```
+
+#### Usage Example (Avalonia)
+
+Avalonia's `IMultiValueConverter` has only `Convert`, and it gets the values as an `IList<object?>`:
+
+```csharp
+using System.Globalization;
+using Atc.XamlToolkit.Data.Converters;
+using Avalonia;
+
+namespace MyApp.Converters;
+
+public sealed class FullNameMultiValueConverter :
+    MultiValueConverterBase<string?, string>,
+    Avalonia.Data.Converters.IMultiValueConverter
+{
+    public static readonly FullNameMultiValueConverter Instance = new();
+
+    public override string Convert(
+        string?[] values,
+        object? parameter,
+        CultureInfo culture)
+        => string.Join(' ', values.Where(x => !string.IsNullOrEmpty(x)));
+
+    public override object?[]? ConvertBack(
+        string value,
+        object? parameter,
+        CultureInfo culture)
+        => throw new NotSupportedException("This is a OneWay converter.");
+
+    object? Avalonia.Data.Converters.IMultiValueConverter.Convert(
+        IList<object?> values,
+        Type targetType,
+        object? parameter,
         CultureInfo culture)
     {
-        if (value is string fullName)
+        if (values.Contains(AvaloniaProperty.UnsetValue))
         {
-            var parts = fullName.Split(' ', 2);
-            return new object[]
-            {
-                parts.Length > 0 ? parts[0] : string.Empty,
-                parts.Length > 1 ? parts[1] : string.Empty
-            };
+            return AvaloniaProperty.UnsetValue;
         }
 
-        return new object[] { string.Empty, string.Empty };
+        return ((IMultiValueConverter)this).Convert(values.ToArray(), targetType, parameter, culture);
     }
 }
 ```
 
 ### XAML Usage
 
+WPF and Avalonia (with `xmlns:converters="clr-namespace:MyApp.Converters"`):
+
 ```xml
 <!-- Single value converter -->
 <TextBlock Text="{Binding Temperature,
-    Converter={StaticResource TemperatureConverter}}" />
+    Converter={x:Static converters:CelsiusToFahrenheitValueConverter.Instance}}" />
 
 <!-- Multi-value converter -->
 <TextBlock>
     <TextBlock.Text>
-        <MultiBinding Converter="{StaticResource FullNameConverter}">
+        <MultiBinding Converter="{x:Static converters:FullNameMultiValueConverter.Instance}">
             <Binding Path="FirstName" />
             <Binding Path="LastName" />
         </MultiBinding>
@@ -293,12 +461,23 @@ public class FullNameConverter : MultiValueConverterBase
 </TextBlock>
 ```
 
+WinUI has no `x:Static`. Declare the converter as a resource (with `xmlns:converters="using:MyApp.Converters"`):
+
+```xml
+<Page.Resources>
+    <converters:CelsiusToFahrenheitValueConverter x:Key="CelsiusToFahrenheitValueConverter" />
+</Page.Resources>
+
+<TextBlock Text="{x:Bind ViewModel.Temperature, Mode=OneWay,
+    Converter={StaticResource CelsiusToFahrenheitValueConverter}}" />
+```
+
 ### Benefits
 
-- ✅ **Cleaner code** - Focus on conversion logic, not boilerplate
-- ✅ **Consistent error handling** - Base classes handle edge cases
-- ✅ **Easy testing** - Test conversion logic directly
-- ✅ **Type safety** - Protected abstract methods are easier to implement
+- ✅ **Typed methods** - You work with your own types, not `object`
+- ✅ **Type checks** - A value of the wrong type throws `UnexpectedTypeException` with both type names
+- ✅ **Easy testing** - Call the typed `Convert` directly in a unit test
+- ✅ **One implementation** - The conversion logic is the same on every platform; only the small platform part differs
 
 ---
 
@@ -306,50 +485,93 @@ public class FullNameConverter : MultiValueConverterBase
 
 ### Overview
 
-The `IErrorHandler` interface provides a contract for centralized error handling in RelayCommands.
+The `IErrorHandler` interface (namespace `Atc.XamlToolkit.Command`) is a central place to handle exceptions from async commands. `RelayCommandAsync` and `RelayCommandAsync<T>` take one in their constructor.
 
 ### API
 
 ```csharp
+namespace Atc.XamlToolkit.Command;
+
 public interface IErrorHandler
 {
-    void HandleError(Exception exception);
+    void HandleError(Exception ex);
 }
 ```
+
+### When the Handler Runs
+
+The async command catches exceptions in `Execute(object?)`, the method a button or a key binding calls:
+
+- An exception from your method is passed to `HandleError`.
+- An `OperationCanceledException` is ignored; it is not passed to the handler.
+- `await command.ExecuteAsync(...)` does **not** call the handler. The exception goes to the code that awaits.
+- Without a handler, the exception leaves `Execute`, an `async void` method, and reaches the application's unhandled-exception handler.
+
+`RelayCommand` (sync) takes no error handler.
 
 ### Usage Example
 
 #### Step 1: Implement Error Handler
 
 ```csharp
+using Atc.XamlToolkit.Command;
+using Microsoft.Extensions.Logging;
+
 public class GlobalErrorHandler : IErrorHandler
 {
-    private readonly ILogger logger;
+    private readonly ILogger<GlobalErrorHandler> logger;
 
-    public GlobalErrorHandler(ILogger logger)
+    public GlobalErrorHandler(ILogger<GlobalErrorHandler> logger)
     {
         this.logger = logger;
     }
 
-    public void HandleError(Exception exception)
+    public void HandleError(Exception ex)
     {
         // Log the error
-        logger.LogError(exception, "Command execution failed");
+        logger.LogError(ex, "Command execution failed");
 
-        // Show user-friendly message
-        MessageBox.Show(
-            $"An error occurred: {exception.Message}",
-            "Error",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        // Show a user-friendly message here (WPF: MessageBox.Show,
+        // WinUI: ContentDialog, Avalonia: a dialog of your choice)
     }
 }
 ```
 
-#### Step 2: Use with RelayCommandAsync
+#### Step 2: Pass It to the Command Constructor
 
 ```csharp
+using Atc.XamlToolkit.Command;
+using Atc.XamlToolkit.Mvvm;
+
 public class MyViewModel : ViewModelBase
+{
+    public MyViewModel(IErrorHandler errorHandler)
+    {
+        // Pass error handler to command
+        SaveCommand = new RelayCommandAsync(
+            SaveAsync,
+            CanSave,
+            errorHandler); // Error handler parameter
+    }
+
+    public IRelayCommandAsync SaveCommand { get; }
+
+    private Task SaveAsync()
+        => Task.CompletedTask; // This might throw
+
+    private bool CanSave() => true;
+}
+```
+
+#### Step 3: Or Catch in a Generated Command
+
+Commands made by `[RelayCommand]` take no error handler. Catch the exception in the method and pass it on yourself:
+
+```csharp
+using Atc.XamlToolkit.Command;
+using Atc.XamlToolkit.Mvvm;
+
+public partial class MyViewModel : ViewModelBase
 {
     private readonly IDataService dataService;
     private readonly IErrorHandler errorHandler;
@@ -378,29 +600,13 @@ public class MyViewModel : ViewModelBase
 }
 ```
 
-#### Step 3: Or Pass to Constructor
-
-```csharp
-public class MyViewModel : ViewModelBase
-{
-    private IRelayCommandAsync? saveCommand;
-
-    public MyViewModel(IErrorHandler errorHandler)
-    {
-        // Pass error handler to command
-        saveCommand = new RelayCommandAsync(
-            async () => await SaveAsync(),
-            () => CanSave(),
-            errorHandler); // Error handler parameter
-    }
-}
-```
+See [Error handling](../Command/ErrorHandling.md) for more.
 
 ### Benefits
 
 - ✅ **Centralized error handling** - One place for all error logic
 - ✅ **Consistent UX** - All errors handled the same way
-- ✅ **Easy to test** - Mock error handler in tests
+- ✅ **Easy to test** - Mock error handler in tests (start the command with `Execute`, not `ExecuteAsync`)
 - ✅ **Separation of concerns** - ViewModels don't handle UI errors
 
 ---
@@ -409,34 +615,52 @@ public class MyViewModel : ViewModelBase
 
 ### Overview
 
-Low-level interfaces for dynamic command execution.
+Low-level interfaces in the `System` namespace (in the `Atc.XamlToolkit` assembly). They let you run a `WeakAction<T>` or a `WeakFunc<T, TResult>` without knowing `T`, for example when you keep many of them in one list.
 
 ### API
 
 ```csharp
+namespace System;
+
+// Implemented by WeakAction<T>
 public interface IExecuteWithObject
 {
-    void Execute(object parameter);
+    // The target of the WeakAction
+    object? Target { get; }
+
+    // Casts the parameter to T and runs the action.
+    // WeakAction<T> throws ArgumentNullException for a null parameter.
+    void ExecuteWithObject(object? parameter);
+
+    // Drops all references, so a cleanup can remove the entry
+    void MarkForDeletion();
 }
 
+// Implemented by WeakFunc<T, TResult>
 public interface IExecuteWithObjectAndResult
 {
-    object Execute(object parameter);
+    // Casts the parameter to T, runs the func, and returns its result
+    object ExecuteWithObject(object parameter);
 }
 ```
 
 ### Usage
 
-These interfaces are primarily used internally by the framework but can be useful for advanced scenarios:
+These interfaces are primarily used internally by the `Messenger`, but can be useful for advanced scenarios:
 
 ```csharp
-public class DynamicCommandExecutor
+public class WeakActionList
 {
-    public void ExecuteIfPossible(object command, object parameter)
+    private readonly List<IExecuteWithObject> actions = [];
+
+    public void Add<T>(Action<T> action)
+        => actions.Add(new WeakAction<T>(action));
+
+    public void ExecuteAll(object? parameter)
     {
-        if (command is IExecuteWithObject executor)
+        foreach (var action in actions)
         {
-            executor.Execute(parameter);
+            action.ExecuteWithObject(parameter);
         }
     }
 }
@@ -456,9 +680,9 @@ The Atc.XamlToolkit utilities provide:
 
 ### Base Converter Classes
 
-- ✅ Simplify custom converter creation
-- ✅ Reduce boilerplate code
-- ✅ Consistent error handling
+- ✅ Typed `Convert` and `ConvertBack` methods
+- ✅ Type checks with clear exceptions
+- ✅ The same conversion logic on every platform
 
 ### IErrorHandler
 
@@ -469,7 +693,7 @@ The Atc.XamlToolkit utilities provide:
 ### Best Practices
 
 1. **Use DesignModeHelper** for design-time initialization
-2. **Inherit from base converter classes** when creating custom converters
+2. **Inherit from base converter classes** when creating custom converters, and implement the platform interface
 3. **Implement IErrorHandler** for centralized error management
 4. **Keep utilities simple** and focused on single responsibility
 

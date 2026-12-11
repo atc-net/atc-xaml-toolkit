@@ -46,6 +46,46 @@ The `Atc.XamlToolkit.Wpf`, `Atc.XamlToolkit.WinUI`, or `Atc.XamlToolkit.Avalonia
 
 ---
 
+## ⏳ Busy state: `SetIsBusy` and `WaitUntilNotBusy`
+
+`ViewModelBase` has an `IsBusy` property and two helpers for it:
+
+| Method | What it does |
+|--------|--------------|
+| `Task SetIsBusy(bool value, ushort delayInMs = 1)` | Sets `IsBusy`, then waits `delayInMs` milliseconds, so the UI can show a busy indicator before the work starts. |
+| `Task<bool> WaitUntilNotBusy()` | Waits until `IsBusy` is `false`. Returns `false` when that takes more than 30 seconds. |
+| `Task<bool> WaitUntilNotBusy(TimeSpan timeout, ushort pollInMs = 100)` | The same with your own timeout. It reads `IsBusy` every `pollInMs` milliseconds. |
+
+```csharp
+public async Task LoadAsync()
+{
+    await SetIsBusy(true);
+    try
+    {
+        Customers = await customerService.GetAllAsync();
+    }
+    finally
+    {
+        await SetIsBusy(false);
+    }
+}
+
+public async Task CloseAsync()
+{
+    if (!await WaitUntilNotBusy(TimeSpan.FromSeconds(5)))
+    {
+        // Still busy after 5 seconds
+        return;
+    }
+
+    // Close...
+}
+```
+
+`SetIsBusy` sets `IsBusy` on the calling thread, so call it from the UI thread. A command made with `[RelayCommand(AutoSetIsBusy = true)]` sets `IsBusy` for you; see [Commands with auto set on IsBusy](../SourceGenerators/ViewModel.md#-commands-with-auto-set-on-isbusy).
+
+---
+
 ## 🧬 INPC on plain classes with `[INotifyPropertyChanged]`
 
 When your class needs `INotifyPropertyChanged` but **cannot** inherit from `ObservableObject` or `ViewModelBase` — for example, a domain entity that already has a base class, a DTO produced by another tool, or a third-party type you partial-extend — annotate the class with `[INotifyPropertyChanged]` and the source generator emits the INPC scaffolding directly on it.
@@ -135,6 +175,8 @@ The `Messenger` already covers this for pub/sub messaging — these helpers cove
 ### `WeakCollectionChangedListener` / `WeakPropertyChangedListener`
 
 ```csharp
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using Atc.XamlToolkit.Mvvm;
 
 public sealed class CustomerViewModel : ViewModelBase
@@ -154,12 +196,12 @@ public sealed class CustomerViewModel : ViewModelBase
         // Handle add/remove/reset…
     }
 
-    public override void Dispose()
+    public override void Cleanup()
     {
         // Optional eager teardown — otherwise GC of `this` will let the
         // listener auto-unsubscribe on the next raise.
         lineItemsListener?.Dispose();
-        base.Dispose();
+        base.Cleanup();
     }
 }
 ```
@@ -331,7 +373,7 @@ public override void OnClosing(object sender, CancelEventArgs e)
 - WinUI 3 has no `Window.WindowState` property; chrome state lives on `AppWindow.Presenter`. `MainWindowViewModelBase` resolves the `AppWindow` from the `Window` via `WindowNative.GetWindowHandle` + `Win32Interop.GetWindowIdFromWindow`, so the sender passed to `OnLoaded` / `OnKeyDown` **must** be the `Window` itself for the auto-maximise and F11 features to work; with any other sender, such as the window content, they do nothing. A WinUI `Window` has no `KeyDown` event: handle `KeyDown` on its content and pass the window (`this`) as sender.
 - WinUI 3 has no main window to compare the sender with, so `OnClosing` exits the app for any window: wire only the main window's `Closed` to it.
 - `Window.Closed` uses `WindowEventArgs`, not `CancelEventArgs`. Bridge it in your wiring code: construct a `new CancelEventArgs()` and forward to `OnClosing` (the platform won't honour `Cancel = true` from `Closed`, but the contract is preserved for cross-platform code).
-- See the [WinUI threading remarks on `RelayCommandAsync`](../Command/Readme.md) for how `IsExecuting` bindings work with `x:Bind` on async commands.
+- See the [platform notes on `RelayCommandAsync`](../Command/AsyncCommandCancellation.md#platform-specific-implementation-notes) for how `IsExecuting` bindings work with `x:Bind` on async commands.
 
 ### Avalonia example
 
@@ -455,6 +497,8 @@ Common validation attributes you can use:
 | `Compare` | Must match another property | `[Compare(nameof(Password))]` |
 | `CreditCard` | Must be valid credit card | `[CreditCard(ErrorMessage = "Invalid card")]` |
 
+To describe properties for a property grid or a settings page (display name, group, range, editor hint), see [Property metadata](../Metadata/Readme.md).
+
 ---
 
 ## 🖼️ WPF Validation Example
@@ -463,7 +507,8 @@ Common validation attributes you can use:
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
-using Atc.XamlToolkit;
+using System.Windows;
+using Atc.XamlToolkit.Mvvm;
 
 namespace MyApp.ViewModels;
 
@@ -679,7 +724,7 @@ public partial class PersonViewModel : ViewModelBase
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
-using Atc.XamlToolkit;
+using Atc.XamlToolkit.Mvvm;
 
 namespace MyApp.ViewModels;
 
@@ -721,8 +766,22 @@ public partial class PersonViewModel : ViewModelBase
 
     private string? GetErrorsForProperty(string propertyName)
     {
-        var errors = GetErrors(propertyName)?.Cast<string>().ToList();
-        return errors?.Any() == true ? string.Join(", ", errors) : null;
+        var errors = GetErrors(propertyName).Cast<string>().ToList();
+        return errors.Count > 0 ? string.Join(", ", errors) : null;
+    }
+
+    // x:Bind re-reads a property only when PropertyChanged names it, and a WinUI
+    // command re-reads CanExecute only when it raises CanExecuteChanged.
+    // Both are refreshed here whenever the validation errors change.
+    protected override void OnErrorsChanged(string propertyName)
+    {
+        base.OnErrorsChanged(propertyName);
+
+        RaisePropertyChanged(nameof(FirstNameError));
+        RaisePropertyChanged(nameof(LastNameError));
+        RaisePropertyChanged(nameof(AgeError));
+        RaisePropertyChanged(nameof(EmailError));
+        SaveAsyncCommand.RaiseCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -730,18 +789,12 @@ public partial class PersonViewModel : ViewModelBase
     {
         if (!ValidateAllProperties())
         {
-            var dialog = new ContentDialog
-            {
-                Title = "Validation Error",
-                Content = "Please fix validation errors before saving.",
-                CloseButtonText = "OK",
-                XamlRoot = /* your XamlRoot */
-            };
-            await dialog.ShowAsync();
+            // Show validation error (implementation depends on your app)
             return;
         }
 
         // Save logic here
+        await Task.CompletedTask;
     }
 
     private bool CanSave() => !HasErrors;
@@ -834,16 +887,37 @@ public partial class PersonViewModel : ViewModelBase
         <!-- Save Button -->
         <Button Grid.Row="6" Grid.Column="1"
                 Padding="10,5"
-                Command="{x:Bind ViewModel.SaveCommand}"
+                Command="{x:Bind ViewModel.SaveAsyncCommand}"
                 Content="Save" />
     </Grid>
 </UserControl>
+```
+
+The code-behind exposes the view model to `x:Bind`:
+
+```csharp
+using Microsoft.UI.Xaml.Controls;
+using MyApp.ViewModels;
+
+namespace MyApp.Views;
+
+public sealed partial class PersonView : UserControl
+{
+    public PersonView()
+    {
+        InitializeComponent();
+    }
+
+    public PersonViewModel ViewModel { get; } = new();
+}
 ```
 
 **WinUI Validation Notes:**
 
 - WinUI uses `x:Bind` for compiled bindings (better performance)
 - Helper properties (`FirstNameError`, etc.) provide error text for display
+- Nothing in the toolkit raises `PropertyChanged` for the helper properties. The `OnErrorsChanged` override raises it, else the error texts never update
+- The same override calls `SaveAsyncCommand.RaiseCanExecuteChanged()`, so the Save button follows `HasErrors`
 - `UpdateSourceTrigger=PropertyChanged` enables real-time validation
 - Error messages displayed in separate `TextBlock` elements
 
@@ -855,7 +929,7 @@ public partial class PersonViewModel : ViewModelBase
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
-using Atc.XamlToolkit;
+using Atc.XamlToolkit.Mvvm;
 
 namespace MyApp.ViewModels;
 
@@ -888,6 +962,14 @@ public partial class PersonViewModel : ViewModelBase
     [ObservableProperty]
     [EmailAddress(ErrorMessage = "Please enter a valid email address")]
     private string? email;
+
+    // An Avalonia command re-reads CanExecute only when it raises CanExecuteChanged,
+    // so the Save button is refreshed here whenever the validation errors change.
+    protected override void OnErrorsChanged(string propertyName)
+    {
+        base.OnErrorsChanged(propertyName);
+        SaveAsyncCommand.RaiseCanExecuteChanged();
+    }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
@@ -959,7 +1041,7 @@ public partial class PersonViewModel : ViewModelBase
         <!-- Save Button -->
         <Button Grid.Row="10" Grid.Column="2"
                 Padding="10,5"
-                Command="{Binding SaveCommand}"
+                Command="{Binding SaveAsyncCommand}"
                 Content="Save" />
     </Grid>
 </UserControl>
@@ -971,6 +1053,7 @@ public partial class PersonViewModel : ViewModelBase
 - Bindings automatically display validation errors
 - Use `x:DataType` for compiled bindings (better performance)
 - Visual error indicators appear automatically on controls with errors
+- The `OnErrorsChanged` override refreshes the Save button; an Avalonia command does not re-read `CanExecute` on its own
 
 ---
 
@@ -1051,6 +1134,32 @@ public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
 public IEnumerable GetErrors(string? propertyName);  // Get errors for a property
 ```
 
+### OnErrorsChanged
+
+`OnErrorsChanged(string propertyName)` is called each time the errors of a property change. After `ValidateAllProperties()` and `ClearAllErrors()` it is called with `string.Empty`. It raises `ErrorsChanged`, and `PropertyChanged` for `HasErrors` when that value changes. It raises nothing for other properties.
+
+Override it to refresh what depends on the errors:
+
+```csharp
+protected override void OnErrorsChanged(string propertyName)
+{
+    base.OnErrorsChanged(propertyName);
+
+    // A command whose CanExecute reads HasErrors
+    SaveCommand.RaiseCanExecuteChanged();
+
+    // A property computed from GetErrors(...), for x:Bind in WinUI
+    RaisePropertyChanged(nameof(FirstNameError));
+}
+```
+
+**When is `CanExecute` read again?**
+
+- **WPF:** the commands hook `CommandManager.RequerySuggested`, so WPF re-reads `CanExecute` after user input, such as typing or a focus change. A change made from code, for example when an `await` completes, is not seen until the next input or a call to `RaiseCanExecuteChanged()`.
+- **WinUI and Avalonia:** `CanExecute` is read again only when the command raises `CanExecuteChanged`: through `DependentCommandNames`, `[NotifyCanExecuteChangedFor]`, or a call to `RaiseCanExecuteChanged()`.
+
+So a `CanSave() => !HasErrors` method needs the `OnErrorsChanged` override above on WinUI and Avalonia.
+
 ---
 
 ## 💡 Validation Best Practices
@@ -1062,7 +1171,7 @@ public IEnumerable GetErrors(string? propertyName);  // Get errors for a propert
 - ✅ **Validate on property change** for immediate feedback
 - ✅ **Check `HasErrors` before saving** to prevent invalid data
 - ✅ **Call `ValidateAllProperties()`** before form submission
-- ✅ **Use `CanExecute` with `HasErrors`** to enable/disable save buttons
+- ✅ **Use `CanExecute` with `HasErrors`** to enable/disable save buttons, and call `RaiseCanExecuteChanged()` from [`OnErrorsChanged`](#onerrorschanged)
 
 ### ❌ Don'ts
 
@@ -1099,7 +1208,13 @@ public partial class CustomerViewModel : ViewModelBase
     [Range(1, 150, ErrorMessage = "Age must be between 1 and 150")]
     private int age;
 
-    // 3. Use HasErrors for command CanExecute
+    // 3. Use HasErrors for command CanExecute, and refresh it when the errors change
+    protected override void OnErrorsChanged(string propertyName)
+    {
+        base.OnErrorsChanged(propertyName);
+        SaveAsyncCommand.RaiseCanExecuteChanged();
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {

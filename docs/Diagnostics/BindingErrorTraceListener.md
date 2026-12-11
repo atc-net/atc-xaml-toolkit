@@ -38,7 +38,7 @@ protected override void OnStartup(StartupEventArgs e)
 }
 ```
 
-The classic single-argument call still works for backward compatibility:
+The overload without `showMessageBoxOnError` still works for backward compatibility. Both of its parameters are optional, so it can be called with no arguments:
 
 ```csharp
 // Default — emits both the event AND a modal MessageBox per error.

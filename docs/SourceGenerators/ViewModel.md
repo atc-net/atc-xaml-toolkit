@@ -593,6 +593,23 @@ public string Name
 ```csharp
 public partial class CustomerEditViewModel : ViewModelBase
 {
+    private readonly ICustomerRepository repository;
+
+    public CustomerEditViewModel(ICustomerRepository repository)
+    {
+        this.repository = repository;
+
+        // CanSave reads IsDirty. WinUI and Avalonia read CanExecute again only when the
+        // command raises CanExecuteChanged, so raise it when IsDirty changes.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsDirty))
+            {
+                SaveAsyncCommand.RaiseCanExecuteChanged();
+            }
+        };
+    }
+
     // Tracked property - important data
     [ObservableProperty(UseIsDirty = true)]
     private string email;
@@ -626,6 +643,8 @@ public partial class CustomerEditViewModel : ViewModelBase
 ```
 
 **Note:** Your ViewModel must have an `IsDirty` property for this feature to work. `ViewModelBase` includes this property by default.
+
+Listen for the change of `IsDirty` itself, as above. `[NotifyCanExecuteChangedFor]` on a `UseIsDirty` field does not help here: the generated setter raises `CanExecuteChanged` before it sets `IsDirty`, so `CanSave` still reads the old value.
 
 ### ✅ Inline Validation with `[NotifyDataErrorInfo]`
 
@@ -679,8 +698,9 @@ The `RelayCommand` attribute generates `IRelayCommand` properties, eliminating m
 
 **RelayCommand options:**
 
-- `CommandName` for customization.
+- `CommandName` (the constructor argument, `[RelayCommand("MySave")]`) for customization. See [Generated command names](#-generated-command-names).
 - `CanExecute` a `bool` property or field, or a method that returns `bool`, to control when the command is executable. The method takes the command's parameters, or no parameters at all. A member of a base class must be one the class can use: a `CanExecute` that names only private members of base classes is reported as `AtcXamlToolkit0013` and the command is generated without it.
+- `InvertCanExecute` negates `CanExecute`: with `CanExecute = nameof(IsConnected), InvertCanExecute = true` the generated command gets `() => !IsConnected`, so it can run while `IsConnected` is `false`.
 - `ParameterValue` or `ParameterValues` for 1 or many parameter values. The values fill the method's parameters; a `CancellationToken` parameter after them is still passed.
 
 **The method:** it can take parameters, and a `CancellationToken` as its last parameter. A generic method, a method with a `ref`, `out` or `in` parameter, and a method whose `CancellationToken` parameter is not the last, or that has more than one, cannot be called by a command: the generator reports `AtcXamlToolkit0016` and generates no command for it.
@@ -700,6 +720,25 @@ public void Save();
 public void Save();
 ```
 
+### 🔤 Generated command names
+
+The name of the generated command property comes from the method:
+
+- The name is the method name, or the name given in `[RelayCommand("Name")]`, with the first letter in upper case.
+- A `Handler` suffix is removed: `SaveHandler` gives `SaveCommand`.
+- `Command` is added, unless the name already ends with `Command`.
+- `Async` is kept: `LoadAsync` gives `LoadAsyncCommand`. To get `LoadCommand`, write `[RelayCommand("Load")]`.
+- If the result is the method name itself, `X` is added, because a property and a method cannot have the same name: `RunCommand` gives `RunCommandX`.
+- With `SupportsCancellation = true`, the cancel command is `{Name}CancelCommand` and the cancel method is `Cancel{Name}()`, where `{Name}` is the command name without `Command`.
+
+| Method | Attribute | Command | Cancel command | Cancel method |
+|---|---|---|---|---|
+| `Save()` | `[RelayCommand]` | `SaveCommand` | — | — |
+| `SaveHandler()` | `[RelayCommand]` | `SaveCommand` | — | — |
+| `LoadAsync(CancellationToken)` | `[RelayCommand(SupportsCancellation = true)]` | `LoadAsyncCommand` | `LoadAsyncCancelCommand` | `CancelLoadAsync()` |
+| `LoadAsync(CancellationToken)` | `[RelayCommand("Load", SupportsCancellation = true)]` | `LoadCommand` | `LoadCancelCommand` | `CancelLoad()` |
+| `RunCommand()` | `[RelayCommand]` | `RunCommandX` | — | — |
+
 ### 🏷️ Commands with CanExecute Logic
 
 ```csharp
@@ -710,12 +749,17 @@ public void Save(string text);
 // Generates a RelayCommand with CanExecute function
 [RelayCommand(CanExecute = nameof(CanSave))]
 public void Save();
+
+// Generates a RelayCommand that can execute only while IsConnected is false: () => !IsConnected
+[RelayCommand(CanExecute = nameof(IsConnected), InvertCanExecute = true)]
+public void Connect();
 ```
 
 **Note:**
 
 - The `RelayCommand` attribute generates an `IRelayCommand` property linked to the annotated method.
-- `CanExecute` logic can be specified to control when the command is executable.
+- `CanExecute` logic can be specified to control when the command is executable. `InvertCanExecute = true` negates it.
+- The generator does not look inside `CanExecute`. A button reads it again only when the command raises `CanExecuteChanged`: put `[NotifyCanExecuteChangedFor(nameof(SaveCommand))]` or `DependentCommandNames` on the fields it reads, or call `SaveCommand.RaiseCanExecuteChanged()`. WinUI and Avalonia do not re-read it by themselves. See [When `CanExecute` is re-read](../Command/Readme.md#when-canexecute-is-re-read).
 
 ### 🔄 Asynchronous Commands
 
@@ -791,8 +835,8 @@ The `SupportsCancellation` property enables automatic cancellation token support
 
 **Key features:**
 
-- ✅ **Automatic Cancel method generation** - Generates a `Cancel{CommandName}()` method for each cancellable command
-- ✅ **Automatic DisposeCommands() generation** - Generates a helper method to dispose all cancellable commands
+- ✅ **Automatic Cancel method generation** - Generates a `Cancel{Name}()` method and a `{Name}CancelCommand` for each cancellable command (see [Generated command names](#-generated-command-names))
+- ✅ **Automatic DisposeCommands() generation** - Generates a helper method to dispose all async commands
 - ✅ **Works with or without CancellationToken parameter** - Adapts based on your method signature
 - ✅ **Combines with other features** - Works with `CanExecute`, `ExecuteOnBackgroundThread`, and `AutoSetIsBusy`
 
@@ -809,9 +853,12 @@ private async Task ProcessAsync(CancellationToken cancellationToken)
 }
 
 // Generated code:
-// - ProcessCommand (IRelayCommandAsync)
-// - CancelProcess() method
+// - ProcessAsyncCommand (IRelayCommandAsync)
+// - ProcessAsyncCancelCommand (IRelayCommand)
+// - CancelProcessAsync() method
 ```
+
+Without `SupportsCancellation = true`, the generated command calls the method with `CancellationToken.None`, and there is no cancel command or cancel method.
 
 **Usage without CancellationToken parameter:**
 
@@ -823,8 +870,8 @@ private async Task ProcessAsync()
     await Task.Delay(1000);
 }
 
-// Generated: ProcessCommand => new RelayCommandAsync(async (ct) => await ProcessAsync());
-// Also generated: CancelProcess() method
+// Generated: ProcessAsyncCommand => new RelayCommandAsync(async (ct) => await ProcessAsync());
+// Also generated: CancelProcessAsync() method
 ```
 
 **With generic parameter:**
@@ -836,8 +883,8 @@ private async Task SearchAsync(string query, CancellationToken cancellationToken
     await Task.Delay(1000, cancellationToken);
 }
 
-// Generated: SearchCommand (IRelayCommandAsync<string>)
-// Also generated: CancelSearch() method
+// Generated: SearchAsyncCommand (IRelayCommandAsync<string>)
+// Also generated: CancelSearchAsync() method
 ```
 
 **Combining with CanExecute:**
@@ -863,14 +910,14 @@ private async Task ProcessAsync(CancellationToken cancellationToken)
     await Task.Delay(1000, cancellationToken);
 }
 
-// Generated: ProcessCommand with background thread execution and cancellation
+// Generated: ProcessAsyncCommand with background thread execution and cancellation
 ```
 
 **Using the generated Cancel method:**
 
 ```xml
 <StackPanel>
-    <Button Content="Start Process" Command="{Binding ProcessCommand}" />
+    <Button Content="Start Process" Command="{Binding ProcessAsyncCommand}" />
     <Button Content="Cancel" Click="CancelButton_Click" />
 </StackPanel>
 ```
@@ -878,7 +925,7 @@ private async Task ProcessAsync(CancellationToken cancellationToken)
 ```csharp
 private void CancelButton_Click(object sender, RoutedEventArgs e)
 {
-    viewModel.CancelProcess();
+    viewModel.CancelProcessAsync();
 }
 ```
 
@@ -916,7 +963,7 @@ public partial class MyViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
-        DisposeCommands(); // Automatically disposes LoadCommand
+        DisposeCommands(); // Automatically disposes LoadAsyncCommand
     }
 }
 ```
@@ -926,23 +973,18 @@ public partial class MyViewModel : ViewModelBase, IDisposable
 ```csharp
 public partial class MyViewModel
 {
-    private IRelayCommandAsync? loadCommand;
-    private IRelayCommand? loadCancelCommand;
+    private IRelayCommandAsync? loadAsyncCommand;
 
-    public IRelayCommandAsync LoadCommand => loadCommand ??= new RelayCommandAsync(/*...*/);
-    public IRelayCommand LoadCancelCommand => loadCancelCommand ??= new RelayCommand(CancelLoad);
-
-    public void CancelLoad()
-    {
-        LoadCommand.Cancel();
-    }
+    public IRelayCommandAsync LoadAsyncCommand => loadAsyncCommand ??= new RelayCommandAsync(/*...*/);
 
     public void DisposeCommands()
     {
-        LoadCommand.Dispose();
+        LoadAsyncCommand.Dispose();
     }
 }
 ```
+
+With `SupportsCancellation = true` the generator also adds `LoadAsyncCancelCommand` and `CancelLoadAsync()`.
 
 **Multiple commands example:**
 
@@ -972,9 +1014,9 @@ public partial class DashboardViewModel : ViewModelBase, IDisposable
 ```csharp
 public void DisposeCommands()
 {
-    LoadUsersCommand.Dispose();
-    LoadOrdersCommand.Dispose();
-    LoadReportsCommand.Dispose();
+    LoadUsersAsyncCommand.Dispose();
+    LoadOrdersAsyncCommand.Dispose();
+    LoadReportsAsyncCommand.Dispose();
 }
 ```
 
@@ -1018,7 +1060,7 @@ public async Task Save();
 The most powerful feature combination is `AutoSetIsBusy + SupportsCancellation`, which provides:
 
 - ✅ **Automatic IsBusy management** - Sets `IsBusy = true` during execution, `false` when complete
-- ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` for cross-thread property updates
+- ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates
 - ✅ **Cancel command property** - Generates `{CommandName}CancelCommand` for easy XAML binding
 - ✅ **Cancel method** - Generates `Cancel{CommandName}()` method for programmatic cancellation
 - ✅ **Proper exception handling** - `OperationCanceledException` is caught and handled silently
@@ -1058,9 +1100,9 @@ public partial class DownloadViewModel : ViewModelBase
     }
 
     // Generated:
-    // - DownloadCommand (IRelayCommandAsync) with AutoSetIsBusy wrapper
-    // - DownloadCancelCommand (IRelayCommand) for easy binding
-    // - CancelDownload() method
+    // - DownloadAsyncCommand (IRelayCommandAsync) with AutoSetIsBusy wrapper
+    // - DownloadAsyncCancelCommand (IRelayCommand) for easy binding
+    // - CancelDownloadAsync() method
 }
 ```
 
@@ -1068,8 +1110,8 @@ public partial class DownloadViewModel : ViewModelBase
 
 ```xml
 <StackPanel>
-    <Button Content="Start Download" Command="{Binding DownloadCommand}" />
-    <Button Content="Cancel" Command="{Binding DownloadCancelCommand}" />
+    <Button Content="Start Download" Command="{Binding DownloadAsyncCommand}" />
+    <Button Content="Cancel" Command="{Binding DownloadAsyncCancelCommand}" />
 
     <TextBlock Text="{Binding StatusMessage}" Margin="0,10,0,0" />
     <ProgressBar Value="{Binding Progress}" Maximum="100" />
@@ -1117,9 +1159,9 @@ public partial class SearchViewModel : ViewModelBase
     }
 
     // Generated:
-    // - SearchCommand (IRelayCommandAsync<string>)
-    // - SearchCancelCommand (IRelayCommand)
-    // - CancelSearch() method
+    // - SearchAsyncCommand (IRelayCommandAsync<string>)
+    // - SearchAsyncCancelCommand (IRelayCommand)
+    // - CancelSearchAsync() method
 }
 ```
 
@@ -1131,9 +1173,9 @@ public partial class SearchViewModel : ViewModelBase
 
     <StackPanel Orientation="Horizontal">
         <Button Content="Search"
-                Command="{Binding SearchCommand}"
+                Command="{Binding SearchAsyncCommand}"
                 CommandParameter="{Binding Text, ElementName=QueryTextBox}" />
-        <Button Content="Cancel" Command="{Binding SearchCancelCommand}" Margin="5,0,0,0" />
+        <Button Content="Cancel" Command="{Binding SearchAsyncCancelCommand}" Margin="5,0,0,0" />
     </StackPanel>
 
     <TextBlock Text="{Binding StatusMessage}" Margin="0,10,0,0" />
@@ -1149,6 +1191,7 @@ All three features work together seamlessly:
 public partial class DataProcessingViewModel : ViewModelBase
 {
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ProcessAsyncCommand))]
     private bool hasData;
 
     [ObservableProperty]
@@ -1182,9 +1225,9 @@ public partial class DataProcessingViewModel : ViewModelBase
     private bool CanProcess(string input) => HasData && !string.IsNullOrEmpty(input);
 
     // Generated:
-    // - ProcessCommand (IRelayCommandAsync<string>) with CanExecute and AutoSetIsBusy
-    // - ProcessCancelCommand (IRelayCommand)
-    // - CancelProcess() method
+    // - ProcessAsyncCommand (IRelayCommandAsync<string>) with CanExecute and AutoSetIsBusy
+    // - ProcessAsyncCancelCommand (IRelayCommand)
+    // - CancelProcessAsync() method
 }
 ```
 
@@ -1203,10 +1246,10 @@ private async Task ProcessAsync(CancellationToken cancellationToken)
 
 **Generated output:**
 ```csharp
-private IRelayCommandAsync? processCommand;
-private IRelayCommand? processCancelCommand;
+private IRelayCommandAsync? processAsyncCommand;
+private IRelayCommand? processAsyncCancelCommand;
 
-public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandAsync(
+public IRelayCommandAsync ProcessAsyncCommand => processAsyncCommand ??= new RelayCommandAsync(
     async (CancellationToken cancellationToken) =>
     {
         var dispatcher0 = Application.Current?.Dispatcher;
@@ -1241,11 +1284,11 @@ public IRelayCommandAsync ProcessCommand => processCommand ??= new RelayCommandA
         }
     });
 
-public IRelayCommand ProcessCancelCommand => processCancelCommand ??= new RelayCommand(CancelProcess);
+public IRelayCommand ProcessAsyncCancelCommand => processAsyncCancelCommand ??= new RelayCommand(CancelProcessAsync);
 
-public void CancelProcess()
+public void CancelProcessAsync()
 {
-    ProcessCommand.Cancel();
+    ProcessAsyncCommand.Cancel();
 }
 ```
 
@@ -1270,17 +1313,17 @@ All async commands generated with `[RelayCommand]` expose an `IsExecuting` prope
 ```xml
 <!-- WPF / Avalonia - uses {Binding} -->
 <StackPanel>
-    <Button Content="Start Operation" Command="{Binding DoStuffCommand}" />
+    <Button Content="Start Operation" Command="{Binding DoStuffAsyncCommand}" />
 
     <!-- Show execution status -->
     <TextBlock>
         <Run Text="IsExecuting: " />
-        <Run FontWeight="Bold" Text="{Binding DoStuffCommand.IsExecuting, Mode=OneWay}" />
+        <Run FontWeight="Bold" Text="{Binding DoStuffAsyncCommand.IsExecuting, Mode=OneWay}" />
     </TextBlock>
 
     <!-- Loading indicator -->
     <ProgressBar IsIndeterminate="True"
-                 Visibility="{Binding DoStuffCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
+                 Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
 </StackPanel>
 ```
 
@@ -1291,16 +1334,16 @@ WinUI requires `x:Bind` for compiled bindings. The source generator automaticall
 ```xml
 <!-- WinUI - uses {x:Bind} -->
 <StackPanel>
-    <Button Content="Start Operation" Command="{x:Bind ViewModel.DoStuffCommand}" />
+    <Button Content="Start Operation" Command="{x:Bind ViewModel.DoStuffAsyncCommand}" />
 
     <!-- Show execution status -->
     <TextBlock>
         <Run Text="IsExecuting: " />
-        <Run FontWeight="Bold" Text="{x:Bind ViewModel.DoStuffCommand.IsExecuting, Mode=OneWay}" />
+        <Run FontWeight="Bold" Text="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay}" />
     </TextBlock>
 
     <!-- Loading indicator -->
-    <ProgressRing IsActive="{x:Bind ViewModel.DoStuffCommand.IsExecuting, Mode=OneWay}" />
+    <ProgressRing IsActive="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay}" />
 </StackPanel>
 ```
 
@@ -1323,9 +1366,9 @@ public partial class MyViewModel : ViewModelBase
     }
 
     // Generator creates:
-    // - DoStuffCommand with IsExecuting property
-    // - DoStuffCancelCommand for XAML binding
-    // - CancelDoStuff() method
+    // - DoStuffAsyncCommand with IsExecuting property
+    // - DoStuffAsyncCancelCommand for XAML binding
+    // - CancelDoStuffAsync() method
 }
 ```
 
@@ -1334,18 +1377,18 @@ public partial class MyViewModel : ViewModelBase
 ```xml
 <!-- WPF -->
 <StackPanel Orientation="Horizontal">
-    <Button Content="Start" Command="{Binding DoStuffCommand}" />
-    <Button Content="Cancel" Command="{Binding DoStuffCancelCommand}"
-            Visibility="{Binding DoStuffCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
+    <Button Content="Start" Command="{Binding DoStuffAsyncCommand}" />
+    <Button Content="Cancel" Command="{Binding DoStuffAsyncCancelCommand}"
+            Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
 </StackPanel>
 ```
 
 ```xml
 <!-- WinUI -->
 <StackPanel Orientation="Horizontal" Spacing="10">
-    <Button Content="Start" Command="{x:Bind ViewModel.DoStuffCommand}" />
-    <Button Content="Cancel" Command="{x:Bind ViewModel.DoStuffCancelCommand}"
-            Visibility="{x:Bind ViewModel.DoStuffCommand.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+    <Button Content="Start" Command="{x:Bind ViewModel.DoStuffAsyncCommand}" />
+    <Button Content="Cancel" Command="{x:Bind ViewModel.DoStuffAsyncCancelCommand}"
+            Visibility="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 </StackPanel>
 ```
 
@@ -1360,33 +1403,33 @@ public partial class MyViewModel : ViewModelBase
 - `x:Bind` compiled bindings only subscribe to PropertyChanged on the root ViewModel
 - The source generator creates full command properties (not expression-bodied) that wire up PropertyChanged subscriptions
 - When `IsExecuting` changes on the command, the ViewModel raises PropertyChanged for the command property name
-- This triggers x:Bind to re-evaluate the entire property path `ViewModel.DoStuffCommand.IsExecuting`
+- This triggers x:Bind to re-evaluate the entire property path `ViewModel.DoStuffAsyncCommand.IsExecuting`
 - PropertyChanged events are automatically marshaled to the UI thread using `DispatcherQueue.TryEnqueue()`
 
 **Generated code for WinUI:**
 
 ```csharp
-public IRelayCommandAsync DoStuffCommand
+public IRelayCommandAsync DoStuffAsyncCommand
 {
     get
     {
-        if (doStuffCommand == null)
+        if (doStuffAsyncCommand == null)
         {
-            doStuffCommand = new RelayCommandAsync(...);
+            doStuffAsyncCommand = new RelayCommandAsync(...);
 
             // Wire up PropertyChanged for x:Bind
-            if (doStuffCommand is INotifyPropertyChanged inpc)
+            if (doStuffAsyncCommand is INotifyPropertyChanged inpc)
             {
                 inpc.PropertyChanged += (s, e) =>
                 {
                     if (e.PropertyName == "IsExecuting")
                     {
-                        OnPropertyChanged(nameof(DoStuffCommand));
+                        OnPropertyChanged(nameof(DoStuffAsyncCommand));
                     }
                 };
             }
         }
-        return doStuffCommand;
+        return doStuffAsyncCommand;
     }
 }
 ```
@@ -2339,6 +2382,25 @@ public class CustomerDto
     EnableValidationOnInit = false)]
 public partial class CustomerEditViewModel : ViewModelBase
 {
+    private readonly ICustomerRepository customerRepository;
+
+    // The generator writes the constructor that takes the DTO; this one calls it.
+    public CustomerEditViewModel(CustomerDto dto, ICustomerRepository customerRepository)
+        : this(dto)
+    {
+        this.customerRepository = customerRepository;
+
+        // CanSave reads HasErrors and IsDirty. WinUI and Avalonia read CanExecute again
+        // only when the command raises CanExecuteChanged, so raise it when they change.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(HasErrors) or nameof(IsDirty))
+            {
+                SaveAsyncCommand.RaiseCanExecuteChanged();
+            }
+        };
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
@@ -2386,7 +2448,7 @@ public partial class CustomerEditViewModel : ViewModelBase
 
         <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
             <Button Content="Save"
-                    Command="{Binding SaveCommand}"
+                    Command="{Binding SaveAsyncCommand}"
                     Padding="20,5" />
             <TextBlock Text="{Binding HasErrors}"
                        Margin="10,0,0,0"
@@ -2762,6 +2824,23 @@ public partial class PersonViewModel : ViewModelBase
 [ObservableDtoViewModel(typeof(CustomerDto))]
 public partial class CustomerEditViewModel : ViewModelBase
 {
+    private readonly ICustomerRepository repository;
+
+    public CustomerEditViewModel(CustomerDto dto, ICustomerRepository repository)
+        : this(dto)
+    {
+        this.repository = repository;
+
+        // Needed on WinUI and Avalonia: read CanSave again when IsDirty changes.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsDirty))
+            {
+                SaveAsyncCommand.RaiseCanExecuteChanged();
+            }
+        };
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
@@ -2780,7 +2859,7 @@ In XAML:
 <TextBlock Text="*" Foreground="Red"
            Visibility="{Binding IsDirty,
                                Converter={StaticResource BoolToVisibilityConverter}}" />
-<Button Content="Save" Command="{Binding SaveCommand}" />
+<Button Content="Save" Command="{Binding SaveAsyncCommand}" />
 ```
 
 ---
@@ -2873,9 +2952,13 @@ public partial class MyViewModel : ViewModelBase { }
 
 ### 🚧 Commands Are Not Executing?
 
-✅ Check if your command has a valid CanExecute method.
+✅ Check if your command has a valid CanExecute method, and that the command raises `CanExecuteChanged` when the values it reads change. WinUI and Avalonia do not re-read `CanExecute` by themselves (see [When `CanExecute` is re-read](../Command/Readme.md#when-canexecute-is-re-read)).
 
 ```csharp
+[ObservableProperty]
+[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+private string? name;
+
 [RelayCommand(CanExecute = nameof(CanSave))]
 private void Save() { /* ... */ }
 

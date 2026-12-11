@@ -867,4 +867,4 @@ Setting `e.Handled = true` in a command (as shown above) marks the key as handle
 - [EventToCommandBehavior](EventToCommandBehavior.md)
 - [FocusBehavior](FocusBehavior.md)
 - [MVVM Framework](../Mvvm/Readme.md)
-- [Commands](../Mvvm/Readme.md#commands)
+- [Commands](../Command/Readme.md)

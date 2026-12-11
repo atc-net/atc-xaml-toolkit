@@ -18,7 +18,7 @@ var id = viewModel.ViewModelId;
 
 ### The `Atc` package is version 4
 
-The toolkit packages depend on `Atc` 4.1.0 (was 3.0.186). A project that references `Atc` itself gets the new major version through the toolkit; see the `Atc` release notes for its own changes.
+The toolkit packages depend on `Atc` 4 (4.6.0 today; version 3 of the toolkit used 3.0.186). A project that references `Atc` itself gets the new major version through the toolkit; see the `Atc` release notes for its own changes.
 
 ## Behaviour changes
 
@@ -63,6 +63,8 @@ The toolkit packages depend on `Atc` 4.1.0 (was 3.0.186). A project that referen
 | `BoolToWidthValueConverter` parameter | Parsed with the current culture | Parsed with the invariant culture |
 
 ### Platform packages
+
+The dispatcher extension methods are described in [Dispatcher extensions](Threading/Readme.md#-dispatcher-extensions).
 
 | What | Before | Now |
 |------|--------|-----|

@@ -1,77 +1,106 @@
 # 🚀 Performance Optimizations
 
-The Atc.XamlToolkit includes several performance optimizations to help you build fast and memory-efficient XAML applications.
+The Atc.XamlToolkit includes a few helpers that cut allocations and avoid memory leaks in XAML applications.
 
 ## BooleanBoxes - Reduce Boxing Allocations
 
 ### What is Boxing?
 
-In .NET, value types (like `bool`, `int`, etc.) are stored on the stack. When you pass a value type where an `object` is expected (like in XAML dependency properties), the runtime must "box" the value - wrapping it in an object on the heap. This creates garbage collection pressure.
+When you pass a value type (like `bool` or `int`) where an `object` is expected, the runtime "boxes" it: it wraps the value in a new object on the heap. XAML property systems store values as `object`, so every `SetValue(..., true)` and every `new PropertyMetadata(true)` boxes a `bool`. Each box is a small allocation that the garbage collector must clean up later.
 
 ### The Problem
 
 ```csharp
-// Every time this runs, a new bool object is allocated
-DependencyProperty.Register(
-    "IsEnabled",
+public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(
+    nameof(IsOpen),
     typeof(bool),
     typeof(MyControl),
-    new PropertyMetadata(true)); // Boxing occurs here
+    new PropertyMetadata(true)); // Boxes the default value
+
+public bool IsOpen
+{
+    get => (bool)GetValue(IsOpenProperty);
+    set => SetValue(IsOpenProperty, value); // Boxes on every set
+}
 ```
 
-In a large UI with many boolean properties, this creates thousands of allocations.
+In a large UI with many boolean properties, these boxes add up.
 
 ### The Solution: BooleanBoxes
 
-The `BooleanBoxes` class provides cached boxed boolean values:
+`BooleanBoxes` (namespace `Atc.XamlToolkit`) keeps one boxed `true` and one boxed `false`, and hands them out again and again:
 
 ```csharp
+namespace Atc.XamlToolkit;
+
 public static class BooleanBoxes
 {
-    public static object TrueBox { get; }
+    public static readonly object TrueBox = true;
 
-    public static object FalseBox { get; }
+    public static readonly object FalseBox = false;
 
-    public static object Box(bool value) => value ? TrueBox : FalseBox;
+    // Returns TrueBox or FalseBox
+    public static object Box(bool value);
+
+    // Returns TrueBox, FalseBox, or null when the value is null
+    public static object? Box(bool? value);
 }
 ```
 
 ### Usage
 
 ```csharp
-// Instead of this (creates allocation):
-new PropertyMetadata(true)
+using Atc.XamlToolkit;
 
-// Use this (reuses cached object):
-new PropertyMetadata(BooleanBoxes.TrueBox)
+public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(
+    nameof(IsOpen),
+    typeof(bool),
+    typeof(MyControl),
+    new PropertyMetadata(BooleanBoxes.TrueBox)); // Reuses the cached box
+
+public bool IsOpen
+{
+    get => (bool)GetValue(IsOpenProperty);
+    set => SetValue(IsOpenProperty, BooleanBoxes.Box(value)); // No new box
+}
 ```
 
 ### Benefits
 
-- ✅ **Zero allocations** for boolean boxing
-- ✅ **Better garbage collection performance**
-- ✅ **Faster property updates** in large UIs
-- ✅ **Automatic** when using Source Generators
+- ✅ **No new allocation** when a `bool` is boxed: the two cached objects are reused
+- ✅ **Less garbage collection work** in UIs with many boolean properties
+- ✅ **Used for you** by the source generator on WPF and WinUI
 
-### When Source Generators Use It
+### When the Source Generator Uses It
 
-The Atc.XamlToolkit source generators automatically use `BooleanBoxes` when generating dependency properties:
+On WPF and WinUI, the code generated for `[DependencyProperty]` and `[AttachedProperty]` uses `BooleanBoxes` for a `bool` or `bool?` property: the default value becomes `BooleanBoxes.TrueBox` or `BooleanBoxes.FalseBox`, and the setter calls `BooleanBoxes.Box(value)`.
 
 ```csharp
 // Your code:
-[DependencyProperty<bool>("IsEnabled", DefaultValue = true)]
 public partial class MyControl : UserControl
 {
+    [DependencyProperty(DefaultValue = true)]
+    private bool isOpen;
 }
 
-// Generated code automatically uses BooleanBoxes:
-public static readonly DependencyProperty IsEnabledProperty =
-    DependencyProperty.Register(
-        nameof(IsEnabled),
-        typeof(bool),
-        typeof(MyControl),
-        new PropertyMetadata(BooleanBoxes.TrueBox)); // Optimized!
+// Generated code (WPF; namespaces shortened):
+public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(
+    nameof(IsOpen),
+    typeof(bool),
+    typeof(MyControl),
+    new PropertyMetadata(defaultValue: BooleanBoxes.TrueBox));
+
+public bool IsOpen
+{
+    get => (bool)GetValue(IsOpenProperty);
+    set => SetValue(IsOpenProperty, BooleanBoxes.Box(value));
+}
 ```
+
+The generator does not use `BooleanBoxes` in two cases:
+
+- **Avalonia**: `[StyledProperty]` and `[AttachedProperty]` register a typed `StyledProperty<bool>`. Avalonia's `SetValue` for it is generic and takes the `bool` as it is, so the generated code passes the plain value.
+- **`[ObservableProperty]`**: a view model property is a plain CLR property backed by a `bool` field, so nothing is boxed.
 
 ---
 
@@ -111,23 +140,25 @@ If `DataService` lives longer than `ViewModel`, the ViewModel can never be colle
 
 ### The Solution: Weak References
 
-`WeakAction` and `WeakFunc` hold weak references to the target object and method:
+`WeakAction` and `WeakFunc` store a delegate without keeping the object whose method it calls alive. They live in the `System` namespace of the `Atc.XamlToolkit` assembly:
 
-```csharp
-public class WeakAction
-{
-    private readonly WeakReference targetReference;
-    private readonly MethodInfo method;
+| Type | Stores | Run it with |
+|------|--------|-------------|
+| `WeakAction` | `Action` | `Execute()` |
+| `WeakAction<T>` | `Action<T>` | `Execute(T? parameter = default)` |
+| `WeakFunc<TResult>` | `Func<TResult>` | `Execute()` |
+| `WeakFunc<T, TResult>` | `Func<T, TResult>` | `Execute(T? parameter = default)` |
 
-    public void Execute()
-    {
-        if (targetReference.Target is { } target)
-        {
-            method.Invoke(target, null);
-        }
-    }
-}
-```
+Every type also has:
+
+- A constructor `(delegate, bool keepTargetAlive = false)` and one that takes the owner first: `(object? target, delegate, bool keepTargetAlive = false)`
+- `IsAlive` - `false` once the target has been collected
+- `IsStatic`, `MethodName` and `Target`
+- `MarkForDeletion()` - drops all references
+
+`Execute` does nothing when the target is gone (a `WeakFunc` then returns `default`).
+
+A lambda that captures variables has a hidden object, made by the compiler, as its target, and only the delegate refers to it. That object is kept alive: by the weak delegate itself, or, when an owner is given, for as long as the owner lives (without keeping the owner alive). `keepTargetAlive: true` holds the target strongly; it is for a method of an object that nothing else keeps alive. Versions up to 4.2.0 held a captured lambda's object weakly, so it needed `keepTargetAlive: true`.
 
 ### Usage Examples
 
@@ -197,15 +228,15 @@ public class WeakFuncWithParamExample
 
 ### Built-in Usage in Messenger
 
-The Atc.XamlToolkit's `Messenger` class automatically uses weak references:
+The Atc.XamlToolkit's `Messenger` class stores its handlers as weak actions:
 
 ```csharp
 public class MyViewModel : ViewModelBase
 {
     public MyViewModel()
     {
-        // Messenger internally uses WeakAction
-        // No memory leak even if you forget to unregister!
+        // Messenger internally uses WeakAction:
+        // the registration does not keep this view model alive.
         Messenger.Default.Register<NotificationMessage>(this, HandleMessage);
     }
 
@@ -214,67 +245,82 @@ public class MyViewModel : ViewModelBase
         // Handle message
     }
 
-    // Still good practice to unregister, but won't leak if forgotten
+    // Still good practice to unregister (ViewModelBase.Cleanup() does it)
 }
 ```
 
 ### Benefits
 
-- ✅ **Prevents memory leaks** automatically
-- ✅ **Objects can be garbage collected** even when subscribed to events
-- ✅ **No manual unsubscription required** (though still recommended)
-- ✅ **Cleaner disposal patterns**
+- ✅ **The messenger does not keep its recipients alive**
+- ✅ **Objects can be garbage collected** even when registered
+- ✅ **No manual unregistration required** to avoid the leak (though still recommended)
 
 ### Best Practices
 
 1. **Still unregister when possible** - It's more explicit and performs better
-2. **Check `IsAlive`** before executing to avoid null reference exceptions
+2. **Check `IsAlive`** when you need to know whether the target still exists; `Execute` on a dead target does nothing
 3. **Use with long-lived services** - Most beneficial when event source outlives subscribers
 
 ---
 
 ## PropertyDefaultValueConstants
 
-### The Problem
+### What It Is
 
-Many dependency properties use common default values:
-
-```csharp
-// Each property registration duplicates these values
-new PropertyMetadata(0.0)
-new PropertyMetadata(null)
-new PropertyMetadata(false)
-```
-
-### The Solution
-
-`PropertyDefaultValueConstants` provides shared constant values:
+`PropertyDefaultValueConstants` (namespace `Atc.XamlToolkit`) holds names, not values. Each constant is a `string` with the name of a static member of a number type:
 
 ```csharp
+namespace Atc.XamlToolkit;
+
 public static class PropertyDefaultValueConstants
 {
-    public static readonly object NullValue = null;
-    public static readonly object ZeroDouble = 0.0;
-    public static readonly object ZeroInt = 0;
-    // ... more constants
+    public const string MaxValue = nameof(MaxValue);
+    public const string MinValue = nameof(MinValue);
+    public const string MinusOne = nameof(MinusOne);
+    public const string NaN = nameof(NaN);
+    public const string NegativeInfinity = nameof(NegativeInfinity);
+    public const string NegativeZero = nameof(NegativeZero);
+    public const string E = nameof(E);
+    public const string Epsilon = nameof(Epsilon);
+    public const string One = nameof(One);
+    public const string Pi = nameof(Pi);
+    public const string PositiveInfinity = nameof(PositiveInfinity);
+    public const string Tau = nameof(Tau);
+    public const string Zero = nameof(Zero);
 }
 ```
 
-### Benefits
-
-- ✅ **Reduced string duplication** in generated code
-- ✅ **Consistent default values** across the framework
-- ✅ **Better code readability**
-
 ### Usage in Source Generators
 
-Automatically used when generating dependency properties:
+Use a constant as the `DefaultValue` of `[DependencyProperty]`, `[AttachedProperty]` or `[StyledProperty]`. The source generator puts the type of the property in front of the name:
 
 ```csharp
-// Generated code uses constants:
-new PropertyMetadata(PropertyDefaultValueConstants.NullValue)
-new PropertyMetadata(PropertyDefaultValueConstants.ZeroDouble)
+using Atc.XamlToolkit;
+using Atc.XamlToolkit.Controls.Attributes;
+
+public partial class RangeControl : UserControl
+{
+    [DependencyProperty(DefaultValue = PropertyDefaultValueConstants.MaxValue)]
+    private decimal maximum;
+
+    [DependencyProperty(DefaultValue = PropertyDefaultValueConstants.NaN)]
+    private double spacing;
+}
+
+// Generated code (WPF; namespaces shortened):
+// new PropertyMetadata(defaultValue: decimal.MaxValue)
+// new PropertyMetadata(defaultValue: double.NaN)
 ```
+
+This gives the same result as `DefaultValue = "decimal.MaxValue"`, but the compiler checks the name.
+
+Use a constant only with a property type that has the member:
+
+| Constants | Property types |
+|-----------|----------------|
+| `MaxValue`, `MinValue` | `int`, `long`, `uint`, `ulong`, `decimal`, `double`, `float` |
+| `MinusOne`, `One`, `Zero` | `decimal` |
+| `NaN`, `NegativeInfinity`, `NegativeZero`, `E`, `Epsilon`, `Pi`, `PositiveInfinity`, `Tau` | `double`, `float` |
 
 ---
 
@@ -282,40 +328,29 @@ new PropertyMetadata(PropertyDefaultValueConstants.ZeroDouble)
 
 ### 1. Use Source Generators
 
-Source generators automatically apply performance optimizations:
+The source generators apply these optimizations for you:
+
+- On WPF and WinUI, generated dependency and attached properties box `bool` values through `BooleanBoxes`.
+- A generated command is created on first use and then reused (`command ??= new RelayCommand(...)`).
+
+### 2. Prefer Weak Listeners for Long-Lived Sources
+
+A plain `+=` on an event of a long-lived object keeps the subscriber alive. When you cannot unsubscribe at the right time, use a weak listener from `Atc.XamlToolkit.Mvvm`:
 
 ```csharp
-// This generates optimized code with BooleanBoxes
-[ObservableProperty]
-private bool isEnabled;
+using Atc.XamlToolkit.Mvvm;
+
+listener = WeakPropertyChangedListener.Subscribe(
+    longLivedService,
+    this,
+    static (vm, _, e) => vm.OnServicePropertyChanged(e));
 ```
 
-### 2. Prefer Weak References for Long-Lived Subscriptions
+See [Weak event listening](../Mvvm/Readme.md#-weak-event-listening) for the full API.
 
-```csharp
-// Good for long-lived services
-_longLivedService.PropertyChanged += new WeakAction<PropertyChangedEventArgs>(OnPropertyChanged);
-```
+### 3. Use ValueConverter.Instance Pattern
 
-### 3. Batch Property Updates
-
-```csharp
-// Instead of:
-IsEnabled = false;
-IsVisible = false;
-IsSelected = false;
-
-// Consider batching in ViewModelBase:
-BeginUpdate();
-IsEnabled = false;
-IsVisible = false;
-IsSelected = false;
-EndUpdate(); // Single notification
-```
-
-### 4. Use ValueConverter.Instance Pattern
-
-Reuse converter instances instead of creating new ones:
+Reuse converter instances instead of creating new ones. In WPF and Avalonia, refer to the static `Instance`:
 
 ```xml
 <!-- Reuses singleton instance -->
@@ -325,44 +360,20 @@ Reuse converter instances instead of creating new ones:
 <converters:ToUpperValueConverter x:Key="ToUpper" />
 ```
 
----
-
-## Benchmarks
-
-### BooleanBoxes Impact
-
-```text
-| Method              | Allocations | Time  |
-|---------------------|-------------|-------|
-| Without BooleanBoxes| 24 bytes    | 15 ns |
-| With BooleanBoxes   | 0 bytes     | 5 ns  |
-```
-
-### WeakAction Impact
-
-```text
-| Scenario                    | Memory Leak | GC Pressure |
-|-----------------------------|-------------|-------------|
-| Strong References           | Yes         | High        |
-| With WeakAction/WeakFunc    | No          | Low         |
-```
+WinUI XAML has no `x:Static`. There, declare the converter once as a resource in `App.xaml` and use it with `{StaticResource}` everywhere.
 
 ---
 
 ## Summary
 
-The Atc.XamlToolkit provides multiple performance optimizations:
+The Atc.XamlToolkit provides these performance helpers:
 
-1. **BooleanBoxes** - Eliminates boxing allocations for boolean values
-2. **WeakAction/WeakFunc** - Prevents memory leaks with weak references
-3. **PropertyDefaultValueConstants** - Reduces code duplication
-
-These optimizations are automatically applied when using source generators, making it easy to build high-performance XAML applications without manual optimization work.
+1. **BooleanBoxes** - Reuses two boxed `bool` values instead of allocating new ones
+2. **WeakAction/WeakFunc** - Stores delegates without keeping the objects whose methods they call alive
+3. **PropertyDefaultValueConstants** - Names for number constants in source generator default values
 
 ### Key Takeaways
 
-- ✅ Source generators automatically apply optimizations
-- ✅ WeakAction prevents memory leaks in event subscriptions
-- ✅ BooleanBoxes eliminates boxing allocations
-- ✅ No performance cost for using the framework
-- ✅ Write cleaner code that performs better
+- ✅ The source generators use `BooleanBoxes` for dependency and attached properties on WPF and WinUI
+- ✅ The messenger holds its handlers weakly
+- ✅ Use `PropertyDefaultValueConstants` for number defaults such as `MaxValue` or `NaN`

@@ -6,7 +6,7 @@ These converters are organized by their **input/output types**, making it easy t
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start
 
 For WPF:
 
@@ -61,45 +61,102 @@ To use a converter in WPF, WinUI, or Avalonia by ResourceDictionary and key:
 ```xml
 <UserControl.Resources>
     <ResourceDictionary>
-        <atcValueConverters:BoolToVisibilityVisibleValueConverter x:Key="BoolToVisibilityVisibleValueConverter" />
+        <atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter x:Key="BoolToVisibilityVisibleValueConverter" />
     </ResourceDictionary>
 </UserControl.Resources>
 
+<!-- WPF and WinUI -->
 <StackPanel Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibilityVisibleValueConverter}}" />
+
+<!-- Avalonia -->
+<StackPanel IsVisible="{Binding IsVisible, Converter={StaticResource BoolToVisibilityVisibleValueConverter}}" />
 ```
 
-Or by the ValueConverter's Instance:
+Or, in WPF and Avalonia, by the ValueConverter's Instance:
 
 ```xml
+<!-- WPF -->
 <StackPanel Visibility="{Binding IsVisible, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
+
+<!-- Avalonia -->
+<StackPanel IsVisible="{Binding IsVisible, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 ```
+
+WinUI XAML has no `x:Static`. In WinUI, declare the converter as a resource (in the page, or once in `App.xaml`) and use `{StaticResource}`, as shown above. This works with `{Binding}` and with `{x:Bind}`.
+
+Avalonia has no `Visibility` type: controls have a `bool` `IsVisible` property instead. So on Avalonia, the `...ToVisibility...` converters return `bool` (`true` for visible).
 
 ---
 
 ## #️⃣ ValueConverters - Bool to [...]
 
-| Category                  | Type                                                    | Source → Target                    | WPF Convert Example                                   | Avalonia Convert Example        | ConvertBack   |
-|---------------------------|---------------------------------------------------------|------------------------------------|-------------------------------------------------------|---------------------------------|---------------|
-| Bool → Bool               | `BoolToInverseBoolValueConverter`                       | bool → bool                        | True → False<br/>False → True                         | True → False<br/>False → True   |               |
-| Bool → Visibility         | `BoolToVisibilityCollapsedValueConverter`               | bool → Visibility                  | True → Collapsed<br/>False → Visible                  | —                               |               |
-| Bool → Visibility         | `BoolToVisibilityVisibleValueConverter`                 | bool → Visibility                  | True → Visible<br/>False → Collapsed                  | True → True<br/>False → False   |               |
-| Bool → Width              | `BoolToWidthValueConverter`                             | bool + param → double/Auto         | True<br/>10 → 10<br/>True<br/>Auto → Auto             | —                               | Not supported |
-| Bool[] → Bool             | `MultiBoolToBoolValueConverter`                         | bool[] → bool                      | All True → True (AND)<br/>One True → True (OR)        | —                               | Not supported |
-| Bool[] → Visibility       | `MultiBoolToVisibilityVisibleValueConverter`            | bool[] → Visibility                | All True → Visible (AND)<br/>One True → Visible (OR)  | —                               | Not supported |
+| Category                  | Type                                                    | Source → Target                         | WPF Convert Example                                   | WinUI Convert Example                                 | Avalonia Convert Example                              | ConvertBack   |
+|---------------------------|---------------------------------------------------------|-----------------------------------------|-------------------------------------------------------|-------------------------------------------------------|-------------------------------------------------------|---------------|
+| Bool → Bool               | `BoolToInverseBoolValueConverter`                       | bool → bool                             | True → False<br/>False → True                         | True → False<br/>False → True                         | True → False<br/>False → True                         | ✅            |
+| Bool → Visibility         | `BoolToVisibilityCollapsedValueConverter`               | bool → Visibility (Avalonia: bool)      | True → Collapsed<br/>False → Visible                  | True → Collapsed<br/>False → Visible                  | True → False<br/>False → True                         | ✅            |
+| Bool → Visibility         | `BoolToVisibilityVisibleValueConverter`                 | bool → Visibility (Avalonia: bool)      | True → Visible<br/>False → Collapsed                  | True → Visible<br/>False → Collapsed                  | True → True<br/>False → False                         | ✅            |
+| Bool → Width              | `BoolToWidthValueConverter`                             | bool + param → double                   | True + 10 → 10<br/>True + Auto → NaN (Auto)<br/>False → 0 | True + 10 → 10<br/>True + Auto → NaN (Auto)<br/>False → 0 | True + 10 → 10<br/>True + Auto → NaN (Auto)<br/>False → 0 | Not supported |
+| Bool[] → Bool             | `MultiBoolToBoolValueConverter`                         | bool[] → bool                           | All True → True (AND)<br/>One True → True (OR)        | From code only (no `MultiBinding`)                    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
+| Bool[] → Visibility       | `MultiBoolToVisibilityVisibleValueConverter`            | bool[] → Visibility (Avalonia: bool)    | All True → Visible (AND)<br/>One True → Visible (OR)  | From code only (no `MultiBinding`)                    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
+
+`BoolToWidthValueConverter` reads the width from the `ConverterParameter`. No parameter, or `Auto`, gives `NaN`, which is `Auto` for a `Width`. WPF reads the parameter with its `LengthConverter`, so units such as `1in` work there too. WinUI and Avalonia read a plain number (invariant culture).
+
+### Multi-value converters: AND or OR
+
+`MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValueConverter` combine all values with AND or with OR:
+
+- The `ConverterParameter` picks the operator for one binding: `AND` or `OR` (case is ignored), or a `BooleanOperatorType` value.
+- Without a parameter, or with any other value, the converter uses its `DefaultOperator` property. It is of type `Atc.BooleanOperatorType` and is `AND` unless you set it.
+
+WinUI has no `MultiBinding`, so in WinUI these two converters can only be called from code.
+
+WPF:
+
+```xml
+<!-- Enabled when HasChanges OR IsNew is true -->
+<Button Content="Save">
+    <Button.IsEnabled>
+        <MultiBinding Converter="{x:Static atcToolkitValueConverters:MultiBoolToBoolValueConverter.Instance}" ConverterParameter="OR">
+            <Binding Path="HasChanges" />
+            <Binding Path="IsNew" />
+        </MultiBinding>
+    </Button.IsEnabled>
+</Button>
+```
+
+Avalonia:
+
+```xml
+<!-- Enabled when HasChanges OR IsNew is true -->
+<Button Content="Save">
+    <Button.IsEnabled>
+        <MultiBinding Converter="{x:Static atcToolkitValueConverters:MultiBoolToBoolValueConverter.Instance}" ConverterParameter="OR">
+            <Binding Path="HasChanges" />
+            <Binding Path="IsNew" />
+        </MultiBinding>
+    </Button.IsEnabled>
+</Button>
+```
+
+To change the default for many bindings, declare your own instance as a resource. Do not change `DefaultOperator` on the shared `Instance`.
+
+```xml
+<atcToolkitValueConverters:MultiBoolToVisibilityVisibleValueConverter x:Key="AnyTrueToVisibleConverter" DefaultOperator="OR" />
+```
 
 ---
 
 ## #️⃣ ValueConverters - String to [...]
 
-| Category                  | Type                                                    | Source → Target                    | WPF Convert Example                                   | Avalonia Convert Example                              | ConvertBack   |
-|---------------------------|---------------------------------------------------------|------------------------------------|-------------------------------------------------------|-------------------------------------------------------|---------------|
-| String → Bool             | `StringNullOrEmptyToBoolValueConverter`                 | string → bool                      | null/empty → True<br/>"text" → False                  | null/empty → True<br/>"text" → False                  | Not supported |
-| String → Bool             | `StringNullOrEmptyToInverseBoolValueConverter`          | string → bool                      | null/empty → False<br/>"text" → True                  | null/empty → False<br/>"text" → True                  | Not supported |
-| String → Visibility       | `StringNullOrEmptyToVisibilityVisibleValueConverter`    | string → Visibility                | null/empty → Visible<br/>"text" → Collapsed           | null/empty → True<br/>"text" → False                  | Not supported |
-| String → Visibility       | `StringNullOrEmptyToVisibilityCollapsedValueConverter`  | string → Visibility                | null/empty → Collapsed<br/>"text" → Visible           | null/empty → False<br/>"text" → True                  | Not supported |
-| String → Int?             | `StringToNullableIntValueConverter`                     | string ↔ int?                      | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | ✅            |
-| String → String           | `ToLowerValueConverter`                                 | string → string                    | "HELLO" → "hello"<br/>"World" → "world"               | "HELLO" → "hello"<br/>"World" → "world"               | Not supported |
-| String → String           | `ToUpperValueConverter`                                 | string → string                    | "hello" → "HELLO"<br/>"World" → "WORLD"               | "hello" → "HELLO"<br/>"World" → "WORLD"               | Not supported |
+| Category                  | Type                                                    | Source → Target                         | WPF Convert Example                                   | WinUI Convert Example                                 | Avalonia Convert Example                              | ConvertBack   |
+|---------------------------|---------------------------------------------------------|-----------------------------------------|-------------------------------------------------------|-------------------------------------------------------|-------------------------------------------------------|---------------|
+| String → Bool             | `StringNullOrEmptyToBoolValueConverter`                 | string → bool                           | null/empty → True<br/>"text" → False                  | null/empty → True<br/>"text" → False                  | null/empty → True<br/>"text" → False                  | Not supported |
+| String → Bool             | `StringNullOrEmptyToInverseBoolValueConverter`          | string → bool                           | null/empty → False<br/>"text" → True                  | null/empty → False<br/>"text" → True                  | null/empty → False<br/>"text" → True                  | Not supported |
+| String → Visibility       | `StringNullOrEmptyToVisibilityVisibleValueConverter`    | string → Visibility (Avalonia: bool)    | null/empty → Visible<br/>"text" → Collapsed           | null/empty → Visible<br/>"text" → Collapsed           | null/empty → True<br/>"text" → False                  | Not supported |
+| String → Visibility       | `StringNullOrEmptyToVisibilityCollapsedValueConverter`  | string → Visibility (Avalonia: bool)    | null/empty → Collapsed<br/>"text" → Visible           | null/empty → Collapsed<br/>"text" → Visible           | null/empty → False<br/>"text" → True                  | Not supported |
+| Int? ↔ String             | `StringToNullableIntValueConverter`                     | int? → string                           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | ✅ string → int? |
+| String → String           | `ToLowerValueConverter`                                 | string → string                         | "HELLO" → "hello"<br/>"World" → "world"               | "HELLO" → "hello"<br/>"World" → "world"               | "HELLO" → "hello"<br/>"World" → "world"               | Not supported |
+| String → String           | `ToUpperValueConverter`                                 | string → string                         | "hello" → "HELLO"<br/>"World" → "WORLD"               | "hello" → "HELLO"<br/>"World" → "WORLD"               | "hello" → "HELLO"<br/>"World" → "WORLD"               | Not supported |
 
 ### String Converter Usage Examples
 
@@ -155,7 +212,7 @@ Or by the ValueConverter's Instance:
 
 #### Example 4: Two-way binding for nullable integer input
 
-The `StringToNullableIntValueConverter` provides bidirectional conversion between string and nullable integer, making it ideal for numeric input fields that support empty/null values. The converter automatically filters out non-numeric characters during input.
+The `StringToNullableIntValueConverter` provides bidirectional conversion between a nullable integer in the view model and the text in the view, making it ideal for numeric input fields that support empty/null values.
 
 **WPF:**
 
@@ -177,6 +234,10 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 **WinUI:**
 
 ```xml
+<Page.Resources>
+    <atcToolkitValueConverters:StringToNullableIntValueConverter x:Key="StringToNullableIntConverter" />
+</Page.Resources>
+
 <!-- Two-way binding for quantity input -->
 <TextBox
     Text="{x:Bind ViewModel.Quantity, 
@@ -200,19 +261,18 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 
 **Key Features:**
 - **ConvertBack Support**: Full two-way binding support for seamless ViewModel integration
-- **Null Handling**: Empty or whitespace strings convert to `null`, allowing optional numeric fields
-- **Character Filtering**: Automatically filters non-numeric characters (keeps digits and minus sign)
-- **Culture-Aware**: Respects the current culture for number formatting
-- **Validation**: Invalid inputs gracefully return `null` instead of throwing exceptions
+- **Null Handling**: `null` shows as an empty text, and empty or whitespace text converts back to `null`, allowing optional numeric fields
+- **Culture-Aware**: Formats and parses with the culture the binding passes (WinUI: `CultureInfo.CurrentCulture`)
+- **Validation**: Text that is not a whole number converts back to `null` instead of throwing an exception
 
 ---
 
 ## #️⃣ ValueConverters - Null to [...]
 
-| Category                  | Type                                                    | Source → Target                    | WPF Convert Example                                   | Avalonia Convert Example                              | ConvertBack   |
-|---------------------------|---------------------------------------------------------|------------------------------------|-------------------------------------------------------|-------------------------------------------------------|---------------|
-| Null → Visibility         | `NullToVisibilityCollapsedValueConverter`               | object? → Visibility               | null → Collapsed<br/>value → Visible                  | null → False<br/>value → True                         | ✅            |
-| Null → Visibility         | `NullToVisibilityVisibleValueConverter`                 | object? → Visibility               | null → Visible<br/>value → Collapsed                  | null → True<br/>value → False                         | ✅            |
+| Category                  | Type                                                    | Source → Target                         | WPF Convert Example                                   | WinUI Convert Example                                 | Avalonia Convert Example                              | ConvertBack   |
+|---------------------------|---------------------------------------------------------|-----------------------------------------|-------------------------------------------------------|-------------------------------------------------------|-------------------------------------------------------|---------------|
+| Null → Visibility         | `NullToVisibilityCollapsedValueConverter`               | object? → Visibility (Avalonia: bool)   | null → Collapsed<br/>value → Visible                  | null → Collapsed<br/>value → Visible                  | null → False<br/>value → True                         | ✅            |
+| Null → Visibility         | `NullToVisibilityVisibleValueConverter`                 | object? → Visibility (Avalonia: bool)   | null → Visible<br/>value → Collapsed                  | null → Visible<br/>value → Collapsed                  | null → True<br/>value → False                         | ✅            |
 
 ### Null Converter Usage Examples
 
@@ -221,9 +281,10 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 **WPF:**
 
 ```xml
-<!-- Show loading spinner only when CurrentUser is null -->
-<ProgressRing
-    IsActive="True"
+<!-- Show loading indicator only when CurrentUser is null -->
+<ProgressBar
+    IsIndeterminate="True"
+    Height="20"
     Visibility="{Binding CurrentUser, Converter={x:Static atcToolkitValueConverters:NullToVisibilityVisibleValueConverter.Instance}}" />
 
 <!-- Show user details only when CurrentUser is NOT null -->
@@ -284,10 +345,14 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 **WinUI:**
 
 ```xml
+<Page.Resources>
+    <atcToolkitValueConverters:NullToVisibilityCollapsedValueConverter x:Key="NullToVisibilityCollapsedValueConverter" />
+</Page.Resources>
+
 <!-- Show edit button only when EditableDocument is loaded (not null) -->
 <Button
     Content="Edit Document"
-    Visibility="{Binding EditableDocument, Converter={x:Static atcToolkitValueConverters:NullToVisibilityCollapsedValueConverter.Instance}}" />
+    Visibility="{Binding EditableDocument, Converter={StaticResource NullToVisibilityCollapsedValueConverter}}" />
 ```
 
 ---
