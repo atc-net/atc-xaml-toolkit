@@ -40,6 +40,7 @@ Use `KeyboardNavigationBehavior` in XAML:
 | `EscapeCommand` | `ICommand` | Command executed when Escape key is pressed |
 | `TabCommand` | `ICommand` | Command executed when Tab key is pressed |
 | `IsEnabled` | `bool` | Enable or disable the behavior (default: `true`) |
+| `IsNavigationEnabled` | `bool` | Avalonia only, kept from earlier versions: the same as `IsEnabled`. The behavior runs its commands only when both are `true` (default: `true`) |
 
 ## Platform-Specific Usage
 

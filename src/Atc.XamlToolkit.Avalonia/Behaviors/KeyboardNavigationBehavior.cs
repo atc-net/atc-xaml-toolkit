@@ -120,7 +120,9 @@ public class KeyboardNavigationBehavior : Avalonia.Xaml.Interactivity.Behavior<C
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the behavior is enabled.
+    /// Gets or sets a value indicating whether the behavior is enabled. The inherited
+    /// <c>IsEnabled</c>, the name WPF and WinUI use, does the same: the behavior runs its commands
+    /// only when both are <see langword="true"/>.
     /// </summary>
     public bool IsNavigationEnabled
     {
@@ -180,7 +182,9 @@ public class KeyboardNavigationBehavior : Avalonia.Xaml.Interactivity.Behavior<C
         object? sender,
         KeyEventArgs e)
     {
-        if (!IsNavigationEnabled)
+        // IsEnabled comes from the Behavior base class and is the name WPF and WinUI use;
+        // IsNavigationEnabled is kept, so either turns the behavior off.
+        if (!IsEnabled || !IsNavigationEnabled)
         {
             return;
         }

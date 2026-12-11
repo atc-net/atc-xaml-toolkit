@@ -23,7 +23,9 @@ public sealed class BoolToWidthValueConverter :
             return double.NaN;
         }
 
-        var s = parameter.ToString();
+        // The parameter is written in XAML, or is a number: it is read with the invariant culture,
+        // not the current one, which would turn 12.5 into "12,5" and that into 125.
+        var s = System.Convert.ToString(parameter, CultureInfo.InvariantCulture);
         return double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result)
             ? result
             : 0;

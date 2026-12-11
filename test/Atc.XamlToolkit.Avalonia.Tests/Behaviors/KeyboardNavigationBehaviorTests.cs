@@ -2,6 +2,38 @@ namespace Atc.XamlToolkit.Avalonia.Tests.Behaviors;
 
 public sealed class KeyboardNavigationBehaviorTests
 {
+    [Theory]
+    [InlineData(true, true, 1)]
+    [InlineData(false, true, 0)]
+    [InlineData(true, false, 0)]
+    public void KeyDown_RunsTheCommand_OnlyWhenTheBehaviorIsEnabled(
+        bool isEnabled,
+        bool isNavigationEnabled,
+        int expectedRuns)
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange - IsEnabled comes from the Behavior base class, as on WPF and WinUI.
+            var runs = 0;
+            var container = new global::Avalonia.Controls.Border();
+            var behavior = new Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior
+            {
+                UpCommand = new RelayCommand(() => runs++),
+                IsEnabled = isEnabled,
+                IsNavigationEnabled = isNavigationEnabled,
+            };
+            behavior.Attach(container);
+
+            // Act
+            container.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent,
+                Key = Key.Up,
+            });
+
+            // Assert
+            Assert.Equal(expectedRuns, runs);
+        });
+
     [Fact]
     public void FocusingChildControl_KeepsFocusOnChild()
         => HeadlessRunner.Run(() =>
