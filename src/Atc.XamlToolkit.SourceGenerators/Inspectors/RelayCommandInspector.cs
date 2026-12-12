@@ -308,28 +308,9 @@ internal static class RelayCommandInspector
     {
         var relayCommandArgumentValues = relayCommandAttribute.ExtractConstructorArgumentValues();
 
-        // A name that is empty or only white space is no name: the method's name is used.
-        var hasName = relayCommandArgumentValues.TryGetValue(NameConstants.Name, out var nameValue) &&
-                      !string.IsNullOrWhiteSpace(nameValue);
-
-        var commandName = hasName
-            ? nameValue!.EnsureFirstCharacterToUpper()
-            : methodSymbol.Name.EnsureFirstCharacterToUpper();
-
-        if (commandName.EndsWith(NameConstants.Handler, StringComparison.Ordinal))
-        {
-            commandName = commandName.Substring(0, commandName.Length - NameConstants.Handler.Length);
-        }
-
-        if (!commandName.EndsWith(NameConstants.Command, StringComparison.Ordinal))
-        {
-            commandName += NameConstants.Command;
-        }
-
-        if (commandName == methodSymbol.Name)
-        {
-            commandName += "X";
-        }
+        // The diagnostics name the command with the same method.
+        _ = relayCommandArgumentValues.TryGetValue(NameConstants.Name, out var nameValue);
+        var commandName = ViewModelGeneratorHelper.GetCommandName(methodSymbol.Name, nameValue);
 
         string? canExecuteName = null;
 

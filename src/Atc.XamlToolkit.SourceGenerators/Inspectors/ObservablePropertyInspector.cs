@@ -97,17 +97,9 @@ internal static class ObservablePropertyInspector
 
         var fieldArgumentValues = fieldPropertyAttribute.ExtractConstructorArgumentValues();
 
-        // A name that is empty or only white space is no name: the field's name is used.
-        var hasName = fieldArgumentValues.TryGetValue(NameConstants.Name, out var nameValue) &&
-                      !string.IsNullOrWhiteSpace(nameValue);
-
-        var propertyName = hasName
-            ? nameValue!
-                .RemovePrefixFromField()
-                .EnsureFirstCharacterToUpper()
-            : fieldSymbol.Name
-                .RemovePrefixFromField()
-                .EnsureFirstCharacterToUpper();
+        // The diagnostics name the property with the same method.
+        _ = fieldArgumentValues.TryGetValue(NameConstants.Name, out var nameValue);
+        var propertyName = ViewModelGeneratorHelper.GetPropertyName(fieldSymbol.Name, nameValue);
 
         List<string>? propertyNamesToInvalidate = null;
 
