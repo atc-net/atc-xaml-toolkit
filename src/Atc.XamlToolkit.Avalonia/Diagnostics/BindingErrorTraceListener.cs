@@ -23,6 +23,7 @@ public static class BindingErrorTraceListener
 
     /// <summary>
     /// Starts forwarding Avalonia binding-error logs to <see cref="BindingErrorOccurred"/>.
+    /// Called again while tracing, it changes the minimum level and keeps the one sink.
     /// </summary>
     /// <param name="minimumLevel">
     /// Minimum log level to forward. Defaults to <see cref="Avalonia.Logging.LogEventLevel.Warning"/>,
@@ -31,8 +32,10 @@ public static class BindingErrorTraceListener
     public static void StartTrace(
         Avalonia.Logging.LogEventLevel minimumLevel = Avalonia.Logging.LogEventLevel.Warning)
     {
+        // The level changes in place, so a sink that wrapped this one since keeps its place.
         if (activeSink is not null)
         {
+            activeSink.MinimumLevel = minimumLevel;
             return;
         }
 
@@ -78,11 +81,13 @@ public static class BindingErrorTraceListener
     {
         public Avalonia.Logging.ILogSink? Inner => inner;
 
+        public Avalonia.Logging.LogEventLevel MinimumLevel { get; set; } = minimumLevel;
+
         public bool IsEnabled(
             Avalonia.Logging.LogEventLevel level,
             string area)
         {
-            var ourMatch = level >= minimumLevel
+            var ourMatch = level >= MinimumLevel
                 && string.Equals(area, Avalonia.Logging.LogArea.Binding, StringComparison.Ordinal);
             return ourMatch || (inner?.IsEnabled(level, area) ?? false);
         }
@@ -150,7 +155,7 @@ public static class BindingErrorTraceListener
             string messageTemplate,
             object?[] propertyValues)
         {
-            if (level < minimumLevel ||
+            if (level < MinimumLevel ||
                 !string.Equals(area, Avalonia.Logging.LogArea.Binding, StringComparison.Ordinal))
             {
                 return;
