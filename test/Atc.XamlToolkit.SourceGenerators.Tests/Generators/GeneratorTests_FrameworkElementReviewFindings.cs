@@ -104,6 +104,33 @@ public sealed class GeneratorTests_FrameworkElementReviewFindings : GeneratorTes
         Assert.DoesNotContain("OnRowChanged", generatedCode, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("public static partial class XAttach", "[AttachedProperty(AddOwnerOf = typeof(Grid), GenerateCoerceHook = true)] private static int row;")]
+    [InlineData("public partial class XHelper", "[AttachedProperty(AddOwnerOf = typeof(Grid), GenerateCoerceHook = true, CoerceValueCallback = nameof(CoerceRowValue))] private static int row;")]
+    [InlineData("""[AttachedProperty<int>("Row", AddOwnerOf = typeof(Grid), GenerateCoerceHook = true)] public static partial class XAttach""", "")]
+    public void AddOwnerOf_WithGenerateCoerceHook_InAClassThatIsNotADependencyObject_Wpf_DeclaresNoCoerceHook(
+        string classDeclaration,
+        string member)
+    {
+        // The metadata that would call the hook is left out, so a declared hook would never
+        // run, and a partial method with a return type does not compile without a body.
+        var inputCode =
+            $$"""
+            namespace TestNamespace;
+
+            {{classDeclaration}}
+            {
+                {{member}}
+            }
+            """;
+
+        var (generatedCode, diagnostics) = Generate(inputCode);
+
+        Assert.Equal([IgnoredOptionDiagnosticId], diagnostics.Select(x => x.Id), StringComparer.Ordinal);
+        Assert.Contains("RowProperty.AddOwner(", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("Coerce", generatedCode, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AddOwnerOf_WithoutAnOverride_InAStaticClass_Wpf_ReportsNoDiagnostic()
     {
