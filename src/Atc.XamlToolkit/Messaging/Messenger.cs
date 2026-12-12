@@ -8,11 +8,11 @@ public class Messenger : IMessenger
     private const int MaxRequestsWhileCleanupPending = 64;
     private const int MinChangesBetweenInlineCleanups = 64;
     private static readonly Lock CreationLock = new();
-    private static readonly List<Type> NoTypes = [];
+    private static readonly Type[] NoTypes = [];
     private static IMessenger? defaultInstance;
     private readonly Lock registerLock = new();
-    private readonly Dictionary<Type, List<WeakActionAndToken>> recipientsOfSubclassesAction = new();
-    private readonly Dictionary<Type, List<WeakActionAndToken>> recipientsStrictAction = new();
+    private readonly RecipientTable recipientsOfSubclassesAction = new();
+    private readonly RecipientTable recipientsStrictAction = new();
     private readonly SynchronizationContext? context = SynchronizationContext.Current;
     private int cleanupPending;
     private int requestsWhileCleanupPending;
@@ -99,17 +99,7 @@ public class Messenger : IMessenger
 
             lock (recipients)
             {
-                List<WeakActionAndToken> list;
-
-                if (!recipients.TryGetValue(messageType, out var result))
-                {
-                    list = [];
-                    recipients.Add(messageType, list);
-                }
-                else
-                {
-                    list = result;
-                }
+                var list = recipients.GetOrAdd(messageType);
 
                 var weakAction = new WeakAction<TMessage>(recipient, action, keepTargetAlive);
 
@@ -278,33 +268,16 @@ public class Messenger : IMessenger
     }
 
     // Removes the dead registrations, and returns how many are left.
-    private static int CleanupList(
-        IDictionary<Type, List<WeakActionAndToken>>? lists)
+    private static int CleanupList(RecipientTable lists)
     {
-        if (lists is null)
-        {
-            return 0;
-        }
-
         lock (lists)
         {
             List<Type>? listsToRemove = null;
             var recipientsKept = 0;
 
-            foreach (var (key, value) in lists)
+            foreach (var (key, value) in lists.Lists)
             {
-                // In-place reverse removal — avoids allocating a temporary
-                // list inside the lock that previously stalled other callers
-                // when many recipients were dead.
-                for (var i = value.Count - 1; i >= 0; i--)
-                {
-                    var item = value[i];
-                    if (item.Action is null || !item.Action.IsAlive)
-                    {
-                        value.RemoveAt(i);
-                    }
-                }
-
+                value.RemoveDead();
                 recipientsKept += value.Count;
 
                 if (value.Count == 0)
@@ -314,9 +287,9 @@ public class Messenger : IMessenger
                 }
             }
 
-            foreach (var key in listsToRemove ?? NoTypes)
+            foreach (var key in listsToRemove ?? [])
             {
-                _ = lists.Remove(key);
+                lists.Remove(key);
             }
 
             return recipientsKept;
@@ -342,7 +315,7 @@ public class Messenger : IMessenger
 
     private static bool SendToList<TMessage>(
         TMessage message,
-        List<WeakActionAndToken>? weakActionsAndTokens,
+        WeakActionAndToken[]? weakActionsAndTokens,
         Type? messageTargetType,
         object? token)
     {
@@ -351,8 +324,8 @@ public class Messenger : IMessenger
             return false;
         }
 
-        // The caller passes a snapshot taken under the lock, which protects against
-        // people registering in a "receive message" method.
+        // The caller passes a snapshot taken under the lock that is never changed afterwards, which protects
+        // against people registering in a "receive message" method.
         // Correction Messaging BL0004.007.
         var foundDeadRecipient = false;
 
@@ -382,10 +355,9 @@ public class Messenger : IMessenger
     [SuppressMessage("Major Code Smell", "S3267:Loops should be simplified with \"LINQ\" expressions", Justification = "OK.")]
     private static void UnRegisterFromLists(
         object? recipient,
-        Dictionary<Type, List<WeakActionAndToken>>? lists)
+        RecipientTable lists)
     {
-        if (recipient is null
-            || lists is null)
+        if (recipient is null)
         {
             return;
         }
@@ -393,9 +365,9 @@ public class Messenger : IMessenger
         // The dictionary is only ever read or written while holding its lock.
         lock (lists)
         {
-            foreach (var messageType in lists.Keys)
+            foreach (var list in lists.Lists.Values)
             {
-                foreach (var item in lists[messageType])
+                foreach (var item in list.Items)
                 {
                     if (item.Action is null)
                     {
@@ -417,12 +389,11 @@ public class Messenger : IMessenger
         object? recipient,
         object? token,
         Action<TMessage>? action,
-        Dictionary<Type, List<WeakActionAndToken>>? lists)
+        RecipientTable lists)
     {
         var messageType = typeof(TMessage);
 
-        if (recipient is null
-            || lists is null)
+        if (recipient is null)
         {
             return;
         }
@@ -430,12 +401,12 @@ public class Messenger : IMessenger
         // The dictionary is only ever read or written while holding its lock.
         lock (lists)
         {
-            if (!lists.TryGetValue(messageType, out var list))
+            if (!lists.Lists.TryGetValue(messageType, out var list))
             {
                 return;
             }
 
-            foreach (var item in list)
+            foreach (var item in list.Items)
             {
                 if (item.Action is WeakAction<TMessage> weakActionCasted
                     && recipient == weakActionCasted.Target
@@ -455,22 +426,19 @@ public class Messenger : IMessenger
     {
         var messageType = typeof(TMessage);
 
-        // Snapshot the registered subclass-listener types under the lock —
-        // enumerating .Keys without locking can throw if another thread
-        // registers/unregisters mid-iteration.
-        List<Type>? typesToCheck = null;
+        // The registered subclass-listener types, as a snapshot taken under the lock: enumerating the keys
+        // without it can throw if another thread registers or unregisters mid-iteration. It is kept until the
+        // set of types changes, so a send allocates nothing for it.
+        Type[] typesToCheck;
 
         lock (recipientsOfSubclassesAction)
         {
-            if (recipientsOfSubclassesAction.Count > 0)
-            {
-                typesToCheck = new List<Type>(recipientsOfSubclassesAction.Keys);
-            }
+            typesToCheck = recipientsOfSubclassesAction.GetTypesSnapshot();
         }
 
         var foundDeadRecipient = false;
 
-        foreach (var type in typesToCheck ?? NoTypes)
+        foreach (var type in typesToCheck)
         {
             // IsAssignableFrom subsumes both reference-equality and IsSubclassOf:
             // it returns true when messageType == type, when messageType is a
@@ -500,18 +468,72 @@ public class Messenger : IMessenger
     }
 
     /// <summary>
-    /// Copies the recipients registered for <paramref name="messageType"/> under the lock of
-    /// <paramref name="recipientLists"/>, so they can be called without holding it.
+    /// Gets the recipients registered for <paramref name="messageType"/>, as a snapshot taken under the lock of
+    /// <paramref name="recipientLists"/> that is never changed, so they can be called without holding it. The
+    /// snapshot is made on the first send after a change and shared by the sends that follow it.
     /// </summary>
-    private static List<WeakActionAndToken>? SnapshotRecipients(
-        Dictionary<Type, List<WeakActionAndToken>> recipientLists,
+    private static WeakActionAndToken[]? SnapshotRecipients(
+        RecipientTable recipientLists,
         Type messageType)
     {
         lock (recipientLists)
         {
-            return recipientLists.TryGetValue(messageType, out var recipients)
-                ? new List<WeakActionAndToken>(recipients)
+            return recipientLists.Lists.TryGetValue(messageType, out var recipients)
+                ? recipients.GetSnapshot()
                 : null;
         }
+    }
+
+    /// <summary>
+    /// The recipient lists of one kind of registration, by message type. It is not thread-safe: callers hold the
+    /// lock of the table itself.
+    /// </summary>
+    private sealed class RecipientTable
+    {
+        private Type[]? typesSnapshot;
+
+        /// <summary>
+        /// Gets the lists by message type.
+        /// </summary>
+        public Dictionary<Type, RecipientList> Lists { get; } = new();
+
+        /// <summary>
+        /// Gets the list of a message type, and makes it when there is none.
+        /// </summary>
+        /// <param name="messageType">The message type.</param>
+        /// <returns>The list.</returns>
+        public RecipientList GetOrAdd(Type messageType)
+        {
+            if (!Lists.TryGetValue(messageType, out var list))
+            {
+                list = new RecipientList();
+                Lists.Add(messageType, list);
+                typesSnapshot = null;
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Removes the list of a message type, and drops the snapshot of the types when there was one.
+        /// </summary>
+        /// <param name="messageType">The message type.</param>
+        public void Remove(Type messageType)
+        {
+            if (Lists.Remove(messageType))
+            {
+                typesSnapshot = null;
+            }
+        }
+
+        /// <summary>
+        /// Gets the message types that have a list, as an array that is never changed. It is made by the first
+        /// call after a type was added or removed and shared by the calls that follow.
+        /// </summary>
+        /// <returns>The message types.</returns>
+        public Type[] GetTypesSnapshot()
+            => Lists.Count == 0
+                ? NoTypes
+                : typesSnapshot ??= [.. Lists.Keys];
     }
 }

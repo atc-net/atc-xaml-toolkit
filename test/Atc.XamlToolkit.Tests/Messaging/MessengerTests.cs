@@ -235,7 +235,7 @@ public sealed class MessengerTests
         RegisterAndAbandonRecipient<int>(messenger);
         ForceFullGarbageCollection();
 
-        var typeMap = (System.Collections.IDictionary)GetPrivateField(messenger, "recipientsStrictAction")!;
+        var typeMap = GetStrictTypeMap(messenger);
         typeMap.Contains(typeof(int))
             .Should()
             .BeTrue("the type bucket exists until Cleanup runs");
@@ -595,7 +595,7 @@ public sealed class MessengerTests
             messenger.RequestCleanup();
         }
 
-        var typeMap = (System.Collections.IDictionary)GetPrivateField(messenger, "recipientsStrictAction")!;
+        var typeMap = GetStrictTypeMap(messenger);
         typeMap.Contains(typeof(int))
             .Should()
             .BeFalse("dead recipients must still be removed when the posted cleanup is never run");
@@ -611,7 +611,7 @@ public sealed class MessengerTests
 
         RegisterAndAbandonRecipient<int>(messenger);
         ForceFullGarbageCollection();
-        var typeMap = (System.Collections.IDictionary)GetPrivateField(messenger, "recipientsStrictAction")!;
+        var typeMap = GetStrictTypeMap(messenger);
 
         for (var i = 0; i < 63; i++)
         {
@@ -793,15 +793,145 @@ public sealed class MessengerTests
         Messenger messenger)
         => (SynchronizationContext?)GetPrivateField(messenger, "context");
 
+    [Fact]
+    public void Send_AfterRegisteringAnotherRecipient_ReachesBoth()
+    {
+        // Arrange
+        var messenger = CreateMessengerOn(null);
+        var first = 0;
+        var second = 0;
+        var firstRecipient = new object();
+        var secondRecipient = new object();
+        messenger.Register<int>(firstRecipient, _ => first++, keepTargetAlive: true);
+        messenger.Send(1);
+
+        // Act
+        messenger.Register<int>(secondRecipient, _ => second++, keepTargetAlive: true);
+        messenger.Send(2);
+
+        // Assert
+        Assert.Equal(2, first);
+        Assert.Equal(1, second);
+    }
+
+    [Fact]
+    public void Send_AfterUnregisteringARecipient_DoesNotReachIt()
+    {
+        // Arrange
+        var messenger = CreateMessengerOn(null);
+        var kept = 0;
+        var removed = 0;
+        var keptRecipient = new object();
+        var removedRecipient = new object();
+        messenger.Register<int>(keptRecipient, _ => kept++, keepTargetAlive: true);
+        messenger.Register<int>(removedRecipient, _ => removed++, keepTargetAlive: true);
+        messenger.Send(1);
+
+        // Act
+        messenger.UnRegister<int>(removedRecipient);
+        messenger.Send(2);
+
+        // Assert
+        Assert.Equal(2, kept);
+        Assert.Equal(1, removed);
+    }
+
+    [Fact]
+    public void Send_AfterARecipientOfABaseTypeRegistersLater_ReachesIt()
+    {
+        // Arrange
+        var messenger = CreateMessengerOn(null);
+        var received = 0;
+        var recipient = new object();
+        messenger.Send("first");
+
+        // Act
+        messenger.Register<object>(recipient, receiveDerivedMessagesToo: true, _ => received++, keepTargetAlive: true);
+        messenger.Send("second");
+
+        // Assert
+        Assert.Equal(1, received);
+    }
+
+    [Fact]
+    public void Send_AfterTheLastRecipientOfABaseTypeWasCleanedUp_DoesNotReachAnyone()
+    {
+        // Arrange
+        var messenger = CreateMessengerOn(null);
+        var received = 0;
+        var recipient = new object();
+        messenger.Register<object>(recipient, receiveDerivedMessagesToo: true, _ => received++, keepTargetAlive: true);
+        messenger.Send("first");
+        messenger.UnRegister<object>(recipient);
+        messenger.Cleanup();
+
+        // Act
+        messenger.Send("second");
+
+        // Assert
+        Assert.Equal(1, received);
+    }
+
+    [Fact]
+    public void Send_WhenNothingChanged_AllocatesNothingForTheRecipients()
+    {
+        // Arrange
+        var messenger = CreateMessengerOn(null);
+        var recipients = new List<object>();
+
+        for (var i = 0; i < 100; i++)
+        {
+            var recipient = new object();
+            recipients.Add(recipient);
+            messenger.Register<int>(recipient, DoNothing, keepTargetAlive: true);
+        }
+
+        messenger.Register<object>(new object(), receiveDerivedMessagesToo: true, DoNothingWithAnObject, keepTargetAlive: true);
+        messenger.Send(1);
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            messenger.Send(1);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert: each recipient call allocates a little of its own (about 24 bytes), which is not what this
+        // checks. Copying the recipients on each send would add about 2 KB on top of that.
+        Assert.True(allocated <= 100 * 101 * 32, $"Sending allocated {allocated} bytes.");
+        GC.KeepAlive(recipients);
+    }
+
+    private static void DoNothing(int message)
+    {
+        // Nothing: a static method for a recipient.
+    }
+
+    private static void DoNothingWithAnObject(object message)
+    {
+        // Nothing: a static method for a recipient.
+    }
+
     private static bool IsCleanupPending(Messenger messenger)
         => (int)GetPrivateField(messenger, "cleanupPending")! != 0;
 
     private static int GetStrictRecipientsCount<TMessage>(Messenger messenger)
     {
-        var dict = (System.Collections.IDictionary)GetPrivateField(messenger, "recipientsStrictAction")!;
+        var dict = GetStrictTypeMap(messenger);
         return dict.Contains(typeof(TMessage))
-            ? ((System.Collections.ICollection)dict[typeof(TMessage)]!).Count
+            ? (int)dict[typeof(TMessage)]!.GetType().GetProperty("Count")!.GetValue(dict[typeof(TMessage)])!
             : 0;
+    }
+
+    // The recipient lists of the strict registrations by message type.
+    private static System.Collections.IDictionary GetStrictTypeMap(
+        Messenger messenger)
+    {
+        var table = GetPrivateField(messenger, "recipientsStrictAction")!;
+        return (System.Collections.IDictionary)table.GetType().GetProperty("Lists")!.GetValue(table)!;
     }
 
     private static object? GetPrivateField(
