@@ -156,20 +156,10 @@ internal static class ViewModelGeneratorHelper
             return null;
         }
 
-        // Skip if an earlier partial declaration already qualifies via IsSyntaxTarget,
-        // so only the first qualifying declaration triggers the full semantic analysis.
-        foreach (var declRef in classSymbol.DeclaringSyntaxReferences)
+        // Only the first declaration that qualifies does the full semantic analysis.
+        if (classSymbol.HasEarlierQualifyingDeclaration(classDeclarationSyntax, IsSyntaxTarget))
         {
-            if (declRef.SyntaxTree == classDeclarationSyntax.SyntaxTree &&
-                declRef.Span == classDeclarationSyntax.Span)
-            {
-                break;
-            }
-
-            if (IsSyntaxTarget(declRef.GetSyntax()))
-            {
-                return null;
-            }
+            return null;
         }
 
         // A class that ObservableDtoViewModelGenerator emits is owned by that generator,
@@ -339,19 +329,9 @@ internal static class ViewModelGeneratorHelper
         }
 
         // Only emit once per type — pick the first qualifying partial declaration.
-        foreach (var declRef in classSymbol.DeclaringSyntaxReferences)
+        if (classSymbol.HasEarlierQualifyingDeclaration(classDeclaration, IsINotifyPropertyChangedTarget))
         {
-            if (declRef.SyntaxTree == classDeclaration.SyntaxTree &&
-                declRef.Span == classDeclaration.Span)
-            {
-                break;
-            }
-
-            if (declRef.GetSyntax() is ClassDeclarationSyntax priorDecl &&
-                IsINotifyPropertyChangedTarget(priorDecl))
-            {
-                return null;
-            }
+            return null;
         }
 
         return new INotifyPropertyChangedTarget(

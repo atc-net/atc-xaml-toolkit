@@ -268,23 +268,7 @@ internal static class ViewModelDiagnosticHelper
     private static bool IsFirstNotifyOnCultureChangeDeclaration(
         INamedTypeSymbol classSymbol,
         ClassDeclarationSyntax classDeclaration)
-    {
-        foreach (var syntaxReference in classSymbol.DeclaringSyntaxReferences)
-        {
-            if (syntaxReference.SyntaxTree == classDeclaration.SyntaxTree &&
-                syntaxReference.Span == classDeclaration.Span)
-            {
-                return true;
-            }
-
-            if (IsNotifyOnCultureChangeDiagnosticTarget(syntaxReference.GetSyntax()))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+        => !classSymbol.HasEarlierQualifyingDeclaration(classDeclaration, IsNotifyOnCultureChangeDiagnosticTarget);
 
     private static void RegisterINotifyPropertyChangedDiagnostics(
         IncrementalGeneratorInitializationContext context)
@@ -874,19 +858,12 @@ internal static class ViewModelDiagnosticHelper
         }
 
         // Report once per class: at the first declaration that carries the attribute.
-        foreach (var declarationReference in classSymbol.DeclaringSyntaxReferences)
+        if (classSymbol.HasEarlierQualifyingDeclaration(
+                typeDeclaration,
+                static x => x is TypeDeclarationSyntax priorDeclaration &&
+                            ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(priorDeclaration.AttributeLists)))
         {
-            if (declarationReference.SyntaxTree == typeDeclaration.SyntaxTree &&
-                declarationReference.Span == typeDeclaration.Span)
-            {
-                break;
-            }
-
-            if (declarationReference.GetSyntax() is TypeDeclarationSyntax priorDeclaration &&
-                ViewModelGeneratorHelper.HasINotifyPropertyChangedAttribute(priorDeclaration.AttributeLists))
-            {
-                return null;
-            }
+            return null;
         }
 
         var attribute = typeDeclaration.AttributeLists

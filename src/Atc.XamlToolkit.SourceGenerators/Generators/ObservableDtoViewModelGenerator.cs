@@ -19,33 +19,23 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         ////         }
         //// #endif
 
-        var viewModelsToGenerate = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => ObservableDtoViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
-                transform: static (context, _) => ObservableDtoViewModelGeneratorHelper.GetSemanticTarget(context))
-            .Where(static target => target is not null)
-            .WithTrackingName("ObservableDtoViewModelGenerator.SemanticTarget")
-            .Collect()
-            .Select(static (viewModels, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
-                viewModels,
-                static vm => vm.HintNameOrDefault,
-                static (vm, hintName) => vm with { HintName = hintName }))
-            .WithTrackingName("ObservableDtoViewModelGenerator.Deduplicated")
-            .SelectMany(static (viewModels, _) => viewModels);
+        var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
+            predicate: static (syntaxNode, _) => ObservableDtoViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
+            transform: static (context, _) => ObservableDtoViewModelGeneratorHelper.GetSemanticTarget(context),
+            targetTrackingName: "ObservableDtoViewModelGenerator.SemanticTarget",
+            deduplicatedTrackingName: "ObservableDtoViewModelGenerator.Deduplicated",
+            getHintName: static vm => vm.HintNameOrDefault,
+            withHintName: static (vm, hintName) => vm with { HintName = hintName });
 
         // One output per class: an edit only regenerates the files of the classes whose model changed.
         context.RegisterSourceOutput(
             viewModelsToGenerate,
             static (spc, source) => Execute(spc, source));
 
-        // The diagnostics point into the syntax trees of the compilation, so that #pragma
-        // applies to them. Only the classes with something to report are combined with it,
-        // so an edit does not regenerate the files of the others.
-        context.RegisterSourceOutput(
-            viewModelsToGenerate
-                .Where(static x => x is { HasAnythingToReport: true })
-                .Combine(context.CompilationProvider),
-            static (spc, pair) => ReportDiagnostics(spc, pair.Left!, pair.Right));
+        context.RegisterProblemsOutput(
+            viewModelsToGenerate,
+            static x => x.HasAnythingToReport,
+            static (spc, model, compilation) => ReportDiagnostics(spc, model, compilation));
     }
 
     private static void Execute(

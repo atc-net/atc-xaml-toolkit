@@ -96,20 +96,10 @@ internal static class ObservableDtoViewModelGeneratorHelper
             return null;
         }
 
-        // Skip if an earlier partial declaration already qualifies via IsSyntaxTarget,
-        // so only the first qualifying declaration triggers the full semantic analysis.
-        foreach (var declRef in classSymbol.DeclaringSyntaxReferences)
+        // Only the first declaration that qualifies does the full semantic analysis.
+        if (classSymbol.HasEarlierQualifyingDeclaration(classDeclarationSyntax, IsSyntaxTarget))
         {
-            if (declRef.SyntaxTree == classDeclarationSyntax.SyntaxTree &&
-                declRef.Span == classDeclarationSyntax.Span)
-            {
-                break;
-            }
-
-            if (IsSyntaxTarget(declRef.GetSyntax()))
-            {
-                return null;
-            }
+            return null;
         }
 
         var hasAttribute = classSymbol.HasObservableDtoViewModelAttribute();
