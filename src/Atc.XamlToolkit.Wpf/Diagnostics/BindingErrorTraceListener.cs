@@ -15,6 +15,7 @@ namespace Atc.XamlToolkit.Diagnostics;
 public sealed class BindingErrorTraceListener : DefaultTraceListener
 {
     private static BindingErrorTraceListener? listener;
+    private static SourceLevels levelBeforeStart;
     private readonly StringBuilder errorMessage = new();
     private readonly List<string> ignoreErrorMessages = new();
     private bool isTracingEvent;
@@ -28,8 +29,8 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
     }
 
     /// <summary>
-    /// Raised once per binding-error trace line, on the dispatcher thread.
-    /// Subscribe to log binding errors without blocking the UI.
+    /// Raised once per binding error, on the thread that traced it: the thread the binding runs on, usually the
+    /// UI thread. Subscribe to log binding errors without blocking the UI.
     /// </summary>
     public static event EventHandler<BindingErrorEventArgs>? BindingErrorOccurred;
 
@@ -41,7 +42,8 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
     public static bool ShowMessageBoxOnError { get; set; } = true;
 
     /// <summary>
-    /// Starts the trace.
+    /// Starts the trace. The first start remembers the level of
+    /// <see cref="PresentationTraceSources.DataBindingSource"/>, which <see cref="CloseTrace"/> restores.
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="options">The options.</param>
@@ -51,6 +53,8 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
     {
         if (listener is null)
         {
+            levelBeforeStart = PresentationTraceSources.DataBindingSource.Switch.Level;
+
             // WPF only enables its trace sources when a debugger is attached or tracing is turned on
             // in the registry. Refresh enables them, so binding errors are also traced without a debugger.
             PresentationTraceSources.Refresh();
@@ -82,7 +86,8 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
     }
 
     /// <summary>
-    /// Closes the trace.
+    /// Closes the trace, and restores the level <see cref="PresentationTraceSources.DataBindingSource"/> had
+    /// before the trace started. Safe to call multiple times.
     /// </summary>
     public static void CloseTrace()
     {
@@ -94,6 +99,7 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
         listener.Flush();
         listener.Close();
         PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
+        PresentationTraceSources.DataBindingSource.Switch.Level = levelBeforeStart;
         listener = null;
     }
 

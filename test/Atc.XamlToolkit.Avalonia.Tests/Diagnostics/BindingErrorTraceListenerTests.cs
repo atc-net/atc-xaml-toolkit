@@ -249,6 +249,42 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         Assert.Same(previous, AvaloniaLogger.Sink);
     }
 
+    // A sink set after StartTrace wraps the listener's sink. Putting back the sink from before StartTrace would
+    // drop it: the listener's sink stays in the chain and stops forwarding.
+    [Fact]
+    public void CloseTrace_AfterAnotherSinkWrappedIt_KeepsThatSinkAndStopsForwarding()
+    {
+        var previous = AvaloniaLogger.Sink;
+        var raised = 0;
+        EventHandler<BindingErrorEventArgs> handler = (_, _) => raised++;
+
+        BindingErrorTraceListener.BindingErrorOccurred += handler;
+
+        try
+        {
+            BindingErrorTraceListener.StartTrace();
+            var wrapper = new WrappingSink(AvaloniaLogger.Sink!);
+            AvaloniaLogger.Sink = wrapper;
+
+            BindingErrorTraceListener.CloseTrace();
+
+            Assert.Same(wrapper, AvaloniaLogger.Sink);
+
+            wrapper.Log(
+                AvaloniaLogEventLevel.Warning,
+                AvaloniaLogArea.Binding,
+                source: null,
+                "Binding error");
+
+            Assert.Equal(0, raised);
+        }
+        finally
+        {
+            BindingErrorTraceListener.BindingErrorOccurred -= handler;
+            AvaloniaLogger.Sink = previous;
+        }
+    }
+
     [Fact]
     public void CloseTrace_WithoutStart_IsSafe()
     {
@@ -256,5 +292,29 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         var previous = AvaloniaLogger.Sink;
         BindingErrorTraceListener.CloseTrace();
         Assert.Same(previous, AvaloniaLogger.Sink);
+    }
+
+    // A sink that passes everything on, as a logging integration set after StartTrace does.
+    private sealed class WrappingSink(global::Avalonia.Logging.ILogSink inner) : global::Avalonia.Logging.ILogSink
+    {
+        public bool IsEnabled(
+            AvaloniaLogEventLevel level,
+            string area)
+            => inner.IsEnabled(level, area);
+
+        public void Log(
+            AvaloniaLogEventLevel level,
+            string area,
+            object? source,
+            string messageTemplate)
+            => inner.Log(level, area, source, messageTemplate);
+
+        public void Log(
+            AvaloniaLogEventLevel level,
+            string area,
+            object? source,
+            string messageTemplate,
+            params object?[] propertyValues)
+            => inner.Log(level, area, source, messageTemplate, propertyValues);
     }
 }

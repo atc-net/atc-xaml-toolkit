@@ -95,7 +95,7 @@ Calling `StartTrace` again while tracing changes the minimum level; it does not 
 
 ## Stopping
 
-All three platforms expose `CloseTrace()` to detach the listener (and, on Avalonia, restore the previously installed sink). Safe to call multiple times.
+All three platforms expose `CloseTrace()` to detach the listener and put back what `StartTrace()` changed: the level of `PresentationTraceSources.DataBindingSource` on WPF, `DebugSettings.IsBindingTracingEnabled` on WinUI, and on Avalonia the sink that was installed before. When another sink was set on Avalonia after `StartTrace()` and wraps the listener's sink, that sink stays, and the listener's sink only passes on to the one before it. Safe to call multiple times.
 
 ```csharp
 BindingErrorTraceListener.CloseTrace();

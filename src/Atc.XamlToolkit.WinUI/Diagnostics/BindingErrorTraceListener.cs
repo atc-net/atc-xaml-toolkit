@@ -13,6 +13,7 @@ namespace Atc.XamlToolkit.Diagnostics;
 public static class BindingErrorTraceListener
 {
     private static BindingFailedEventHandler? handler;
+    private static bool tracingEnabledBeforeStart;
 
     /// <summary>
     /// Raised once per binding-failed event reported by the framework.
@@ -27,7 +28,7 @@ public static class BindingErrorTraceListener
     /// </summary>
     /// <remarks>
     /// Enables <see cref="DebugSettings.IsBindingTracingEnabled"/> so the framework
-    /// emits binding-failure events. Has no effect in non-debug builds (WinUI silently
+    /// emits binding-failure events; <see cref="CloseTrace"/> sets it back to what it was. Has no effect in non-debug builds (WinUI silently
     /// suppresses binding tracing when no debugger is attached).
     /// </remarks>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A subscriber should never break the binding pipeline.")]
@@ -44,6 +45,7 @@ public static class BindingErrorTraceListener
             return;
         }
 
+        tracingEnabledBeforeStart = application.DebugSettings.IsBindingTracingEnabled;
         application.DebugSettings.IsBindingTracingEnabled = true;
 
         handler = (_, args) =>
@@ -62,7 +64,8 @@ public static class BindingErrorTraceListener
     }
 
     /// <summary>
-    /// Stops forwarding binding-failed events. Safe to call multiple times.
+    /// Stops forwarding binding-failed events, and sets <see cref="DebugSettings.IsBindingTracingEnabled"/> back to
+    /// what it was before <see cref="StartTrace"/>. Safe to call multiple times.
     /// </summary>
     public static void CloseTrace()
     {
@@ -75,7 +78,7 @@ public static class BindingErrorTraceListener
         if (application is not null)
         {
             application.DebugSettings.BindingFailed -= handler;
-            application.DebugSettings.IsBindingTracingEnabled = false;
+            application.DebugSettings.IsBindingTracingEnabled = tracingEnabledBeforeStart;
         }
 
         handler = null;
