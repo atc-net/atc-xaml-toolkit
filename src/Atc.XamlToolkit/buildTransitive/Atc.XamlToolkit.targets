@@ -1,0 +1,36 @@
+<Project>
+
+  <!--
+    The Atc.XamlToolkit source generators are built against the C# compiler (Roslyn) 5.9, which comes with the
+    .NET SDK 10.0.400 and Visual Studio 2026 18.9. An older compiler cannot load them: it reports CS9057, generates
+    nothing, and the build then fails on every member the generators would have added. This warning names the cause.
+    The compiler is found the way MSBuild finds it: Microsoft.Build.Tasks.CodeAnalysis.dll next to CSharpCoreTargetsPath.
+    The minimum is the Microsoft.CodeAnalysis version the generator assembly references (CompilerVersionCheckTests).
+  -->
+  <PropertyGroup>
+    <_AtcXamlToolkitMinimumCompilerVersion>5.9.0.0</_AtcXamlToolkitMinimumCompilerVersion>
+  </PropertyGroup>
+
+  <Target Name="_AtcXamlToolkitCheckCompilerVersion"
+          BeforeTargets="CoreCompile"
+          Condition="'$(Language)' == 'C#' AND '$(CSharpCoreTargetsPath)' != ''">
+
+    <PropertyGroup>
+      <_AtcXamlToolkitCompilerTasksAssembly>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($(CSharpCoreTargetsPath))), 'Microsoft.Build.Tasks.CodeAnalysis.dll'))</_AtcXamlToolkitCompilerTasksAssembly>
+    </PropertyGroup>
+
+    <GetAssemblyIdentity AssemblyFiles="$(_AtcXamlToolkitCompilerTasksAssembly)" Condition="Exists('$(_AtcXamlToolkitCompilerTasksAssembly)')">
+      <Output TaskParameter="Assemblies" ItemName="_AtcXamlToolkitCompilerAssembly" />
+    </GetAssemblyIdentity>
+
+    <PropertyGroup>
+      <_AtcXamlToolkitCompilerVersion>@(_AtcXamlToolkitCompilerAssembly->'%(Version)')</_AtcXamlToolkitCompilerVersion>
+    </PropertyGroup>
+
+    <Warning Condition="'$(_AtcXamlToolkitCompilerVersion)' != '' AND $([MSBuild]::VersionLessThan('$(_AtcXamlToolkitCompilerVersion)', '$(_AtcXamlToolkitMinimumCompilerVersion)'))"
+             Code="AtcXamlToolkitCfg0001"
+             HelpLink="https://github.com/atc-net/atc-xaml-toolkit/blob/main/docs/GettingStarted.md#requirements"
+             Text="The Atc.XamlToolkit source generators need C# compiler $(_AtcXamlToolkitMinimumCompilerVersion) or later, and this build uses $(_AtcXamlToolkitCompilerVersion). They do not run (warning CS9057), so the members they generate are missing. Use the .NET SDK 10.0.400 or later, or Visual Studio 2026 18.9 or later." />
+  </Target>
+
+</Project>
