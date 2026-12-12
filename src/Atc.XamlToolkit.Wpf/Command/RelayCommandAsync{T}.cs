@@ -85,6 +85,6 @@ public class RelayCommandAsync<T> : RelayCommandAsyncBase<T>
     /// </summary>
     public override void RaiseCanExecuteChanged()
     {
-        canExecuteChanged.Raise();
+        canExecuteChanged.Raise(this);
     }
 }

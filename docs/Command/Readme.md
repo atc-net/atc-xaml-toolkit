@@ -147,9 +147,9 @@ public partial class ConnectionViewModel : ViewModelBase
 }
 ```
 
-On WPF, `RaiseCanExecuteChanged()` calls `CommandManager.InvalidateRequerySuggested()`, which makes WPF re-read every command, not only this one.
+On WPF, `RaiseCanExecuteChanged()` raises the `CanExecuteChanged` handlers of this command only, and not the requery of every command in the window that `CommandManager.InvalidateRequerySuggested()` is. Each handler is raised on the thread it was added on, at `Background` priority as WPF's own requery is, and calls that come before the dispatcher runs it make one raise. WPF's automatic requery after input still reaches every command.
 
-`RaiseCanExecuteChanged()` can be called from any thread, on all three platforms. A call from another thread, such as a background callback, a `[NotifyCanExecuteChangedFor]` property set there, or the end of an async command awaited on a worker, is queued to the dispatcher of the thread the button subscribed on, normally the UI thread, and the button is updated there. On the UI thread itself, WinUI and Avalonia raise the event before the call returns; WPF raises it a moment later, when the dispatcher is idle.
+`RaiseCanExecuteChanged()` can be called from any thread, on all three platforms. A call from another thread, such as a background callback, a `[NotifyCanExecuteChangedFor]` property set there, or the end of an async command awaited on a worker, is queued to the dispatcher of the thread the button subscribed on, normally the UI thread, and the button is updated there. On the UI thread itself, WinUI and Avalonia raise the event before the call returns; WPF raises it a moment later, at `Background` priority.
 
 Write the same calls for all three platforms. Code that works on WPF only because the next mouse click re-reads every command does not work on WinUI or Avalonia.
 

@@ -56,6 +56,6 @@ public sealed class RelayCommand : RelayCommandBase
     /// <inheritdoc />
     public override void RaiseCanExecuteChanged()
     {
-        canExecuteChanged.Raise();
+        canExecuteChanged.Raise(this);
     }
 }
