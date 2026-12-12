@@ -6,6 +6,7 @@ namespace Atc.XamlToolkit.Messaging;
 public class Messenger : IMessenger
 {
     private const int MaxRequestsWhileCleanupPending = 64;
+    private const int MinChangesBetweenInlineCleanups = 64;
     private static readonly Lock CreationLock = new();
     private static readonly List<Type> NoTypes = [];
     private static IMessenger? defaultInstance;
@@ -15,6 +16,8 @@ public class Messenger : IMessenger
     private readonly SynchronizationContext? context = SynchronizationContext.Current;
     private int cleanupPending;
     private int requestsWhileCleanupPending;
+    private int changesSinceCleanup;
+    private int recipientsAfterCleanup;
 
     /// <summary>
     /// Gets the Messenger's default instance, allowing
@@ -120,7 +123,7 @@ public class Messenger : IMessenger
             }
         }
 
-        RequestCleanup();
+        RequestCleanupAfterChange();
     }
 
     /// <inheritdoc />
@@ -190,7 +193,7 @@ public class Messenger : IMessenger
     {
         UnRegisterFromLists(recipient, token, action, recipientsStrictAction);
         UnRegisterFromLists(recipient, token, action, recipientsOfSubclassesAction);
-        RequestCleanup();
+        RequestCleanupAfterChange();
     }
 
     /// <summary>
@@ -267,23 +270,26 @@ public class Messenger : IMessenger
     /// </summary>
     public void Cleanup()
     {
-        CleanupList(recipientsOfSubclassesAction);
-        CleanupList(recipientsStrictAction);
+        var recipientsKept = CleanupList(recipientsOfSubclassesAction) + CleanupList(recipientsStrictAction);
+        Volatile.Write(ref recipientsAfterCleanup, recipientsKept);
+        Interlocked.Exchange(ref changesSinceCleanup, value: 0);
         Interlocked.Exchange(ref requestsWhileCleanupPending, value: 0);
         Interlocked.Exchange(ref cleanupPending, value: 0);
     }
 
-    private static void CleanupList(
+    // Removes the dead registrations, and returns how many are left.
+    private static int CleanupList(
         IDictionary<Type, List<WeakActionAndToken>>? lists)
     {
         if (lists is null)
         {
-            return;
+            return 0;
         }
 
         lock (lists)
         {
             List<Type>? listsToRemove = null;
+            var recipientsKept = 0;
 
             foreach (var (key, value) in lists)
             {
@@ -299,6 +305,8 @@ public class Messenger : IMessenger
                     }
                 }
 
+                recipientsKept += value.Count;
+
                 if (value.Count == 0)
                 {
                     listsToRemove ??= [];
@@ -306,16 +314,30 @@ public class Messenger : IMessenger
                 }
             }
 
-            if (listsToRemove is null)
-            {
-                return;
-            }
-
-            foreach (var key in listsToRemove)
+            foreach (var key in listsToRemove ?? NoTypes)
             {
                 _ = lists.Remove(key);
             }
+
+            return recipientsKept;
         }
+    }
+
+    // Register and UnRegister ask for a cleanup after each change. With a context it is posted, and one cleanup
+    // serves every request made before it runs. Without one it runs inline, and it scans every recipient: run on
+    // each change, registering N recipients would cost O(N²). So it runs once the changes since the last cleanup
+    // reach the number of recipients that cleanup kept (at least MinChangesBetweenInlineCleanups), which spreads
+    // each scan over as many changes as it has recipients. An unregistered recipient is marked for deletion, so
+    // Send skips it until the cleanup removes it.
+    private void RequestCleanupAfterChange()
+    {
+        if (context is null &&
+            Interlocked.Increment(ref changesSinceCleanup) < System.Math.Max(MinChangesBetweenInlineCleanups, Volatile.Read(ref recipientsAfterCleanup)))
+        {
+            return;
+        }
+
+        RequestCleanup();
     }
 
     private static bool SendToList<TMessage>(
