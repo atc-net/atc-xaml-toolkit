@@ -186,6 +186,7 @@ internal static class ViewModelGeneratorHelper
 
         // The symbol covers every partial declaration of the class, so one inspection is enough.
         var result = ViewModelInspector.Inspect(
+            context.SemanticModel.Compilation,
             classSymbol,
             inheritFromViewModel);
 

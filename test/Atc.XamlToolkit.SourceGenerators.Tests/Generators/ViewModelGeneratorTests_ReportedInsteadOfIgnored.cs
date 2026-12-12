@@ -53,6 +53,46 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .NotContain("AtcXamlToolkit0013");
     }
 
+    // AutoSetIsBusy sets an IsBusy property; a class without one gets the command without that code.
+    [Theory]
+    [InlineData("public partial class Item : ObservableObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("[INotifyPropertyChanged] public partial class Item { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public partial class Item : ObservableObject { public bool IsBusy { get; } [RelayCommand(AutoSetIsBusy = true)] private void Save() { } }")]
+    [InlineData("public partial class SaveBehavior : Avalonia.AvaloniaObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public class Busy { public bool IsBusy { get; set; } } [System.ComponentModel.TypeConverter(typeof(Busy))] public partial class Item : ObservableObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public class Job { public bool IsBusy { get; set; } } [ObservableDtoViewModel(typeof(Job), IgnorePropertyNames = new[] { nameof(Job.IsBusy) })] public partial class JobViewModel : ObservableObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public class Job { public bool IsBusy { get; } } [ObservableDtoViewModel(typeof(Job))] public partial class JobViewModel : ObservableObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    public void AutoSetIsBusyInAClassWithoutIsBusy_IsReported(
+        string declarations)
+    {
+        var inputCode = Head + declarations;
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        AssertReportedAt(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode), "AtcXamlToolkit0013", inputCode, "AutoSetIsBusy = true");
+    }
+
+    [Theory]
+    [InlineData("public partial class Item : ViewModelBase { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public partial class Item : ObservableObject { public bool IsBusy { get; set; } [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public partial class Item : ObservableObject { [ObservableProperty] private bool isBusy; [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public partial class Base : ObservableObject { [ObservableProperty] private bool isBusy; } public partial class Item : Base { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public partial class SaveBehavior : Avalonia.AvaloniaObject { [Atc.XamlToolkit.Controls.Attributes.StyledProperty] private bool isBusy; [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public partial class Item : ObservableObject { [RelayCommand(AutoSetIsBusy = false)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("public class Job { public bool IsBusy { get; set; } } [ObservableDtoViewModel(typeof(Job))] public partial class JobViewModel : ObservableObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    [InlineData("[Atc.XamlToolkit.Controls.Attributes.DependencyPropertyTemplate] internal abstract class Members { [Atc.XamlToolkit.Controls.Attributes.StyledProperty] private bool isBusy; } [Atc.XamlToolkit.Controls.Attributes.UseDependencyPropertyTemplate(typeof(Members))] public partial class SaveBehavior : Avalonia.AvaloniaObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
+    public void AutoSetIsBusyThatIsAppliedOrNotSet_IsNotReported(
+        string declarations)
+    {
+        var inputCode = Head + declarations;
+
+        AssertCompilesWithAllGenerators(inputCode);
+
+        GetGeneratorDiagnosticIdsForAvaloniaConsumer(inputCode)
+            .Should()
+            .NotContain("AtcXamlToolkit0013");
+    }
+
     // The setter generated in the base class does not know the computed property of the
     // derived class, so it never raises PropertyChanged for it.
     [Theory]

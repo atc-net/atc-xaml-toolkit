@@ -4,6 +4,7 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors;
 internal static class ObservablePropertyInspector
 {
     public static List<ObservablePropertyToGenerate> Inspect(
+        Compilation compilation,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
         bool inheritFromViewModel)
@@ -45,6 +46,7 @@ internal static class ObservablePropertyInspector
             }
 
             AppendPropertyToGenerate(
+                compilation,
                 classSymbol,
                 fieldSymbol,
                 fieldSymbolAttributes,
@@ -81,6 +83,7 @@ internal static class ObservablePropertyInspector
 
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     private static void AppendPropertyToGenerate(
+        Compilation compilation,
         INamedTypeSymbol classSymbol,
         IFieldSymbol fieldSymbol,
         ImmutableArray<AttributeData> fieldSymbolAttributes,
@@ -197,6 +200,17 @@ internal static class ObservablePropertyInspector
             }
         }
 
+        // The callbacks are copied as written, so they may need the usings of the field's file.
+        var usingDirectives = new SortedSet<string>(StringComparer.Ordinal);
+        CopiedTextImportsInspector.AddImportsFor(
+            compilation,
+            fieldPropertyAttribute,
+            classSymbol,
+            fieldSymbol.ContainingType,
+            [options.BeforeChangedCallback, options.AfterChangedCallback],
+            requiredNamespaces,
+            usingDirectives);
+
         var documentationComments = fieldSymbol.ExtractDocumentationComments();
 
         propertiesToGenerate.Add(
@@ -220,6 +234,7 @@ internal static class ObservablePropertyInspector
                 SetterAccessModifier = fieldSymbol.ContainingType.NarrowAccessModifier(options.SetterAccessModifier),
                 CustomAttributes = new EquatableArray<string>(customAttributes?.ToArray() ?? []),
                 RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
+                UsingDirectives = new EquatableArray<string>(usingDirectives.ToArray()),
                 DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),
             });
     }

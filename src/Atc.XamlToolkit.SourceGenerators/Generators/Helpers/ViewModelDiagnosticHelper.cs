@@ -633,19 +633,14 @@ internal static class ViewModelDiagnosticHelper
             ? GetTokenNeverCancelledDiagnostics(methodSymbol, relayCommandAttributes)
             : GetIgnoredSupportsCancellationDiagnostics(context, methodSymbol, relayCommandAttributes);
 
-        var canExecuteDiagnostics = GetIgnoredCanExecuteDiagnostics(context, methodSymbol, relayCommandAttributes);
+        var diagnostics = (supportsCancellationDiagnostics ?? [])
+            .Concat(GetIgnoredCanExecuteDiagnostics(context, methodSymbol, relayCommandAttributes) ?? [])
+            .Concat(GetIgnoredAutoSetIsBusyDiagnostics(context, methodSymbol, relayCommandAttributes) ?? [])
+            .ToList();
 
-        if (supportsCancellationDiagnostics is null)
-        {
-            return canExecuteDiagnostics;
-        }
-
-        if (canExecuteDiagnostics is not null)
-        {
-            supportsCancellationDiagnostics.AddRange(canExecuteDiagnostics);
-        }
-
-        return supportsCancellationDiagnostics;
+        return diagnostics.Count > 0
+            ? diagnostics
+            : null;
     }
 
     // A Task method with a CancellationToken parameter, under a [RelayCommand] without
@@ -731,6 +726,27 @@ internal static class ViewModelDiagnosticHelper
             NameConstants.SupportsCancellation,
             methodSymbol,
             "the method returns no Task or ValueTask, so the command has nothing to cancel");
+
+    // AutoSetIsBusy = true in a class without an IsBusy that generated code can set: the location is the argument.
+    // The same check makes RelayCommandInspector leave the IsBusy code out.
+    private static List<Diagnostic>? GetIgnoredAutoSetIsBusyDiagnostics(
+        GeneratorSyntaxContext context,
+        IMethodSymbol methodSymbol,
+        List<AttributeData> relayCommandAttributes)
+    {
+        if (!relayCommandAttributes.Exists(x => RelayCommandOptions.Read(x).AutoSetIsBusy) ||
+            RelayCommandInspector.HasIsBusyToSet(methodSymbol.ContainingType))
+        {
+            return null;
+        }
+
+        return GetIgnoredTrueOptionDiagnostics(
+            context,
+            relayCommandAttributes,
+            NameConstants.AutoSetIsBusy,
+            methodSymbol,
+            $"'{methodSymbol.ContainingType.Name}' has no IsBusy property with a setter it can use");
+    }
 
     // BroadcastOnChange calls Broadcast, a method of ViewModelBase. In a class that can raise
     // PropertyChanged but has no Broadcast method, the generator leaves the call out.

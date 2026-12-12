@@ -3,12 +3,14 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors;
 internal static class ViewModelInspector
 {
     internal static ViewModelInspectorResult Inspect(
+        Compilation compilation,
         INamedTypeSymbol viewModelClassSymbol,
         bool inheritFromViewModel)
     {
         var memberSymbols = viewModelClassSymbol.GetMembers();
 
         var propertiesToGenerate = ObservablePropertyInspector.Inspect(
+            compilation,
             viewModelClassSymbol,
             memberSymbols,
             inheritFromViewModel);

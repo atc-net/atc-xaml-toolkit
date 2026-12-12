@@ -12,12 +12,15 @@ internal static class ViewModelBuilderExtensions
 
         var namespaces = CommandBuilderBase.GetCommandUsings(builder.XamlPlatform, viewModelToGenerate.RelayCommandsToGenerate);
 
+        var usingDirectives = new List<string>();
+
         foreach (var propertyToGenerate in viewModelToGenerate.PropertiesToGenerate)
         {
             namespaces.AddRange(propertyToGenerate.RequiredNamespaces);
+            usingDirectives.AddRange(propertyToGenerate.UsingDirectives);
         }
 
-        builder.AppendUsings(namespaces, viewModelToGenerate.NamespaceName);
+        builder.AppendUsings(namespaces, viewModelToGenerate.NamespaceName, usingDirectives);
 
         builder.AppendTypeStart(viewModelToGenerate);
     }

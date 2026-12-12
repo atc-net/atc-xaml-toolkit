@@ -15,12 +15,15 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
             namespaces.AddRange(property.RequiredNamespaces);
         }
 
+        var usingDirectives = new List<string>();
+
         foreach (var customProperty in viewModelToGenerate.CustomProperties)
         {
             namespaces.AddRange(customProperty.RequiredNamespaces);
+            usingDirectives.AddRange(customProperty.UsingDirectives);
         }
 
-        AppendUsings(namespaces, viewModelToGenerate.NamespaceName);
+        AppendUsings(namespaces, viewModelToGenerate.NamespaceName, usingDirectives);
 
         AppendTypeStart(viewModelToGenerate);
     }

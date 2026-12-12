@@ -156,6 +156,73 @@ internal static class RelayCommandInspector
     }
 
     /// <summary>
+    /// Tells whether the class has an <c>IsBusy</c> that <c>AutoSetIsBusy</c> code can set: a property with a setter,
+    /// or a field, of the class or of a base class where the class can use it, or a property a generator adds.
+    /// Without one the command is generated without the <c>IsBusy</c> code, and <c>AtcXamlToolkit0013</c> is
+    /// reported.
+    /// </summary>
+    /// <param name="classSymbol">The class of the command.</param>
+    /// <returns>True when generated code can set <c>IsBusy</c>.</returns>
+    public static bool HasIsBusyToSet(INamedTypeSymbol classSymbol)
+    {
+        for (var type = classSymbol; type is not null; type = type.BaseType)
+        {
+            var isOwn = SymbolEqualityComparer.Default.Equals(type, classSymbol);
+
+            foreach (var member in type.GetMembers(NameConstants.IsBusy))
+            {
+                if (GetSetter(member) is { } setter &&
+                    (isOwn || setter.IsVisibleToDerivedClass(classSymbol.ContainingAssembly)))
+                {
+                    return true;
+                }
+            }
+
+            if (GeneratedMemberNames.NamesAGeneratedMember(type, NameConstants.IsBusy) &&
+                !WrapsADtoIsBusyWithoutASetter(type))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // [ObservableDtoViewModel(typeof(Job))] wraps Job.IsBusy without a setter when the view model cannot set it.
+    private static bool WrapsADtoIsBusyWithoutASetter(INamedTypeSymbol type)
+    {
+        foreach (var attribute in type.GetAttributes())
+        {
+            if (attribute.GetToolkitAttributeName() is not (NameConstants.ObservableDtoViewModel or NameConstants.ObservableDtoViewModelAttribute) ||
+                attribute.ConstructorArguments.Length == 0 ||
+                attribute.ConstructorArguments[0].Value is not INamedTypeSymbol dtoType)
+            {
+                continue;
+            }
+
+            var ignorePropertyNames = ObservableDtoViewModelOptions.Read(attribute).IgnorePropertyNames.ToList();
+
+            if (dtoType
+                .ExtractProperties(ignorePropertyNames, type.ContainingAssembly)
+                .Exists(x => x.Name == NameConstants.IsBusy && x.IsReadOnly))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // What an assignment to the member goes through: the set accessor of a property (not init), or the field.
+    private static ISymbol? GetSetter(ISymbol member)
+        => member switch
+        {
+            IPropertySymbol { SetMethod: { IsInitOnly: false } setMethod } => setMethod,
+            IFieldSymbol { IsReadOnly: false, IsConst: false } field => field,
+            _ => null,
+        };
+
+    /// <summary>
     /// Tells whether a CanExecute name refers only to members of base classes that the class
     /// cannot use: private ones, or internal ones of another assembly. The command is then
     /// generated without it, and <c>AtcXamlToolkit0013</c> is reported.
@@ -345,7 +412,7 @@ internal static class RelayCommandInspector
                 methodSymbol.IsAsync,
                 useTask,
                 options.ExecuteOnBackgroundThread,
-                options.AutoSetIsBusy,
+                options.AutoSetIsBusy && HasIsBusyToSet(classSymbol),
                 supportsCancellation,
                 generateDocumentation)
             {

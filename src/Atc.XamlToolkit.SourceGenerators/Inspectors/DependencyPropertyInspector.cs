@@ -4,6 +4,7 @@ internal static class DependencyPropertyInspector<T>
     where T : BaseFrameworkElementPropertyToGenerate
 {
     public static List<T> Inspect(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -14,12 +15,12 @@ internal static class DependencyPropertyInspector<T>
     {
         duplicates ??= new List<DuplicateMemberToReport>();
 
-        var properties = InspectFromClass(xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates, findClash);
+        var properties = InspectFromClass(compilation, xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates, findClash);
 
         // A field named like a property of an attribute on the class is left out.
         var fields = DuplicateMemberHelper.LeaveOutNamesOfTheClass(
             classSymbol,
-            InspectFromFields(xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName),
+            InspectFromFields(compilation, xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName),
             x => x.Name,
             new HashSet<string>(properties.Select(x => x.Name), StringComparer.Ordinal),
             duplicates);
@@ -47,6 +48,7 @@ internal static class DependencyPropertyInspector<T>
     }
 
     private static List<T> InspectFromClass(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         string primaryAttributeName,
@@ -66,6 +68,7 @@ internal static class DependencyPropertyInspector<T>
         foreach (var propertyAttribute in propertyAttributes)
         {
             var inspected = FrameworkElementInspectorHelper.InspectPropertyAttributes<T>(
+                compilation,
                 classSymbol,
                 [propertyAttribute],
                 xamlPlatform);
@@ -98,6 +101,7 @@ internal static class DependencyPropertyInspector<T>
     }
 
     private static List<(IFieldSymbol Field, T Member)> InspectFromFields(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -135,6 +139,7 @@ internal static class DependencyPropertyInspector<T>
             }
 
             var propertyToGenerate = FrameworkElementInspectorHelper.InspectPropertyAttribute<T>(
+                compilation,
                 xamlPlatform,
                 classSymbol,
                 fieldSymbol,

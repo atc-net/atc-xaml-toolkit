@@ -4,6 +4,7 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors.Helpers;
 internal static class FrameworkElementInspectorHelper
 {
     public static List<T> InspectPropertyAttributes<T>(
+        Compilation compilation,
         INamedTypeSymbol classSymbol,
         IEnumerable<AttributeData> propertyAttributes,
         XamlPlatform xamlPlatform)
@@ -65,6 +66,7 @@ internal static class FrameworkElementInspectorHelper
                 ref defaultValue);
 
             defaultValue = options.DefaultValueExpression ?? defaultValue;
+            var copiedDefaultValue = options.DefaultValueExpression ?? (options.IsDefaultValueSet ? defaultValue?.ToString() : null);
 
             var metadataType = ResolveMetadataType(
                 options,
@@ -128,12 +130,14 @@ internal static class FrameworkElementInspectorHelper
             DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, options);
             DropMetadataOverrideForOwnerThatIsNotADependencyObject(ref propertyToGenerate, classSymbol);
             NoteDependencyPropertyWithMetadataInAStaticClass(ref propertyToGenerate, xamlPlatform);
+            var usingDirectives = AddImportsForCopiedText(compilation, propertyAttribute, classSymbol, classSymbol, options, copiedDefaultValue, requiredNamespaces);
             propertyToGenerate = propertyToGenerate with
             {
                 AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier),
                 SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier),
                 PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier),
                 RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
+                UsingDirectives = usingDirectives,
                 DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute),
             };
 
@@ -144,6 +148,7 @@ internal static class FrameworkElementInspectorHelper
     }
 
     public static T InspectPropertyAttribute<T>(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         IFieldSymbol fieldSymbol,
@@ -200,6 +205,7 @@ internal static class FrameworkElementInspectorHelper
             ref defaultValue);
 
         defaultValue = options.DefaultValueExpression ?? defaultValue;
+        var copiedDefaultValue = options.DefaultValueExpression ?? (options.IsDefaultValueSet ? defaultValue?.ToString() : null);
 
         var metadataType = ResolveMetadataType(
             options,
@@ -278,9 +284,11 @@ internal static class FrameworkElementInspectorHelper
 
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
         fieldSymbol.Type.AddRequiredNamespacesTo(requiredNamespaces);
+        var usingDirectives = AddImportsForCopiedText(compilation, propertyAttribute, classSymbol, fieldSymbol.ContainingType, options, copiedDefaultValue, requiredNamespaces);
         propertyToGenerate = propertyToGenerate with
         {
             RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
+            UsingDirectives = usingDirectives,
             DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute),
         };
 
@@ -288,6 +296,29 @@ internal static class FrameworkElementInspectorHelper
         propertyToGenerate = propertyToGenerate with { DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []) };
 
         return (T)propertyToGenerate;
+    }
+
+    // The default value and the callbacks are copied as written, so they may need the usings of the attribute's file.
+    private static EquatableArray<string> AddImportsForCopiedText(
+        Compilation compilation,
+        AttributeData propertyAttribute,
+        INamedTypeSymbol classSymbol,
+        INamedTypeSymbol declaringType,
+        FrameworkElementPropertyOptions options,
+        string? copiedDefaultValue,
+        ISet<string> requiredNamespaces)
+    {
+        var usingDirectives = new SortedSet<string>(StringComparer.Ordinal);
+        CopiedTextImportsInspector.AddImportsFor(
+            compilation,
+            propertyAttribute,
+            classSymbol,
+            declaringType,
+            [copiedDefaultValue, options.PropertyChangedCallback, options.CoerceValueCallback, options.ValidateValueCallback],
+            requiredNamespaces,
+            usingDirectives);
+
+        return new EquatableArray<string>(usingDirectives.ToArray());
     }
 
     // AccessModifier, GenerateClrAccessors and TargetType decide how the generated members

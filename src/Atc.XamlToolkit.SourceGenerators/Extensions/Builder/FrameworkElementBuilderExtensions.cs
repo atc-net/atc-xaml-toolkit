@@ -59,10 +59,13 @@ internal static class FrameworkElementBuilderExtensions
             namespaces.AddRange(templatePart.RequiredNamespaces);
         }
 
+        var usingDirectives = new List<string>();
+
         foreach (var property in properties)
         {
             // The property type is written by its simple name
             namespaces.AddRange(property.RequiredNamespaces);
+            usingDirectives.AddRange(property.UsingDirectives);
 
             if (!string.IsNullOrEmpty(property.Category) ||
                 !string.IsNullOrEmpty(property.Description))
@@ -72,7 +75,7 @@ internal static class FrameworkElementBuilderExtensions
             }
         }
 
-        builder.AppendUsings(namespaces, frameworkElementToGenerate.NamespaceName);
+        builder.AppendUsings(namespaces, frameworkElementToGenerate.NamespaceName, usingDirectives);
 
         builder.AppendTypeStart(frameworkElementToGenerate);
     }
