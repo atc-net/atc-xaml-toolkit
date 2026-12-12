@@ -15,6 +15,7 @@ global using Atc.XamlToolkit.SourceGenerators.Generators.Helpers;
 global using Atc.XamlToolkit.SourceGenerators.Inspectors;
 global using Atc.XamlToolkit.SourceGenerators.Inspectors.Helpers;
 global using Atc.XamlToolkit.SourceGenerators.Models;
+global using Atc.XamlToolkit.SourceGenerators.Models.AttributeOptions;
 global using Atc.XamlToolkit.SourceGenerators.Models.AttributeToGenerate;
 global using Atc.XamlToolkit.SourceGenerators.Models.FrameworkElement;
 global using Atc.XamlToolkit.SourceGenerators.Models.ObservableDtoViewModel;

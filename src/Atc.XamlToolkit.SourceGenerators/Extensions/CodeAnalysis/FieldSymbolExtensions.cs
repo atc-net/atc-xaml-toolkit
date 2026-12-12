@@ -24,10 +24,8 @@ internal static class FieldSymbolExtensions
             return true;
         }
 
-        var argumentValues = attribute.ExtractConstructorArgumentValues();
-
-        return argumentValues.TryGetValue(NameConstants.Name, out var nameValue) &&
-               name.Equals(nameValue!.EnsureFirstCharacterToUpper(), StringComparison.Ordinal);
+        return ObservablePropertyOptions.Read(attribute).PropertyName is { } nameValue &&
+               name.Equals(nameValue.EnsureFirstCharacterToUpper(), StringComparison.Ordinal);
     }
 
     public static bool HasObservableFieldName(

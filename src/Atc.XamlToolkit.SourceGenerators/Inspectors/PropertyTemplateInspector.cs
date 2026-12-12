@@ -219,7 +219,7 @@ internal static class PropertyTemplateInspector
     {
         foreach (var attribute in member.GetAttributes())
         {
-            if (attribute.ExtractStringArgument(NameConstants.PropertyName) is { } propertyName &&
+            if (AttributeArguments.Of(attribute).GetString(NameConstants.PropertyName) is { } propertyName &&
                 SyntaxFacts.IsValidIdentifier(propertyName) &&
                 SyntaxFacts.GetKeywordKind(propertyName) == SyntaxKind.None)
             {

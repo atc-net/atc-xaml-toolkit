@@ -671,10 +671,8 @@ internal static class ViewModelGeneratorHelper
                 continue;
             }
 
-            // Read the name as ObservablePropertyInspector does: from the attribute's syntax too,
-            // so the name is found while the attribute is not resolved.
-            _ = attribute.ExtractConstructorArgumentValues().TryGetValue(NameConstants.Name, out var explicitName);
-            return GetPropertyName(fieldSymbol.Name, explicitName);
+            // The name is read as ObservablePropertyInspector reads it, also while the attribute is not resolved.
+            return GetPropertyName(fieldSymbol.Name, ObservablePropertyOptions.Read(attribute).PropertyName);
         }
 
         return GetPropertyName(fieldSymbol.Name, explicitName: null);
@@ -718,10 +716,8 @@ internal static class ViewModelGeneratorHelper
                 continue;
             }
 
-            // ExtractConstructorArgumentValues maps positional arg #0 to key
-            // "Name" (the same convention RelayCommandInspector uses).
-            _ = attribute.ExtractConstructorArgumentValues().TryGetValue(NameConstants.Name, out var explicitName);
-            return GetCommandName(methodSymbol.Name, explicitName);
+            // The name is read as RelayCommandInspector reads it.
+            return GetCommandName(methodSymbol.Name, RelayCommandOptions.Read(attribute).CommandName);
         }
 
         return GetCommandName(methodSymbol.Name, explicitName: null);

@@ -28,6 +28,15 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
                 {
                 }
 
+                [@RelayCommand(ParameterValue = -1, CanExecute = nameof(CanSave))]
+                public void Move(int steps)
+                {
+                }
+
+                [@RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true, GenerateDocumentation = true)]
+                public Task LoadAsync(CancellationToken cancellationToken)
+                    => Task.CompletedTask;
+
                 public bool CanSave() => true;
 
                 [@ObservableProperty("FullName", DependentPropertyNames = [nameof(Display)], AfterChangedCallback = nameof(OnNameChanged), BroadcastOnChange = true, SetterAccessModifier = PropertyAccessModifier.Protected)]
@@ -37,9 +46,17 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
                 [@NotifyPropertyChangedFor(nameof(Display), nameof(FullName))]
                 private int age;
 
+                [@ObservableProperty(DependentCommandNames = [nameof(StoreCommand)], BeforeChangedCallback = "Log(\"before\")", IsRequired = true, GeneratePartialHooks = true, GenerateDocumentation = true)]
+                [@NotifyCanExecuteChangedFor(nameof(PickCommand), nameof(MoveCommand))]
+                private string title = string.Empty;
+
                 public string Display => FullName + age;
 
                 private void OnNameChanged()
+                {
+                }
+
+                private void Log(string message)
                 {
                 }
             }
@@ -59,7 +76,7 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
 
             public partial class MyControl : UserControl
             {
-                [@DependencyProperty(DefaultValue = 18.5, PropertyChangedCallback = nameof(OnSizeChanged), Flags = FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure, DefaultUpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged)]
+                [@DependencyProperty(DefaultValue = 18.0, PropertyChangedCallback = nameof(OnSizeChanged), Flags = FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure, DefaultUpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged)]
                 private double size;
 
                 [@DependencyProperty(DefaultValue = "Hello \"you\"", Category = "Text", Description = "The greeting")]
@@ -68,8 +85,104 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
                 [@DependencyProperty(DefaultValue = Visibility.Collapsed)]
                 private Visibility shown;
 
+                [@DependencyProperty(DefaultValue = -1, IsReadOnly = true, PropertyKeyAccessModifier = PropertyAccessModifier.Internal, GenerateDocumentation = true)]
+                private int count;
+
+                [@DependencyProperty(DefaultValue = ''', SetterAccessModifier = PropertyAccessModifier.Protected, GeneratePartialHooks = true, ValidateValueCallback = nameof(IsValidLetter))]
+                private char letter;
+
+                [@DependencyProperty(DefaultValue = "Text", MetadataType = DependencyPropertyMetadataType.UIPropertyMetadata, IsAnimationProhibited = true, PropertyName = "Body")]
+                private object content;
+
+                [@DependencyProperty(DefaultValueExpression = "new global::System.Collections.Generic.List<int>()", GenerateCoerceHook = true, AccessModifier = PropertyAccessModifier.Internal, GenerateClrAccessors = false)]
+                private List<int> items;
+
                 private static void OnSizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
                 {
+                }
+
+                private static bool IsValidLetter(object value) => true;
+            }
+            """;
+
+        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+    }
+
+    [Fact]
+    public void AttachedProperty_Wpf_GeneratesTheSameCodeAsWithResolvedAttributes()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            [@AttachedProperty<double>("CornerSize", DefaultValue = 4.0, NullElementHandling = NullElementHandling.ThrowArgumentNullException, ElementParameterName = "target", Category = "Layout")]
+            [@AttachedProperty<bool>("IsOn", DefaultValue = true, TargetType = typeof(string), BrowsableForTargetType = true, Description = "Says \"on\"")]
+            public static partial class SizeHelper
+            {
+            }
+            """;
+
+        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+    }
+
+    // A type in an attribute that does not resolve is copied as written, so the handler type is written with
+    // the name the generated code gives it.
+    [Fact]
+    public void RoutedEvent_Wpf_GeneratesTheSameCodeAsWithResolvedAttributes()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            public partial class CustomButton : Button
+            {
+                [@RoutedEvent(RoutingStrategy.Tunnel, HandlerType = typeof(global::System.Windows.RoutedPropertyChangedEventHandler<double>), GenerateRaiseMethod = true, RaiseMethodAccessModifier = PropertyAccessModifier.Protected, GenerateDocumentation = true)]
+                private static readonly RoutedEvent valueChanged;
+
+                [@RoutedEvent(RoutingStrategy.Direct)]
+                private static readonly RoutedEvent tap;
+
+                [@RoutedEvent(HandlerType = typeof(global::System.EventHandler<global::System.Windows.RoutedPropertyChangedEventArgs<(int, string)>>))]
+                private static readonly RoutedEvent pairChanged;
+            }
+
+            public static partial class DragHelper
+            {
+                [@RoutedEvent(GenerateHandlerMethods = false)]
+                private static readonly RoutedEvent dropped;
+            }
+            """;
+
+        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+    }
+
+    [Fact]
+    public void StyledProperty_Avalonia_GeneratesTheSameCodeAsWithResolvedAttributes()
+    {
+        const string inputCode =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaProperty { }
+
+                public class AvaloniaObject { }
+
+                public class AvaloniaPropertyChangedEventArgs { }
+            }
+
+            namespace TestNamespace
+            {
+                public partial class MyControl : Avalonia.AvaloniaObject
+                {
+                    [@StyledProperty(DefaultValue = 18.0, PropertyChangedCallback = nameof(OnSizeChanged), Category = "Layout")]
+                    private double size;
+
+                    [@StyledProperty(DefaultValue = "Hi \"there\"")]
+                    private string greeting;
+
+                    private static void OnSizeChanged(MyControl control, Avalonia.AvaloniaPropertyChangedEventArgs e)
+                    {
+                    }
                 }
             }
             """;
@@ -90,12 +203,14 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
 
                 public string FirstName { get; set; } = string.Empty;
 
+                public string Nickname { get; set; } = string.Empty;
+
                 public void Reset()
                 {
                 }
             }
 
-            [@ObservableDtoViewModel(typeof(Person), IgnorePropertyNames = [nameof(Person.Id)], IgnoreMethodNames = [nameof(Person.Reset)], EnableValidationOnPropertyChanged = true)]
+            [@ObservableDtoViewModel(typeof(Person), IgnorePropertyNames = [nameof(Person.Id), "Nickname"], IgnoreMethodNames = [nameof(Person.Reset)], UseIsDirty = false, EnableValidationOnPropertyChanged = true, EnableValidationOnInit = true)]
             public partial class PersonViewModel : ViewModelBase
             {
             }
@@ -104,15 +219,37 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
         AssertSameCodeAsWithResolvedAttributes<ObservableDtoViewModelGenerator>(inputCode);
     }
 
+    [Fact]
+    public void ObservableDtoViewModel_UseIsDirtyWithoutViewModelBase_ReportsTheSameDiagnostic()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            public class Person
+            {
+                public string FirstName { get; set; } = string.Empty;
+            }
+
+            [@ObservableDtoViewModel(typeof(Person), UseIsDirty = true)]
+            public partial class PersonViewModel : ObservableObject
+            {
+            }
+            """;
+
+        AssertSameCodeAsWithResolvedAttributes<ObservableDtoViewModelGenerator>(inputCode, "AtcXamlToolkit0013");
+    }
+
     private static void AssertSameCodeAsWithResolvedAttributes<TGenerator>(
-        string inputCode)
+        string inputCode,
+        params string[] expectedDiagnosticIds)
         where TGenerator : IIncrementalGenerator, new()
     {
         var resolved = Generate<TGenerator>(inputCode.Replace(Placeholder, string.Empty, StringComparison.Ordinal));
         var unresolved = Generate<TGenerator>(inputCode.Replace(Placeholder, "Missing.", StringComparison.Ordinal));
 
         Assert.NotEmpty(resolved.Code);
-        Assert.Empty(resolved.DiagnosticIds);
+        Assert.Equal(expectedDiagnosticIds, resolved.DiagnosticIds);
         Assert.Equal(resolved.Code, unresolved.Code);
         Assert.Equal(resolved.DiagnosticIds, unresolved.DiagnosticIds);
     }

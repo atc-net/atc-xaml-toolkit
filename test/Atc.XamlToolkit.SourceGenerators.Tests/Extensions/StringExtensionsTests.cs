@@ -30,17 +30,6 @@ public sealed class StringExtensionsTests
     }
 
     [Theory]
-    [MemberData(nameof(GetExtractAttributeConstructorParametersTestData))]
-    public void ExtractAttributeConstructorParameters(
-        string input,
-        Dictionary<string, string?> expected)
-    {
-        var result = input.ExtractAttributeConstructorParameters();
-        Assert.NotNull(result);
-        Assert.Equal(expected, result);
-    }
-
-    [Theory]
     [InlineData("hello", "Hello")]
     [InlineData("Hello", "Hello")]
     [InlineData("a", "A")]
@@ -126,65 +115,5 @@ public sealed class StringExtensionsTests
     {
         var result = input.IsKnownValueType();
         Assert.Equal(expected, result);
-    }
-
-    public static IEnumerable<object[]> GetExtractAttributeConstructorParametersTestData()
-    {
-        yield return [
-            "[RelayCommand]",
-            new Dictionary<string, string?>(StringComparer.Ordinal),
-        ];
-
-        yield return [
-            "[RelayCommand(\"MyCommand\")]",
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                { "Name", "MyCommand" },
-            },
-        ];
-
-        yield return [
-            "[RelayCommand(\"MyCommand\", CanExecute = nameof(MyCanExecute))]",
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                { "Name", "MyCommand" },
-                { "CanExecute", "nameof(MyCanExecute)" },
-            },
-        ];
-
-        yield return [
-            "[RelayCommand(CanExecute = nameof(MyCanExecute))]",
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                { "CanExecute", "nameof(MyCanExecute)" },
-            },
-        ];
-
-        yield return [
-            "[RelayCommand(\"MyTestLeft\", ParameterValues = [LeftTopRightBottomType.Left, 1])]",
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                { "Name", "MyTestLeft" },
-                { "ParameterValues", "LeftTopRightBottomType.Left, 1" },
-            },
-        ];
-
-        yield return [
-            "[ObservableProperty(nameof(MyName), DependentPropertyNames = [nameof(FullName), nameof(Age)])]",
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                { "Name", "MyName" },
-                { "DependentPropertyNames", "nameof(FullName), nameof(Age)" },
-            },
-        ];
-
-        yield return [
-            "[ObservableProperty(BeforeChangedCallback = \"DoStuffA();\", AfterChangedCallback = \"EntrySelected?.Invoke(this, selectedEntry); DoStuffB();\")]",
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                { "BeforeChangedCallback", "DoStuffA();" },
-                { "AfterChangedCallback", "EntrySelected?.Invoke(this, selectedEntry); DoStuffB();" },
-            },
-        ];
     }
 }

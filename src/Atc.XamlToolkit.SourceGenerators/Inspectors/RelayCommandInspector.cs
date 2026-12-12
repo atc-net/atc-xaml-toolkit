@@ -255,57 +255,6 @@ internal static class RelayCommandInspector
         return false;
     }
 
-    // Returns the ParameterValue / ParameterValues arguments as C# expressions.
-    // Bound constants are rendered as literals (quoted strings, true/false, enum values with
-    // global:: and their type's namespace). A value that does not resolve, as while its name is typed, is
-    // copied as written; then the compiler has no typed array either, so every element is copied as written.
-    private static List<string> ExtractParameterValues(
-        AttributeData relayCommandAttribute)
-    {
-        foreach (var namedArgument in relayCommandAttribute.NamedArguments)
-        {
-            if (namedArgument.Key == NameConstants.ParameterValue &&
-                namedArgument.Value.Kind is not (TypedConstantKind.Error or TypedConstantKind.Array))
-            {
-                return [namedArgument.Value.ToQualifiedCSharpString()];
-            }
-
-            if (namedArgument.Key == NameConstants.ParameterValues &&
-                namedArgument.Value is { Kind: TypedConstantKind.Array, IsNull: false } &&
-                namedArgument.Value.Values.All(x => x.Kind is not (TypedConstantKind.Error or TypedConstantKind.Array)))
-            {
-                return namedArgument.Value.Values
-                    .Select(x => x.ToQualifiedCSharpString())
-                    .ToList();
-            }
-        }
-
-        if (relayCommandAttribute.FindNamedArgumentExpression(NameConstants.ParameterValue) is { } parameterValueExpression)
-        {
-            return [parameterValueExpression.ToString()];
-        }
-
-        return relayCommandAttribute.FindNamedArgumentExpression(NameConstants.ParameterValues) is { } parameterValuesExpression
-            ? GetElementExpressions(parameterValuesExpression)
-                .Select(x => x.ToString())
-                .ToList()
-            : [];
-    }
-
-    // The elements of an array written as [a, b], new[] { a, b } or new object[] { a, b }; none for null.
-    private static IEnumerable<ExpressionSyntax> GetElementExpressions(
-        ExpressionSyntax arrayExpression)
-        => arrayExpression switch
-        {
-            LiteralExpressionSyntax literalExpression when literalExpression.IsKind(SyntaxKind.NullLiteralExpression) => [],
-            CollectionExpressionSyntax collectionExpression => collectionExpression.Elements
-                .OfType<ExpressionElementSyntax>()
-                .Select(x => x.Expression),
-            ArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions,
-            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => implicitArrayCreation.Initializer.Expressions,
-            _ => [arrayExpression],
-        };
-
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     private static void AppendRelayCommandToGenerate(
         INamedTypeSymbol classSymbol,
@@ -315,20 +264,13 @@ internal static class RelayCommandInspector
         bool generateDocumentationDefault,
         List<RelayCommandToGenerate> relayCommandsToGenerate)
     {
-        var relayCommandArgumentValues = relayCommandAttribute.ExtractConstructorArgumentValues();
+        var options = RelayCommandOptions.Read(relayCommandAttribute);
 
         // The diagnostics name the command with the same method.
-        _ = relayCommandArgumentValues.TryGetValue(NameConstants.Name, out var nameValue);
-        var commandName = ViewModelGeneratorHelper.GetCommandName(methodSymbol.Name, nameValue);
-
-        string? canExecuteName = null;
+        var commandName = ViewModelGeneratorHelper.GetCommandName(methodSymbol.Name, options.CommandName);
 
         // CanExecute = null, or only white space, names nothing.
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.CanExecute, out var canExecuteNameValue) &&
-            !string.IsNullOrWhiteSpace(canExecuteNameValue))
-        {
-            canExecuteName = canExecuteNameValue!.ExtractInnerContent();
-        }
+        var canExecuteName = options.CanExecute;
 
         // A member of a base class the class cannot use is left out, and reported as AtcXamlToolkit0013.
         if (canExecuteName is not null &&
@@ -337,10 +279,7 @@ internal static class RelayCommandInspector
             canExecuteName = null;
         }
 
-        var invertCanExecute = relayCommandArgumentValues.TryGetValue(NameConstants.InvertCanExecute, out var invertCanExecuteValue) &&
-                               "true".Equals(invertCanExecuteValue, StringComparison.OrdinalIgnoreCase);
-
-        var parameterValues = ExtractParameterValues(relayCommandAttribute);
+        var parameterValues = options.ParameterValues;
 
         var usePropertyForCanExecute = false;
         var canExecuteTakesNoParameters = false;
@@ -380,46 +319,13 @@ internal static class RelayCommandInspector
 
         var useTask = ReturnsTask(methodSymbol);
 
-        var executeOnBackgroundThread = false;
-
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.ExecuteOnBackgroundThread, out var executeOnBackgroundThreadValue) &&
-            bool.TryParse(executeOnBackgroundThreadValue, out var executeOnBackgroundThreadValueAsBool))
-        {
-            executeOnBackgroundThread = executeOnBackgroundThreadValueAsBool;
-        }
-
-        var autoSetIsBusy = false;
-
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.AutoSetIsBusy, out var autoSetIsBusyValue) &&
-            bool.TryParse(autoSetIsBusyValue, out var autoSetIsBusyValueAsBool))
-        {
-            autoSetIsBusy = autoSetIsBusyValueAsBool;
-        }
-
-        var supportsCancellation = false;
-
         // Only a command that runs a Task can be cancelled: on any other method the option has
         // no effect, and is reported as AtcXamlToolkit0013.
-        if (useTask &&
-            relayCommandArgumentValues.TryGetValue(NameConstants.SupportsCancellation, out var supportsCancellationValue) &&
-            bool.TryParse(supportsCancellationValue, out var supportsCancellationValueAsBool))
-        {
-            supportsCancellation = supportsCancellationValueAsBool;
-        }
+        var supportsCancellation = useTask && options.SupportsCancellation;
 
         // Three-state resolution mirrors ObservablePropertyInspector: explicit per-attribute
         // value wins; otherwise fall back to assembly-level [GenerateDocumentationDefault].
-        bool generateDocumentation;
-
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.GenerateDocumentation, out var generateDocumentationValue) &&
-            bool.TryParse(generateDocumentationValue, out var generateDocumentationValueAsBool))
-        {
-            generateDocumentation = generateDocumentationValueAsBool;
-        }
-        else
-        {
-            generateDocumentation = generateDocumentationDefault;
-        }
+        var generateDocumentation = options.GenerateDocumentation ?? generateDocumentationDefault;
 
         var documentationComments = methodSymbol.ExtractDocumentationComments();
 
@@ -434,12 +340,12 @@ internal static class RelayCommandInspector
                 new EquatableArray<string>(parameterNames?.ToArray() ?? []),
                 new EquatableArray<string>(parameterValues.ToArray()),
                 canExecuteName,
-                invertCanExecute,
+                options.InvertCanExecute,
                 usePropertyForCanExecute,
                 methodSymbol.IsAsync,
                 useTask,
-                executeOnBackgroundThread,
-                autoSetIsBusy,
+                options.ExecuteOnBackgroundThread,
+                options.AutoSetIsBusy,
                 supportsCancellation,
                 generateDocumentation)
             {
