@@ -7,8 +7,23 @@ namespace Atc.XamlToolkit.WpfSample.SampleControls.ValueConverters;
 /// </summary>
 public partial class ValueConverterView
 {
+    public static readonly DependencyProperty NumberProperty = DependencyProperty.Register(
+        nameof(Number),
+        typeof(int?),
+        typeof(ValueConverterView),
+        new PropertyMetadata(42));
+
     public ValueConverterView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>
+    /// Gets or sets the number of the NullableIntToStringValueConverter example.
+    /// </summary>
+    public int? Number
+    {
+        get => (int?)GetValue(NumberProperty);
+        set => SetValue(NumberProperty, value);
     }
 }

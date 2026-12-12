@@ -1,6 +1,8 @@
 // ReSharper disable CheckNamespace
 namespace Atc.XamlToolkit.Wpf.Tests.ValueConverters;
 
+// The obsolete name keeps working, and converts as NullableIntToStringValueConverter does.
+#pragma warning disable CS0618
 public sealed class StringToNullableIntValueConverterTests
 {
     private readonly IValueConverter converter = StringToNullableIntValueConverter.Instance;
@@ -29,4 +31,14 @@ public sealed class StringToNullableIntValueConverterTests
         => Assert.Equal(
             expected,
             converter.ConvertBack(input, targetType: null, parameter: null, culture: null));
+
+    [Theory]
+    [InlineData("12.5")]
+    [InlineData("1e3")]
+    public void ConvertBack_TextThatIsNotAWholeNumber_IsAConversionError(
+        string input)
+        => Assert.Same(
+            DependencyProperty.UnsetValue,
+            converter.ConvertBack(input, typeof(int?), parameter: null, culture: null));
 }
+#pragma warning restore CS0618

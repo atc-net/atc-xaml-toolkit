@@ -156,7 +156,7 @@ To change the default for many bindings, declare your own instance as a resource
 | String → Bool             | `StringNullOrEmptyToInverseBoolValueConverter`          | string → bool                           | null/empty → False<br/>"text" → True                  | null/empty → False<br/>"text" → True                  | null/empty → False<br/>"text" → True                  | Not supported |
 | String → Visibility       | `StringNullOrEmptyToVisibilityVisibleValueConverter`    | string → Visibility (Avalonia: bool)    | null/empty → Visible<br/>"text" → Collapsed           | null/empty → Visible<br/>"text" → Collapsed           | null/empty → True<br/>"text" → False                  | Not supported |
 | String → Visibility       | `StringNullOrEmptyToVisibilityCollapsedValueConverter`  | string → Visibility (Avalonia: bool)    | null/empty → Collapsed<br/>"text" → Visible           | null/empty → Collapsed<br/>"text" → Visible           | null/empty → False<br/>"text" → True                  | Not supported |
-| Int? ↔ String             | `StringToNullableIntValueConverter`                     | int? → string                           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | ✅ string → int? |
+| Int? ↔ String             | `NullableIntToStringValueConverter`                     | int? → string                           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | null → ""<br/>123 → "123"<br/>-456 → "-456"           | ✅ string → int? |
 | String → String           | `ToLowerValueConverter`                                 | string → string                         | "HELLO" → "hello"<br/>"World" → "world"               | "HELLO" → "hello"<br/>"World" → "world"               | "HELLO" → "hello"<br/>"World" → "world"               | Not supported |
 | String → String           | `ToUpperValueConverter`                                 | string → string                         | "hello" → "HELLO"<br/>"World" → "WORLD"               | "hello" → "HELLO"<br/>"World" → "WORLD"               | "hello" → "HELLO"<br/>"World" → "WORLD"               | Not supported |
 
@@ -214,22 +214,24 @@ To change the default for many bindings, declare your own instance as a resource
 
 #### Example 4: Two-way binding for nullable integer input
 
-The `StringToNullableIntValueConverter` provides bidirectional conversion between a nullable integer in the view model and the text in the view, making it ideal for numeric input fields that support empty/null values.
+The `NullableIntToStringValueConverter` converts a nullable integer in the view model to the text in the view, and the text back, so a numeric input field can be left empty.
+
+> Its former name, `StringToNullableIntValueConverter`, has the direction the wrong way round: the converter goes from `int?` to `string`. The former name still works, marked `[Obsolete]`, and converts the same way.
 
 **WPF:**
 
 ```xml
 <!-- Two-way binding for age input (nullable integer) -->
 <TextBox
-    Text="{Binding Age, 
-           Converter={x:Static atcToolkitValueConverters:StringToNullableIntValueConverter.Instance}, 
-           UpdateSourceTrigger=PropertyChanged, 
+    Text="{Binding Age,
+           Converter={x:Static atcToolkitValueConverters:NullableIntToStringValueConverter.Instance},
+           UpdateSourceTrigger=PropertyChanged,
            Mode=TwoWay}" />
 
-<!-- Display formatted age or show message if null -->
+<!-- Display the age, or a text when it is null -->
 <TextBlock>
     <Run Text="Age: " />
-    <Run Text="{Binding Age, Converter={x:Static atcToolkitValueConverters:StringToNullableIntValueConverter.Instance}, TargetNullValue='Not specified'}" />
+    <Run Text="{Binding Age, Mode=OneWay, TargetNullValue='Not specified'}" />
 </TextBlock>
 ```
 
@@ -237,14 +239,14 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 
 ```xml
 <Page.Resources>
-    <atcToolkitValueConverters:StringToNullableIntValueConverter x:Key="StringToNullableIntConverter" />
+    <atcToolkitValueConverters:NullableIntToStringValueConverter x:Key="NullableIntToStringConverter" />
 </Page.Resources>
 
 <!-- Two-way binding for quantity input -->
 <TextBox
-    Text="{x:Bind ViewModel.Quantity, 
-           Converter={StaticResource StringToNullableIntConverter}, 
-           Mode=TwoWay, 
+    Text="{x:Bind ViewModel.Quantity,
+           Converter={StaticResource NullableIntToStringConverter},
+           Mode=TwoWay,
            UpdateSourceTrigger=PropertyChanged}" />
 ```
 
@@ -253,19 +255,24 @@ The `StringToNullableIntValueConverter` provides bidirectional conversion betwee
 ```xml
 <!-- Two-way binding for score input -->
 <TextBox
-    Text="{Binding Score, 
-           Converter={x:Static atcToolkitValueConverters:StringToNullableIntValueConverter.Instance}, 
+    Text="{Binding Score,
+           Converter={x:Static atcToolkitValueConverters:NullableIntToStringValueConverter.Instance},
            Mode=TwoWay}" />
 
-<!-- Display score or default text -->
-<TextBlock Text="{Binding Score, Converter={x:Static atcToolkitValueConverters:StringToNullableIntValueConverter.Instance}, FallbackValue='No score'}" />
+<!-- Display the score, or a text when it is null -->
+<TextBlock Text="{Binding Score, TargetNullValue='No score'}" />
 ```
 
 **Key Features:**
 - **ConvertBack Support**: Full two-way binding support for seamless ViewModel integration
-- **Null Handling**: `null` shows as an empty text, and empty or whitespace text converts back to `null`, allowing optional numeric fields
+- **Null Handling**: `null` shows as an empty text, and empty or white-space text converts back to `null`, allowing optional numeric fields
 - **Culture-Aware**: Formats and parses with the culture the binding passes (WinUI: the binding's `ConverterLanguage`, else `CultureInfo.CurrentCulture`)
-- **Validation**: Text that is not a whole number converts back to `null` instead of throwing an exception
+- **Whole numbers only**: The text is read with `NumberStyles.Integer`, so white space around the number and a leading sign are allowed, and a decimal point, a thousands separator, an exponent or any other character is not. Nothing is removed from the text first, so "12.5" is never read as 125.
+- **Text that is not a whole number**, such as "12a", "12.5", or a lone "-" while a negative number is typed:
+  - WPF: a conversion error, as in a binding to an `int?` without a converter. The source keeps its value, the text stays as typed, and the error is shown.
+  - Avalonia: a binding error (a `BindingNotification`), with the same result.
+  - WinUI: `null`. x:Bind casts what `ConvertBack` returns to the source's type, so no value can leave the source as it is.
+  - The typed `ConvertBack(string, object?, CultureInfo)`, called from code, returns `null`.
 
 ---
 

@@ -2,7 +2,8 @@
     x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.ValueConverters.ValueConverterView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:converters="using:Atc.XamlToolkit.ValueConverters">
+    xmlns:converters="using:Atc.XamlToolkit.ValueConverters"
+    xmlns:local="using:Atc.XamlToolkit.AvaloniaSample.SampleControls.ValueConverters">
 
     <UserControl.Resources>
         <!--  BoolTo Converters  -->
@@ -18,7 +19,7 @@
         <converters:StringNullOrEmptyToInverseBoolValueConverter x:Key="StringNullOrEmptyToInverseBoolConverter" />
         <converters:StringNullOrEmptyToVisibilityCollapsedValueConverter x:Key="StringNullOrEmptyToVisibilityCollapsedConverter" />
         <converters:StringNullOrEmptyToVisibilityVisibleValueConverter x:Key="StringNullOrEmptyToVisibilityVisibleConverter" />
-        <converters:StringToNullableIntValueConverter x:Key="StringToNullableIntConverter" />
+        <converters:NullableIntToStringValueConverter x:Key="NullableIntToStringConverter" />
         <converters:ToLowerValueConverter x:Key="ToLowerConverter" />
         <converters:ToUpperValueConverter x:Key="ToUpperConverter" />
 
@@ -229,22 +230,16 @@
                             Text="This text appears when you type above" />
                     </StackPanel>
 
-                    <!--  StringToNullableIntValueConverter  -->
+                    <!--  NullableIntToStringValueConverter  -->
                     <StackPanel Margin="0,10,0,5">
-                        <TextBlock FontWeight="SemiBold" Text="StringToNullableIntValueConverter" />
-                        <TextBlock Margin="0,2,0,5" Text="Converts string to nullable int (for two-way binding)" />
+                        <TextBlock FontWeight="SemiBold" Text="NullableIntToStringValueConverter" />
+                        <TextBlock Margin="0,2,0,5" Text="Two-way conversion between a nullable int and text: empty text gives null, text that is not a whole number is shown as an error" />
                         <TextBox
-                            x:Name="StringToIntTextBox"
                             Width="300"
                             HorizontalAlignment="Left"
-                            PlaceholderText="Enter a number..." />
-                        <Slider
-                            Width="300"
-                            Margin="0,5,0,0"
-                            HorizontalAlignment="Left"
-                            Maximum="100"
-                            Minimum="0"
-                            Value="{Binding #StringToIntTextBox.Text, Converter={StaticResource StringToNullableIntConverter}}" />
+                            PlaceholderText="Enter a whole number..."
+                            Text="{Binding $parent[local:ValueConverterView].Number, Converter={StaticResource NullableIntToStringConverter}, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="0,5,0,0" Text="{Binding $parent[local:ValueConverterView].Number, StringFormat='Value: {0}', TargetNullValue='Value: null'}" />
                     </StackPanel>
 
                     <!--  ToLowerValueConverter  -->

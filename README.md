@@ -220,7 +220,7 @@ Extensive collection of ready-to-use XAML converters for WPF, WinUI, and Avaloni
 - `StringNullOrEmptyToInverseBoolValueConverter`
 - `StringNullOrEmptyToVisibilityVisibleValueConverter`
 - `StringNullOrEmptyToVisibilityCollapsedValueConverter`
-- `StringToNullableIntValueConverter`
+- `NullableIntToStringValueConverter`
 - `ToLowerValueConverter` / `ToUpperValueConverter`
 
 #### Null Converters
@@ -525,7 +525,7 @@ All commands support:
 
 **Number Converters** (WPF, WinUI & Avalonia):
 
-- `StringToNullableIntValueConverter`
+- `NullableIntToStringValueConverter`
 
 On WinUI, `MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValueConverter` can only be used from code, because WinUI has no `MultiBinding`.
 

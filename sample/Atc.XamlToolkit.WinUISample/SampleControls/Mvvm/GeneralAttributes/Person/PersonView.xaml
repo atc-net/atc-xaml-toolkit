@@ -9,7 +9,7 @@
 
     <UserControl.Resources>
         <!--  Converters  -->
-        <valueConverters:StringToNullableIntValueConverter x:Key="StringToNullableIntConverter" />
+        <valueConverters:NullableIntToStringValueConverter x:Key="NullableIntToStringConverter" />
     </UserControl.Resources>
 
     <Grid ColumnSpacing="10" RowSpacing="5">
@@ -80,7 +80,7 @@
         <TextBox
             Grid.Row="2"
             Grid.Column="1"
-            Text="{x:Bind ViewModel.Age, Converter={StaticResource StringToNullableIntConverter}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            Text="{x:Bind ViewModel.Age, Converter={StaticResource NullableIntToStringConverter}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <TextBlock
             Grid.Row="2"
             Grid.Column="2"
