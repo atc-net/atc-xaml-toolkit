@@ -4,6 +4,68 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.2.0...v4.3.0) (2026-12-12)
+
+
+### New features
+
+* add CultureChange, ICultureChangeListener and [NotifyOnCultureChange] so view models can follow a language or format switch ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* add RegisterDerived for IRecipient registrations and remove the Register overload whose receiveDerivedMessagesToo a single bool never reached ([28ba75c](https://github.com/atc-net/atc-xaml-toolkit/commit/28ba75c8df4bdf8ca2665a12889256c8c02228d5))
+* convert CommandParameter text to Guid, TimeSpan, Uri, DateTimeOffset and other types with a type converter ([3888453](https://github.com/atc-net/atc-xaml-toolkit/commit/3888453c50b552f7fc822ed790088022934b85f2))
+* make every command an IRelayCommand and every async command an IRelayCommandAsync, with XML docs on the command interfaces ([cfb97f1](https://github.com/atc-net/atc-xaml-toolkit/commit/cfb97f118801b70489753e5a02a34882f157672c))
+* report a [RelayCommand] Task method whose CancellationToken parameter only ever gets CancellationToken.None (AtcXamlToolkit0027) ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* report a property metadata attribute on a field without [ObservableProperty] as AtcXamlToolkit0029 ([fd19a3d](https://github.com/atc-net/atc-xaml-toolkit/commit/fd19a3d3eaf5915cd98576a488a007d37d425dde))
+* start ViewModelBase.IsEnabled and IsVisible as true, so a view bound to a new view model is enabled and shown ([28ba75c](https://github.com/atc-net/atc-xaml-toolkit/commit/28ba75c8df4bdf8ca2665a12889256c8c02228d5))
+* warn at build time when the C# compiler is older than the source generators need (.NET SDK 10.0.400 or later) ([c9eba37](https://github.com/atc-net/atc-xaml-toolkit/commit/c9eba37f5e837dad29677858cbd913d7b9a3a310))
+
+
+### Upgrades
+
+* **deps:** update System.Text.Json to 11.0.1 in XamlStyler and Microsoft.Extensions to 11.0.1 in the samples ([ced9f21](https://github.com/atc-net/atc-xaml-toolkit/commit/ced9f21e0472796f7adb758b561abcb4820ef44b))
+
+
+### Bug fixes
+
+* add NullableIntToStringValueConverter and stop dropping characters before parsing; StringToNullableIntValueConverter is obsolete ([c8a4bf8](https://github.com/atc-net/atc-xaml-toolkit/commit/c8a4bf8b81ac5e8017e7d795dd1b004263513834))
+* BindingErrorTraceListener.CloseTrace restores the trace settings StartTrace found, and keeps a logging sink added after its own ([940459b](https://github.com/atc-net/atc-xaml-toolkit/commit/940459bd3b2878bceeadd1758298c1d25e4a0cfe))
+* build the Avalonia behaviors on Xaml.Behaviors.Interactivity 12, so a behavior added in XAML loads on Avalonia 12 ([b50eb58](https://github.com/atc-net/atc-xaml-toolkit/commit/b50eb58ed6acbb89c3c6265ee331f8f02fa30c82))
+* end an async command's run when a handler throws as it starts, and keep IsExecuting in step with the runs in progress ([3888453](https://github.com/atc-net/atc-xaml-toolkit/commit/3888453c50b552f7fc822ed790088022934b85f2))
+* generate [RelayCommand] commands in Avalonia and WinUI windows and controls, and report [RelayCommand] and [ObservableDtoViewModel] in classes that get nothing ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* give a record DTO from another project the same view model as one in the project, with its parameters set through 'with' and its compiler-written members left out ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* give the generated code the using directives that copied attribute text needs, and report AutoSetIsBusy in a class without an IsBusy it can set ([ab97764](https://github.com/atc-net/atc-xaml-toolkit/commit/ab97764d40fa849d9ce06f084f481998d81b3c3e))
+* give WeakAction, WeakFunc and their generic forms one set of rules for a null delegate and for how long the delegate lives ([bc3138c](https://github.com/atc-net/atc-xaml-toolkit/commit/bc3138ce138c3e9100e9ece715fef0b15f2d808f))
+* honour IsEnabled in the Avalonia KeyboardNavigationBehavior, as on WPF and WinUI ([0d2edc7](https://github.com/atc-net/atc-xaml-toolkit/commit/0d2edc74d5a97a140b586e310f9c35e1f79d0a6e))
+* insert Cancel before the Command suffix only in generated cancel command and method names ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* keep a lambda's closure alive in commands and messenger registrations, so a command or handler built from a capturing lambda keeps working after a garbage collection ([4b1b366](https://github.com/atc-net/atc-xaml-toolkit/commit/4b1b3660b804d8f764e7dd8f044c746500317c5c))
+* keep all text selected when a click gives a WPF TextBox with SelectAllOnFocus the focus ([83ab4be](https://github.com/atc-net/atc-xaml-toolkit/commit/83ab4be6c81c2197f3c512ae8cc93b47bb0d6e25))
+* keep inline content inside Bold, Italic, Underline and Hyperlink on one line, and make the content guard catch a space added between inline elements ([a1d1f28](https://github.com/atc-net/atc-xaml-toolkit/commit/a1d1f2839ccb09834a0f8f26e4aabc2d864b6dcf))
+* leave a file another program saved while XamlFileFormatter waited to write it, instead of overwriting that save ([ca98d88](https://github.com/atc-net/atc-xaml-toolkit/commit/ca98d88af7a768d61e02464d2d5a87c3302a0450))
+* leave out the coerce hook of an AddOwnerOf property whose metadata is dropped, so a class that is not a DependencyObject builds ([32eaf5d](https://github.com/atc-net/atc-xaml-toolkit/commit/32eaf5dea75f81bd16af07c06107ab504b862ccf))
+* let a second StartTrace change the minimum level of the Avalonia BindingErrorTraceListener, as on WPF ([4af7dc0](https://github.com/atc-net/atc-xaml-toolkit/commit/4af7dc07085679053bc140fd7de5b9bb8a928fd4))
+* let WeakAction&lt;T&gt;.ExecuteWithObject pass null when T accepts it ([28ba75c](https://github.com/atc-net/atc-xaml-toolkit/commit/28ba75c8df4bdf8ca2665a12889256c8c02228d5))
+* link every source generator diagnostic to its docs, report a class that is not partial once, and make AtcXamlToolkit0008 and AtcXamlToolkit0009 errors ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* map MaxValue and MinValue on byte, sbyte, short, ushort, nint and nuint properties in generated default values ([8a5a002](https://github.com/atc-net/atc-xaml-toolkit/commit/8a5a002b8770ea8c75f0aee1eeede416396f267f))
+* raise CanExecuteChanged on the subscriber's UI thread when RaiseCanExecuteChanged is called from another thread ([3888453](https://github.com/atc-net/atc-xaml-toolkit/commit/3888453c50b552f7fc822ed790088022934b85f2))
+* read a numeric BoolToWidthValueConverter parameter with the invariant culture on WinUI and Avalonia ([0d2edc7](https://github.com/atc-net/atc-xaml-toolkit/commit/0d2edc74d5a97a140b586e310f9c35e1f79d0a6e))
+* remove d: elements with RemoveDesignTimeReferences, instead of leaving them with a broken namespace ([a1d1f28](https://github.com/atc-net/atc-xaml-toolkit/commit/a1d1f2839ccb09834a0f8f26e4aabc2d864b6dcf))
+* report [RelayCommand] in a library without a platform package instead of generating code that does not compile ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* report a DefaultValue constant the property type does not have as AtcXamlToolkit0028 ([8a5a002](https://github.com/atc-net/atc-xaml-toolkit/commit/8a5a002b8770ea8c75f0aee1eeede416396f267f))
+* report a Settings.XamlStyler value the formatter cannot use as a config error naming the key, instead of failing every file ([a1d1f28](https://github.com/atc-net/atc-xaml-toolkit/commit/a1d1f2839ccb09834a0f8f26e4aabc2d864b6dcf))
+* report the XamlStyler error line, column and text of the file, not of the escaped text the parser reads ([a1d1f28](https://github.com/atc-net/atc-xaml-toolkit/commit/a1d1f2839ccb09834a0f8f26e4aabc2d864b6dcf))
+* set IsDirty before the generated setter raises PropertyChanged or CanExecuteChanged, so listeners read the new state ([b4af0f4](https://github.com/atc-net/atc-xaml-toolkit/commit/b4af0f452d931b54c7e5e0e50ead75bef81c4387))
+* shut the app down from OnClosing only when the main window closes, and make OnLoaded and OnClosing virtual ([4d8e941](https://github.com/atc-net/atc-xaml-toolkit/commit/4d8e941a3e6f58c50dd3f91e065ffa44579636ca))
+* use the culture of the binding's ConverterLanguage in the WinUI value converters ([ffa020a](https://github.com/atc-net/atc-xaml-toolkit/commit/ffa020a66915127d443a34ee2c5242fc68501acb))
+
+
+### Performance improvements
+
+* let ObservableObject raise with cached event args, and check a property name only when someone listens ([ecc904e](https://github.com/atc-net/atc-xaml-toolkit/commit/ecc904ea69b5b2abc868991eb821fcc2193b79b9))
+* raise only a command's own CanExecuteChanged handlers on WPF ([2ba7928](https://github.com/atc-net/atc-xaml-toolkit/commit/2ba79288aa8928c4442177d8a0b53a7d593cb6fc))
+* raise PropertyChanged from generated code with cached event args ([1ce7036](https://github.com/atc-net/atc-xaml-toolkit/commit/1ce7036e7e6115d58d475a0543f6b6411afca851))
+* run the messenger's inline cleanup only after as many changes as the last cleanup kept recipients when it has no SynchronizationContext ([973d50b](https://github.com/atc-net/atc-xaml-toolkit/commit/973d50bac24bd8a0613dcc02dfc1043178cd5623))
+* send messages from a shared snapshot of the recipients instead of copying them on every send ([07bba2e](https://github.com/atc-net/atc-xaml-toolkit/commit/07bba2ed6d3d47aa1941f73fc24c99ea438ac4d0))
+* stop the generators' semantic transforms when the generator driver cancels the run ([8c04621](https://github.com/atc-net/atc-xaml-toolkit/commit/8c04621612dd2187d5dfd3dfb29a9f8fba8696f2))
+
 ## [4.2.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.1.1...v4.2.0) (2026-12-09)
 
 
