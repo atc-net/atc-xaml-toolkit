@@ -41,6 +41,9 @@ dotnet test test/Atc.XamlToolkit.XamlStyler.Tests/
 dotnet run --project sample/Atc.XamlToolkit.WpfSample/
 dotnet run --project sample/Atc.XamlToolkit.WinUISample/
 dotnet run --project sample/Atc.XamlToolkit.AvaloniaSample/
+
+# Run the benchmarks (BenchmarkDotNet, Release only; the filter selects which)
+dotnet run -c Release --project benchmark/Atc.XamlToolkit.Benchmarks -- --filter *
 ```
 
 ## Project Structure
@@ -93,6 +96,10 @@ The repository is organized into distinct platform-specific and shared packages:
 ### Test Projects (`./test/`)
 
 Each source project has a corresponding test project using xUnit, NSubstitute, AwesomeAssertions, and AutoFixture.
+
+### Benchmark Project (`./benchmark/`)
+
+`Atc.XamlToolkit.Benchmarks` (BenchmarkDotNet): `ObservableObject` property change, `Messenger`, the `ViewModelGenerator` on 200 view models, and `XamlStylerService`. It is not a test project and is not packed; see `docs/Performance/Readme.md`.
 
 ### Sample Projects (`./sample/`)
 

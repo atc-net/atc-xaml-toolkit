@@ -366,6 +366,26 @@ WinUI XAML has no `x:Static`. There, declare the converter once as a resource in
 
 ---
 
+## Benchmarks
+
+`benchmark/Atc.XamlToolkit.Benchmarks` measures, with BenchmarkDotNet:
+
+- setting an `ObservableObject` property, with and without a `PropertyChanged` handler;
+- `Messenger.Send` to 10 and 1000 recipients, and registering and unregistering them without a `SynchronizationContext`;
+- the `ViewModelGenerator` on 200 view models: a first run, and a run after an edit to one file;
+- `XamlStylerService.StyleDocument` on a document that needs formatting and on one that is already formatted.
+
+Run them in Release; the arguments select which:
+
+```bash
+dotnet run -c Release --project benchmark/Atc.XamlToolkit.Benchmarks -- --filter *
+dotnet run -c Release --project benchmark/Atc.XamlToolkit.Benchmarks -- --filter *Messenger*
+```
+
+Compare a change by running the same benchmarks before and after it, on the same machine.
+
+---
+
 ## Summary
 
 The Atc.XamlToolkit provides these performance helpers:

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmark/">
+    <Project Path="benchmark/Atc.XamlToolkit.Benchmarks/Atc.XamlToolkit.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/docs/">
     <File Path="README.md" />
   </Folder>
