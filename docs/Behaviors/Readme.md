@@ -58,7 +58,7 @@ dotnet add package Atc.XamlToolkit.WinUI
 **For Avalonia:**
 ```powershell
 dotnet add package Atc.XamlToolkit.Avalonia
-# Avalonia.Xaml.Behaviors is automatically included
+# Xaml.Behaviors.Interactivity is automatically included
 ```
 
 ### Basic Usage
