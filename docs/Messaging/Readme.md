@@ -639,7 +639,7 @@ public sealed class OrderTests : IDisposable
 
 A view model reads `Messenger.Default` when it is created, so override the default before you create it. `Messenger.Default` is shared by the whole process: do not run tests that replace it in parallel.
 
-When `Send` comes across a registration whose recipient was collected, the messenger removes such registrations. `RequestCleanup()` asks for that cleanup; `Cleanup()` runs it at once.
+When `Send` comes across a registration whose recipient was collected, the messenger removes such registrations. `RequestCleanup()` asks for that cleanup; `Cleanup()` runs it at once. `Register` and `UnRegister` ask for one too. With a `SynchronizationContext` (a UI thread) it is posted, and one cleanup serves every request made before it runs. Without one (a host, a test, a background thread) it runs inline, once the registrations and unregistrations since the last cleanup reach the number of recipients that cleanup kept, at least 64, so registering many recipients does not scan them all each time. An unregistered recipient gets no message while it waits to be removed.
 
 ### Mocking Message Reception
 

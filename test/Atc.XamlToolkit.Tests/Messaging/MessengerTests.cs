@@ -55,6 +55,104 @@ public sealed class MessengerTests
                 .BeFalse();
         });
 
+    // Without a context the cleanup runs inline. Run on every registration it would scan every recipient each
+    // time, so registering N recipients would cost O(N²).
+    [Fact]
+    [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference cleanup behaviour.")]
+    [SuppressMessage("Usage", "xUnit1051:Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken", Justification = "Test does not need cancellation.")]
+    public Task Register_WithoutASynchronizationContext_CleansUpOnlyEvery64Changes()
+        => Task.Run(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            var messenger = new Messenger();
+            var recipients = new List<object>();
+
+            // The first change: a recipient that is collected.
+            RegisterAndAbandonRecipient<int>(messenger);
+            ForceFullGarbageCollection();
+
+            // Changes 2 to 63 leave the dead recipient listed.
+            RegisterLiveRecipients<int>(messenger, recipients, count: 62);
+
+            GetStrictRecipientsCount<int>(messenger)
+                .Should()
+                .Be(63, "a registration does not scan the recipients");
+
+            // The 64th change runs the cleanup.
+            RegisterLiveRecipients<int>(messenger, recipients, count: 1);
+
+            GetStrictRecipientsCount<int>(messenger)
+                .Should()
+                .Be(63, "the cleanup removed the dead recipient and kept the 63 live ones");
+
+            GC.KeepAlive(recipients);
+        });
+
+    // The changes between two inline cleanups grow with the recipients the last cleanup kept, so each scan is
+    // spread over as many changes as it has recipients to scan.
+    [Fact]
+    [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference cleanup behaviour.")]
+    [SuppressMessage("Usage", "xUnit1051:Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken", Justification = "Test does not need cancellation.")]
+    public Task Register_WithoutASynchronizationContext_CleansUpAfterAsManyChangesAsTheLastCleanupKept()
+        => Task.Run(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            var messenger = new Messenger();
+            var recipients = new List<object>();
+
+            RegisterLiveRecipients<int>(messenger, recipients, count: 200);
+            messenger.Cleanup();
+
+            RegisterAndAbandonRecipient<int>(messenger);
+            ForceFullGarbageCollection();
+            RegisterLiveRecipients<int>(messenger, recipients, count: 198);
+
+            GetStrictRecipientsCount<int>(messenger)
+                .Should()
+                .Be(399, "199 changes are fewer than the 200 recipients the last cleanup kept");
+
+            RegisterLiveRecipients<int>(messenger, recipients, count: 1);
+
+            GetStrictRecipientsCount<int>(messenger)
+                .Should()
+                .Be(399, "the 200th change ran the cleanup, which removed the dead recipient");
+
+            GC.KeepAlive(recipients);
+        });
+
+    // Without a context an unregistered recipient stays listed until the next cleanup; it gets no message meanwhile.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [SuppressMessage("Usage", "xUnit1051:Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken", Justification = "Test does not need cancellation.")]
+    public Task UnRegister_WithoutASynchronizationContext_TheRecipientGetsNoMessageBeforeTheCleanup(
+        bool keepTargetAlive)
+        => Task.Run(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            var messenger = new Messenger();
+            var recipient = new object();
+            var received = 0;
+
+            messenger.Register<int>(recipient, _ => received++, keepTargetAlive);
+            messenger.UnRegister<int>(recipient);
+
+            GetStrictRecipientsCount<int>(messenger)
+                .Should()
+                .Be(1, "the cleanup has not run yet");
+
+            messenger.Send(1);
+
+            received
+                .Should()
+                .Be(0);
+
+            GC.KeepAlive(recipient);
+        });
+
     [Fact]
     public void Reset_AndDefault_ProduceASingleSharedInstance()
     {
@@ -668,6 +766,19 @@ public sealed class MessengerTests
 
         // recipient leaves scope when this helper returns — the JIT cannot
         // keep it alive past the method boundary.
+    }
+
+    private static void RegisterLiveRecipients<TMessage>(
+        Messenger messenger,
+        List<object> recipients,
+        int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var recipient = new object();
+            recipients.Add(recipient);
+            messenger.Register<TMessage>(recipient, _ => { });
+        }
     }
 
     [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference cleanup behaviour.")]
