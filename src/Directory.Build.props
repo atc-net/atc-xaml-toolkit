@@ -38,6 +38,18 @@
   </PropertyGroup>
 
   <!--
+    Package validation: pack fails when the public API of one of the five packages breaks against the released
+    baseline. The build workflow does not pack; the release workflow does, so run dotnet pack before a release.
+    After a release, raise the baseline to it.
+    An intended break is recorded in the project's CompatibilitySuppressions.xml
+    (dotnet pack -p:GenerateCompatibilitySuppressionFile=true), which is reviewed with the change.
+  -->
+  <PropertyGroup Label="Package validation">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>4.2.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <!--
   By default builds are non-deterministic, meaning there is no guarantee that building the same code twice(on the same or different machines)
   will produce exactly the same binary output. Deterministic builds are important as they enable verification that the resulting
   binary was built from the specified source and provides traceability.
