@@ -329,7 +329,7 @@ public partial class MainViewModel : ViewModelBase
 
 ```powershell
 dotnet add package Atc.XamlToolkit.Avalonia
-# Avalonia.Xaml.Behaviors is automatically included
+# Xaml.Behaviors.Interactivity is automatically included
 ```
 
 2. Add namespace declarations to your XAML:

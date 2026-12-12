@@ -74,7 +74,7 @@ The repository is organized into distinct platform-specific and shared packages:
 
 - **Atc.XamlToolkit.Avalonia** - Avalonia-specific implementation:
   - Avalonia command implementations
-  - Avalonia behaviors
+  - Avalonia behaviors, on `Xaml.Behaviors.Interactivity` (the Avalonia 12 line of the behaviors; the `Avalonia.Xaml.Behaviors` package id stops at Avalonia 11 and fails to load on 12 once a behavior is added to `Interaction.Behaviors`, which `InteractionBehaviorsTests` covers)
   - Avalonia value converters
   - MainWindowViewModelBase for Avalonia lifecycle
   - `AvaloniaUiDispatcher`
