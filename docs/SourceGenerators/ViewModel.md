@@ -179,6 +179,8 @@ public partial class PersonViewModel
 }
 ```
 
+> 📝 The examples show the raise as `RaisePropertyChanged(nameof(...))` to keep them readable. The generated code raises with a `PropertyChangedEventArgs` per name that it keeps in a `private static readonly` field of the class (`OnPropertyChanged(FullNameChangedArgs)`), so a raise looks nothing up. A class that declares its own `RaisePropertyChanged(string)`, or has a base class that does, keeps the by-name call. See [Raising `PropertyChanged`](../Mvvm/Readme.md#-raising-propertychanged).
+
 **Benefits of ComputedProperty:**
 
 ✅ **Automatic dependency detection** - No need to manually track which properties depend on each other  
