@@ -18,14 +18,21 @@ using Atc.XamlToolkit.Mvvm;
 public partial class TestViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private string name;
+    private string name = string.Empty;
+
+    [ObservableProperty]
+    private string greeting = string.Empty;
+
+    [RelayCommand]
+    private void SayHello()
+        => Greeting = $"Hello, {Name}!";
 }
 ```
 
 ### 🔍 What's Happening Here?
 
-- `ObservablePropertyAttribute` automatically generates the `Name` property, including `INotifyPropertyChanged` support.
-- `RelayCommand` generates a `SayHelloCommand`, which can be bound to a button in the UI.
+- `ObservablePropertyAttribute` automatically generates the `Name` and `Greeting` properties, including `INotifyPropertyChanged` support.
+- `RelayCommand` generates a `SayHelloCommand` from the `SayHello` method, which can be bound to a button in the UI.
 
 ### 🖥️ XAML Binding Example
 
@@ -40,6 +47,8 @@ public partial class TestViewModel : ViewModelBase
         <TextBox Text="{Binding Path=Name, UpdateSourceTrigger=PropertyChanged}" />
 
         <Button Content="Say Hello" Command="{Binding Path=SayHelloCommand}" />
+
+        <TextBlock Text="{Binding Path=Greeting}" />
 
     </StackPanel>
 </UserControl>
@@ -1170,9 +1179,11 @@ public partial class DownloadViewModel : ViewModelBase
     <ProgressBar Value="{Binding Progress}" Maximum="100" />
 
     <TextBlock Text="Processing..."
-               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+               Visibility="{Binding IsBusy, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 </StackPanel>
 ```
+
+`BoolToVisibilityVisibleValueConverter` is one of the toolkit's value converters; the `atcToolkitValueConverters` XML namespace is declared as shown in [Value Converters](../ValueConverters/Readme.md). WinUI has no `x:Static`: declare the converter as a resource there, for example `<atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter x:Key="BoolToVisibilityVisibleValueConverter" />` in `App.xaml`. Avalonia has no `Visibility`: bind `IsVisible` to the bool, with no converter.
 
 #### Example 2: Search with Parameters and Cancellation
 
@@ -1374,9 +1385,13 @@ All async commands generated with `[RelayCommand]` expose an `IsExecuting` prope
         <Run FontWeight="Bold" Text="{Binding DoStuffAsyncCommand.IsExecuting, Mode=OneWay}" />
     </TextBlock>
 
-    <!-- Loading indicator -->
+    <!-- Loading indicator: WPF -->
     <ProgressBar IsIndeterminate="True"
-                 Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
+                 Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
+
+    <!-- Loading indicator: Avalonia, whose IsVisible takes the bool -->
+    <ProgressBar IsIndeterminate="True"
+                 IsVisible="{Binding DoStuffAsyncCommand.IsExecuting}" />
 </StackPanel>
 ```
 
@@ -1432,7 +1447,7 @@ public partial class MyViewModel : ViewModelBase
 <StackPanel Orientation="Horizontal">
     <Button Content="Start" Command="{Binding DoStuffAsyncCommand}" />
     <Button Content="Cancel" Command="{Binding DoStuffAsyncCancelCommand}"
-            Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
+            Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 </StackPanel>
 ```
 
@@ -1441,7 +1456,7 @@ public partial class MyViewModel : ViewModelBase
 <StackPanel Orientation="Horizontal" Spacing="10">
     <Button Content="Start" Command="{x:Bind ViewModel.DoStuffAsyncCommand}" />
     <Button Content="Cancel" Command="{x:Bind ViewModel.DoStuffAsyncCancelCommand}"
-            Visibility="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+            Visibility="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibilityVisibleValueConverter}}" />
 </StackPanel>
 ```
 
@@ -2912,7 +2927,7 @@ In XAML:
 ```xml
 <TextBlock Text="*" Foreground="Red"
            Visibility="{Binding IsDirty,
-                               Converter={StaticResource BoolToVisibilityConverter}}" />
+                               Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 <Button Content="Save" Command="{Binding SaveAsyncCommand}" />
 ```
 
@@ -2967,15 +2982,25 @@ public partial class DataViewModel : ViewModelBase
     private string? data;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(FetchDataCommand))]
     private bool isLoading;
 
     [RelayCommand(CanExecute = nameof(CanFetchData))]
-    private async Task FetchData(CancellationToken cancellationToken)
+    private async Task FetchData()
     {
         IsLoading = true;
-        await Task.Delay(2000, cancellationToken).ConfigureAwait(false); // Simulate API call
-        Data = "Fetched Data from API";
-        IsLoading = false;
+
+        try
+        {
+            // No ConfigureAwait(false): the code after the await sets bound properties,
+            // so it runs on the UI thread (WinUI's x:Bind requires it).
+            await Task.Delay(2000); // Simulate API call
+            Data = "Fetched Data from API";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     private bool CanFetchData() => !IsLoading;

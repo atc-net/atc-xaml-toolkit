@@ -514,10 +514,14 @@ public partial class MainViewModel : ViewModelBase
 
 **Solution:** 
 1. Verify command is not null in ViewModel
-2. Check CanExecute returns true
+2. Check CanExecute returns true, and that the command raises `CanExecuteChanged` when a value it reads changes: WinUI and Avalonia do not re-read `CanExecute` by themselves (see [When `CanExecute` is re-read](../Command/Readme.md#when-canexecute-is-re-read))
 3. Ensure binding path is correct
 
 ```csharp
+[ObservableProperty]
+[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+private string? userName;
+
 [RelayCommand(CanExecute = nameof(CanSave))]
 private void Save()
 {

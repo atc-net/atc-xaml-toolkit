@@ -124,8 +124,8 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
     }
 
     /// <summary>
-    /// Attempts to cancel the ongoing execution if supported. Base implementation is a no-op because
-    /// the provided delegate does not take a CancellationToken. Override in derived types if needed.
+    /// Cancels every run in progress, through the <see cref="CancellationToken"/> passed to a delegate that takes
+    /// one. A delegate without a token is not stopped: it runs to its end.
     /// </summary>
     public virtual void Cancel()
         => runTokenSources.CancelAll();
