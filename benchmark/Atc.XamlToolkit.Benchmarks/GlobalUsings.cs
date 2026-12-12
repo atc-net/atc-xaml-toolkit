@@ -1,0 +1,12 @@
+global using System.Globalization;
+global using System.Reflection;
+global using System.Text;
+global using Atc.XamlToolkit.Messaging;
+global using Atc.XamlToolkit.Mvvm;
+global using Atc.XamlToolkit.SourceGenerators.Generators;
+global using Atc.XamlToolkit.XamlStyler;
+global using Atc.XamlToolkit.XamlStyler.Options;
+global using BenchmarkDotNet.Attributes;
+global using BenchmarkDotNet.Running;
+global using Microsoft.CodeAnalysis;
+global using Microsoft.CodeAnalysis.CSharp;
