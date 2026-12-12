@@ -17,7 +17,7 @@
 
     <UserControl.Resources>
         <!--  Converters  -->
-        <valueConverters:StringToNullableIntValueConverter x:Key="StringToNullableIntConverter" />
+        <valueConverters:NullableIntToStringValueConverter x:Key="NullableIntToStringConverter" />
 
         <!--  Styles  -->
         <Style x:Key="ErrorTextStyle" Selector="TextBlock">
@@ -66,7 +66,7 @@
             x:Name="AgeTextBox"
             Grid.Row="4"
             Grid.Column="2"
-            Text="{Binding Path=Age, Converter={StaticResource StringToNullableIntConverter}}" />
+            Text="{Binding Path=Age, Converter={StaticResource NullableIntToStringConverter}}" />
 
         <!--  Email  -->
         <TextBlock

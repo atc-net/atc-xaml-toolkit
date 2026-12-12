@@ -16,7 +16,7 @@
 
     <UserControl.Resources>
         <!--  Converters  -->
-        <valueConverters:StringToNullableIntValueConverter x:Key="StringToNullableIntConverter" />
+        <valueConverters:NullableIntToStringValueConverter x:Key="NullableIntToStringConverter" />
 
         <!--  DataTemplate for validation error display  -->
         <DataTemplate x:Key="ValidationErrorTemplate" DataType="ValidationResult">
@@ -138,7 +138,7 @@
             Grid.Row="4"
             Grid.Column="2"
             Style="{StaticResource ValidatedTextBox}"
-            Text="{Binding Path=Age, Converter={StaticResource StringToNullableIntConverter}, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}" />
+            Text="{Binding Path=Age, Converter={StaticResource NullableIntToStringConverter}, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}" />
         <ItemsControl
             Grid.Row="4"
             Grid.Column="4"
