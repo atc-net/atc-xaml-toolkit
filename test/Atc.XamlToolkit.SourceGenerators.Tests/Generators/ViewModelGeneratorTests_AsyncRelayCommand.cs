@@ -1344,7 +1344,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         canSave = value;
-                        RaisePropertyChanged(nameof(CanSave));
+                        OnPropertyChanged(CanSaveChangedArgs);
                     }
                 }
 
@@ -1352,6 +1352,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     SaveCommand.Dispose();
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs CanSaveChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(CanSave));
             }
 
             #nullable disable
@@ -1410,7 +1412,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         canSave = value;
-                        RaisePropertyChanged(nameof(MyCanSave));
+                        OnPropertyChanged(MyCanSaveChangedArgs);
                     }
                 }
 
@@ -1418,6 +1420,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     SaveCommand.Dispose();
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs MyCanSaveChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(MyCanSave));
             }
 
             #nullable disable
@@ -2022,7 +2026,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         canSave = value;
-                        RaisePropertyChanged(nameof(CanSave));
+                        OnPropertyChanged(CanSaveChangedArgs);
                     }
                 }
 
@@ -2030,6 +2034,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     SaveCommand.Dispose();
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs CanSaveChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(CanSave));
             }
 
             #nullable disable
@@ -2088,7 +2094,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         canSave = value;
-                        RaisePropertyChanged(nameof(MyCanSave));
+                        OnPropertyChanged(MyCanSaveChangedArgs);
                     }
                 }
 
@@ -2096,6 +2102,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     SaveCommand.Dispose();
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs MyCanSaveChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(MyCanSave));
             }
 
             #nullable disable

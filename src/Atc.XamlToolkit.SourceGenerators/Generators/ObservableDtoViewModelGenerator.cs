@@ -50,6 +50,7 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         var builder = new ObservableDtoViewModelBuilder
         {
             XamlPlatform = viewModelToGenerate.XamlPlatform,
+            RaiseWithCachedArgs = viewModelToGenerate.RaiseWithCachedArgs,
         };
 
         builder.GenerateStart(viewModelToGenerate);

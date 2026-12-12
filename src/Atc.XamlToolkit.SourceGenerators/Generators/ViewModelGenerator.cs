@@ -76,6 +76,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         {
             XamlPlatform = viewModelToGenerate.XamlPlatform,
             UiDispatcherMemberAccess = viewModelToGenerate.UiDispatcherMemberAccess,
+            RaiseWithCachedArgs = viewModelToGenerate.RaiseWithCachedArgs,
         };
 
         viewModelBuilder.GenerateStart(viewModelToGenerate);
@@ -266,6 +267,15 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.OnPropertyChanged)}void OnPropertyChanged([{QualifiedNames.CallerMemberName}] string? propertyName = null)");
         sb.AppendLine($"{indent}        => RaisePropertyChanged(propertyName);");
         sb.AppendLine();
+
+        if (!target.DeclaresOnPropertyChangedWithArgs)
+        {
+            AppendSummary(sb, target, indent, "Raises the <see cref=\"PropertyChanged\"/> event with event arguments the caller keeps.");
+            sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.OnPropertyChangedWithArgs)}void OnPropertyChanged({QualifiedNames.PropertyChangedEventArgs} e)");
+            sb.AppendLine($"{indent}        => {eventToRaise}?.Invoke(this, e);");
+            sb.AppendLine();
+        }
+
         AppendSummary(sb, target, indent, "Sets the field and raises the <see cref=\"PropertyChanged\"/> event when the value is different.");
         sb.AppendLine($"{indent}    {helperAccessModifier} {New(target, NameConstants.Set)}bool Set<{setTypeParameter}>(ref {setTypeParameter} field, {setTypeParameter} newValue, [{QualifiedNames.CallerMemberName}] string? propertyName = null)");
         sb.AppendLine($"{indent}    {{");

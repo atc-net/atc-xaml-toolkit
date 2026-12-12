@@ -36,6 +36,9 @@ public sealed partial class ViewModelGeneratorTests
                 protected void OnPropertyChanged([global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
                     => RaisePropertyChanged(propertyName);
 
+                protected void OnPropertyChanged(global::System.ComponentModel.PropertyChangedEventArgs e)
+                    => PropertyChanged?.Invoke(this, e);
+
                 protected bool Set<T>(ref T field, T newValue, [global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
                 {
                     if (global::System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, newValue))
@@ -90,7 +93,7 @@ public sealed partial class ViewModelGeneratorTests
         combined.Should().Contain("public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;");
         combined.Should().Contain("protected void RaisePropertyChanged");
         combined.Should().Contain("public string Name");
-        combined.Should().Contain("RaisePropertyChanged(nameof(Name));");
+        combined.Should().Contain("OnPropertyChanged(NameChangedArgs);");
     }
 
     [Fact]

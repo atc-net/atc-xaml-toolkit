@@ -17,6 +17,12 @@ internal sealed record ViewModelToGenerate(
     public string? UiDispatcherMemberAccess { get; init; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether generated code raises <c>PropertyChanged</c> with cached
+    /// <c>PropertyChangedEventArgs</c> fields; false keeps the by-name call of the class.
+    /// </summary>
+    public bool RaiseWithCachedArgs { get; init; }
+
+    /// <summary>
     /// Gets or sets the names of the <c>IUiDispatcher</c> members when there is more than one, for
     /// diagnostic AtcXamlToolkit0015; empty otherwise.
     /// </summary>

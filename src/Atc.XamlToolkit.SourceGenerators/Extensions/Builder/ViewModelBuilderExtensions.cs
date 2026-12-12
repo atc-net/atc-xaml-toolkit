@@ -83,7 +83,7 @@ internal static class ViewModelBuilderExtensions
 
         foreach (var propertyName in cultureChange.PropertyNames)
         {
-            builder.AppendLine($"RaisePropertyChanged(nameof({propertyName}));");
+            builder.AppendPropertyChangedRaise($"nameof({propertyName})", NameConstants.RaisePropertyChanged);
         }
 
         builder.DecreaseIndent();
@@ -210,7 +210,13 @@ internal static class ViewModelBuilderExtensions
             builder.AppendLine($"On{p.Name}Changed(value);");
         }
 
-        builder.AppendLine($"RaisePropertyChanged({nameofName});");
+        // Only the property's own setter may name an [Obsolete] or [Experimental] member without a diagnostic.
+        var isRestricted = p.CustomAttributes.Any(x => x.Contains("Obsolete") || x.Contains("Experimental"));
+
+        builder.AppendPropertyChangedRaise(
+            nameofName,
+            NameConstants.RaisePropertyChanged,
+            isRestricted);
 
         if (!p.PropertyNamesToInvalidate.IsEmpty)
         {
@@ -218,7 +224,7 @@ internal static class ViewModelBuilderExtensions
             {
                 var nameofPropertyNameToInvalidate = propertyNameToInvalidate.EnsureNameofContent();
 
-                builder.AppendLine($"RaisePropertyChanged({nameofPropertyNameToInvalidate});");
+                builder.AppendPropertyChangedRaise(nameofPropertyNameToInvalidate, NameConstants.RaisePropertyChanged, isRestricted);
             }
         }
 

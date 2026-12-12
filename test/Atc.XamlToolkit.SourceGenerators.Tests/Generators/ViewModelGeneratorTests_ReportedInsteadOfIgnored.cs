@@ -130,7 +130,7 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
 
         string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode))
             .Should()
-            .Contain("RaisePropertyChanged(nameof(Double));");
+            .Contain("OnPropertyChanged(DoubleChangedArgs);");
     }
 
     // A name of a generated property of a base class that the getter does not read on this object:

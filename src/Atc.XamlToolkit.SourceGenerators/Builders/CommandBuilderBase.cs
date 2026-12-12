@@ -224,7 +224,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine("if (e.PropertyName == \"IsExecuting\")");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
-                builder.AppendLine($"OnPropertyChanged(nameof({propName}));");
+                builder.AppendPropertyChangedRaise($"nameof({propName})", NameConstants.OnPropertyChanged);
                 builder.DecreaseIndent();
                 builder.AppendLine("}");
                 builder.DecreaseIndent();

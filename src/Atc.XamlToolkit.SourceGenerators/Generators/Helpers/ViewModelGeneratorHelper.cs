@@ -242,6 +242,7 @@ internal static class ViewModelGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             UiDispatcherMemberAccess = uiDispatcherMember.MemberAccess,
+            RaiseWithCachedArgs = PropertyChangedRaiseInspector.UsesCachedArgs(classSymbol),
             ConflictingUiDispatcherMemberNames = uiDispatcherMember.ConflictingMemberNames,
             ClassLocation = uiDispatcherMember.ConflictingMemberNames.IsEmpty
                 ? null
@@ -357,6 +358,10 @@ internal static class ViewModelGeneratorHelper
             GenerateDocumentation = FrameworkElementInspectorHelper.HasGenerateDocumentationDefaultAttribute(classSymbol),
             HidingMembers = GetHidingMembers(classSymbol),
             FollowsCulture = CultureChangeInspector.FollowsCulture(classSymbol),
+            DeclaresOnPropertyChangedWithArgs = classSymbol
+                .GetMembers(NameConstants.OnPropertyChanged)
+                .OfType<IMethodSymbol>()
+                .Any(TakesPropertyChangedEventArgs),
         };
     }
 
@@ -379,6 +384,11 @@ internal static class ViewModelGeneratorHelper
             {
                 hidingMembers.Add(name);
             }
+        }
+
+        if (HidesABaseMember(classSymbol, NameConstants.OnPropertyChanged, TakesPropertyChangedEventArgs))
+        {
+            hidingMembers.Add(NameConstants.OnPropertyChangedWithArgs);
         }
 
         if (HidesABaseMember(classSymbol, NameConstants.Set, IsSetMethod))
@@ -416,10 +426,17 @@ internal static class ViewModelGeneratorHelper
     }
 
     // RaisePropertyChanged(string) and OnPropertyChanged(string).
-    private static bool TakesAPropertyName(IMethodSymbol method)
+    internal static bool TakesAPropertyName(IMethodSymbol method)
         => method.Arity == 0 &&
            method.Parameters.Length == 1 &&
            IsPropertyNameParameter(method.Parameters[0]);
+
+    // OnPropertyChanged(PropertyChangedEventArgs).
+    private static bool TakesPropertyChangedEventArgs(IMethodSymbol method)
+        => method.Arity == 0 &&
+           method.Parameters.Length == 1 &&
+           method.Parameters[0].RefKind == RefKind.None &&
+           method.Parameters[0].Type.Name == nameof(System.ComponentModel.PropertyChangedEventArgs);
 
     // Set<T>(ref T, T, string).
     private static bool IsSetMethod(IMethodSymbol method)

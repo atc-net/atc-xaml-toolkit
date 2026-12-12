@@ -40,9 +40,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentation : 
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -88,9 +90,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentation : 
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -144,9 +148,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentation : 
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -195,9 +201,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentation : 
                         }
 
                         fieldName = value;
-                        RaisePropertyChanged(nameof(CustomName));
+                        OnPropertyChanged(CustomNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs CustomNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(CustomName));
             }
 
             #nullable disable

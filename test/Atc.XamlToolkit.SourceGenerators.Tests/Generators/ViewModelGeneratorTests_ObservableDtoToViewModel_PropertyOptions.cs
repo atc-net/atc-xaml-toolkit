@@ -63,6 +63,13 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
         var bodyStart = generatedSource.IndexOf('{', classStart) + 1;
         var bodyEnd = generatedSource.LastIndexOf('}');
 
+        // The event args fields come last; a DTO view model has its own.
+        var argsFields = generatedSource.IndexOf("private static readonly global::System.ComponentModel.PropertyChangedEventArgs", bodyStart, StringComparison.Ordinal);
+        if (argsFields >= 0)
+        {
+            bodyEnd = argsFields;
+        }
+
         return generatedSource
             .Substring(bodyStart, bodyEnd - bodyStart)
             .Trim('\r', '\n');
@@ -192,7 +199,7 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
                             note = value;
                             IsDirty = true;
                             OnNoteChanged(value);
-                            RaisePropertyChanged(nameof(Note));
+                            OnPropertyChanged(NoteChangedArgs);
                 """.ReplaceLineEndings());
     }
 }

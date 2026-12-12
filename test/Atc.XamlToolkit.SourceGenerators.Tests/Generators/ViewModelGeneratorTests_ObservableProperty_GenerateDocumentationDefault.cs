@@ -47,9 +47,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentationDef
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -100,9 +102,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentationDef
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -150,9 +154,11 @@ public class ViewModelGeneratorTests_ObservableProperty_GenerateDocumentationDef
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable

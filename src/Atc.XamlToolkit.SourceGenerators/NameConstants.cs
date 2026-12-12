@@ -51,6 +51,9 @@ internal static class NameConstants
     public const string InvertCanExecute = nameof(InvertCanExecute);
     public const string IsAnimationProhibited = nameof(IsAnimationProhibited);
     public const string IsBusy = nameof(IsBusy);
+
+    // The key of the hiding member OnPropertyChanged(PropertyChangedEventArgs), which has the name of OnPropertyChanged(string).
+    public const string OnPropertyChangedWithArgs = "OnPropertyChanged(PropertyChangedEventArgs)";
     public const string IsRequired = nameof(IsRequired);
     public const string MainWindowViewModelBase = nameof(MainWindowViewModelBase);
     public const string Name = nameof(Name);

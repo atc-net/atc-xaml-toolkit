@@ -1061,7 +1061,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         statusMessage = value;
-                        RaisePropertyChanged(nameof(StatusMessage));
+                        OnPropertyChanged(StatusMessageChangedArgs);
                     }
                 }
 
@@ -1080,6 +1080,8 @@ public sealed partial class ViewModelGeneratorTests
                     DoStuffCommand.Dispose();
                     DoStuff2Command.Dispose();
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs StatusMessageChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(StatusMessage));
             }
 
             #nullable disable

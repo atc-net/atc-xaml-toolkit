@@ -105,7 +105,7 @@ public sealed partial class ViewModelGeneratorTests
         var generatorResult = RunGenerator<ViewModelGenerator>(inputCode);
         var generatedCode = string.Concat(generatorResult.GeneratorResult.GeneratedSources.Select(x => x.SourceText.ToString()));
 
-        generatedCode.Should().Contain("RaisePropertyChanged(nameof(Name));");
+        generatedCode.Should().Contain("OnPropertyChanged(NameChangedArgs);");
         generatedCode.Should().NotContain("nameof(Title)");
         generatedCode.Should().NotContain("nameof(Heading)");
         AssertCompilesWithAllGenerators(inputCode);

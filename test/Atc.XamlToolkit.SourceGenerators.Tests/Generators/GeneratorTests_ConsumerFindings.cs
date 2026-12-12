@@ -410,7 +410,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
             """.EnsureEnvironmentNewLines(),
             generatedCode,
             StringComparison.Ordinal);
-        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(generatedCode, "/// <summary>", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Count);
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(generatedCode, "/// <summary>", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Count);
     }
 
     [Fact]
