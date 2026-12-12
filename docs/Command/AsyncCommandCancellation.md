@@ -595,7 +595,7 @@ public async Task Command_CanBeCancelled()
 
 ### Q: What's the performance impact of cancellation support?
 
-**A:** Minimal. A `CancellationTokenSource` is created per execution and disposed afterward. The memory overhead is approximately 100-200 bytes per execution, which is negligible for typical UI operations.
+**A:** Small. Each execution creates one `CancellationTokenSource` and disposes it when the execution ends, so nothing builds up over time. For a command a user starts, that is negligible.
 
 ### Q: Can I provide my own CancellationToken?
 
@@ -857,9 +857,11 @@ public partial class DownloadViewModel
 
     <!-- IsBusy indicator -->
     <TextBlock Text="Processing..."
-               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+               Visibility="{Binding IsBusy, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 </StackPanel>
 ```
+
+`BoolToVisibilityVisibleValueConverter` is one of the toolkit's value converters; the `atcToolkitValueConverters` XML namespace is declared as shown in [Value Converters](../ValueConverters/Readme.md). WinUI has no `x:Static`: declare the converter as a resource there, for example `<atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter x:Key="BoolToVisibilityVisibleValueConverter" />` in `App.xaml`. Avalonia has no `Visibility`: bind `IsVisible` to the bool, with no converter.
 
 #### Example with Parameter and CancellationToken
 
@@ -1370,9 +1372,13 @@ All async commands expose an `IsExecuting` property that indicates whether the c
         <Run FontWeight="Bold" Text="{Binding DoStuffAsyncCommand.IsExecuting, Mode=OneWay}" />
     </TextBlock>
 
-    <!-- Loading indicator -->
+    <!-- Loading indicator: WPF -->
     <ProgressBar IsIndeterminate="True"
-                 Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
+                 Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
+
+    <!-- Loading indicator: Avalonia, whose IsVisible takes the bool -->
+    <ProgressBar IsIndeterminate="True"
+                 IsVisible="{Binding DoStuffAsyncCommand.IsExecuting}" />
 </StackPanel>
 ```
 
@@ -1410,7 +1416,7 @@ WinUI's compiled bindings (`x:Bind`) require special handling for nested propert
 <StackPanel Orientation="Horizontal">
     <Button Content="Start" Command="{Binding DoStuffAsyncCommand}" />
     <Button Content="Cancel" Command="{Binding DoStuffAsyncCancelCommand}"
-            Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={StaticResource BoolToVisibilityConverter}}" />
+            Visibility="{Binding DoStuffAsyncCommand.IsExecuting, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 </StackPanel>
 ```
 
@@ -1419,7 +1425,7 @@ WinUI's compiled bindings (`x:Bind`) require special handling for nested propert
 <StackPanel Orientation="Horizontal" Spacing="10">
     <Button Content="Start" Command="{x:Bind ViewModel.DoStuffAsyncCommand}" />
     <Button Content="Cancel" Command="{x:Bind ViewModel.DoStuffAsyncCancelCommand}"
-            Visibility="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+            Visibility="{x:Bind ViewModel.DoStuffAsyncCommand.IsExecuting, Mode=OneWay, Converter={StaticResource BoolToVisibilityVisibleValueConverter}}" />
 </StackPanel>
 ```
 

@@ -849,7 +849,13 @@ public partial class PersonViewModel : ViewModelBase
     x:Class="MyApp.Views.PersonView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:atcToolkitValueConverters="using:Atc.XamlToolkit.ValueConverters"
     xmlns:vm="using:MyApp.ViewModels">
+
+    <UserControl.Resources>
+        <!-- x:Bind converts an int? to text, but not text back to an int? -->
+        <atcToolkitValueConverters:NullableIntToStringValueConverter x:Key="NullableIntToStringConverter" />
+    </UserControl.Resources>
 
     <Grid Margin="20" ColumnSpacing="10" RowSpacing="10">
         <Grid.ColumnDefinitions>
@@ -898,7 +904,7 @@ public partial class PersonViewModel : ViewModelBase
             Age *
         </TextBlock>
         <TextBox Grid.Row="2" Grid.Column="1"
-                 Text="{x:Bind ViewModel.Age, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                 Text="{x:Bind ViewModel.Age, Converter={StaticResource NullableIntToStringConverter}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <TextBlock Grid.Row="2" Grid.Column="2"
                    Margin="5,0,0,0"
                    VerticalAlignment="Center"
