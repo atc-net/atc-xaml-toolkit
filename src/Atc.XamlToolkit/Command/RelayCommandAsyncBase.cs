@@ -20,7 +20,7 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
     protected bool isExecuting;
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
     protected CancellationTokenSource? cancellationTokenSource;
-    private readonly List<CancellationTokenSource> runningTokenSources = [];
+    private readonly AsyncRunTokenSources runTokenSources = new();
     private readonly AsyncExecutionCount executionCount = new();
 
     /// <summary>
@@ -128,32 +128,7 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
     /// the provided delegate does not take a CancellationToken. Override in derived types if needed.
     /// </summary>
     public virtual void Cancel()
-    {
-        // The token sources are cancelled outside the lock: cancelling runs the callbacks
-        // registered on the token, and those must not block other runs from starting or
-        // finishing. A run that ends meanwhile disposes its own source.
-        CancellationTokenSource[] tokenSources;
-
-        lock (runningTokenSources)
-        {
-            tokenSources = runningTokenSources.ToArray();
-        }
-
-        foreach (var tokenSource in tokenSources)
-        {
-            try
-            {
-                if (!tokenSource.IsCancellationRequested)
-                {
-                    tokenSource.Cancel();
-                }
-            }
-            catch (ObjectDisposedException)
-            {
-                // The run finished in the meantime
-            }
-        }
-    }
+        => runTokenSources.CancelAll();
 
     /// <inheritdoc />
     public bool CanExecute(object? parameter)
@@ -206,20 +181,10 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
             return;
         }
 
-        // Every run gets its own token source, so a canceled token is never reused.
-        // Cancel() cancels all runs that are in progress.
-        CancellationTokenSource? runTokenSource = null;
-
-        if (executeWithCancellation is not null)
-        {
-            runTokenSource = new CancellationTokenSource();
-            cancellationTokenSource = runTokenSource;
-
-            lock (runningTokenSources)
-            {
-                runningTokenSources.Add(runTokenSource);
-            }
-        }
+        // Every run gets its own token source; Cancel() cancels all runs that are in progress.
+        var runTokenSource = executeWithCancellation is not null
+            ? runTokenSources.Start(ref cancellationTokenSource)
+            : null;
 
         try
         {
@@ -240,13 +205,7 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
         {
             if (runTokenSource is not null)
             {
-                Interlocked.CompareExchange(ref cancellationTokenSource, value: null, runTokenSource);
-
-                lock (runningTokenSources)
-                {
-                    runningTokenSources.Remove(runTokenSource);
-                    runTokenSource.Dispose();
-                }
+                runTokenSources.Finish(runTokenSource, ref cancellationTokenSource);
             }
 
             EndExecution();
@@ -273,18 +232,7 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
             return;
         }
 
-        // A run that is in progress owns its token source and disposes it when it ends.
-        // Disposing it here would make a later Cancel() throw.
-        lock (runningTokenSources)
-        {
-            if (cancellationTokenSource is { } tokenSource &&
-                !runningTokenSources.Contains(tokenSource))
-            {
-                tokenSource.Dispose();
-            }
-        }
-
-        cancellationTokenSource = null;
+        runTokenSources.DisposeLatest(ref cancellationTokenSource);
     }
 
     private void BeginExecution()
