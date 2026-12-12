@@ -118,6 +118,9 @@ internal static class FrameworkElementInspectorHelper
             {
                 IsNullableValueType = isNullableValueType,
                 GeneratePartialHooks = generatePartialHooks,
+                UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
+                GenerateCoerceHook = generateCoerceHook,
+                UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null,
                 SetterAccessModifier = propertyAttribute.ExtractSetterAccessModifier(),
             };
             ApplyMetadataType(ref propertyToGenerate, metadataType, ignoredMetadataType);
@@ -132,9 +135,6 @@ internal static class FrameworkElementInspectorHelper
                 AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier),
                 SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier),
                 PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier),
-                UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
-                GenerateCoerceHook = generateCoerceHook,
-                UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null,
                 RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
                 DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute),
             };
@@ -261,6 +261,9 @@ internal static class FrameworkElementInspectorHelper
         propertyToGenerate = propertyToGenerate with
         {
             GeneratePartialHooks = generatePartialHooks,
+            UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
+            GenerateCoerceHook = generateCoerceHook,
+            UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null,
             SetterAccessModifier = propertyAttribute.ExtractSetterAccessModifier(),
         };
         ApplyMetadataType(ref propertyToGenerate, metadataType, ignoredMetadataType);
@@ -275,9 +278,6 @@ internal static class FrameworkElementInspectorHelper
             AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier),
             SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier),
             PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier),
-            UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
-            GenerateCoerceHook = generateCoerceHook,
-            UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null,
         };
 
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
