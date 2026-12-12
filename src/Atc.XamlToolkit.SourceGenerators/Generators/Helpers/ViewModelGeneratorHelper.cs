@@ -130,6 +130,7 @@ internal static class ViewModelGeneratorHelper
     /// Extracts the semantic target for code generation (transform phase).
     /// </summary>
     /// <param name="context">The generator syntax context.</param>
+    /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
     /// <returns>A <see cref="ViewModelToGenerate"/> object if valid; otherwise, null.</returns>
     /// <remarks>
     /// Uses <c>CheckBaseClasses</c> to ensure the ViewModel inherits from a valid base class.
@@ -146,10 +147,11 @@ internal static class ViewModelGeneratorHelper
     /// </remarks>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static ViewModelToGenerate? GetSemanticTarget(
-        GeneratorSyntaxContext context)
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var classDeclarationSyntax = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax);
+        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken);
 
         if (classSymbol is null)
         {
@@ -165,7 +167,7 @@ internal static class ViewModelGeneratorHelper
         // A class that ObservableDtoViewModelGenerator emits is owned by that generator,
         // which also emits its [ObservableProperty] and [RelayCommand] members. When it emits
         // nothing for the class (no base class, or a DTO without properties), they stay here.
-        if (ObservableDtoViewModelGeneratorHelper.EmitsClass(context.SemanticModel.Compilation, classSymbol))
+        if (ObservableDtoViewModelGeneratorHelper.EmitsClass(context.SemanticModel.Compilation, classSymbol, cancellationToken))
         {
             return null;
         }
@@ -188,7 +190,8 @@ internal static class ViewModelGeneratorHelper
         var result = ViewModelInspector.Inspect(
             context.SemanticModel.Compilation,
             classSymbol,
-            inheritFromViewModel);
+            inheritFromViewModel,
+            cancellationToken);
 
         if (result.FoundAnythingToGenerate)
         {
@@ -204,6 +207,7 @@ internal static class ViewModelGeneratorHelper
             allRelayCommands.Clear();
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var cultureChange = CultureChangeInspector.Inspect(context.SemanticModel.Compilation, classSymbol);
 
         if (allObservableProperties.Count == 0 &&
@@ -214,6 +218,8 @@ internal static class ViewModelGeneratorHelper
         }
 
         ComputedPropertyInspector.LinkToObservableProperties(allObservableProperties, allComputedProperties);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Only AutoSetIsBusy code uses the view model's IUiDispatcher.
         var autoSetIsBusyCommands = allRelayCommands.FindAll(x => x.AutoSetIsBusy);
@@ -304,12 +310,14 @@ internal static class ViewModelGeneratorHelper
     /// qualifying partial declaration and produces the model used by the INPC code-emission step.
     /// </summary>
     /// <param name="context">The generator syntax context.</param>
+    /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
     /// <returns>The model for the INPC code-emission step, or <c>null</c> when this declaration is not the first partial.</returns>
     public static INotifyPropertyChangedTarget? GetINotifyPropertyChangedTarget(
-        GeneratorSyntaxContext context)
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var classDeclaration = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclaration);
+        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken);
 
         if (classSymbol is null)
         {
@@ -322,6 +330,8 @@ internal static class ViewModelGeneratorHelper
         {
             return null;
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Nothing is generated where the attribute cannot apply; AtcXamlToolkit0017 tells why.
         if (GetINotifyPropertyChangedNotApplied(classSymbol) is { GeneratesNothing: true })

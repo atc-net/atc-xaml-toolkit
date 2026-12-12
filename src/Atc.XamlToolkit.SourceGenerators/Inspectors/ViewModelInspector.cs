@@ -5,9 +5,12 @@ internal static class ViewModelInspector
     internal static ViewModelInspectorResult Inspect(
         Compilation compilation,
         INamedTypeSymbol viewModelClassSymbol,
-        bool inheritFromViewModel)
+        bool inheritFromViewModel,
+        CancellationToken cancellationToken)
     {
         var memberSymbols = viewModelClassSymbol.GetMembers();
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         var propertiesToGenerate = ObservablePropertyInspector.Inspect(
             compilation,
@@ -15,11 +18,15 @@ internal static class ViewModelInspector
             memberSymbols,
             inheritFromViewModel);
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         var duplicateCommands = new List<DuplicateCommandToReport>();
         var relayCommandsToGenerate = RelayCommandInspector.Inspect(
             viewModelClassSymbol,
             memberSymbols,
             duplicateCommands);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         var computedPropertiesToGenerate = ComputedPropertyInspector.Inspect(
             viewModelClassSymbol,

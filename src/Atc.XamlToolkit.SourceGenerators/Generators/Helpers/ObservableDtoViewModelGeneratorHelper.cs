@@ -61,10 +61,12 @@ internal static class ObservableDtoViewModelGeneratorHelper
     /// </summary>
     /// <param name="compilation">The compilation.</param>
     /// <param name="classSymbol">The class.</param>
+    /// <param name="cancellationToken">The token of the generator run.</param>
     /// <returns>True if the DTO generator emits the class; otherwise, false.</returns>
     public static bool EmitsClass(
         Compilation compilation,
-        INamedTypeSymbol classSymbol)
+        INamedTypeSymbol classSymbol,
+        CancellationToken cancellationToken = default)
     {
         if (!classSymbol.HasObservableDtoViewModelAttribute())
         {
@@ -75,7 +77,7 @@ internal static class ObservableDtoViewModelGeneratorHelper
 
         return hasAnyBase &&
                ObservableDtoViewModelInspector
-                   .Inspect(compilation, classSymbol, inheritFromViewModel)
+                   .Inspect(compilation, classSymbol, inheritFromViewModel, cancellationToken)
                    .FoundAnythingToGenerate;
     }
 
@@ -83,13 +85,15 @@ internal static class ObservableDtoViewModelGeneratorHelper
     /// Extracts the semantic target for code generation (transform phase).
     /// </summary>
     /// <param name="context">The generator syntax context.</param>
+    /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
     /// <returns>An <see cref="ObservableDtoViewModelToGenerate"/> object if valid; otherwise, null.</returns>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static ObservableDtoViewModelToGenerate? GetSemanticTarget(
-        GeneratorSyntaxContext context)
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var classDeclarationSyntax = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax);
+        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken);
 
         if (classSymbol is null)
         {
@@ -118,7 +122,8 @@ internal static class ObservableDtoViewModelGeneratorHelper
         var result = ObservableDtoViewModelInspector.Inspect(
             context.SemanticModel.Compilation,
             classSymbol,
-            inheritFromViewModel);
+            inheritFromViewModel,
+            cancellationToken);
 
         if (!result.FoundAnythingToGenerate)
         {

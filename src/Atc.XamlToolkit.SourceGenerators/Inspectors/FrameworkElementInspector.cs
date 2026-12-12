@@ -6,13 +6,14 @@ internal static class FrameworkElementInspector
         Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol)
-        => Inspect(compilation, xamlPlatform, classSymbol, ImmutableArray<ISymbol>.Empty);
+        => Inspect(compilation, xamlPlatform, classSymbol, ImmutableArray<ISymbol>.Empty, CancellationToken.None);
 
     public static FrameworkElementInspectorResult Inspect(
         Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
-        ImmutableArray<ISymbol> templateMembers)
+        ImmutableArray<ISymbol> templateMembers,
+        CancellationToken cancellationToken)
     {
         // The fields of the property templates the class uses are treated as its own.
         var memberSymbols = templateMembers.AddRange(classSymbol.GetMembers());
@@ -24,15 +25,20 @@ internal static class FrameworkElementInspector
         // attached properties come first, then dependency or styled properties, then routed events.
         var generatedNames = new GeneratedNames();
 
+        cancellationToken.ThrowIfCancellationRequested();
         var attachedPropertiesToGenerate = InspectAttachedProperties(compilation, xamlPlatform, classSymbol, memberSymbols, duplicates, generatedNames);
+
+        cancellationToken.ThrowIfCancellationRequested();
         var dependencyPropertiesToGenerate = InspectDependencyProperties(compilation, xamlPlatform, classSymbol, memberSymbols, duplicates, generatedNames);
 
+        cancellationToken.ThrowIfCancellationRequested();
         var routedEventsToGenerate = RoutedEventInspector.Inspect(
             classSymbol,
             memberSymbols,
             duplicates,
             name => generatedNames.FindClash(GeneratedNames.OfRoutedEvent(name)));
 
+        cancellationToken.ThrowIfCancellationRequested();
         var duplicateCommands = new List<DuplicateCommandToReport>();
         var relayCommandsToGenerate = RelayCommandInspector.Inspect(classSymbol, memberSymbols, duplicateCommands);
 
