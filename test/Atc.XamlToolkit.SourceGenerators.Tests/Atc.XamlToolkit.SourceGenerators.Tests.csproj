@@ -17,8 +17,16 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Atc.XamlToolkit.SourceGenerators\Atc.XamlToolkit.SourceGenerators.csproj" />
     <ProjectReference Include="..\..\src\Atc.XamlToolkit\Atc.XamlToolkit.csproj" />
-    <!-- Only used as metadata references when compiling generated code (see GeneratorTestBase.AssertCompilesWithAllGenerators) -->
+    <!-- The Avalonia attributes for the test compilations of Avalonia inputs (see TestPlatformReferences), and metadata
+         when compiling generated code (see GeneratorTestBase.AssertCompilesWithAllGenerators) -->
     <ProjectReference Include="..\..\src\Atc.XamlToolkit.Avalonia\Atc.XamlToolkit.Avalonia.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The WPF and WinUI attributes, compiled in memory for the test compilations (see TestPlatformReferences):
+         the packages themselves need Windows, so the tests take the sources, which cannot drift from the packages. -->
+    <EmbeddedResource Include="..\..\src\Atc.XamlToolkit.Wpf\Controls\Attributes\*.cs" LogicalName="PlatformAttributes.Wpf.%(Filename)%(Extension)" Visible="false" />
+    <EmbeddedResource Include="..\..\src\Atc.XamlToolkit.WinUI\Controls\Attributes\*.cs" LogicalName="PlatformAttributes.WinUI.%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 
 </Project>

@@ -78,6 +78,32 @@ internal static class AttributeDataExtensions
         "private",
     ];
 
+    /// <summary>
+    /// Finds the expression a named argument of the attribute is written with.
+    /// </summary>
+    /// <param name="attributeData">The attribute data.</param>
+    /// <param name="argumentName">The name of the argument.</param>
+    /// <returns>The expression; <c>null</c> when the argument is not written.</returns>
+    public static ExpressionSyntax? FindNamedArgumentExpression(
+        this AttributeData attributeData,
+        string argumentName)
+    {
+        if (attributeData.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList })
+        {
+            return null;
+        }
+
+        foreach (var argument in argumentList.Arguments)
+        {
+            if (argument.NameEquals?.Name.Identifier.ValueText == argumentName)
+            {
+                return argument.Expression;
+            }
+        }
+
+        return null;
+    }
+
     public static IDictionary<string, string?> ExtractConstructorArgumentValues(
         this AttributeData attributeData)
     {

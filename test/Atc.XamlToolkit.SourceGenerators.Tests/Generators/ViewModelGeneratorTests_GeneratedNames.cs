@@ -5,8 +5,9 @@ namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 /// property or command exactly as the generator does.
 /// </summary>
 /// <remarks>
-/// Each case runs twice: with the toolkit namespace imported, so the attribute resolves and its arguments are read
-/// as a consumer's build reads them, and without, so the generator falls back to reading the attribute's text.
+/// Each case runs twice: with the attributes written by name, so they resolve and their arguments are read as a
+/// consumer's build reads them, and behind a namespace that does not exist, as in the IDE while a using directive
+/// is missing, so the generator reads the attributes' syntax. Only the first compiles.
 /// </remarks>
 public sealed class ViewModelGeneratorTests_GeneratedNames : GeneratorTestBase
 {
@@ -20,19 +21,18 @@ public sealed class ViewModelGeneratorTests_GeneratedNames : GeneratorTestBase
         string relayCommandArguments,
         bool attributeResolves)
     {
+        var prefix = AttributePrefix(attributeResolves);
         var inputCode =
             $$"""
-            {{(attributeResolves ? "using Atc.XamlToolkit.Mvvm;" : string.Empty)}}
-
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
             {
-                [ObservableProperty]
-                [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+                [{{prefix}}ObservableProperty]
+                [{{prefix}}NotifyCanExecuteChangedFor(nameof(SaveCommand))]
                 private string firstName;
 
-                [RelayCommand({{relayCommandArguments}})]
+                [{{prefix}}RelayCommand({{relayCommandArguments}})]
                 private void Save()
                 {
                 }
@@ -42,7 +42,11 @@ public sealed class ViewModelGeneratorTests_GeneratedNames : GeneratorTestBase
         var (_, diagnostics) = RunGenerator<ViewModelGenerator>(inputCode);
 
         Assert.DoesNotContain(diagnostics, d => d.Id == "AtcXamlToolkit0006");
-        AssertCompilesWithAllGenerators(inputCode);
+
+        if (attributeResolves)
+        {
+            AssertCompilesWithAllGenerators(inputCode);
+        }
     }
 
     [Theory]
@@ -54,19 +58,18 @@ public sealed class ViewModelGeneratorTests_GeneratedNames : GeneratorTestBase
         string observablePropertyArguments,
         bool attributeResolves)
     {
+        var prefix = AttributePrefix(attributeResolves);
         var inputCode =
             $$"""
-            {{(attributeResolves ? "using Atc.XamlToolkit.Mvvm;" : string.Empty)}}
-
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
             {
-                [ObservableProperty]
-                [NotifyPropertyChangedFor(nameof(LastName))]
+                [{{prefix}}ObservableProperty]
+                [{{prefix}}NotifyPropertyChangedFor(nameof(LastName))]
                 private string firstName;
 
-                [ObservableProperty({{observablePropertyArguments}})]
+                [{{prefix}}ObservableProperty({{observablePropertyArguments}})]
                 private string lastName;
             }
             """;
@@ -74,6 +77,16 @@ public sealed class ViewModelGeneratorTests_GeneratedNames : GeneratorTestBase
         var (_, diagnostics) = RunGenerator<ViewModelGenerator>(inputCode);
 
         Assert.DoesNotContain(diagnostics, d => d.Id == "AtcXamlToolkit0005");
-        AssertCompilesWithAllGenerators(inputCode);
+
+        if (attributeResolves)
+        {
+            AssertCompilesWithAllGenerators(inputCode);
+        }
     }
+
+    // The generators match attributes by simple name, so one behind a namespace that does not exist is still theirs.
+    private static string AttributePrefix(bool attributeResolves)
+        => attributeResolves
+            ? string.Empty
+            : "Missing.";
 }

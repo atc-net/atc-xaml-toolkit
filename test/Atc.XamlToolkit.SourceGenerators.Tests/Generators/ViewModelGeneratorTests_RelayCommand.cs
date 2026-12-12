@@ -320,6 +320,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -341,9 +343,9 @@ public sealed partial class ViewModelGeneratorTests
 
             public partial class TestViewModel
             {
-                private global::Atc.XamlToolkit.Command.IRelayCommand<(LeftTopRightBottomType DirectionType, int StepMoves)>? saveCommand;
-            
-                public global::Atc.XamlToolkit.Command.IRelayCommand<(LeftTopRightBottomType DirectionType, int StepMoves)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand<(LeftTopRightBottomType DirectionType, int StepMoves)>(Save);
+                private global::Atc.XamlToolkit.Command.IRelayCommand<(global::Atc.LeftTopRightBottomType DirectionType, int StepMoves)>? saveCommand;
+
+                public global::Atc.XamlToolkit.Command.IRelayCommand<(global::Atc.LeftTopRightBottomType DirectionType, int StepMoves)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand<(global::Atc.LeftTopRightBottomType DirectionType, int StepMoves)>(Save);
             }
 
             #nullable disable
@@ -589,6 +591,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -612,7 +616,7 @@ public sealed partial class ViewModelGeneratorTests
             {
                 private global::Atc.XamlToolkit.Command.IRelayCommand? turnDirectionSingleCommand;
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand TurnDirectionSingleCommand => turnDirectionSingleCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Left));
+                public global::Atc.XamlToolkit.Command.IRelayCommand TurnDirectionSingleCommand => turnDirectionSingleCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left));
             }
 
             #nullable disable
@@ -628,6 +632,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -657,13 +663,13 @@ public sealed partial class ViewModelGeneratorTests
                 private global::Atc.XamlToolkit.Command.IRelayCommand? myTestRightCommand;
                 private global::Atc.XamlToolkit.Command.IRelayCommand? myTestBottomCommand;
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Left));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left));
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Top));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top));
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Right));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right));
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom));
             }
 
             #nullable disable
@@ -679,6 +685,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -708,13 +716,13 @@ public sealed partial class ViewModelGeneratorTests
                 private global::Atc.XamlToolkit.Command.IRelayCommand? myTestRightCommand;
                 private global::Atc.XamlToolkit.Command.IRelayCommand? myTestBottomCommand;
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Left, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left, 1));
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Top, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top, 1));
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Right, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right, 1));
 
-                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1));
+                public global::Atc.XamlToolkit.Command.IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1));
             }
 
             #nullable disable
@@ -730,6 +738,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -757,6 +767,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -792,20 +804,20 @@ public sealed partial class ViewModelGeneratorTests
                 private global::Atc.XamlToolkit.Command.IRelayCommand? myTestBottomCommand;
 
                 public global::Atc.XamlToolkit.Command.IRelayCommand MyTestLeftCommand => myTestLeftCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(
-                    () => TurnDirectionSingle(LeftTopRightBottomType.Left, 1),
-                    () => CanTurnDirectionSingle(LeftTopRightBottomType.Left, 1));
+                    () => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left, 1),
+                    () => CanTurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left, 1));
 
                 public global::Atc.XamlToolkit.Command.IRelayCommand MyTestTopCommand => myTestTopCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(
-                    () => TurnDirectionSingle(LeftTopRightBottomType.Top, 1),
-                    () => CanTurnDirectionSingle(LeftTopRightBottomType.Top, 1));
+                    () => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top, 1),
+                    () => CanTurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top, 1));
 
                 public global::Atc.XamlToolkit.Command.IRelayCommand MyTestRightCommand => myTestRightCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(
-                    () => TurnDirectionSingle(LeftTopRightBottomType.Right, 1),
-                    () => CanTurnDirectionSingle(LeftTopRightBottomType.Right, 1));
+                    () => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right, 1),
+                    () => CanTurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right, 1));
 
                 public global::Atc.XamlToolkit.Command.IRelayCommand MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommand(
-                    () => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1),
-                    () => CanTurnDirectionSingle(LeftTopRightBottomType.Bottom, 1));
+                    () => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1),
+                    () => CanTurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1));
             }
 
             #nullable disable
@@ -1672,6 +1684,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -1718,7 +1732,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            TurnDirectionSingle(LeftTopRightBottomType.Left);
+                            TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left);
                         }
                         finally
                         {
@@ -1749,7 +1763,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            TurnDirectionSingle(LeftTopRightBottomType.Top);
+                            TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top);
                         }
                         finally
                         {
@@ -1780,7 +1794,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            TurnDirectionSingle(LeftTopRightBottomType.Right);
+                            TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right);
                         }
                         finally
                         {
@@ -1811,7 +1825,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         try
                         {
-                            TurnDirectionSingle(LeftTopRightBottomType.Bottom);
+                            TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom);
                         }
                         finally
                         {
@@ -2154,6 +2168,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -2205,7 +2221,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Left))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2242,7 +2258,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Top))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2279,7 +2295,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Right))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2316,7 +2332,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2349,6 +2365,8 @@ public sealed partial class ViewModelGeneratorTests
     {
         const string inputCode =
             """
+            using Atc;
+
             namespace TestNamespace;
 
             public partial class TestViewModel : ViewModelBase
@@ -2400,7 +2418,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Left, 1))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2437,7 +2455,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Top, 1))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Top, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2474,7 +2492,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Right, 1))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Right, 1))
                                 .ConfigureAwait(false);
                         }
                         finally
@@ -2511,7 +2529,7 @@ public sealed partial class ViewModelGeneratorTests
                         try
                         {
                             await global::System.Threading.Tasks.Task
-                                .Run(() => TurnDirectionSingle(LeftTopRightBottomType.Bottom, 1))
+                                .Run(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1))
                                 .ConfigureAwait(false);
                         }
                         finally

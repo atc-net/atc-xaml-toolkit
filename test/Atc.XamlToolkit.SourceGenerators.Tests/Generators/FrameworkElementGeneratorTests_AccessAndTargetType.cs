@@ -263,8 +263,8 @@ public sealed partial class FrameworkElementGeneratorTests
         var generatedCode = GenerateFrameworkElementCode(inputCode);
 
         Assert.Contains("internal static readonly global::Microsoft.UI.Xaml.DependencyProperty CornerSizeProperty = global::Microsoft.UI.Xaml.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("internal static double GetCornerSize(UIElement element)", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("internal static void SetCornerSize(UIElement element, double value)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static double GetCornerSize(global::Microsoft.UI.Xaml.UIElement element)", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("internal static void SetCornerSize(global::Microsoft.UI.Xaml.UIElement element, double value)", generatedCode, StringComparison.Ordinal);
         Assert.Contains("private static readonly global::Microsoft.UI.Xaml.DependencyProperty StateProperty = global::Microsoft.UI.Xaml.DependencyProperty.RegisterAttached(", generatedCode, StringComparison.Ordinal);
         Assert.DoesNotContain("GetState", generatedCode, StringComparison.Ordinal);
     }

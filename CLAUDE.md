@@ -275,7 +275,7 @@ This repository uses the **ATC coding rules** (v1.0.0) defined in `.editorconfig
 When working on source generators:
 
 1. **Target Framework**: netstandard2.0 (required for Roslyn analyzers)
-2. **Testing**: Use `Atc.XamlToolkit.SourceGenerators.Tests` project
+2. **Testing**: Use `Atc.XamlToolkit.SourceGenerators.Tests` project. A test compilation resolves the toolkit's attributes as a consumer's build does (`TestPlatformReferences`): the core package, `Atc`, the platform's attributes (WPF and WinUI compiled in memory from `src/*/Controls/Attributes/*.cs`, Avalonia from its package) and the SDK's implicit usings for the platform (no `System.IO` on WPF). The platform comes from the stub namespace in the input (`Microsoft.UI.Xaml`, `Avalonia`), else WPF. Other platform types (`UserControl`, `Brush`) do not resolve. `GeneratorTests_AttributesThatDoNotResolve` checks that an attribute that does not resolve generates the same code
 3. **Debugging**: Attach to a separate Visual Studio instance or use the sample projects
 4. **Key Patterns**:
    - Inspectors detect and validate attributes on fields/methods/properties
