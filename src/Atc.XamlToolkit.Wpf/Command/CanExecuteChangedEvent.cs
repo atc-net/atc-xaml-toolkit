@@ -2,20 +2,21 @@ namespace Atc.XamlToolkit.Command;
 
 /// <summary>
 /// The <c>CanExecuteChanged</c> event of the WPF commands. A handler is added to
-/// <see cref="CommandManager.RequerySuggested"/>, which WPF also raises on its own after input, and
+/// <see cref="CommandManager.RequerySuggested"/>, which WPF raises on its own after input, and
 /// the command keeps it alive, because <c>RequerySuggested</c> holds its handlers weakly.
 /// </summary>
 /// <remarks>
-/// <c>CommandManager</c> is per thread: <see cref="CommandManager.InvalidateRequerySuggested"/> raises
-/// <c>RequerySuggested</c> for the handlers added on the calling thread only. A raise from another
-/// thread, such as a background callback or the end of an <c>ExecuteAsync</c> awaited on a worker, is
-/// therefore queued to the dispatcher of the thread the last handler was added on.
+/// <see cref="Raise"/> raises the handlers of this command only, and not the requery of every command in the
+/// window that <see cref="CommandManager.InvalidateRequerySuggested"/> is. Each handler is raised on the
+/// dispatcher of the thread it was added on, at <see cref="DispatcherPriority.Background"/> as the requery is,
+/// and raises that come before the dispatcher runs it make one call. A handler added on a thread without a
+/// dispatcher is raised at once on the calling thread.
 /// </remarks>
 internal sealed class CanExecuteChangedEvent
 {
     private readonly Lock handlersLock = new();
-    private EventHandler? handlers;
-    private volatile Dispatcher? subscriberDispatcher;
+    private readonly List<Subscriber> subscribers = [];
+    private readonly HashSet<Dispatcher> pendingDispatchers = [];
 
     public void Add(EventHandler? value)
     {
@@ -24,14 +25,11 @@ internal sealed class CanExecuteChangedEvent
             return;
         }
 
-        if (Dispatcher.FromThread(Thread.CurrentThread) is { } dispatcher)
-        {
-            subscriberDispatcher = dispatcher;
-        }
+        var dispatcher = Dispatcher.FromThread(Thread.CurrentThread);
 
         lock (handlersLock)
         {
-            handlers = (EventHandler?)Delegate.Combine(handlers, value);
+            subscribers.Add(new Subscriber(value, dispatcher));
         }
 
         CommandManager.RequerySuggested += value;
@@ -46,23 +44,67 @@ internal sealed class CanExecuteChangedEvent
 
         lock (handlersLock)
         {
-            handlers = (EventHandler?)Delegate.Remove(handlers, value);
+            var index = subscribers.FindLastIndex(x => x.Handler.Equals(value));
+            if (index >= 0)
+            {
+                subscribers.RemoveAt(index);
+            }
         }
 
         CommandManager.RequerySuggested -= value;
     }
 
-    public void Raise()
+    public void Raise(object sender)
     {
-        var dispatcher = subscriberDispatcher;
-        if (dispatcher is null ||
-            dispatcher.CheckAccess() ||
-            dispatcher.HasShutdownStarted)
+        Subscriber[] snapshot;
+        var dispatchersToQueue = new List<Dispatcher>();
+
+        lock (handlersLock)
         {
-            CommandManager.InvalidateRequerySuggested();
-            return;
+            snapshot = [.. subscribers];
+
+            foreach (var dispatcher in snapshot.Select(x => x.Dispatcher).OfType<Dispatcher>().Distinct())
+            {
+                if (!dispatcher.HasShutdownStarted &&
+                    pendingDispatchers.Add(dispatcher))
+                {
+                    dispatchersToQueue.Add(dispatcher);
+                }
+            }
         }
 
-        _ = dispatcher.BeginInvoke(CommandManager.InvalidateRequerySuggested);
+        foreach (var subscriber in snapshot.Where(x => x.Dispatcher is null))
+        {
+            subscriber.Handler(sender, EventArgs.Empty);
+        }
+
+        foreach (var dispatcher in dispatchersToQueue)
+        {
+            _ = dispatcher.BeginInvoke(
+                DispatcherPriority.Background,
+                () => RaiseOn(dispatcher, sender));
+        }
     }
+
+    private void RaiseOn(
+        Dispatcher dispatcher,
+        object sender)
+    {
+        Subscriber[] snapshot;
+
+        lock (handlersLock)
+        {
+            _ = pendingDispatchers.Remove(dispatcher);
+            snapshot = [.. subscribers.Where(x => x.Dispatcher == dispatcher)];
+        }
+
+        foreach (var subscriber in snapshot)
+        {
+            subscriber.Handler(sender, EventArgs.Empty);
+        }
+    }
+
+    private sealed record Subscriber(
+        EventHandler Handler,
+        Dispatcher? Dispatcher);
 }
