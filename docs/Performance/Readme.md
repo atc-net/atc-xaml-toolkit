@@ -326,6 +326,16 @@ A constant on a number type that does not have it, such as `NaN` on a `uint`, is
 
 ---
 
+## Property Change Notifications
+
+Raising `PropertyChanged` is the hottest path of a view model.
+
+- Source-generated setters raise with a `PropertyChangedEventArgs` created once per property name (a `private static readonly` field in the generated class), through `OnPropertyChanged(PropertyChangedEventArgs)`: no name check, no dictionary lookup, no allocation.
+- In a hand-written property that changes often, do the same: keep the `PropertyChangedEventArgs` in a static field and call `OnPropertyChanged(args)`.
+- `RaisePropertyChanged(string)` and `OnPropertyChanged(string)` check the name against the instance's properties, but only when something listens to `PropertyChanged`.
+
+See [Raising `PropertyChanged`](../Mvvm/Readme.md#-raising-propertychanged) for an example.
+
 ## Performance Tips
 
 ### 1. Use Source Generators
@@ -370,7 +380,7 @@ WinUI XAML has no `x:Static`. There, declare the converter once as a resource in
 
 `benchmark/Atc.XamlToolkit.Benchmarks` measures, with BenchmarkDotNet:
 
-- setting an `ObservableObject` property, with and without a `PropertyChanged` handler;
+- setting an `ObservableObject` property, with and without a `PropertyChanged` handler, by hand through `Set` and as the generated setters raise, with cached event args;
 - `Messenger.Send` to 10 and 1000 recipients, and registering and unregistering them without a `SynchronizationContext`;
 - the `ViewModelGenerator` on 200 view models: a first run, and a run after an edit to one file;
 - `XamlStylerService.StyleDocument` on a document that needs formatting and on one that is already formatted.
