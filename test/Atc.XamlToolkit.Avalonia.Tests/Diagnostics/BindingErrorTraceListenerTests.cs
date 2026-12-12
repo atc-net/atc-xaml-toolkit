@@ -172,6 +172,72 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
     }
 
     [Fact]
+    public void StartTrace_Twice_TheSecondMinimumLevelApplies()
+    {
+        var raisedCount = 0;
+        EventHandler<BindingErrorEventArgs> handler = (_, _) => raisedCount++;
+
+        BindingErrorTraceListener.BindingErrorOccurred += handler;
+
+        try
+        {
+            BindingErrorTraceListener.StartTrace(AvaloniaLogEventLevel.Error);
+            BindingErrorTraceListener.StartTrace(AvaloniaLogEventLevel.Warning);
+
+            AvaloniaLogger.Sink!.Log(
+                AvaloniaLogEventLevel.Warning,
+                AvaloniaLogArea.Binding,
+                source: null,
+                "At the second threshold");
+
+            Assert.Equal(1, raisedCount);
+        }
+        finally
+        {
+            BindingErrorTraceListener.BindingErrorOccurred -= handler;
+        }
+    }
+
+    [Fact]
+    public void StartTrace_Twice_RaisesEachErrorOnce()
+    {
+        var raisedCount = 0;
+        EventHandler<BindingErrorEventArgs> handler = (_, _) => raisedCount++;
+
+        BindingErrorTraceListener.BindingErrorOccurred += handler;
+
+        try
+        {
+            BindingErrorTraceListener.StartTrace();
+            BindingErrorTraceListener.StartTrace();
+
+            AvaloniaLogger.Sink!.Log(
+                AvaloniaLogEventLevel.Error,
+                AvaloniaLogArea.Binding,
+                source: null,
+                "One error");
+
+            Assert.Equal(1, raisedCount);
+        }
+        finally
+        {
+            BindingErrorTraceListener.BindingErrorOccurred -= handler;
+        }
+    }
+
+    [Fact]
+    public void CloseTrace_AfterTwoStarts_RestoresTheSinkFromBeforeTheFirst()
+    {
+        var previous = AvaloniaLogger.Sink;
+
+        BindingErrorTraceListener.StartTrace(AvaloniaLogEventLevel.Error);
+        BindingErrorTraceListener.StartTrace(AvaloniaLogEventLevel.Warning);
+        BindingErrorTraceListener.CloseTrace();
+
+        Assert.Same(previous, AvaloniaLogger.Sink);
+    }
+
+    [Fact]
     public void CloseTrace_RestoresPreviousSink()
     {
         var previous = AvaloniaLogger.Sink;

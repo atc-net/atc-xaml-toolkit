@@ -91,6 +91,8 @@ You can lower the threshold to capture every binding diagnostic:
 BindingErrorTraceListener.StartTrace(Avalonia.Logging.LogEventLevel.Information);
 ```
 
+Calling `StartTrace` again while tracing changes the minimum level; it does not install a second sink. On WPF a second call changes the level and the trace options in the same way.
+
 ## Stopping
 
 All three platforms expose `CloseTrace()` to detach the listener (and, on Avalonia, restore the previously installed sink). Safe to call multiple times.

@@ -39,6 +39,21 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
     }
 
     [Fact]
+    public void StartTrace_Twice_TheSecondLevelAppliesAndEachMessageIsRaisedOnce()
+    {
+        // Arrange
+        BindingErrorTraceListener.StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: false);
+        BindingErrorTraceListener.StartTrace(SourceLevels.Warning, TraceOptions.None, showMessageBoxOnError: false);
+
+        // Act
+        PresentationTraceSources.DataBindingSource.TraceEvent(TraceEventType.Warning, 40, "A warning");
+
+        // Assert
+        var message = Assert.Single(messages);
+        Assert.EndsWith("A warning", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TraceEvent_AfterAnIgnoredMessage_DoesNotIncludeTheIgnoredHeader()
     {
         // Arrange
