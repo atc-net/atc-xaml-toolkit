@@ -50,6 +50,7 @@ internal static class NameConstants
     public const string IObservableObject = nameof(IObservableObject);
     public const string InvertCanExecute = nameof(InvertCanExecute);
     public const string IsAnimationProhibited = nameof(IsAnimationProhibited);
+    public const string IsBusy = nameof(IsBusy);
     public const string IsRequired = nameof(IsRequired);
     public const string MainWindowViewModelBase = nameof(MainWindowViewModelBase);
     public const string Name = nameof(Name);

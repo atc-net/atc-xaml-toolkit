@@ -138,7 +138,7 @@ internal static class FrameworkElementGeneratorHelper
         var ignoredTemplateOptions = new List<IgnoredOptionToReport>();
         var templateMembers = PropertyTemplateInspector.GetTemplateMembers(classSymbol, unusableTemplates, documentationValues, ignoredTemplateOptions);
 
-        var result = FrameworkElementInspector.Inspect(xamlPlatform, classSymbol, templateMembers);
+        var result = FrameworkElementInspector.Inspect(context.SemanticModel.Compilation, xamlPlatform, classSymbol, templateMembers);
 
         if (result.FoundAnythingToGenerate)
         {

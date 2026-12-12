@@ -328,6 +328,8 @@ The source generator automatically detects dependencies in:
     AfterChangedCallback = "EntrySelected?.Invoke(this, selectedEntry); DoStuffB();")]
 ```
 
+The inline code is copied into the generated setter as written, so its names resolve as in the field's file. When it names something the generated file does not see otherwise (a member of the class, also one the generator adds such as `SaveCommand`, a namespace that encloses the class, a namespace the generated file imports, a global using), or calls an extension method that only the field's file brings in, the generated file also imports the `using` directives of the field's file, `using static` and aliases included. A name relative to an enclosing namespace, such as `Support.Journal` for `Consumer.Support.Journal` in `namespace Consumer`, is not found that way: write the name in full, or add a `using`.
+
 ### ❗ Required properties
 
 `IsRequired = true` decorates the generated property with the C# 11+ `required` modifier. Callers must set the property via an object initializer (or via a constructor annotated with `[SetsRequiredMembers]`); omitting it produces compile error `CS9035`.
@@ -1103,6 +1105,8 @@ public async Task Save();
 [RelayCommand(CanExecute = nameof(CanSave), ExecuteOnBackgroundThread = true, AutoSetIsBusy = true)]
 public async Task Save();
 ```
+
+The generated code sets an `IsBusy` property of the class. `ViewModelBase` has one. In another class, such as an `ObservableObject` view model or a behavior, declare one with a setter, or generate one with `[ObservableProperty] private bool isBusy;` (`[DependencyProperty]` or `[StyledProperty]` in a control). Without one the command is generated without the `IsBusy` code, and `AtcXamlToolkit0013` is reported at `AutoSetIsBusy = true`.
 
 ### 🔥 Combining AutoSetIsBusy with SupportsCancellation
 

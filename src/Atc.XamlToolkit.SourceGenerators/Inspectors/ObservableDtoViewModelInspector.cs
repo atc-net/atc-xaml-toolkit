@@ -89,6 +89,7 @@ internal static class ObservableDtoViewModelInspector
 
         // Inspect for custom ObservableProperty and RelayCommand attributes
         var viewModelInspectorResult = ViewModelInspector.Inspect(
+            compilation,
             viewModelClassSymbol,
             inheritFromViewModel);
 

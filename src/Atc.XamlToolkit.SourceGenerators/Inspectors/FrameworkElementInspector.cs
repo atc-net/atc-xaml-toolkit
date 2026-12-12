@@ -3,11 +3,13 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors;
 internal static class FrameworkElementInspector
 {
     public static FrameworkElementInspectorResult Inspect(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol)
-        => Inspect(xamlPlatform, classSymbol, ImmutableArray<ISymbol>.Empty);
+        => Inspect(compilation, xamlPlatform, classSymbol, ImmutableArray<ISymbol>.Empty);
 
     public static FrameworkElementInspectorResult Inspect(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> templateMembers)
@@ -22,8 +24,8 @@ internal static class FrameworkElementInspector
         // attached properties come first, then dependency or styled properties, then routed events.
         var generatedNames = new GeneratedNames();
 
-        var attachedPropertiesToGenerate = InspectAttachedProperties(xamlPlatform, classSymbol, memberSymbols, duplicates, generatedNames);
-        var dependencyPropertiesToGenerate = InspectDependencyProperties(xamlPlatform, classSymbol, memberSymbols, duplicates, generatedNames);
+        var attachedPropertiesToGenerate = InspectAttachedProperties(compilation, xamlPlatform, classSymbol, memberSymbols, duplicates, generatedNames);
+        var dependencyPropertiesToGenerate = InspectDependencyProperties(compilation, xamlPlatform, classSymbol, memberSymbols, duplicates, generatedNames);
 
         var routedEventsToGenerate = RoutedEventInspector.Inspect(
             classSymbol,
@@ -47,6 +49,7 @@ internal static class FrameworkElementInspector
     }
 
     private static List<AttachedPropertyToGenerate> InspectAttachedProperties(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -54,6 +57,7 @@ internal static class FrameworkElementInspector
         GeneratedNames generatedNames)
     {
         var attachedPropertiesToGenerate = DependencyPropertyInspector<AttachedPropertyToGenerate>.Inspect(
+            compilation,
             xamlPlatform,
             classSymbol,
             memberSymbols,
@@ -72,6 +76,7 @@ internal static class FrameworkElementInspector
     }
 
     private static List<DependencyPropertyToGenerate> InspectDependencyProperties(
+        Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -82,6 +87,7 @@ internal static class FrameworkElementInspector
         var isAvalonia = xamlPlatform == XamlPlatform.Avalonia;
 
         var dependencyPropertiesToGenerate = DependencyPropertyInspector<DependencyPropertyToGenerate>.Inspect(
+            compilation,
             xamlPlatform,
             classSymbol,
             memberSymbols,

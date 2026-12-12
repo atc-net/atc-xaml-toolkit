@@ -174,9 +174,16 @@ internal abstract record BaseFrameworkElementPropertyToGenerate(
 
     /// <summary>
     /// Gets or sets the namespaces the generated file must import for the property type,
-    /// which is written by its simple name.
+    /// which is written by its simple name, and for the default value and the callbacks,
+    /// which are copied as written.
     /// </summary>
     public EquatableArray<string> RequiredNamespaces { get; init; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    /// Gets or sets the <c>using static</c> and alias directives, without <c>using</c>, the generated file must
+    /// have for the default value and the callbacks, which are copied as written.
+    /// </summary>
+    public EquatableArray<string> UsingDirectives { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>
     /// Gets the type as it must be written in a <c>typeof</c> expression or as a type argument:

@@ -42,9 +42,16 @@ internal sealed record ObservablePropertyToGenerate(
     public EquatableArray<string> CustomAttributes { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>
-    /// Gets or sets the namespaces the generated file must import for the copied attributes.
+    /// Gets or sets the namespaces the generated file must import for the copied attributes and
+    /// the callback text, which is copied as written.
     /// </summary>
     public EquatableArray<string> RequiredNamespaces { get; init; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    /// Gets or sets the <c>using static</c> and alias directives, without <c>using</c>, the generated file must
+    /// have for the callback text, which is copied as written.
+    /// </summary>
+    public EquatableArray<string> UsingDirectives { get; init; } = EquatableArray<string>.Empty;
 
     public EquatableArray<string> DocumentationComments { get; init; } = EquatableArray<string>.Empty;
 }

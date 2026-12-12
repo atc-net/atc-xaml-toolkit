@@ -126,11 +126,14 @@ internal abstract class BuilderBase
     }
 
     // Appends the using directives the generated code needs, so it does not depend on the
-    // global usings of the consumer project: System namespaces first, then the others.
-    // Namespaces that enclose the generated class are in scope already.
+    // global usings of the consumer project: System namespaces first, then the others, then
+    // the using static and alias directives of text copied as written. Namespaces that enclose
+    // the generated class are in scope already. Of two aliases with the same name, the first
+    // is kept, as one file cannot have both.
     public void AppendUsings(
         IEnumerable<string> namespaces,
-        string classNamespaceName)
+        string classNamespaceName,
+        IEnumerable<string>? usingDirectives = null)
     {
         var sortedNamespaces = namespaces
             .Where(x => x != classNamespaceName &&
@@ -142,6 +145,32 @@ internal abstract class BuilderBase
         foreach (var sortedNamespace in sortedNamespaces)
         {
             AppendLine($"using {sortedNamespace};");
+        }
+
+        if (usingDirectives is null)
+        {
+            return;
+        }
+
+        var aliasNames = new HashSet<string>(StringComparer.Ordinal);
+        var directives = new List<string>();
+
+        foreach (var directive in usingDirectives.Distinct(StringComparer.Ordinal))
+        {
+            var aliasNameEnd = directive.IndexOf(" = ", StringComparison.Ordinal);
+            if (aliasNameEnd < 0 ||
+                aliasNames.Add(directive.Substring(0, aliasNameEnd)))
+            {
+                directives.Add(directive);
+            }
+        }
+
+        var sortedDirectives = directives
+            .OrderBy(x => x.StartsWith("static ", StringComparison.Ordinal) ? 0 : 1)
+            .ThenBy(x => x, StringComparer.Ordinal);
+        foreach (var sortedDirective in sortedDirectives)
+        {
+            AppendLine($"using {sortedDirective};");
         }
     }
 
