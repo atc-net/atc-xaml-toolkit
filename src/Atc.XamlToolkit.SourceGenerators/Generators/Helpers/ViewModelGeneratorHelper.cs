@@ -606,8 +606,57 @@ internal static class ViewModelGeneratorHelper
     }
 
     /// <summary>
-    /// Mirrors <c>ObservablePropertyInspector</c> naming logic: honours an explicit
-    /// PropertyName argument when present; otherwise derives from the camelCase field name.
+    /// The name of the property generated from an <c>[ObservableProperty]</c> field: the explicit name when it has
+    /// one, else the field's name, without its prefix and with an upper-case first letter. A name that is empty or
+    /// only white space is no name. <c>ObservablePropertyInspector</c> and the diagnostics both use it.
+    /// </summary>
+    /// <param name="fieldName">The field's name.</param>
+    /// <param name="explicitName">The attribute's <c>Name</c> argument, or <see langword="null"/>.</param>
+    /// <returns>The property name.</returns>
+    public static string GetPropertyName(
+        string fieldName,
+        string? explicitName)
+        => (string.IsNullOrWhiteSpace(explicitName) ? fieldName : explicitName!)
+            .RemovePrefixFromField()
+            .EnsureFirstCharacterToUpper();
+
+    /// <summary>
+    /// The name of the command generated from a <c>[RelayCommand]</c> method: the explicit name when it has one,
+    /// else the method's name, with an upper-case first letter, without a <c>Handler</c> suffix and with a
+    /// <c>Command</c> suffix, and with an <c>X</c> added when that is the method's own name. A name that is empty or
+    /// only white space is no name. <c>RelayCommandInspector</c> and the diagnostics both use it.
+    /// </summary>
+    /// <param name="methodName">The method's name.</param>
+    /// <param name="explicitName">The attribute's <c>Name</c> argument, or <see langword="null"/>.</param>
+    /// <returns>The command property name.</returns>
+    public static string GetCommandName(
+        string methodName,
+        string? explicitName)
+    {
+        var commandName = (string.IsNullOrWhiteSpace(explicitName) ? methodName : explicitName!)
+            .EnsureFirstCharacterToUpper();
+
+        if (commandName.EndsWith(NameConstants.Handler, StringComparison.Ordinal))
+        {
+            commandName = commandName.Substring(0, commandName.Length - NameConstants.Handler.Length);
+        }
+
+        if (!commandName.EndsWith(NameConstants.Command, StringComparison.Ordinal))
+        {
+            commandName += NameConstants.Command;
+        }
+
+        if (commandName == methodName)
+        {
+            commandName += "X";
+        }
+
+        return commandName;
+    }
+
+    /// <summary>
+    /// The name of the property generated from an <c>[ObservableProperty]</c> field, read the way
+    /// <c>ObservablePropertyInspector</c> reads it. See <see cref="GetPropertyName"/>.
     /// </summary>
     /// <param name="fieldSymbol">The <c>[ObservableProperty]</c>-decorated field to derive the property name from.</param>
     /// <returns>The PascalCase property name the generator will emit for the given field.</returns>
@@ -624,18 +673,11 @@ internal static class ViewModelGeneratorHelper
 
             // Read the name as ObservablePropertyInspector does: from the attribute's syntax too,
             // so the name is found while the attribute is not resolved.
-            if (attribute.ExtractConstructorArgumentValues().TryGetValue(NameConstants.Name, out var explicitName) &&
-                !string.IsNullOrWhiteSpace(explicitName))
-            {
-                return explicitName!
-                    .RemovePrefixFromField()
-                    .EnsureFirstCharacterToUpper();
-            }
+            _ = attribute.ExtractConstructorArgumentValues().TryGetValue(NameConstants.Name, out var explicitName);
+            return GetPropertyName(fieldSymbol.Name, explicitName);
         }
 
-        return fieldSymbol.Name
-            .RemovePrefixFromField()
-            .EnsureFirstCharacterToUpper();
+        return GetPropertyName(fieldSymbol.Name, explicitName: null);
     }
 
     /// <summary>
@@ -660,17 +702,13 @@ internal static class ViewModelGeneratorHelper
     }
 
     /// <summary>
-    /// Mirrors <c>RelayCommandInspector.AppendRelayCommandToGenerate</c> naming logic:
-    /// honour Name attribute argument when present, otherwise upper-case the method name,
-    /// strip "Handler" suffix, append "Command" if missing, and append "X" on collision with
-    /// the source method name.
+    /// The name of the command generated from a <c>[RelayCommand]</c> method, read the way
+    /// <c>RelayCommandInspector</c> reads it. See <see cref="GetCommandName"/>.
     /// </summary>
     /// <param name="methodSymbol">The <c>[RelayCommand]</c>-decorated method to derive the command name from.</param>
     /// <returns>The PascalCase command property name the generator will emit for the given method.</returns>
     public static string GetGeneratedCommandName(IMethodSymbol methodSymbol)
     {
-        var commandName = methodSymbol.Name.EnsureFirstCharacterToUpper();
-
         foreach (var attribute in methodSymbol.GetAttributes())
         {
             if (attribute.GetToolkitAttributeName() is not (
@@ -682,32 +720,11 @@ internal static class ViewModelGeneratorHelper
 
             // ExtractConstructorArgumentValues maps positional arg #0 to key
             // "Name" (the same convention RelayCommandInspector uses).
-            var args = attribute.ExtractConstructorArgumentValues();
-            if (args.TryGetValue(NameConstants.Name, out var explicitName) &&
-                !string.IsNullOrEmpty(explicitName))
-            {
-                commandName = explicitName!.EnsureFirstCharacterToUpper();
-            }
-
-            break;
+            _ = attribute.ExtractConstructorArgumentValues().TryGetValue(NameConstants.Name, out var explicitName);
+            return GetCommandName(methodSymbol.Name, explicitName);
         }
 
-        if (commandName.EndsWith(NameConstants.Handler, StringComparison.Ordinal))
-        {
-            commandName = commandName.Substring(0, commandName.Length - NameConstants.Handler.Length);
-        }
-
-        if (!commandName.EndsWith(NameConstants.Command, StringComparison.Ordinal))
-        {
-            commandName += NameConstants.Command;
-        }
-
-        if (commandName == methodSymbol.Name)
-        {
-            commandName += "X";
-        }
-
-        return commandName;
+        return GetCommandName(methodSymbol.Name, explicitName: null);
     }
 
     /// <summary>
