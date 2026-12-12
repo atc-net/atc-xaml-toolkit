@@ -21,51 +21,35 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         ////        }
         ////#endif
 
-        var viewModelsToGenerate = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
-                transform: static (context, _) => ViewModelGeneratorHelper.GetSemanticTarget(context))
-            .Where(static target => target is not null)
-            .WithTrackingName("ViewModelGenerator.SemanticTarget")
-            .Collect()
-            .Select(static (viewModels, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
-                viewModels,
-                static vm => vm.HintNameOrDefault,
-                static (vm, hintName) => vm with { HintName = hintName }))
-            .WithTrackingName("ViewModelGenerator.Deduplicated")
-            .SelectMany(static (viewModels, _) => viewModels);
+        var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
+            predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
+            transform: static (context, _) => ViewModelGeneratorHelper.GetSemanticTarget(context),
+            targetTrackingName: "ViewModelGenerator.SemanticTarget",
+            deduplicatedTrackingName: "ViewModelGenerator.Deduplicated",
+            getHintName: static vm => vm.HintNameOrDefault,
+            withHintName: static (vm, hintName) => vm with { HintName = hintName });
 
         // One output per class: an edit only regenerates the files of the classes whose model changed.
         context.RegisterSourceOutput(
             viewModelsToGenerate,
             static (spc, source) => Execute(spc, source));
 
-        // The diagnostics point into the syntax trees of the compilation, so that #pragma
-        // applies to them. Only the classes with something to report are combined with it,
-        // so an edit does not regenerate the files of the others.
-        context.RegisterSourceOutput(
-            viewModelsToGenerate
-                .Where(static x => x is { HasAnythingToReport: true })
-                .Combine(context.CompilationProvider),
-            static (spc, pair) => ReportProblems(spc, pair.Left!, pair.Right));
+        context.RegisterProblemsOutput(
+            viewModelsToGenerate,
+            static x => x.HasAnythingToReport,
+            static (spc, model, compilation) => ReportProblems(spc, model, compilation));
 
         // Classes annotated with [INotifyPropertyChanged] — emit the INPC scaffolding
         // (event + RaisePropertyChanged + OnPropertyChanged + Set<T>) so the class can act
         // as its own INPC source without inheriting from ObservableObject. Compatible with
         // [ObservableProperty] on the same class.
-        var inpcTargets = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsINotifyPropertyChangedTarget(syntaxNode),
-                transform: static (context, _) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(context))
-            .Where(static target => target is not null)
-            .WithTrackingName("ViewModelGenerator.INotifyPropertyChangedTarget")
-            .Collect()
-            .Select(static (targets, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
-                targets,
-                static target => target.HintNameOrDefault,
-                static (target, hintName) => target with { HintName = hintName }))
-            .WithTrackingName("ViewModelGenerator.INotifyPropertyChangedDeduplicated")
-            .SelectMany(static (targets, _) => targets);
+        var inpcTargets = context.SyntaxProvider.CreateOnePerClass(
+            predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsINotifyPropertyChangedTarget(syntaxNode),
+            transform: static (context, _) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(context),
+            targetTrackingName: "ViewModelGenerator.INotifyPropertyChangedTarget",
+            deduplicatedTrackingName: "ViewModelGenerator.INotifyPropertyChangedDeduplicated",
+            getHintName: static target => target.HintNameOrDefault,
+            withHintName: static (target, hintName) => target with { HintName = hintName });
 
         context.RegisterSourceOutput(
             inpcTargets,

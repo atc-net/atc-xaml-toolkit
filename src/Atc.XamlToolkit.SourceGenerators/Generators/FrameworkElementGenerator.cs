@@ -19,33 +19,23 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         ////         }
         //// #endif
 
-        var viewModelsToGenerate = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => FrameworkElementGeneratorHelper.IsSyntaxTarget(syntaxNode),
-                transform: static (context, _) => FrameworkElementGeneratorHelper.GetSemanticTarget(context))
-            .Where(static target => target is not null)
-            .WithTrackingName("FrameworkElementGenerator.SemanticTarget")
-            .Collect()
-            .Select(static (viewModels, _) => HintNameHelper.ToOnePerClassWithUniqueHintNames(
-                viewModels,
-                static vm => vm.HintNameOrDefault,
-                static (vm, hintName) => vm with { HintName = hintName }))
-            .WithTrackingName("FrameworkElementGenerator.Deduplicated")
-            .SelectMany(static (viewModels, _) => viewModels);
+        var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
+            predicate: static (syntaxNode, _) => FrameworkElementGeneratorHelper.IsSyntaxTarget(syntaxNode),
+            transform: static (context, _) => FrameworkElementGeneratorHelper.GetSemanticTarget(context),
+            targetTrackingName: "FrameworkElementGenerator.SemanticTarget",
+            deduplicatedTrackingName: "FrameworkElementGenerator.Deduplicated",
+            getHintName: static vm => vm.HintNameOrDefault,
+            withHintName: static (vm, hintName) => vm with { HintName = hintName });
 
         // One output per class: an edit only regenerates the files of the classes whose model changed.
         context.RegisterSourceOutput(
             viewModelsToGenerate,
             static (spc, source) => Execute(spc, source));
 
-        // The diagnostics point into the syntax trees of the compilation, so that #pragma
-        // applies to them. Only the classes with something to report are combined with it,
-        // so an edit does not regenerate the files of the others.
-        context.RegisterSourceOutput(
-            viewModelsToGenerate
-                .Where(static x => x is { HasAnythingToReport: true })
-                .Combine(context.CompilationProvider),
-            static (spc, pair) => ReportProblems(spc, pair.Left!, pair.Right));
+        context.RegisterProblemsOutput(
+            viewModelsToGenerate,
+            static x => x.HasAnythingToReport,
+            static (spc, model, compilation) => ReportProblems(spc, model, compilation));
 
         FrameworkElementGeneratorHelper.RegisterRoutedEventOnNonWpfDiagnostic(context);
         FrameworkElementDiagnosticHelper.RegisterFieldDiagnostics(context);
