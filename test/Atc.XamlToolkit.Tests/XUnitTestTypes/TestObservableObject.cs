@@ -7,6 +7,9 @@ internal sealed class TestObservableObject : ObservableObject
     private bool isBoolPropertyWithSet;
     private bool isBoolPropertyWithSetAndExpression;
 
+    public void RaiseWithArgs(PropertyChangedEventArgs args)
+        => OnPropertyChanged(args);
+
     public string this[int index]
         => index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

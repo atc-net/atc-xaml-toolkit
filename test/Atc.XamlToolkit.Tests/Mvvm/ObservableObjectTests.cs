@@ -47,11 +47,94 @@ public sealed class ObservableObjectTests
     }
 
     [Fact]
+    public void OnPropertyChanged_WithArgs_RaisesWithTheSameInstance()
+    {
+        var sut = new TestObservableObject();
+        var args = new PropertyChangedEventArgs("Anything");
+        object? sender = null;
+        PropertyChangedEventArgs? received = null;
+        sut.PropertyChanged += (s, e) =>
+        {
+            sender = s;
+            received = e;
+        };
+
+        sut.RaiseWithArgs(args);
+
+        Assert.Same(sut, sender);
+        Assert.Same(args, received);
+    }
+
+    [Fact]
+    public void OnPropertyChanged_WithArgsAndNoHandler_DoesNothing()
+    {
+        var sut = new TestObservableObject();
+
+        var exception = Record.Exception(() => sut.RaiseWithArgs(new PropertyChangedEventArgs("Anything")));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void OnPropertyChanged_WithNullArgs_ThrowsArgumentNullException()
+    {
+        var sut = new TestObservableObject();
+
+        Assert.Throws<ArgumentNullException>(() => sut.RaiseWithArgs(null!));
+    }
+
+    [Fact]
+    [SuppressMessage("Design", "CA1030:Use events where appropriate", Justification = "OK.")]
+    public void RaisePropertyChanged_UnknownNameWithoutAListener_DoesNotThrow()
+    {
+        var sut = new TestObservableObject();
+
+        var exception = Record.Exception(() => sut.RaisePropertyChanged("DoesNotExist"));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    [SuppressMessage("Design", "CA1030:Use events where appropriate", Justification = "OK.")]
+    public void RaisePropertyChanged_NameOfATypeDescriptorProperty_DoesNotThrow()
+    {
+        var sut = new DescriptorObservableObject(hasDynamic: true);
+        string? actual = null;
+        sut.PropertyChanged += (_, e) => actual = e.PropertyName;
+
+        sut.RaisePropertyChanged("Dynamic");
+
+        Assert.Equal("Dynamic", actual);
+    }
+
+    [Fact]
+    public void VerifyPropertyName_NameOfATypeDescriptorProperty_DoesNotThrow()
+    {
+        var sut = new DescriptorObservableObject(hasDynamic: true);
+
+        var exception = Record.Exception(() => sut.VerifyPropertyName("Dynamic"));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void VerifyPropertyName_ATypeDescriptorNameOfOneInstance_StillThrowsForAnotherInstanceWithoutIt()
+    {
+        var withName = new DescriptorObservableObject(hasDynamic: true);
+        var withoutName = new DescriptorObservableObject(hasDynamic: false);
+
+        withName.VerifyPropertyName("Dynamic");
+
+        Assert.Throws<ArgumentException>(() => withoutName.VerifyPropertyName("Dynamic"));
+    }
+
+    [Fact]
     [SuppressMessage("Design", "CA1030:Use events where appropriate", Justification = "OK.")]
     public void RaisePropertyChanged_UnknownPropertyName_Throws()
     {
         // Arrange
         var sut = new TestObservableObject();
+        sut.PropertyChanged += (_, _) => { };
 
         // Act & Assert - twice, to make sure a failed lookup is never remembered as verified
         Assert.Throws<ArgumentException>(() => sut.RaisePropertyChanged("DoesNotExist"));

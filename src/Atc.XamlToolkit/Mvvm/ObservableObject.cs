@@ -30,13 +30,13 @@ public abstract class ObservableObject : IObservableObject
     public void RaisePropertyChanged(
         [CallerMemberName] string? propertyName = null)
     {
-        VerifyPropertyName(propertyName);
         var handler = PropertyChanged;
         if (handler is null)
         {
             return;
         }
 
+        VerifyPropertyName(propertyName);
         handler(this, PropertyChangedEventArgsCache.Get(propertyName));
     }
 
@@ -74,10 +74,29 @@ public abstract class ObservableObject : IObservableObject
 
         if (!HasProperty(key.Item1, propertyName))
         {
+            // A type descriptor can list names of one instance only: such a name is not remembered for the type.
+            if (HasDescriptorProperty(propertyName))
+            {
+                return;
+            }
+
             throw new ArgumentException("Property not found", propertyName);
         }
 
         VerifiedPropertyNames.TryAdd(key, value: true);
+    }
+
+    private bool HasDescriptorProperty(string propertyName)
+    {
+        foreach (PropertyDescriptor descriptor in TypeDescriptor.GetProperties(this))
+        {
+            if (string.Equals(descriptor.Name, propertyName, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool HasProperty(
@@ -135,14 +154,26 @@ public abstract class ObservableObject : IObservableObject
     protected void OnPropertyChanged(
         [CallerMemberName] string? propertyName = null)
     {
-        VerifyPropertyName(propertyName);
         var handler = PropertyChanged;
         if (handler is null)
         {
             return;
         }
 
+        VerifyPropertyName(propertyName);
         handler(this, PropertyChangedEventArgsCache.Get(propertyName));
+    }
+
+    /// <summary>
+    /// Raises <see cref="PropertyChanged"/> with event arguments the caller keeps, such as a static field,
+    /// so a raise looks up and allocates nothing. The name is not checked.
+    /// </summary>
+    /// <param name="e">The event arguments.</param>
+    protected void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        PropertyChanged?.Invoke(this, e);
     }
 
     protected bool Set<T>(
