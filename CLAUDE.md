@@ -20,7 +20,7 @@ dotnet build
 # Build in Release mode (warnings treated as errors)
 dotnet build -c Release
 
-# Build NuGet packages
+# Build NuGet packages (package validation fails the pack on a public API break against the baseline)
 dotnet pack -c Release
 
 # Run all tests
@@ -50,6 +50,7 @@ The repository is organized into distinct platform-specific and shared packages:
 ### Core Projects (`./src/`)
 
 - **Atc.XamlToolkit** - Base package with platform-agnostic MVVM infrastructure:
+  - `buildTransitive/Atc.XamlToolkit.targets`: warns `AtcXamlToolkitCfg0001` when the consumer's C# compiler is older than the Roslyn version the generators reference. When `Microsoft.CodeAnalysis.CSharp` is raised in the generator project, raise `_AtcXamlToolkitMinimumCompilerVersion` with it (`CompilerVersionCheckTests` fails until then), and the SDK version in `README.md` and `docs/GettingStarted.md`
   - `ViewModelBase`, `ObservableObject`
   - Command interfaces and base implementations
   - Messaging system (Messenger, GenericMessage, etc.)
@@ -337,6 +338,10 @@ Async commands support cancellation tokens:
 - Works with parameterized commands: generator creates correct lambda signatures (e.g., `async (query, cancellationToken) =>`)
 - When a view model has exactly one `IUiDispatcher` member (a field, else a property, else a primary-constructor parameter), the `IsBusy` updates go through it, falling back to the platform's dispatcher while it is null; two or more report `AtcXamlToolkit0015`. Found by `UiDispatcherMemberInspector`, emitted by `CommandBuilderBase.AppendDispatcherInvokeAsync()` / `AppendDispatcherInvoke()`; only `ViewModelGenerator` sets it. See `docs/Threading/Readme.md`
 - See `docs/Command/AsyncCommandCancellation.md` for details and comprehensive examples
+
+### Package Validation
+
+`src/Directory.Build.props` turns on package validation for the five packages against `PackageValidationBaselineVersion` (the last release). A pack that breaks the public API of that release fails (CP0002 and similar). An intended break is recorded with `dotnet pack <project> -c Release -p:GenerateCompatibilitySuppressionFile=true`, which writes the project's `CompatibilitySuppressions.xml`; commit it with the change. After a release, raise the baseline to it and delete the suppression files.
 
 ### ObservableDtoViewModel
 
