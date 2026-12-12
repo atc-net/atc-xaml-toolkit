@@ -14,11 +14,11 @@ internal sealed record INotifyPropertyChangedTarget(
     string ClassName,
     string AccessModifier)
 {
-    public string TypeParameterList { get; set; } = string.Empty;
+    public string TypeParameterList { get; init; } = string.Empty;
 
-    public EquatableArray<string> ContainingTypeDeclarations { get; set; } = EquatableArray<string>.Empty;
+    public EquatableArray<string> ContainingTypeDeclarations { get; init; } = EquatableArray<string>.Empty;
 
-    public string? HintName { get; set; }
+    public string? HintName { get; init; }
 
     /// <summary>
     /// Gets the file name stem of the class: <see cref="HintName"/>, else namespace and class name.
@@ -30,24 +30,24 @@ internal sealed record INotifyPropertyChangedTarget(
     /// Gets or sets a value indicating whether the class is sealed. Its helper methods are
     /// then private: a protected member in a sealed class is reported by the compiler.
     /// </summary>
-    public bool IsSealed { get; set; }
+    public bool IsSealed { get; init; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the generated members get XML summaries,
     /// as asked for with <c>[assembly: GenerateDocumentationDefault]</c>.
     /// </summary>
-    public bool GenerateDocumentation { get; set; }
+    public bool GenerateDocumentation { get; init; }
 
     /// <summary>
     /// Gets or sets the names of the generated members that hide a member of a base class
     /// that implements <c>INotifyPropertyChanged</c> by hand. They are declared with
     /// <c>new</c>, so the generated code has no warning.
     /// </summary>
-    public EquatableArray<string> HidingMembers { get; set; } = EquatableArray<string>.Empty;
+    public EquatableArray<string> HidingMembers { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>
     /// Gets or sets a value indicating whether the class follows the culture: it registers with
     /// <c>CultureChange</c> when its <c>PropertyChanged</c> event gets its first subscriber.
     /// </summary>
-    public bool FollowsCulture { get; set; }
+    public bool FollowsCulture { get; init; }
 }

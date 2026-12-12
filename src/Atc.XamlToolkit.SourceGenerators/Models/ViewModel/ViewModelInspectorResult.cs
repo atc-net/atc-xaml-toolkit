@@ -14,7 +14,7 @@ internal sealed class ViewModelInspectorResult(
     /// <summary>
     /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the same name.
     /// </summary>
-    public List<DuplicateCommandToReport> DuplicateCommands { get; set; } = [];
+    public List<DuplicateCommandToReport> DuplicateCommands { get; init; } = [];
 
     public bool FoundAnythingToGenerate
         => PropertiesToGenerate.Count > 0 ||

@@ -14,27 +14,27 @@ internal sealed record ViewModelToGenerate(
     /// Gets or sets the expression that reads the view model's <c>IUiDispatcher</c> in generated
     /// <c>AutoSetIsBusy</c> code, e.g. <c>this.uiDispatcher</c>; null without one.
     /// </summary>
-    public string? UiDispatcherMemberAccess { get; set; }
+    public string? UiDispatcherMemberAccess { get; init; }
 
     /// <summary>
     /// Gets or sets the names of the <c>IUiDispatcher</c> members when there is more than one, for
     /// diagnostic AtcXamlToolkit0015; empty otherwise.
     /// </summary>
-    public EquatableArray<string> ConflictingUiDispatcherMemberNames { get; set; } = EquatableArray<string>.Empty;
+    public EquatableArray<string> ConflictingUiDispatcherMemberNames { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>
     /// Gets or sets where the class is declared, for a diagnostic about the class; null when there
     /// is none to report.
     /// </summary>
-    public DiagnosticLocation? ClassLocation { get; set; }
+    public DiagnosticLocation? ClassLocation { get; init; }
 
-    public CultureChangeToGenerate? CultureChange { get; set; }
+    public CultureChangeToGenerate? CultureChange { get; init; }
 
     /// <summary>
     /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the
     /// same name; it is left out and reported as <c>AtcXamlToolkit0001</c>.
     /// </summary>
-    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
+    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; init; } = EquatableArray<DuplicateCommandToReport>.Empty;
 
     /// <summary>
     /// Gets a value indicating whether there is any diagnostic to report for the class.

@@ -1487,4 +1487,33 @@ public sealed partial class ViewModelGeneratorTests
 
         AssertGeneratorRunResultAsEqual(expectedCode, generatorResult);
     }
+
+    [Fact]
+    public void ObservableDtoViewModel_ComputedPropertyOfACustomObservableProperty_IsRaisedByItsSetter()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            public class Person
+            {
+                public string? FirstName { get; set; }
+            }
+
+            [ObservableDtoViewModel(typeof(Person))]
+            public partial class PersonViewModel : ViewModelBase
+            {
+                [ObservableProperty]
+                private string greetingWord = "Hello";
+
+                [ComputedProperty]
+                public string Greeting => $"{GreetingWord} there";
+            }
+            """;
+
+        var generatedCode = Assert.Single(RunGenerator<ObservableDtoViewModelGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
+
+        Assert.Contains("RaisePropertyChanged(nameof(GreetingWord));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("RaisePropertyChanged(nameof(Greeting));", generatedCode, StringComparison.Ordinal);
+    }
 }

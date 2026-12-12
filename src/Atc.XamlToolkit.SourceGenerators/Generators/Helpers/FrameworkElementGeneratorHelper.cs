@@ -170,19 +170,27 @@ internal static class FrameworkElementGeneratorHelper
         }
 
         // The documentation of a template's fields can have placeholders for what the class is about
-        foreach (var property in allAttachedProperties.Cast<BaseFrameworkElementPropertyToGenerate>().Concat(allDependencyProperties))
+        for (var i = 0; i < allAttachedProperties.Count; i++)
         {
-            if (documentationValues.TryGetValue(property.Name, out var values))
+            if (documentationValues.TryGetValue(allAttachedProperties[i].Name, out var values))
             {
-                property.DocumentationComments = PropertyTemplateInspector.FillPlaceholders(property.DocumentationComments, values);
+                allAttachedProperties[i] = allAttachedProperties[i] with { DocumentationComments = PropertyTemplateInspector.FillPlaceholders(allAttachedProperties[i].DocumentationComments, values) };
             }
         }
 
-        foreach (var routedEvent in allRoutedEvents)
+        for (var i = 0; i < allDependencyProperties.Count; i++)
         {
-            if (documentationValues.TryGetValue(routedEvent.Name, out var values))
+            if (documentationValues.TryGetValue(allDependencyProperties[i].Name, out var values))
             {
-                routedEvent.DocumentationComments = PropertyTemplateInspector.FillPlaceholders(routedEvent.DocumentationComments, values);
+                allDependencyProperties[i] = allDependencyProperties[i] with { DocumentationComments = PropertyTemplateInspector.FillPlaceholders(allDependencyProperties[i].DocumentationComments, values) };
+            }
+        }
+
+        for (var i = 0; i < allRoutedEvents.Count; i++)
+        {
+            if (documentationValues.TryGetValue(allRoutedEvents[i].Name, out var values))
+            {
+                allRoutedEvents[i] = allRoutedEvents[i] with { DocumentationComments = PropertyTemplateInspector.FillPlaceholders(allRoutedEvents[i].DocumentationComments, values) };
             }
         }
 

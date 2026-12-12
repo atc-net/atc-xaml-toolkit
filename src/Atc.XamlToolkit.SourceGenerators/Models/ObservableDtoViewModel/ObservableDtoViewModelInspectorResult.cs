@@ -51,17 +51,17 @@ internal sealed class ObservableDtoViewModelInspectorResult
 
     public List<ComputedPropertyToGenerate> ComputedProperties { get; }
 
-    public bool HasDtoProperties { get; set; }
+    public bool HasDtoProperties { get; init; }
 
-    public bool IsDtoValueType { get; set; }
+    public bool IsDtoValueType { get; init; }
 
-    public DiagnosticLocation? AttributeLocation { get; set; }
+    public DiagnosticLocation? AttributeLocation { get; init; }
 
-    public List<DtoMemberNotWrapped> MembersNotWrapped { get; set; } = [];
+    public List<DtoMemberNotWrapped> MembersNotWrapped { get; init; } = [];
 
-    public List<DtoIgnoredOption> IgnoredOptions { get; set; } = [];
+    public List<DtoIgnoredOption> IgnoredOptions { get; init; } = [];
 
-    public List<DuplicateCommandToReport> DuplicateCommands { get; set; } = [];
+    public List<DuplicateCommandToReport> DuplicateCommands { get; init; } = [];
 
     public bool FoundAnythingToGenerate => !string.IsNullOrEmpty(DtoTypeName) &&
                                            HasDtoProperties;

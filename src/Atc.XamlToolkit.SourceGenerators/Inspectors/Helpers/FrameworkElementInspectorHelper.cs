@@ -96,7 +96,7 @@ internal static class FrameworkElementInspectorHelper
                 qualifiedType,
                 propertyChangedCallback ?? coerceValueCallback ?? validateValueCallback ?? flags ?? defaultUpdateSourceTrigger ?? isAnimationProhibited?.ToString());
 
-            var propertyToGenerate = BaseFrameworkElementPropertyToGenerate.Create<T>(
+            BaseFrameworkElementPropertyToGenerate propertyToGenerate = BaseFrameworkElementPropertyToGenerate.Create<T>(
                 classSymbol.IsStatic,
                 ownerType,
                 propertyName,
@@ -114,26 +114,32 @@ internal static class FrameworkElementInspectorHelper
                 description,
                 generateDocumentation);
 
-            propertyToGenerate.IsNullableValueType = isNullableValueType;
-            propertyToGenerate.GeneratePartialHooks = generatePartialHooks;
-            propertyToGenerate.SetterAccessModifier = propertyAttribute.ExtractSetterAccessModifier();
-            ApplyMetadataType(propertyToGenerate, metadataType, ignoredMetadataType);
-            ApplyAccessOptions(propertyToGenerate, propertyAttribute, argumentValues);
-            ApplyAddOwner(propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
-            ApplyReadOnlyKey(propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
-            DropSetterModifierThatIsNotMoreRestrictive(propertyToGenerate, propertyAttribute);
-            DropMetadataOverrideForOwnerThatIsNotADependencyObject(propertyToGenerate, classSymbol);
-            NoteDependencyPropertyWithMetadataInAStaticClass(propertyToGenerate, xamlPlatform);
-            propertyToGenerate.AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier);
-            propertyToGenerate.SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier);
-            propertyToGenerate.PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier);
-            propertyToGenerate.UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null;
-            propertyToGenerate.GenerateCoerceHook = generateCoerceHook;
-            propertyToGenerate.UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null;
-            propertyToGenerate.RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray());
-            propertyToGenerate.DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute);
+            propertyToGenerate = propertyToGenerate with
+            {
+                IsNullableValueType = isNullableValueType,
+                GeneratePartialHooks = generatePartialHooks,
+                SetterAccessModifier = propertyAttribute.ExtractSetterAccessModifier(),
+            };
+            ApplyMetadataType(ref propertyToGenerate, metadataType, ignoredMetadataType);
+            ApplyAccessOptions(ref propertyToGenerate, propertyAttribute, argumentValues);
+            ApplyAddOwner(ref propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
+            ApplyReadOnlyKey(ref propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
+            DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, propertyAttribute);
+            DropMetadataOverrideForOwnerThatIsNotADependencyObject(ref propertyToGenerate, classSymbol);
+            NoteDependencyPropertyWithMetadataInAStaticClass(ref propertyToGenerate, xamlPlatform);
+            propertyToGenerate = propertyToGenerate with
+            {
+                AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier),
+                SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier),
+                PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier),
+                UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
+                GenerateCoerceHook = generateCoerceHook,
+                UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null,
+                RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
+                DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute),
+            };
 
-            propertiesToGenerate.Add(propertyToGenerate);
+            propertiesToGenerate.Add((T)propertyToGenerate);
         }
 
         return propertiesToGenerate;
@@ -227,7 +233,7 @@ internal static class FrameworkElementInspectorHelper
             qualifiedType,
             propertyChangedCallback ?? coerceValueCallback ?? validateValueCallback ?? flags ?? defaultUpdateSourceTrigger ?? isAnimationProhibited?.ToString());
 
-        var propertyToGenerate = BaseFrameworkElementPropertyToGenerate.Create<T>(
+        BaseFrameworkElementPropertyToGenerate propertyToGenerate = BaseFrameworkElementPropertyToGenerate.Create<T>(
             classSymbol.IsStatic,
             ownerType,
             propertyName,
@@ -245,38 +251,47 @@ internal static class FrameworkElementInspectorHelper
             description,
             generateDocumentation);
 
-        propertyToGenerate.IsNullableValueType = fieldSymbol.Type.IsNullableValueTypeOrUnknown();
+        propertyToGenerate = propertyToGenerate with { IsNullableValueType = fieldSymbol.Type.IsNullableValueTypeOrUnknown() };
 
         if (!isPropertyNameUsable)
         {
-            AddIgnoredOption(propertyToGenerate, NameConstants.PropertyName, "the name is not a valid C# identifier; the name of the field is used");
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.PropertyName, "the name is not a valid C# identifier; the name of the field is used");
         }
 
-        propertyToGenerate.GeneratePartialHooks = generatePartialHooks;
-        propertyToGenerate.SetterAccessModifier = propertyAttribute.ExtractSetterAccessModifier();
-        ApplyMetadataType(propertyToGenerate, metadataType, ignoredMetadataType);
-        ApplyAccessOptions(propertyToGenerate, propertyAttribute, argumentValues);
-        ApplyAddOwner(propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
-        ApplyReadOnlyKey(propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
-        DropSetterModifierThatIsNotMoreRestrictive(propertyToGenerate, propertyAttribute);
-        DropMetadataOverrideForOwnerThatIsNotADependencyObject(propertyToGenerate, classSymbol);
-        NoteDependencyPropertyWithMetadataInAStaticClass(propertyToGenerate, xamlPlatform);
-        propertyToGenerate.AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier);
-        propertyToGenerate.SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier);
-        propertyToGenerate.PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier);
-        propertyToGenerate.UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null;
-        propertyToGenerate.GenerateCoerceHook = generateCoerceHook;
-        propertyToGenerate.UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null;
+        propertyToGenerate = propertyToGenerate with
+        {
+            GeneratePartialHooks = generatePartialHooks,
+            SetterAccessModifier = propertyAttribute.ExtractSetterAccessModifier(),
+        };
+        ApplyMetadataType(ref propertyToGenerate, metadataType, ignoredMetadataType);
+        ApplyAccessOptions(ref propertyToGenerate, propertyAttribute, argumentValues);
+        ApplyAddOwner(ref propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
+        ApplyReadOnlyKey(ref propertyToGenerate, propertyAttribute, argumentValues, xamlPlatform);
+        DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, propertyAttribute);
+        DropMetadataOverrideForOwnerThatIsNotADependencyObject(ref propertyToGenerate, classSymbol);
+        NoteDependencyPropertyWithMetadataInAStaticClass(ref propertyToGenerate, xamlPlatform);
+        propertyToGenerate = propertyToGenerate with
+        {
+            AccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.AccessModifier),
+            SetterAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.SetterAccessModifier),
+            PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier),
+            UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
+            GenerateCoerceHook = generateCoerceHook,
+            UserCoerceValueCallback = generateCoerceHook ? userCoerceValueCallback : null,
+        };
 
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
         fieldSymbol.Type.AddRequiredNamespacesTo(requiredNamespaces);
-        propertyToGenerate.RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray());
-        propertyToGenerate.DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute);
+        propertyToGenerate = propertyToGenerate with
+        {
+            RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
+            DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute),
+        };
 
         var documentationComments = fieldSymbol.ExtractDocumentationComments();
-        propertyToGenerate.DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []);
+        propertyToGenerate = propertyToGenerate with { DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []) };
 
-        return propertyToGenerate;
+        return (T)propertyToGenerate;
     }
 
     // DefaultValueExpression is C# source text. It is emitted as it stands, so it is taken
@@ -293,13 +308,16 @@ internal static class FrameworkElementInspectorHelper
     // AccessModifier, GenerateClrAccessors and TargetType decide how the generated members
     // are declared; they do not change the registration.
     private static void ApplyAccessOptions(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         AttributeData propertyAttribute,
         IDictionary<string, string?> argumentValues)
     {
-        propertyToGenerate.AccessModifier = propertyAttribute.ExtractAccessModifier(NameConstants.AccessModifier);
-        propertyToGenerate.TargetType = propertyAttribute.ExtractTypeOfArgument(NameConstants.TargetType);
-        propertyToGenerate.NullElementHandling = propertyAttribute.ExtractEnumArgumentName(NameConstants.NullElementHandling);
+        propertyToGenerate = propertyToGenerate with
+        {
+            AccessModifier = propertyAttribute.ExtractAccessModifier(NameConstants.AccessModifier),
+            TargetType = propertyAttribute.ExtractTypeOfArgument(NameConstants.TargetType),
+            NullElementHandling = propertyAttribute.ExtractEnumArgumentName(NameConstants.NullElementHandling),
+        };
 
         // The second parameter of Set{Name} is called value, so that name is taken.
         var elementParameterName = propertyAttribute.ExtractStringArgument(NameConstants.ElementParameterName);
@@ -307,32 +325,38 @@ internal static class FrameworkElementInspectorHelper
         {
             if (elementParameterName != "value" && IsUsableIdentifier(elementParameterName))
             {
-                propertyToGenerate.ElementParameterName = elementParameterName;
+                propertyToGenerate = propertyToGenerate with { ElementParameterName = elementParameterName };
             }
             else
             {
-                AddIgnoredOption(propertyToGenerate, NameConstants.ElementParameterName, "the name is 'value', which the second parameter has, or not a valid C# identifier; 'element' is used");
+                AddIgnoredOption(ref propertyToGenerate, NameConstants.ElementParameterName, "the name is 'value', which the second parameter has, or not a valid C# identifier; 'element' is used");
             }
         }
 
-        propertyToGenerate.BrowsableForTargetType =
-            argumentValues.TryGetValue(NameConstants.BrowsableForTargetType, out var browsable) &&
-            "true".Equals(browsable, StringComparison.OrdinalIgnoreCase);
+        propertyToGenerate = propertyToGenerate with
+        {
+            BrowsableForTargetType =
+                argumentValues.TryGetValue(NameConstants.BrowsableForTargetType, out var browsable) &&
+                "true".Equals(browsable, StringComparison.OrdinalIgnoreCase),
+        };
 
         if (propertyToGenerate is { BrowsableForTargetType: true, TargetType: null })
         {
-            AddIgnoredOption(propertyToGenerate, NameConstants.BrowsableForTargetType, "it needs TargetType, which names the type the property is offered on");
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.BrowsableForTargetType, "it needs TargetType, which names the type the property is offered on");
         }
 
-        propertyToGenerate.GenerateClrAccessors =
-            !argumentValues.TryGetValue(NameConstants.GenerateClrAccessors, out var value) ||
-            !"false".Equals(value, StringComparison.OrdinalIgnoreCase);
+        propertyToGenerate = propertyToGenerate with
+        {
+            GenerateClrAccessors =
+                !argumentValues.TryGetValue(NameConstants.GenerateClrAccessors, out var value) ||
+                !"false".Equals(value, StringComparison.OrdinalIgnoreCase),
+        };
     }
 
     // AddOwnerOf = typeof(X) shares the existing property of X instead of registering a new
     // one. Only WPF has AddOwner in this form.
     private static void ApplyAddOwner(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         AttributeData propertyAttribute,
         IDictionary<string, string?> argumentValues,
         XamlPlatform xamlPlatform)
@@ -342,10 +366,13 @@ internal static class FrameworkElementInspectorHelper
             return;
         }
 
-        propertyToGenerate.AddOwnerOf = propertyAttribute.ExtractAddOwnerOf();
-        propertyToGenerate.HasExplicitDefaultValue =
-            argumentValues.ContainsKey(NameConstants.DefaultValue) ||
-            GetDefaultValueExpression(propertyAttribute) is not null;
+        propertyToGenerate = propertyToGenerate with
+        {
+            AddOwnerOf = propertyAttribute.ExtractAddOwnerOf(),
+            HasExplicitDefaultValue =
+                argumentValues.ContainsKey(NameConstants.DefaultValue) ||
+                GetDefaultValueExpression(propertyAttribute) is not null,
+        };
 
         if (propertyToGenerate.AddOwnerOf is null)
         {
@@ -355,7 +382,7 @@ internal static class FrameworkElementInspectorHelper
         if (argumentValues.ContainsKey(NameConstants.ValidateValueCallback))
         {
             AddIgnoredOption(
-                propertyToGenerate,
+                ref propertyToGenerate,
                 NameConstants.ValidateValueCallback,
                 "validation belongs to the registration of the property that AddOwnerOf shares");
         }
@@ -364,7 +391,7 @@ internal static class FrameworkElementInspectorHelper
             "true".Equals(isReadOnly, StringComparison.OrdinalIgnoreCase))
         {
             AddIgnoredOption(
-                propertyToGenerate,
+                ref propertyToGenerate,
                 NameConstants.IsReadOnly,
                 "a property shared with AddOwnerOf is as writable as the shared property");
         }
@@ -388,7 +415,7 @@ internal static class FrameworkElementInspectorHelper
     // (CS0273). The Get and Set methods of an attached property are separate methods, so
     // the rule does not apply to them.
     private static void DropSetterModifierThatIsNotMoreRestrictive(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         AttributeData propertyAttribute)
     {
         if (propertyToGenerate is AttachedPropertyToGenerate ||
@@ -408,9 +435,9 @@ internal static class FrameworkElementInspectorHelper
             return;
         }
 
-        propertyToGenerate.SetterAccessModifier = string.Empty;
+        propertyToGenerate = propertyToGenerate with { SetterAccessModifier = string.Empty };
         AddIgnoredOption(
-            propertyToGenerate,
+            ref propertyToGenerate,
             NameConstants.SetterAccessModifier,
             "the setter of a property has to be more restrictive than the property, which AccessModifier sets");
     }
@@ -449,7 +476,7 @@ internal static class FrameworkElementInspectorHelper
     // DependencyObject, such as a static class. An attached property is what such a class
     // can own; without metadata Register works, so only that case is reported.
     private static void NoteDependencyPropertyWithMetadataInAStaticClass(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         XamlPlatform xamlPlatform)
     {
         if (xamlPlatform != XamlPlatform.Wpf ||
@@ -464,13 +491,13 @@ internal static class FrameworkElementInspectorHelper
         }
 
         AddIgnoredOption(
-            propertyToGenerate,
+            ref propertyToGenerate,
             "DependencyProperty",
             "a static class is not a DependencyObject, so registering a property with metadata for it throws when the class is first used; use [AttachedProperty]");
     }
 
     private static void DropMetadataOverrideForOwnerThatIsNotADependencyObject(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         INamedTypeSymbol classSymbol)
     {
         if (propertyToGenerate.AddOwnerOf is null ||
@@ -492,22 +519,28 @@ internal static class FrameworkElementInspectorHelper
             return;
         }
 
-        propertyToGenerate.DropsMetadataOverride = true;
-        propertyToGenerate.GeneratePartialHooks = false;
-        propertyToGenerate.GenerateCoerceHook = false;
+        propertyToGenerate = propertyToGenerate with
+        {
+            DropsMetadataOverride = true,
+            GeneratePartialHooks = false,
+            GenerateCoerceHook = false,
+        };
 
         AddIgnoredOption(
-            propertyToGenerate,
+            ref propertyToGenerate,
             NameConstants.AddOwnerOf,
             "the default value, callbacks and metadata options are left out, because metadata can only be overridden for an owner that derives from DependencyObject");
     }
 
     private static void AddIgnoredOption(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         string option,
         string reason)
-        => propertyToGenerate.IgnoredOptions = new EquatableArray<IgnoredOption>(
-            propertyToGenerate.IgnoredOptions.Append(new IgnoredOption(option, reason)).ToArray());
+        => propertyToGenerate = propertyToGenerate with
+        {
+            IgnoredOptions = new EquatableArray<IgnoredOption>(
+                propertyToGenerate.IgnoredOptions.Append(new IgnoredOption(option, reason)).ToArray()),
+        };
 
     // MetadataType asks for a metadata class. FrameworkPropertyMetadata is what the generator
     // picks as soon as a flag is set, so it is expressed as the flag None. PropertyMetadata
@@ -560,22 +593,22 @@ internal static class FrameworkElementInspectorHelper
     }
 
     private static void ApplyMetadataType(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         string? metadataType,
         string? ignoredBecause)
     {
-        propertyToGenerate.MetadataType = metadataType;
+        propertyToGenerate = propertyToGenerate with { MetadataType = metadataType };
 
         if (ignoredBecause is not null)
         {
-            AddIgnoredOption(propertyToGenerate, NameConstants.MetadataType, ignoredBecause);
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.MetadataType, ignoredBecause);
         }
     }
 
     // IsReadOnly = true registers a read-only dependency property with a key. Only WPF has
     // them. The setter writes through the key and is private unless stated otherwise.
     private static void ApplyReadOnlyKey(
-        BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         AttributeData propertyAttribute,
         IDictionary<string, string?> argumentValues,
         XamlPlatform xamlPlatform)
@@ -588,7 +621,7 @@ internal static class FrameworkElementInspectorHelper
             if (xamlPlatform == XamlPlatform.Wpf &&
                 propertyAttribute.ExtractEnumArgumentName(NameConstants.PropertyKeyAccessModifier) is not null)
             {
-                AddIgnoredOption(propertyToGenerate, NameConstants.PropertyKeyAccessModifier, "only a read-only property (IsReadOnly = true, without AddOwnerOf) has a key");
+                AddIgnoredOption(ref propertyToGenerate, NameConstants.PropertyKeyAccessModifier, "only a read-only property (IsReadOnly = true, without AddOwnerOf) has a key");
             }
 
             return;
@@ -599,24 +632,24 @@ internal static class FrameworkElementInspectorHelper
         if (propertyToGenerate is not AttachedPropertyToGenerate &&
             propertyToGenerate.IsOwnerTypeStatic)
         {
-            AddIgnoredOption(propertyToGenerate, NameConstants.IsReadOnly, "a read-only property in a static class has to be an [AttachedProperty]");
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.IsReadOnly, "a read-only property in a static class has to be an [AttachedProperty]");
             return;
         }
 
-        propertyToGenerate.UsesPropertyKey = true;
+        propertyToGenerate = propertyToGenerate with { UsesPropertyKey = true };
 
         // Public reads as an empty modifier, so look at whether the option was stated at all.
         if (propertyAttribute.ExtractEnumArgumentName(NameConstants.PropertyKeyAccessModifier) is not null)
         {
             var keyModifier = propertyAttribute.ExtractAccessModifier(NameConstants.PropertyKeyAccessModifier);
-            propertyToGenerate.PropertyKeyAccessModifier = keyModifier.Length == 0 ? "public" : keyModifier;
+            propertyToGenerate = propertyToGenerate with { PropertyKeyAccessModifier = keyModifier.Length == 0 ? "public" : keyModifier };
         }
 
         // An explicit SetterAccessModifier = Public reads as "no modifier" too, so look at
         // whether the option was stated at all.
         if (propertyAttribute.ExtractEnumArgumentName(NameConstants.SetterAccessModifier) is null)
         {
-            propertyToGenerate.SetterAccessModifier = "private";
+            propertyToGenerate = propertyToGenerate with { SetterAccessModifier = "private" };
         }
     }
 
