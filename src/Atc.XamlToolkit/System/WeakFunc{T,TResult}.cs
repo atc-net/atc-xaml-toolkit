@@ -7,10 +7,9 @@ namespace System;
 /// </summary>
 /// <typeparam name="T">The type of the Func parameter.</typeparam>
 /// <typeparam name="TResult">The type of the Func return value.</typeparam>
+/// <remarks>The rules for how long the Func lives are those of <see cref="WeakAction"/>.</remarks>
 public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObjectAndResult
 {
-    private Func<T, TResult>? staticFunc;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="WeakFunc{T, TResult}"/> class.
     /// </summary>
@@ -18,6 +17,7 @@ public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObject
     /// <param name="keepTargetAlive">If true, the delegate's target is held strongly, which keeps the object
     /// whose method it is alive. A lambda that captures variables does not need it: its closure is kept
     /// alive anyway, by this instance, or for as long as the given owner lives.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="func"/> is <see langword="null"/>.</exception>
     public WeakFunc(
         Func<T, TResult>? func,
         bool keepTargetAlive = false)
@@ -28,78 +28,18 @@ public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObject
     /// <summary>
     /// Initializes a new instance of the <see cref="WeakFunc{T, TResult}"/> class.
     /// </summary>
-    /// <param name="target">The Func owner.</param>
+    /// <param name="target">The Func owner, or <see langword="null"/> for none.</param>
     /// <param name="func">The Func that will be associated to this instance.</param>
     /// <param name="keepTargetAlive">If true, the delegate's target is held strongly, which keeps the object
     /// whose method it is alive. A lambda that captures variables does not need it: its closure is kept
     /// alive anyway, by this instance, or for as long as the given owner lives.</param>
-    [SuppressMessage("Microsoft.Design", "CA1062:Validate arguments of public methods", MessageId = "1", Justification = "Method should fail with an exception if func is null.")]
+    /// <exception cref="ArgumentNullException"><paramref name="func"/> is <see langword="null"/>.</exception>
     public WeakFunc(
         object? target,
         Func<T, TResult>? func,
         bool keepTargetAlive = false)
+        : base(target, func, keepTargetAlive)
     {
-        if (func!.Method.IsStatic)
-        {
-            staticFunc = func;
-
-            if (target is not null)
-            {
-                // Keep a reference to the target to control the
-                // WeakAction's lifetime.
-                Reference = new WeakReference(target);
-            }
-
-            return;
-        }
-
-        Method = func.Method;
-        FuncReference = new WeakReference(func.Target);
-
-        // A lambda that captures variables has a compiler-generated closure as its target, and
-        // only the delegate refers to it: keep it alive here, or for as long as the owner lives.
-        LiveReference = keepTargetAlive || ClosureLifetime.IsHeldByTheDelegate(target, func.Target)
-            ? func.Target
-            : null;
-        ClosureTie = LiveReference is null
-            ? ClosureLifetime.TieToOwner(target, func.Target)
-            : null;
-        Reference = new WeakReference(target);
-    }
-
-    /// <inheritdoc />
-    public override bool IsStatic => staticFunc is not null;
-
-    /// <summary>
-    /// Gets the name of the method that this WeakFunc represents.
-    /// </summary>
-    public override string MethodName
-        => staticFunc is null
-            ? Method!.Name
-            : staticFunc.Method.Name;
-
-    /// <summary>
-    /// Gets a value indicating whether the Func owner is still alive, or if it was collected
-    /// by the Garbage Collector already.
-    /// </summary>
-    public override bool IsAlive
-    {
-        get
-        {
-            // Snapshot the volatile fields so MarkForDeletion on another
-            // thread cannot turn a passed null check into a deref-NRE.
-            var localStaticFunc = staticFunc;
-            var localReference = Reference;
-
-            if (localStaticFunc is null && localReference is null)
-            {
-                return false;
-            }
-
-            return localStaticFunc is null
-                ? localReference is not null && localReference.IsAlive
-                : localReference is null || localReference.IsAlive;
-        }
     }
 
     /// <summary>
@@ -107,35 +47,20 @@ public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObject
     /// is still alive.
     /// </summary>
     /// <param name="parameter">A parameter to be passed to the action.</param>
-    /// <returns>The result of the Func stored as reference.</returns>
+    /// <returns>The result of the Func stored as reference, or the default of <typeparamref name="TResult"/> when it was not called.</returns>
     public TResult Execute(T? parameter = default)
     {
-        // Snapshot the volatile fields once. MarkForDeletion can null them
-        // from another thread between a check and a dereference, so we must
-        // not read Method twice.
-        var localStaticFunc = staticFunc;
-        if (localStaticFunc is not null)
+        if (Core.StaticDelegate is Func<T, TResult> staticFunc)
         {
-            return localStaticFunc(parameter!);
+            // A static method has no target to lose: only its owner, when it has one, ends it.
+            return Core.IsAlive
+                ? staticFunc(parameter!)
+                : default!;
         }
 
-        var funcTarget = FuncTarget;
-        var localMethod = Method;
-
-        if (!IsAlive
-            || localMethod is null
-            || (LiveReference is null && FuncReference is null)
-            || funcTarget is null)
-        {
-            return default!;
-        }
-
-        return (TResult)localMethod.Invoke(
-            funcTarget,
-            BindingFlags.DoNotWrapExceptions,
-            binder: null,
-            new object[] { parameter! },
-            culture: null)!;
+        return Core.TryInvoke([parameter], out var result)
+            ? (TResult)result!
+            : default!;
     }
 
     /// <summary>
@@ -151,16 +76,5 @@ public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObject
     {
         var parameterCasted = (T)parameter;
         return Execute(parameterCasted)!;
-    }
-
-    /// <summary>
-    /// Sets all the functions that this WeakFunc contains to null,
-    /// which is a signal for containing objects that this WeakFunc
-    /// should be deleted.
-    /// </summary>
-    public override void MarkForDeletion()
-    {
-        staticFunc = null;
-        base.MarkForDeletion();
     }
 }
