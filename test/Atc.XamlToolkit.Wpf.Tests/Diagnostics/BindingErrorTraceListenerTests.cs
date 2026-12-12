@@ -25,6 +25,30 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
     }
 
     [Fact]
+    public void CloseTrace_RestoresTheLevelTheSwitchHadBeforeTheFirstStart()
+    {
+        // Arrange
+        var originalLevel = PresentationTraceSources.DataBindingSource.Switch.Level;
+
+        try
+        {
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Critical;
+            BindingErrorTraceListener.StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: false);
+            BindingErrorTraceListener.StartTrace(SourceLevels.Warning, TraceOptions.None, showMessageBoxOnError: false);
+
+            // Act
+            BindingErrorTraceListener.CloseTrace();
+
+            // Assert
+            Assert.Equal(SourceLevels.Critical, PresentationTraceSources.DataBindingSource.Switch.Level);
+        }
+        finally
+        {
+            PresentationTraceSources.DataBindingSource.Switch.Level = originalLevel;
+        }
+    }
+
+    [Fact]
     public void TraceEvent_RaisesBindingErrorOccurredWithTheMessage()
     {
         // Arrange

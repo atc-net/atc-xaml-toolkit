@@ -46,7 +46,8 @@ public static class BindingErrorTraceListener
 
     /// <summary>
     /// Stops forwarding binding-error logs and restores the previously installed sink.
-    /// Safe to call multiple times.
+    /// When another sink was set since and wraps this one, that sink stays, and this one
+    /// only passes on to the sink before it. Safe to call multiple times.
     /// </summary>
     public static void CloseTrace()
     {
@@ -55,7 +56,13 @@ public static class BindingErrorTraceListener
             return;
         }
 
-        Avalonia.Logging.Logger.Sink = activeSink.Inner;
+        activeSink.IsForwarding = false;
+
+        if (ReferenceEquals(Avalonia.Logging.Logger.Sink, activeSink))
+        {
+            Avalonia.Logging.Logger.Sink = activeSink.Inner;
+        }
+
         activeSink = null;
     }
 
@@ -83,11 +90,14 @@ public static class BindingErrorTraceListener
 
         public Avalonia.Logging.LogEventLevel MinimumLevel { get; set; } = minimumLevel;
 
+        public bool IsForwarding { get; set; } = true;
+
         public bool IsEnabled(
             Avalonia.Logging.LogEventLevel level,
             string area)
         {
-            var ourMatch = level >= MinimumLevel
+            var ourMatch = IsForwarding
+                && level >= MinimumLevel
                 && string.Equals(area, Avalonia.Logging.LogArea.Binding, StringComparison.Ordinal);
             return ourMatch || (inner?.IsEnabled(level, area) ?? false);
         }
@@ -155,7 +165,8 @@ public static class BindingErrorTraceListener
             string messageTemplate,
             object?[] propertyValues)
         {
-            if (level < MinimumLevel ||
+            if (!IsForwarding ||
+                level < MinimumLevel ||
                 !string.Equals(area, Avalonia.Logging.LogArea.Binding, StringComparison.Ordinal))
             {
                 return;
