@@ -680,7 +680,7 @@ internal static class ViewModelDiagnosticHelper
 
         foreach (var attribute in relayCommandAttributes)
         {
-            if (attribute.NamedArguments.Any(x => x.Key == NameConstants.SupportsCancellation && x.Value.Value is true) ||
+            if (RelayCommandOptions.Read(attribute).SupportsCancellation ||
                 attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax attributeSyntax)
             {
                 continue;

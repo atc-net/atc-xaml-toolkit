@@ -95,103 +95,27 @@ internal static class ObservablePropertyInspector
             : fieldSymbol.Name.EscapeKeyword();
         var propertyType = fieldSymbol.Type.ToFullyQualifiedTypeName();
 
-        var fieldArgumentValues = fieldPropertyAttribute.ExtractConstructorArgumentValues();
+        var options = ObservablePropertyOptions.Read(fieldPropertyAttribute);
 
         // The diagnostics name the property with the same method.
-        _ = fieldArgumentValues.TryGetValue(NameConstants.Name, out var nameValue);
-        var propertyName = ViewModelGeneratorHelper.GetPropertyName(fieldSymbol.Name, nameValue);
+        var propertyName = ViewModelGeneratorHelper.GetPropertyName(fieldSymbol.Name, options.PropertyName);
 
-        List<string>? propertyNamesToInvalidate = null;
+        var propertyNamesToInvalidate = options.DependentPropertyNames?.ToList();
 
-        if (fieldArgumentValues.TryGetValue(NameConstants.DependentPropertyNames, out var dependentPropertiesValue))
-        {
-            propertyNamesToInvalidate = [];
-
-            propertyNamesToInvalidate.AddRange(
-                dependentPropertiesValue!
-                    .Split(',')
-                    .Select(x => x
-                        .Trim()
-                        .ExtractInnerContent()));
-        }
-        else
-        {
-            foreach (var argumentValue in fieldArgumentValues)
-            {
-                if (argumentValue.Key
-                    is NameConstants.Name
-                    or NameConstants.DependentCommandNames
-                    or NameConstants.AfterChangedCallback
-                    or NameConstants.BeforeChangedCallback
-                    or NameConstants.BroadcastOnChange
-                    or NameConstants.UseIsDirty
-                    or NameConstants.IsRequired
-                    or NameConstants.GeneratePartialHooks
-                    or NameConstants.GenerateDocumentation
-                    or NameConstants.SetterAccessModifier)
-                {
-                    continue;
-                }
-
-                propertyNamesToInvalidate ??= [];
-                propertyNamesToInvalidate.Add(argumentValue.Value!.ExtractInnerContent());
-            }
-        }
-
-        string[]? commandNamesToInvalidate = null;
-
-        if (fieldArgumentValues.TryGetValue(NameConstants.DependentCommandNames, out var dependentCommandsValue))
-        {
-            commandNamesToInvalidate = dependentCommandsValue?
-                .Split(',')
-                .Select(x => x.Trim())
-                .ToArray();
-        }
-
-        // A callback that is empty or only white space has no code to run.
-        string? beforeChangedCallback = null;
-
-        if (fieldArgumentValues.TryGetValue(NameConstants.BeforeChangedCallback, out var beforeChangedCallbackValue) &&
-            !string.IsNullOrWhiteSpace(beforeChangedCallbackValue))
-        {
-            beforeChangedCallback = beforeChangedCallbackValue;
-        }
-
-        string? afterChangedCallback = null;
-
-        if (fieldArgumentValues.TryGetValue(NameConstants.AfterChangedCallback, out var afterChangedCallbackValue) &&
-            !string.IsNullOrWhiteSpace(afterChangedCallbackValue))
-        {
-            afterChangedCallback = afterChangedCallbackValue;
-        }
+        var commandNamesToInvalidate = options.DependentCommandNames?.ToArray();
 
         // BroadcastOnChange calls Broadcast: without one it is ignored, and reported as AtcXamlToolkit0013.
-        var broadcastOnChange = fieldArgumentValues.TryGetValue(NameConstants.BroadcastOnChange, out var broadcastOnChangeValue) &&
-                                "true".Equals(broadcastOnChangeValue, StringComparison.OrdinalIgnoreCase) &&
+        var broadcastOnChange = options.BroadcastOnChange &&
                                 classSymbol.CanBroadcast(fieldSymbol.Type);
 
-        var useIsDirty = fieldPropertyAttribute.ExtractUseIsDirtyValue(inheritFromViewModel, defaultValue: false);
-
-        var generatePartialHooks = fieldArgumentValues.TryGetValue(NameConstants.GeneratePartialHooks, out var generatePartialHooksValue) &&
-                                   "true".Equals(generatePartialHooksValue, StringComparison.OrdinalIgnoreCase);
+        // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
+        var useIsDirty = inheritFromViewModel && options.UseIsDirty == true;
 
         // Resolve GenerateDocumentation with three-state semantics:
         //   - explicit per-property `= true`  → on
         //   - explicit per-property `= false` → off (overrides assembly default)
         //   - not specified                   → fall back to assembly-level default
-        bool generateDocumentation;
-
-        if (fieldArgumentValues.TryGetValue(NameConstants.GenerateDocumentation, out var generateDocumentationValue))
-        {
-            generateDocumentation = "true".Equals(generateDocumentationValue, StringComparison.OrdinalIgnoreCase);
-        }
-        else
-        {
-            generateDocumentation = generateDocumentationDefault;
-        }
-
-        var isRequired = fieldArgumentValues.TryGetValue(NameConstants.IsRequired, out var isRequiredValue) &&
-                         "true".Equals(isRequiredValue, StringComparison.OrdinalIgnoreCase);
+        var generateDocumentation = options.GenerateDocumentation ?? generateDocumentationDefault;
 
         foreach (var attr in fieldSymbolAttributes)
         {
@@ -204,12 +128,11 @@ internal static class ObservablePropertyInspector
 
             propertyNamesToInvalidate ??= [];
 
-            var argumentValues = attr.ExtractConstructorArgumentValues();
-            foreach (var argumentValue in argumentValues)
+            foreach (var name in ObservablePropertyOptions.ReadNotifyNames(attr))
             {
-                if (!propertyNamesToInvalidate.Contains(argumentValue.Value!, StringComparer.Ordinal))
+                if (!propertyNamesToInvalidate.Contains(name, StringComparer.Ordinal))
                 {
-                    propertyNamesToInvalidate.Add(argumentValue.Value!);
+                    propertyNamesToInvalidate.Add(name);
                 }
             }
         }
@@ -229,12 +152,11 @@ internal static class ObservablePropertyInspector
 
             extraCommandNames ??= [];
 
-            var argumentValues = attr.ExtractConstructorArgumentValues();
-            foreach (var argumentValue in argumentValues)
+            foreach (var name in ObservablePropertyOptions.ReadNotifyNames(attr))
             {
-                if (!extraCommandNames.Contains(argumentValue.Value!, StringComparer.Ordinal))
+                if (!extraCommandNames.Contains(name, StringComparer.Ordinal))
                 {
-                    extraCommandNames.Add(argumentValue.Value!);
+                    extraCommandNames.Add(name);
                 }
             }
         }
@@ -286,16 +208,16 @@ internal static class ObservablePropertyInspector
             {
                 PropertyNamesToInvalidate = new EquatableArray<string>(propertyNamesToInvalidate?.ToArray() ?? []),
                 CommandNamesToInvalidate = new EquatableArray<string>(commandNamesToInvalidate ?? []),
-                BeforeChangedCallback = beforeChangedCallback,
-                AfterChangedCallback = afterChangedCallback,
+                BeforeChangedCallback = options.BeforeChangedCallback,
+                AfterChangedCallback = options.AfterChangedCallback,
                 BroadcastOnChange = broadcastOnChange,
                 UseIsDirty = useIsDirty,
-                IsRequired = isRequired,
-                GeneratePartialHooks = generatePartialHooks,
+                IsRequired = options.IsRequired,
+                GeneratePartialHooks = options.GeneratePartialHooks,
                 GenerateDocumentation = generateDocumentation,
                 ValidatesOnChange = validatesOnChange,
                 UseEqualityComparer = !fieldSymbol.Type.SupportsEqualityOperator(),
-                SetterAccessModifier = fieldSymbol.ContainingType.NarrowAccessModifier(fieldPropertyAttribute.ExtractSetterAccessModifier()),
+                SetterAccessModifier = fieldSymbol.ContainingType.NarrowAccessModifier(options.SetterAccessModifier),
                 CustomAttributes = new EquatableArray<string>(customAttributes?.ToArray() ?? []),
                 RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
                 DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),

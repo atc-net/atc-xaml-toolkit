@@ -134,29 +134,10 @@ internal static class RoutedEventInspector
             .RemovePrefixFromField()
             .EnsureFirstCharacterToUpper();
 
-        var fieldArgumentValues = fieldPropertyAttribute.ExtractConstructorArgumentValues();
+        var options = RoutedEventOptions.Read(fieldPropertyAttribute);
 
-        var routingStrategy = "Bubble";
-        var handlerTypeName = QualifiedNames.WpfRoutedEventHandler;
-
-        if (fieldArgumentValues.Count > 0)
-        {
-            // The value is null when the attribute says '= null'
-            var routingStrategyValue = (fieldArgumentValues.First().Value ?? string.Empty).Replace(NameConstants.RoutingStrategy + ".", string.Empty);
-            routingStrategy = routingStrategyValue switch
-            {
-                "0" => "Tunnel",
-                "1" => "Bubble",
-                "2" => "Direct",
-                _ => routingStrategy,
-            };
-
-            if (fieldArgumentValues.TryGetValue(NameConstants.HandlerType, out var handlerTypeNameValue) &&
-                handlerTypeNameValue is not null)
-            {
-                handlerTypeName = handlerTypeNameValue.ExtractInnerContent();
-            }
-        }
+        var routingStrategy = options.RoutingStrategy ?? "Bubble";
+        var handlerTypeName = options.HandlerType ?? QualifiedNames.WpfRoutedEventHandler;
 
         // With the type itself at hand its name is taken from it: cutting the type out of
         // the text 'typeof(...)' goes wrong for a type that has parentheses, such as a tuple.
@@ -189,12 +170,15 @@ internal static class RoutedEventInspector
                 DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),
                 IsOwnerTypeStatic = classSymbol.IsStatic,
                 IsOwnerTypeSealed = classSymbol.IsSealed,
-                AddOwnerOf = fieldPropertyAttribute.ExtractAddOwnerOf(),
-                GenerateRaiseMethod = IsOptionSet(fieldArgumentValues, NameConstants.GenerateRaiseMethod, defaultValue: false),
+                AddOwnerOf = options.AddOwnerOf,
+                GenerateRaiseMethod = options.GenerateRaiseMethod ?? false,
                 HandlerArgsAreNotRoutedEventArgs = HasEventArgsThatAreNotRoutedEventArgs(handlerTypeSymbol),
-                GenerateHandlerMethods = IsOptionSet(fieldArgumentValues, NameConstants.GenerateHandlerMethods, defaultValue: true),
-                RaiseMethodAccessModifier = GetRaiseMethodAccessModifier(classSymbol, fieldPropertyAttribute),
-                GenerateDocumentation = ResolveGenerateDocumentation(classSymbol, fieldArgumentValues),
+                GenerateHandlerMethods = options.GenerateHandlerMethods ?? true,
+                RaiseMethodAccessModifier = GetRaiseMethodAccessModifier(classSymbol, options),
+
+                // An explicit per-attribute value wins; otherwise the assembly-level
+                // [GenerateDocumentationDefault] decides.
+                GenerateDocumentation = options.GenerateDocumentation ?? FrameworkElementInspectorHelper.HasGenerateDocumentationDefaultAttribute(classSymbol),
             };
 
         NoteRaiseMethodThatCannotBeGenerated(ref routedEvent);
@@ -279,36 +263,17 @@ internal static class RoutedEventInspector
         }
     }
 
-    private static bool IsOptionSet(
-        IDictionary<string, string?> fieldArgumentValues,
-        string name,
-        bool defaultValue)
-        => fieldArgumentValues.TryGetValue(name, out var value) &&
-           bool.TryParse(value, out var result)
-            ? result
-            : defaultValue;
-
-    // An explicit per-attribute value wins; otherwise the assembly-level
-    // [GenerateDocumentationDefault] decides.
-    private static bool ResolveGenerateDocumentation(
-        INamedTypeSymbol classSymbol,
-        IDictionary<string, string?> fieldArgumentValues)
-        => fieldArgumentValues.TryGetValue(NameConstants.GenerateDocumentation, out var value) &&
-           bool.TryParse(value, out var generateDocumentation)
-            ? generateDocumentation
-            : FrameworkElementInspectorHelper.HasGenerateDocumentationDefaultAttribute(classSymbol);
-
     // Public reads as an empty modifier, so look at whether the option was stated at all.
     private static string? GetRaiseMethodAccessModifier(
         INamedTypeSymbol classSymbol,
-        AttributeData fieldPropertyAttribute)
+        RoutedEventOptions options)
     {
-        if (fieldPropertyAttribute.ExtractEnumArgumentName(NameConstants.RaiseMethodAccessModifier) is null)
+        if (!options.IsRaiseMethodAccessModifierSet)
         {
             return null;
         }
 
-        var modifier = fieldPropertyAttribute.ExtractAccessModifier(NameConstants.RaiseMethodAccessModifier);
+        var modifier = options.RaiseMethodAccessModifier;
         return modifier.Length == 0 ? "public" : classSymbol.NarrowAccessModifier(modifier);
     }
 

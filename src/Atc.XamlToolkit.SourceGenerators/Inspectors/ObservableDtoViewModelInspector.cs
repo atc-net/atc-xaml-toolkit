@@ -31,9 +31,11 @@ internal static class ObservableDtoViewModelInspector
                 computedProperties: null);
         }
 
+        var options = ObservableDtoViewModelOptions.Read(attribute);
+
         INamedTypeSymbol? dtoTypeSymbol = null;
 
-        // Try runtime mode first: ConstructorArguments will have the actual INamedTypeSymbol
+        // The bound typeof argument is the type symbol
         if (attribute.ConstructorArguments.Length > 0)
         {
             var firstArg = attribute.ConstructorArguments[0];
@@ -47,8 +49,8 @@ internal static class ObservableDtoViewModelInspector
             }
         }
 
-        // If runtime mode didn't work (unit test scenario), try syntax mode
-        dtoTypeSymbol ??= ExtractDtoTypeFromSyntax(compilation, attribute);
+        // The attribute does not resolve, as in the IDE while a using directive is missing: look the type up by name
+        dtoTypeSymbol ??= LookupTypeInCompilation(compilation, options.WrittenDtoTypeName);
 
         if (dtoTypeSymbol is null)
         {
@@ -66,11 +68,12 @@ internal static class ObservableDtoViewModelInspector
                 computedProperties: null);
         }
 
-        var useIsDirty = attribute.ExtractUseIsDirtyValue(inheritFromViewModel, defaultValue: true);
-        var enableValidationOnPropertyChanged = ExtractEnableValidationOnPropertyChangedValue(attribute);
-        var enableValidationOnInit = ExtractEnableValidationOnInitValue(attribute);
-        var ignorePropertyNames = ExtractIgnorePropertyNamesValue(attribute);
-        var ignoreMethodNames = ExtractIgnoreMethodNamesValue(attribute);
+        // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
+        var useIsDirty = inheritFromViewModel && (options.UseIsDirty ?? true);
+        var enableValidationOnPropertyChanged = options.EnableValidationOnPropertyChanged;
+        var enableValidationOnInit = options.EnableValidationOnInit;
+        var ignorePropertyNames = options.IgnorePropertyNames.ToList();
+        var ignoreMethodNames = options.IgnoreMethodNames.ToList();
 
         var dtoTypeName = dtoTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var isRecord = dtoTypeSymbol.IsRecord;
@@ -170,44 +173,6 @@ internal static class ObservableDtoViewModelInspector
         };
     }
 
-    private static INamedTypeSymbol? ExtractDtoTypeFromSyntax(
-        Compilation compilation,
-        AttributeData attribute)
-    {
-        var argumentValues = attribute.ExtractConstructorArgumentValues();
-        if (!argumentValues.TryGetValue(NameConstants.DtoType, out var typeofValue) &&
-            !argumentValues.TryGetValue(NameConstants.Name, out typeofValue))
-        {
-            return null;
-        }
-
-        var typeName = ExtractTypeNameFromTypeofExpression(typeofValue);
-        return !string.IsNullOrWhiteSpace(typeName)
-            ? LookupTypeInCompilation(compilation, typeName)
-            : null;
-    }
-
-    private static string? ExtractTypeNameFromTypeofExpression(
-        string? typeofValue)
-    {
-        if (string.IsNullOrWhiteSpace(typeofValue))
-        {
-            return null;
-        }
-
-        // Handle "typeof(Person)" format
-        if (typeofValue!.StartsWith("typeof(", StringComparison.Ordinal) &&
-            typeofValue.EndsWith(")", StringComparison.Ordinal))
-        {
-            return typeofValue
-                .Substring(7, typeofValue.Length - 8)
-                .Trim();
-        }
-
-        // If it's just "Person", return as-is
-        return typeofValue;
-    }
-
     private static INamedTypeSymbol? LookupTypeInCompilation(
         Compilation compilation,
         string? typeName)
@@ -238,155 +203,6 @@ internal static class ObservableDtoViewModelInspector
         }
 
         return null;
-    }
-
-    private static List<string> ExtractIgnorePropertyNamesValue(
-        AttributeData attribute)
-    {
-        // Try runtime mode first
-        var ignorePropertyNamesArg = attribute.NamedArguments.FirstOrDefault(na => na.Key == NameConstants.IgnorePropertyNames);
-        if (ignorePropertyNamesArg is { Key: NameConstants.IgnorePropertyNames, Value.Kind: TypedConstantKind.Array })
-        {
-            // IgnorePropertyNames = null is an array constant without values.
-            return ignorePropertyNamesArg.Value.IsNull
-                ? []
-                : ignorePropertyNamesArg.Value.Values
-                    .Where(v => v.Value is string)
-                    .Select(v => (string)v.Value!)
-                    .ToList();
-        }
-
-        // Fall back to syntax mode (unit test scenario)
-        var argumentValues = attribute.ExtractConstructorArgumentValues();
-        if (argumentValues.TryGetValue(NameConstants.IgnorePropertyNames, out var ignorePropertyNamesValue) &&
-            ignorePropertyNamesValue is not null)
-        {
-            // Parse array syntax like "[nameof(Person.Age)]" or "[\"Age\"]"
-            return ParseArrayString(ignorePropertyNamesValue);
-        }
-
-        return [];
-    }
-
-    private static List<string> ExtractIgnoreMethodNamesValue(
-        AttributeData attribute)
-    {
-        // Try runtime mode first
-        var ignoreMethodNamesArg = attribute.NamedArguments.FirstOrDefault(na => na.Key == NameConstants.IgnoreMethodNames);
-        if (ignoreMethodNamesArg is { Key: NameConstants.IgnoreMethodNames, Value.Kind: TypedConstantKind.Array })
-        {
-            // IgnoreMethodNames = null is an array constant without values.
-            return ignoreMethodNamesArg.Value.IsNull
-                ? []
-                : ignoreMethodNamesArg.Value.Values
-                    .Where(v => v.Value is string)
-                    .Select(v => (string)v.Value!)
-                    .ToList();
-        }
-
-        // Fall back to syntax mode (unit test scenario)
-        var argumentValues = attribute.ExtractConstructorArgumentValues();
-        if (argumentValues.TryGetValue(NameConstants.IgnoreMethodNames, out var ignoreMethodNamesValue) &&
-            ignoreMethodNamesValue is not null)
-        {
-            // Parse array syntax like "[nameof(Person.GetFullName)]" or "[\"GetFullName\"]"
-            return ParseArrayString(ignoreMethodNamesValue);
-        }
-
-        return [];
-    }
-
-    private static bool ExtractEnableValidationOnPropertyChangedValue(
-        AttributeData attribute)
-    {
-        // Try runtime mode first
-        var namedArg = attribute.NamedArguments.FirstOrDefault(na => na.Key == NameConstants.EnableValidationOnPropertyChanged);
-        if (namedArg is { Key: NameConstants.EnableValidationOnPropertyChanged, Value.Kind: TypedConstantKind.Primitive })
-        {
-            return namedArg.Value.Value is bool boolValue && boolValue;
-        }
-
-        // Fall back to syntax mode (unit test scenario)
-        var argumentValues = attribute.ExtractConstructorArgumentValues();
-        if (argumentValues.TryGetValue(NameConstants.EnableValidationOnPropertyChanged, out var value) &&
-            value is not null)
-        {
-            return bool.TryParse(value, out var boolValue) && boolValue;
-        }
-
-        return false;
-    }
-
-    private static bool ExtractEnableValidationOnInitValue(
-        AttributeData attribute)
-    {
-        // Try runtime mode first
-        var namedArg = attribute.NamedArguments.FirstOrDefault(na => na.Key == NameConstants.EnableValidationOnInit);
-        if (namedArg is { Key: NameConstants.EnableValidationOnInit, Value.Kind: TypedConstantKind.Primitive })
-        {
-            return namedArg.Value.Value is bool boolValue && boolValue;
-        }
-
-        // Fall back to syntax mode (unit test scenario)
-        var argumentValues = attribute.ExtractConstructorArgumentValues();
-        if (argumentValues.TryGetValue(NameConstants.EnableValidationOnInit, out var value) &&
-            value is not null)
-        {
-            return bool.TryParse(value, out var boolValue) && boolValue;
-        }
-
-        return false;
-    }
-
-    private static List<string> ParseArrayString(string arrayString)
-    {
-        if (string.IsNullOrWhiteSpace(arrayString))
-        {
-            return [];
-        }
-
-        var result = new List<string>();
-
-        // Remove brackets and split by comma
-        var cleaned = arrayString.Trim('[', ']', ' ');
-        if (string.IsNullOrWhiteSpace(cleaned))
-        {
-            return [];
-        }
-
-        var parts = cleaned.Split(',');
-        foreach (var part in parts)
-        {
-            var trimmed = part.Trim();
-
-            // Handle nameof(Type.Property) or nameof(Type.Method)
-            if (trimmed.StartsWith("nameof(", StringComparison.Ordinal) &&
-                trimmed.EndsWith(")", StringComparison.Ordinal))
-            {
-                var nameofContent = trimmed.Substring(7, trimmed.Length - 8);
-
-                // Extract the last part after the dot
-                var lastDot = nameofContent.LastIndexOf('.');
-                var propertyName = lastDot >= 0
-                    ? nameofContent.Substring(lastDot + 1)
-                    : nameofContent;
-                result.Add(propertyName.Trim());
-            }
-
-            // Handle direct string literals like "Age" or "GetFullName"
-            else if (trimmed.StartsWith("\"", StringComparison.Ordinal) &&
-                     trimmed.EndsWith("\"", StringComparison.Ordinal))
-            {
-                result.Add(trimmed.Trim('"'));
-            }
-            else
-            {
-                // Just add as-is if no special format
-                result.Add(trimmed);
-            }
-        }
-
-        return result;
     }
 
     private static bool HasCustomToString(INamedTypeSymbol typeSymbol)

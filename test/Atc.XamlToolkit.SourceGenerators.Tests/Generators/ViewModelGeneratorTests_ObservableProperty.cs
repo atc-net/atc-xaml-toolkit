@@ -444,7 +444,7 @@ public sealed partial class ViewModelGeneratorTests
                 [ObservableProperty]
                 private string? email;
 
-                [ObservableProperty("TheProperty", nameof(FullName), nameof(Age))]
+                [ObservableProperty("TheProperty", DependentPropertyNames = [nameof(FullName), nameof(Age)])]
                 private string? myTestProperty;
 
                 public string FullName => $"{FirstName} {LastName}";

@@ -279,6 +279,7 @@ When working on source generators:
 3. **Debugging**: Attach to a separate Visual Studio instance or use the sample projects
 4. **Key Patterns**:
    - Inspectors detect and validate attributes on fields/methods/properties
+   - An attribute's options are read once, into a record per attribute in `Models/AttributeOptions/` (`RelayCommandOptions`, `ObservablePropertyOptions`, `ObservableDtoViewModelOptions`, `FrameworkElementPropertyOptions`, `RoutedEventOptions`), through `AttributeArguments` (`Inspectors/Helpers/`): each argument from its bound value, else from the syntax as written (an attribute that does not resolve has no bound arguments). A literal reads the same either way; a type in `typeof` that does not bind is copied as written. `GeneratorTests_AttributesThatDoNotResolve` checks that both give the same code
    - Builders construct code using StringBuilder and CodeAnalysis utilities
    - Models store metadata extracted by inspectors. They are immutable records (`init`, no `set`), so a cached model cannot be changed later: a model is built with `with`, and the `FrameworkElementInspectorHelper` steps take it by `ref` and replace it with a changed copy
    - Extensions provide reusable CodeAnalysis operations

@@ -93,7 +93,7 @@ internal static class ObservableDtoViewModelInspectorHelper
         AttributeData attribute,
         bool inheritFromViewModel)
         => !inheritFromViewModel &&
-           attribute.NamedArguments.Any(x => x is { Key: NameConstants.UseIsDirty, Value.Value: true })
+           ObservableDtoViewModelOptions.Read(attribute).UseIsDirty == true
             ? new DtoIgnoredOption(
                 NameConstants.UseIsDirty,
                 IsDirtyNotSupportedReason,
