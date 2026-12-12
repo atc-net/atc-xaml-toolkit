@@ -242,7 +242,7 @@ public sealed partial class FrameworkElementGeneratorTests
             {
                 public static readonly global::System.Windows.RoutedEvent DeviceErrorEvent = DevicePickerEvents.DeviceErrorEvent.AddOwner(typeof(DrivePicker));
 
-                public event EventHandler<DeviceErrorRoutedEventArgs> DeviceError
+                public event global::System.EventHandler<DeviceErrorRoutedEventArgs> DeviceError
                 {
                     add => AddHandler(DeviceErrorEvent, value);
                     remove => RemoveHandler(DeviceErrorEvent, value);

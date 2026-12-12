@@ -293,7 +293,7 @@ public sealed class GeneratorTests_ConsumerFindings : GeneratorTestBase
                 public static readonly global::System.Windows.RoutedEvent DeviceErrorEvent = global::System.Windows.EventManager.RegisterRoutedEvent(
                     name: "DeviceError",
                     routingStrategy: global::System.Windows.RoutingStrategy.Bubble,
-                    handlerType: typeof(EventHandler<DeviceErrorRoutedEventArgs>),
+                    handlerType: typeof(global::System.EventHandler<DeviceErrorRoutedEventArgs>),
                     ownerType: typeof(DevicePickerEvents));
             }
 

@@ -161,6 +161,8 @@ public sealed partial class FrameworkElementGeneratorTests
     {
         var inputCode =
             $$"""
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             public partial class MyControl : UserControl

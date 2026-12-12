@@ -62,6 +62,8 @@ public sealed partial class FrameworkElementGeneratorTests
     {
         const string inputCode =
             """
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             public partial class MyControl : UserControl
@@ -114,6 +116,8 @@ public sealed partial class FrameworkElementGeneratorTests
     {
         const string inputCode =
             """
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             public partial class MyControl : UserControl
@@ -215,6 +219,8 @@ public sealed partial class FrameworkElementGeneratorTests
     {
         const string inputCode =
             """
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             public partial class MyControl : UserControl
@@ -267,6 +273,8 @@ public sealed partial class FrameworkElementGeneratorTests
     {
         const string inputCode =
             """
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             public partial class MyControl : UserControl
@@ -369,6 +377,8 @@ public sealed partial class FrameworkElementGeneratorTests
     {
         const string inputCode =
             """
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             [DependencyProperty<int>("Count", IsAnimationProhibited = true, DefaultUpdateSourceTrigger = UpdateSourceTrigger.LostFocus)]

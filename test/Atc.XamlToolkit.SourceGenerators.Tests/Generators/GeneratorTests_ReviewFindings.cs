@@ -26,6 +26,8 @@ public sealed class GeneratorTests_ReviewFindings : GeneratorTestBase
     {
         const string inputCode =
             """
+            using System.Windows.Data;
+
             namespace TestNamespace;
 
             public static partial class DragBehavior

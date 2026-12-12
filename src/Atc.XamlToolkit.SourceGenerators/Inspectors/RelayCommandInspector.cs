@@ -257,10 +257,10 @@ internal static class RelayCommandInspector
 
     // Returns the ParameterValue / ParameterValues arguments as C# expressions.
     // Bound constants are rendered as literals (quoted strings, true/false, enum values with
-    // global:: and their type's namespace); the textual fallback is only used when the arguments could not be bound.
+    // global:: and their type's namespace). A value that does not resolve, as while its name is typed, is
+    // copied as written; then the compiler has no typed array either, so every element is copied as written.
     private static List<string> ExtractParameterValues(
-        AttributeData relayCommandAttribute,
-        IDictionary<string, string?> relayCommandArgumentValues)
+        AttributeData relayCommandAttribute)
     {
         foreach (var namedArgument in relayCommandAttribute.NamedArguments)
         {
@@ -280,22 +280,31 @@ internal static class RelayCommandInspector
             }
         }
 
-        var parameterValues = new List<string>();
-
-        if (relayCommandArgumentValues.TryGetValue(NameConstants.ParameterValue, out var parameterValueValue))
+        if (relayCommandAttribute.FindNamedArgumentExpression(NameConstants.ParameterValue) is { } parameterValueExpression)
         {
-            parameterValues.Add(parameterValueValue!);
-        }
-        else if (relayCommandArgumentValues.TryGetValue(NameConstants.ParameterValues, out var parameterValuesValue))
-        {
-            parameterValues.AddRange(
-                parameterValuesValue!
-                    .Split(',')
-                    .Select(x => x.Trim()));
+            return [parameterValueExpression.ToString()];
         }
 
-        return parameterValues;
+        return relayCommandAttribute.FindNamedArgumentExpression(NameConstants.ParameterValues) is { } parameterValuesExpression
+            ? GetElementExpressions(parameterValuesExpression)
+                .Select(x => x.ToString())
+                .ToList()
+            : [];
     }
+
+    // The elements of an array written as [a, b], new[] { a, b } or new object[] { a, b }; none for null.
+    private static IEnumerable<ExpressionSyntax> GetElementExpressions(
+        ExpressionSyntax arrayExpression)
+        => arrayExpression switch
+        {
+            LiteralExpressionSyntax literalExpression when literalExpression.IsKind(SyntaxKind.NullLiteralExpression) => [],
+            CollectionExpressionSyntax collectionExpression => collectionExpression.Elements
+                .OfType<ExpressionElementSyntax>()
+                .Select(x => x.Expression),
+            ArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions,
+            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => implicitArrayCreation.Initializer.Expressions,
+            _ => [arrayExpression],
+        };
 
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     private static void AppendRelayCommandToGenerate(
@@ -331,7 +340,7 @@ internal static class RelayCommandInspector
         var invertCanExecute = relayCommandArgumentValues.TryGetValue(NameConstants.InvertCanExecute, out var invertCanExecuteValue) &&
                                "true".Equals(invertCanExecuteValue, StringComparison.OrdinalIgnoreCase);
 
-        var parameterValues = ExtractParameterValues(relayCommandAttribute, relayCommandArgumentValues);
+        var parameterValues = ExtractParameterValues(relayCommandAttribute);
 
         var usePropertyForCanExecute = false;
         var canExecuteTakesNoParameters = false;

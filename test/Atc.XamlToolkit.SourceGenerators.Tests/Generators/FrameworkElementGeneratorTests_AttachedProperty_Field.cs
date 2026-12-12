@@ -470,7 +470,7 @@ public sealed partial class FrameworkElementGeneratorTests
                     "CheckSize",
                     typeof(double),
                     typeof(CheckBoxHelper),
-                    new global::System.Windows.PropertyMetadata(defaultValue: 18.0d));
+                    new global::System.Windows.PropertyMetadata(defaultValue: 18d));
 
                 public static double GetCheckSize(global::System.Windows.DependencyObject element)
                     => (double)element.GetValue(CheckSizeProperty);

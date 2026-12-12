@@ -5,32 +5,6 @@ namespace Atc.XamlToolkit.SourceGenerators.Tests.XUnitTestBase;
 
 public abstract class GeneratorTestBase
 {
-    private static MetadataReference[] metadataReferences;
-
-    protected GeneratorTestBase()
-    {
-        System.Reflection.Assembly.Load("Atc.XamlToolkit.SourceGenerators");
-
-        // Force-load the runtime library so Atc.XamlToolkit.Mvvm.* types
-        // (ObservableValidator, ViewModelBase, ObservableObject, …) appear
-        // in the test AppDomain and are resolvable as metadata references.
-        // Without this, semantic checks like InheritsFrom() can't walk the
-        // base-type chain past first-hop user-declared bases.
-        System.Reflection.Assembly.Load("Atc.XamlToolkit");
-
-        // The platform package declares the command types generated code uses (RelayCommand, ...).
-        // Loading it makes them part of every compilation, whatever the other tests loaded before.
-        // It does not load Avalonia itself, so the platform found is still the WPF fallback.
-        System.Reflection.Assembly.Load("Atc.XamlToolkit.Avalonia");
-
-        metadataReferences = AppDomain
-            .CurrentDomain
-            .GetAssemblies()
-            .Where(a => !a.IsDynamic)
-            .Select(a => MetadataReference.CreateFromFile(a.Location))
-            .ToArray<MetadataReference>();
-    }
-
     internal static (GeneratorRunResult GeneratorResult, ImmutableArray<Diagnostic> Diagnostics) RunGenerator<T>(
         params string[] inputCodes)
         where T : IIncrementalGenerator, new()
@@ -612,16 +586,22 @@ public abstract class GeneratorTestBase
             .ToArray();
     }
 
+    // The compilation of a consumer project of the platform the input selects: the toolkit's attributes
+    // resolve, as in a consumer's build. Every source has a path of its own, so a diagnostic finds its tree,
+    // and the global usings come last, so the index of a source is its index in the compilation.
     private static Compilation CreateCompilation(params string[] sources)
     {
+        var platform = TestPlatformReferences.Detect(sources);
+
         var syntaxTrees = sources
-            .Select(source => CSharpSyntaxTree.ParseText(source))
+            .Select((source, index) => CSharpSyntaxTree.ParseText(source, path: $"Input{index}.cs"))
+            .Append(CSharpSyntaxTree.ParseText(TestPlatformReferences.GlobalUsings(platform), path: TestPlatformReferences.GlobalUsingsPath))
             .ToArray();
 
         return CSharpCompilation.Create(
             "compilation",
             syntaxTrees,
-            metadataReferences,
+            TestPlatformReferences.For(platform),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
     }
 }
