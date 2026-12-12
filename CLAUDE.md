@@ -343,6 +343,8 @@ Async commands support cancellation tokens:
 
 `src/Directory.Build.props` turns on package validation for the five packages against `PackageValidationBaselineVersion` (the last release). A pack that breaks the public API of that release fails (CP0002 and similar). An intended break is recorded with `dotnet pack <project> -c Release -p:GenerateCompatibilitySuppressionFile=true`, which writes the project's `CompatibilitySuppressions.xml`; commit it with the change. After a release, raise the baseline to it and delete the suppression files.
 
+Package validation does not catch a member moved from an interface to its base interface: code compiled against the old version calls it on the interface that declared it, and gets `MissingMethodException`. Keep it declared there with `new`, as `IRelayCommand<T>.RaiseCanExecuteChanged` and `IRelayCommandAsync<T>.IsExecuting` / `Cancel` are.
+
 ### ObservableDtoViewModel
 
 The `[ObservableDtoViewModel]` attribute generates wrapper ViewModels for DTOs:
