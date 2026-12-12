@@ -216,7 +216,7 @@ To change the default for many bindings, declare your own instance as a resource
 
 The `NullableIntToStringValueConverter` converts a nullable integer in the view model to the text in the view, and the text back, so a numeric input field can be left empty.
 
-> Its former name, `StringToNullableIntValueConverter`, has the direction the wrong way round: the converter goes from `int?` to `string`. The former name still works, marked `[Obsolete]`, and converts the same way.
+> Its former name, `StringToNullableIntValueConverter`, had the direction the wrong way round: the converter goes from `int?` to `string`. The former name is removed; XAML that used it uses `NullableIntToStringValueConverter` instead, which converts the same way.
 
 **WPF:**
 
