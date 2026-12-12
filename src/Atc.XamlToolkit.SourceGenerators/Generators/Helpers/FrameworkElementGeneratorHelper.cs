@@ -82,6 +82,7 @@ internal static class FrameworkElementGeneratorHelper
     /// Extracts the semantic target for code generation (transform phase).
     /// </summary>
     /// <param name="context">The generator syntax context.</param>
+    /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
     /// <returns>A <see cref="FrameworkElementToGenerate"/> object if valid; otherwise, null.</returns>
     /// <remarks>
     /// Uses <c>HasAnythingAroundFrameworkElement</c> to ensure the element inherits from a valid
@@ -99,10 +100,11 @@ internal static class FrameworkElementGeneratorHelper
     /// </remarks>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static FrameworkElementToGenerate? GetSemanticTarget(
-        GeneratorSyntaxContext context)
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var classDeclarationSyntax = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax);
+        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken);
 
         if (classSymbol is null)
         {
@@ -114,6 +116,8 @@ internal static class FrameworkElementGeneratorHelper
         {
             return null;
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         // A property template only declares members for other classes; it gets no code itself.
         if (PropertyTemplateInspector.IsTemplate(classSymbol) ||
@@ -138,7 +142,7 @@ internal static class FrameworkElementGeneratorHelper
         var ignoredTemplateOptions = new List<IgnoredOptionToReport>();
         var templateMembers = PropertyTemplateInspector.GetTemplateMembers(classSymbol, unusableTemplates, documentationValues, ignoredTemplateOptions);
 
-        var result = FrameworkElementInspector.Inspect(context.SemanticModel.Compilation, xamlPlatform, classSymbol, templateMembers);
+        var result = FrameworkElementInspector.Inspect(context.SemanticModel.Compilation, xamlPlatform, classSymbol, templateMembers, cancellationToken);
 
         if (result.FoundAnythingToGenerate)
         {
@@ -192,6 +196,8 @@ internal static class FrameworkElementGeneratorHelper
             allRelayCommands.Clear();
             duplicateCommands.Clear();
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         var defaultStyleKey = GetDefaultStyleKey(xamlPlatform, classSymbol);
         var templateParts = TemplatePartInspector.Inspect(classSymbol);

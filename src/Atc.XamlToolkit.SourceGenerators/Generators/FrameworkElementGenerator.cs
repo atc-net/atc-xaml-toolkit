@@ -21,7 +21,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
 
         var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
             predicate: static (syntaxNode, _) => FrameworkElementGeneratorHelper.IsSyntaxTarget(syntaxNode),
-            transform: static (context, _) => FrameworkElementGeneratorHelper.GetSemanticTarget(context),
+            transform: static (context, cancellationToken) => FrameworkElementGeneratorHelper.GetSemanticTarget(context, cancellationToken),
             targetTrackingName: "FrameworkElementGenerator.SemanticTarget",
             deduplicatedTrackingName: "FrameworkElementGenerator.Deduplicated",
             getHintName: static vm => vm.HintNameOrDefault,

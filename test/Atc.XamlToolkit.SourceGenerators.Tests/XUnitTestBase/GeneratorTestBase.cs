@@ -589,7 +589,7 @@ public abstract class GeneratorTestBase
     // The compilation of a consumer project of the platform the input selects: the toolkit's attributes
     // resolve, as in a consumer's build. Every source has a path of its own, so a diagnostic finds its tree,
     // and the global usings come last, so the index of a source is its index in the compilation.
-    private static Compilation CreateCompilation(params string[] sources)
+    internal static Compilation CreateCompilation(params string[] sources)
     {
         var platform = TestPlatformReferences.Detect(sources);
 

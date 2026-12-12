@@ -7,8 +7,11 @@ internal static class ObservableDtoViewModelInspector
     internal static ObservableDtoViewModelInspectorResult Inspect(
         Compilation compilation,
         INamedTypeSymbol viewModelClassSymbol,
-        bool inheritFromViewModel)
+        bool inheritFromViewModel,
+        CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var attribute = viewModelClassSymbol
             .GetAttributes()
             .FirstOrDefault(attr => attr.GetToolkitAttributeName()
@@ -91,7 +94,8 @@ internal static class ObservableDtoViewModelInspector
         var viewModelInspectorResult = ViewModelInspector.Inspect(
             compilation,
             viewModelClassSymbol,
-            inheritFromViewModel);
+            inheritFromViewModel,
+            cancellationToken);
 
         ObservableDtoViewModelInspectorHelper.RemoveMembersWithTakenNames(
             viewModelClassSymbol,

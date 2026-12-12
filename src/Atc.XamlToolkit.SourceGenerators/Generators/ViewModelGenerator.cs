@@ -23,7 +23,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
 
         var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
             predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
-            transform: static (context, _) => ViewModelGeneratorHelper.GetSemanticTarget(context),
+            transform: static (context, cancellationToken) => ViewModelGeneratorHelper.GetSemanticTarget(context, cancellationToken),
             targetTrackingName: "ViewModelGenerator.SemanticTarget",
             deduplicatedTrackingName: "ViewModelGenerator.Deduplicated",
             getHintName: static vm => vm.HintNameOrDefault,
@@ -45,7 +45,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         // [ObservableProperty] on the same class.
         var inpcTargets = context.SyntaxProvider.CreateOnePerClass(
             predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsINotifyPropertyChangedTarget(syntaxNode),
-            transform: static (context, _) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(context),
+            transform: static (context, cancellationToken) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(context, cancellationToken),
             targetTrackingName: "ViewModelGenerator.INotifyPropertyChangedTarget",
             deduplicatedTrackingName: "ViewModelGenerator.INotifyPropertyChangedDeduplicated",
             getHintName: static target => target.HintNameOrDefault,
