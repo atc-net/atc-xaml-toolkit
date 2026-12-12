@@ -119,9 +119,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -166,9 +168,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         _name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -251,9 +255,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(MyName));
+                        OnPropertyChanged(MyNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs MyNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(MyName));
             }
 
             #nullable disable
@@ -298,9 +304,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -346,9 +354,11 @@ public sealed partial class ViewModelGeneratorTests
 
                         name = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -471,8 +481,8 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
-                        RaisePropertyChanged(nameof(FullName));
+                        OnPropertyChanged(FirstNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
                     }
                 }
 
@@ -487,11 +497,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         lastName = value;
-                        RaisePropertyChanged(nameof(LastName));
-                        RaisePropertyChanged(nameof(FullName));
-                        RaisePropertyChanged(nameof(Age));
-                        RaisePropertyChanged(nameof(Email));
-                        RaisePropertyChanged(nameof(TheProperty));
+                        OnPropertyChanged(LastNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
+                        OnPropertyChanged(AgeChangedArgs);
+                        OnPropertyChanged(EmailChangedArgs);
+                        OnPropertyChanged(ThePropertyChangedArgs);
                     }
                 }
 
@@ -506,7 +516,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         age = value;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
@@ -521,7 +531,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         email = value;
-                        RaisePropertyChanged(nameof(Email));
+                        OnPropertyChanged(EmailChangedArgs);
                     }
                 }
 
@@ -536,11 +546,18 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         myTestProperty = value;
-                        RaisePropertyChanged(nameof(TheProperty));
-                        RaisePropertyChanged(nameof(FullName));
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(ThePropertyChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs EmailChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Email));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FullNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FullName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs ThePropertyChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(TheProperty));
             }
 
             #nullable disable
@@ -586,13 +603,19 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         names = value;
-                        RaisePropertyChanged(nameof(Names));
-                        RaisePropertyChanged(nameof(IsReady1));
-                        RaisePropertyChanged(nameof(IsReady2));
-                        RaisePropertyChanged(nameof(IsReady3));
-                        RaisePropertyChanged(nameof(IsReady4));
+                        OnPropertyChanged(NamesChangedArgs);
+                        OnPropertyChanged(IsReady1ChangedArgs);
+                        OnPropertyChanged(IsReady2ChangedArgs);
+                        OnPropertyChanged(IsReady3ChangedArgs);
+                        OnPropertyChanged(IsReady4ChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs IsReady1ChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(IsReady1));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs IsReady2ChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(IsReady2));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs IsReady3ChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(IsReady3));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs IsReady4ChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(IsReady4));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NamesChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Names));
             }
 
             #nullable disable
@@ -638,10 +661,12 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                         SaveCommand.RaiseCanExecuteChanged();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -687,11 +712,13 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                         SaveCommand.RaiseCanExecuteChanged();
                         SubmitCommand.RaiseCanExecuteChanged();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -737,11 +764,13 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                         SaveCommand.RaiseCanExecuteChanged();
                         SubmitCommand.RaiseCanExecuteChanged();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -787,11 +816,14 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
-                        RaisePropertyChanged(nameof(FullName));
+                        OnPropertyChanged(FirstNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
                         SaveCommand.RaiseCanExecuteChanged();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FullNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FullName));
             }
 
             #nullable disable
@@ -837,10 +869,12 @@ public sealed partial class ViewModelGeneratorTests
 
                         var oldValue = name;
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                         Broadcast(nameof(Name), oldValue, value);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -887,9 +921,11 @@ public sealed partial class ViewModelGeneratorTests
                         EntrySelected?.Invoke(this, selectedEntry);
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -936,9 +972,11 @@ public sealed partial class ViewModelGeneratorTests
                         DoStuff();
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -994,7 +1032,7 @@ public sealed partial class ViewModelGeneratorTests
                             : $"?Last updated: {DateTime.Now}";
 
                         state = value;
-                        RaisePropertyChanged(nameof(State));
+                        OnPropertyChanged(StateChangedArgs);
                     }
                 }
 
@@ -1009,9 +1047,12 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         toolTip = value;
-                        RaisePropertyChanged(nameof(ToolTip));
+                        OnPropertyChanged(ToolTipChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs StateChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(State));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs ToolTipChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(ToolTip));
             }
 
             #nullable disable
@@ -1056,11 +1097,13 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
 
                         EntrySelected?.Invoke(this, selectedEntry);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -1105,11 +1148,13 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
 
                         DoStuff();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -1161,7 +1206,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         state = value;
-                        RaisePropertyChanged(nameof(State));
+                        OnPropertyChanged(StateChangedArgs);
 
                         ToolTip = state == OnOffType.None
                              ? "?Unknown state"
@@ -1180,9 +1225,12 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         toolTip = value;
-                        RaisePropertyChanged(nameof(ToolTip));
+                        OnPropertyChanged(ToolTipChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs StateChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(State));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs ToolTipChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(ToolTip));
             }
 
             #nullable disable
@@ -1229,12 +1277,14 @@ public sealed partial class ViewModelGeneratorTests
                         DoStuffA();
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
 
                         EntrySelected?.Invoke(this, selectedEntry);
                         DoStuffB();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -1281,11 +1331,13 @@ public sealed partial class ViewModelGeneratorTests
                         DoStuffA();
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
 
                         DoStuffB();
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -1340,9 +1392,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -1405,9 +1459,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -1452,9 +1508,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         items = value;
-                        RaisePropertyChanged(nameof(Items));
+                        OnPropertyChanged(ItemsChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs ItemsChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Items));
             }
 
             #nullable disable
@@ -1499,9 +1557,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         grouped = value;
-                        RaisePropertyChanged(nameof(Grouped));
+                        OnPropertyChanged(GroupedChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs GroupedChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Grouped));
             }
 
             #nullable disable
@@ -1546,9 +1606,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         maybeItems = value;
-                        RaisePropertyChanged(nameof(MaybeItems));
+                        OnPropertyChanged(MaybeItemsChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs MaybeItemsChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(MaybeItems));
             }
 
             #nullable disable
@@ -1595,9 +1657,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable

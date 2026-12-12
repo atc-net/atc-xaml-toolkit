@@ -55,7 +55,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -71,7 +71,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -87,12 +87,16 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -151,7 +155,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { FirstName = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -167,7 +171,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { LastName = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -183,12 +187,16 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { Age = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -249,7 +257,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { FirstName = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -265,7 +273,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { LastName = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -281,12 +289,16 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -347,7 +359,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { FirstName = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -363,7 +375,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto = dto with { LastName = value };
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -371,6 +383,9 @@ public sealed partial class ViewModelGeneratorTests
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -436,7 +451,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -452,7 +467,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -468,12 +483,16 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => dto?.ToString() ?? base.ToString() ?? string.Empty;
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -535,7 +554,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.FirstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -550,7 +569,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.LastName = value;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -565,12 +584,16 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         dto.Age = value;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -638,7 +661,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -654,7 +677,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -670,7 +693,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
@@ -679,6 +702,10 @@ public sealed partial class ViewModelGeneratorTests
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -746,7 +773,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -762,7 +789,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -771,6 +798,9 @@ public sealed partial class ViewModelGeneratorTests
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -838,7 +868,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -854,7 +884,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -870,12 +900,16 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -956,7 +990,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -975,7 +1009,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -993,12 +1027,16 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -1091,7 +1129,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -1110,7 +1148,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
 
@@ -1128,7 +1166,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
@@ -1144,12 +1182,17 @@ public sealed partial class ViewModelGeneratorTests
 
                         halloName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(HalloName));
+                        OnPropertyChanged(HalloNameChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}, {nameof(HalloName)}: {HalloName}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs HalloNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(HalloName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -1245,8 +1288,8 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
-                        RaisePropertyChanged(nameof(FullName));
+                        OnPropertyChanged(FirstNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
                     }
                 }
 
@@ -1265,8 +1308,8 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
-                        RaisePropertyChanged(nameof(FullName));
+                        OnPropertyChanged(LastNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
                     }
                 }
 
@@ -1284,7 +1327,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
@@ -1300,12 +1343,18 @@ public sealed partial class ViewModelGeneratorTests
 
                         halloName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(HalloName));
+                        OnPropertyChanged(HalloNameChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}, {nameof(HalloName)}: {HalloName}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FullNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FullName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs HalloNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(HalloName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -1413,8 +1462,8 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.FirstName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(FirstName));
-                        RaisePropertyChanged(nameof(FullName));
+                        OnPropertyChanged(FirstNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
                     }
                 }
 
@@ -1437,8 +1486,8 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.LastName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(LastName));
-                        RaisePropertyChanged(nameof(FullName));
+                        OnPropertyChanged(LastNameChangedArgs);
+                        OnPropertyChanged(FullNameChangedArgs);
                     }
                 }
 
@@ -1456,7 +1505,7 @@ public sealed partial class ViewModelGeneratorTests
 
                         dto.Age = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(Age));
+                        OnPropertyChanged(AgeChangedArgs);
                     }
                 }
 
@@ -1472,12 +1521,18 @@ public sealed partial class ViewModelGeneratorTests
 
                         halloName = value;
                         IsDirty = true;
-                        RaisePropertyChanged(nameof(HalloName));
+                        OnPropertyChanged(HalloNameChangedArgs);
                     }
                 }
 
                 public override string ToString()
                     => $"{nameof(FirstName)}: {FirstName}, {nameof(LastName)}: {LastName}, {nameof(Age)}: {Age}, {nameof(HalloName)}: {HalloName}";
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs AgeChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Age));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FullNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FullName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs HalloNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(HalloName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable
@@ -1513,7 +1568,7 @@ public sealed partial class ViewModelGeneratorTests
 
         var generatedCode = Assert.Single(RunGenerator<ObservableDtoViewModelGenerator>(inputCode).GeneratorResult.GeneratedSources).SourceText.ToString();
 
-        Assert.Contains("RaisePropertyChanged(nameof(GreetingWord));", generatedCode, StringComparison.Ordinal);
-        Assert.Contains("RaisePropertyChanged(nameof(Greeting));", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("OnPropertyChanged(GreetingWordChangedArgs);", generatedCode, StringComparison.Ordinal);
+        Assert.Contains("OnPropertyChanged(GreetingChangedArgs);", generatedCode, StringComparison.Ordinal);
     }
 }

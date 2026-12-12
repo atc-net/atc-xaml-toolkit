@@ -37,9 +37,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable

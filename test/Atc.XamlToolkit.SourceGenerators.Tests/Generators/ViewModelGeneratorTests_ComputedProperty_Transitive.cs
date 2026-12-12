@@ -44,9 +44,9 @@ public sealed class ViewModelGeneratorTests_ComputedProperty_Transitive : Genera
             .ToString();
 
         // FirstName and LastName each notify FullName, Greeting and Banner; Age only notifies Banner.
-        Assert.Equal(2, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(FullName));"));
-        Assert.Equal(2, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(Greeting));"));
-        Assert.Equal(3, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(Banner));"));
+        Assert.Equal(2, CountOccurrences(generatedCode, "OnPropertyChanged(FullNameChangedArgs);"));
+        Assert.Equal(2, CountOccurrences(generatedCode, "OnPropertyChanged(GreetingChangedArgs);"));
+        Assert.Equal(3, CountOccurrences(generatedCode, "OnPropertyChanged(BannerChangedArgs);"));
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public sealed class ViewModelGeneratorTests_ComputedProperty_Transitive : Genera
             .SourceText
             .ToString();
 
-        Assert.Equal(1, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(First));"));
-        Assert.Equal(1, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(Second));"));
+        Assert.Equal(1, CountOccurrences(generatedCode, "OnPropertyChanged(FirstChangedArgs);"));
+        Assert.Equal(1, CountOccurrences(generatedCode, "OnPropertyChanged(SecondChangedArgs);"));
     }
 
     [Fact]
@@ -110,8 +110,8 @@ public sealed class ViewModelGeneratorTests_ComputedProperty_Transitive : Genera
             .SourceText
             .ToString();
 
-        Assert.Equal(1, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(Display));"));
-        Assert.Equal(1, CountOccurrences(generatedCode, "RaisePropertyChanged(nameof(Title));"));
+        Assert.Equal(1, CountOccurrences(generatedCode, "OnPropertyChanged(DisplayChangedArgs);"));
+        Assert.Equal(1, CountOccurrences(generatedCode, "OnPropertyChanged(TitleChangedArgs);"));
     }
 
     private static int CountOccurrences(

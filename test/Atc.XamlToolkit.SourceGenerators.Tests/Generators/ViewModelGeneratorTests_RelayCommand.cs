@@ -1045,9 +1045,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         canSave = value;
-                        RaisePropertyChanged(nameof(CanSave));
+                        OnPropertyChanged(CanSaveChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs CanSaveChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(CanSave));
             }
 
             #nullable disable
@@ -1103,9 +1105,11 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         canSave = value;
-                        RaisePropertyChanged(nameof(MyCanSave));
+                        OnPropertyChanged(MyCanSaveChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs MyCanSaveChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(MyCanSave));
             }
 
             #nullable disable

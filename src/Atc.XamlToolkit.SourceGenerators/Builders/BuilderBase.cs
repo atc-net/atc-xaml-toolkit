@@ -8,6 +8,9 @@ internal abstract class BuilderBase
     private static readonly string[] IndentCache = CreateIndentCache();
 
     private readonly StringBuilder sb = new();
+
+    // The raised property names by field name (without a leading '@'), with the name as written for nameof.
+    private readonly SortedDictionary<string, string> cachedArgsNames = new(StringComparer.Ordinal);
     private string indent = string.Empty;
     private bool wasLastCallAppendLine = true;
     private bool isFirstMember = true;
@@ -17,6 +20,93 @@ internal abstract class BuilderBase
     public int IndentLevel { get; private set; }
 
     public XamlPlatform XamlPlatform { get; set; } = XamlPlatform.Wpf;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a raise of a known property name uses a cached
+    /// <c>PropertyChangedEventArgs</c> field, as <see cref="AppendPropertyChangedRaise"/> does.
+    /// </summary>
+    public bool RaiseWithCachedArgs { get; set; }
+
+    /// <summary>
+    /// Appends the statement that raises <c>PropertyChanged</c> for a name: <c>OnPropertyChanged(&lt;Name&gt;ChangedArgs);</c>
+    /// with cached event args, or <c>&lt;methodName&gt;(&lt;nameofExpression&gt;);</c> by name, as before, when the class does not
+    /// use cached args or the name is not a plain identifier.
+    /// </summary>
+    /// <param name="nameofExpression">The <c>nameof(...)</c> expression of the property.</param>
+    /// <param name="methodName">The by-name method to call without cached args.</param>
+    /// <param name="raisesByName">True to raise by name whatever the class uses: the property is <c>[Obsolete]</c>, which
+    /// only its own setter may name without a diagnostic, and the args field is outside it.</param>
+    public void AppendPropertyChangedRaise(
+        string nameofExpression,
+        string methodName,
+        bool raisesByName = false)
+    {
+        if (RaiseWithCachedArgs &&
+            !raisesByName &&
+            TryGetPlainIdentifier(nameofExpression, out var name, out var nameAsWritten))
+        {
+            cachedArgsNames[name] = nameAsWritten;
+            AppendLine($"{NameConstants.OnPropertyChanged}({name}ChangedArgs);");
+            return;
+        }
+
+        AppendLine($"{methodName}({nameofExpression});");
+    }
+
+    // nameof(Name) or nameof(@Name) with a plain identifier inside; name has no leading '@', nameAsWritten keeps it.
+    private static bool TryGetPlainIdentifier(
+        string nameofExpression,
+        out string name,
+        out string nameAsWritten)
+    {
+        name = string.Empty;
+        nameAsWritten = string.Empty;
+
+        const string prefix = "nameof(";
+        if (!nameofExpression.StartsWith(prefix, StringComparison.Ordinal) ||
+            !nameofExpression.EndsWith(")", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var written = nameofExpression.Substring(prefix.Length, nameofExpression.Length - prefix.Length - 1).Trim();
+        var content = written.StartsWith("@", StringComparison.Ordinal)
+            ? written.Substring(1)
+            : written;
+
+        if (content.Length == 0 ||
+            !(char.IsLetter(content[0]) || content[0] == '_'))
+        {
+            return false;
+        }
+
+        foreach (var c in content)
+        {
+            if (!char.IsLetterOrDigit(c) && c != '_')
+            {
+                return false;
+            }
+        }
+
+        name = content;
+        nameAsWritten = written;
+        return true;
+    }
+
+    private void AppendCachedArgsFields()
+    {
+        if (cachedArgsNames.Count == 0)
+        {
+            return;
+        }
+
+        AppendLine();
+
+        foreach (var pair in cachedArgsNames)
+        {
+            AppendLine($"private static readonly {QualifiedNames.PropertyChangedEventArgs} {pair.Key}ChangedArgs = new {QualifiedNames.PropertyChangedEventArgs}(nameof({pair.Value}));");
+        }
+    }
 
     public string GetUniqueVariableName(string prefix)
         => $"{prefix}{uniqueVarCounter++}";
@@ -211,6 +301,7 @@ internal abstract class BuilderBase
 
     public void GenerateEnd()
     {
+        AppendCachedArgsFields();
         DecreaseIndent();
         AppendLine("}");
 

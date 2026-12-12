@@ -39,8 +39,10 @@ public sealed partial class ViewModelGeneratorTests
 
                 protected virtual void RaiseCultureDependentPropertiesCore()
                 {
-                    RaisePropertyChanged(nameof(Title));
+                    OnPropertyChanged(TitleChangedArgs);
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs TitleChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Title));
             }
 
             #nullable disable
@@ -91,8 +93,10 @@ public sealed partial class ViewModelGeneratorTests
                 protected override void RaiseCultureDependentPropertiesCore()
                 {
                     base.RaiseCultureDependentPropertiesCore();
-                    RaisePropertyChanged(nameof(Extra));
+                    OnPropertyChanged(ExtraChangedArgs);
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs ExtraChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Extra));
             }
 
             #nullable disable
@@ -139,8 +143,10 @@ public sealed partial class ViewModelGeneratorTests
 
                 private void RaiseCultureDependentPropertiesCore()
                 {
-                    RaisePropertyChanged(nameof(Title));
+                    OnPropertyChanged(TitleChangedArgs);
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs TitleChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Title));
             }
 
             #nullable disable
@@ -236,7 +242,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         title = value;
-                        RaisePropertyChanged(nameof(Title));
+                        OnPropertyChanged(TitleChangedArgs);
                     }
                 }
 
@@ -251,7 +257,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
 
                         caption = value;
-                        RaisePropertyChanged(nameof(Heading));
+                        OnPropertyChanged(HeadingChangedArgs);
                     }
                 }
 
@@ -268,9 +274,12 @@ public sealed partial class ViewModelGeneratorTests
 
                 private void RaiseCultureDependentPropertiesCore()
                 {
-                    RaisePropertyChanged(nameof(Title));
-                    RaisePropertyChanged(nameof(Heading));
+                    OnPropertyChanged(TitleChangedArgs);
+                    OnPropertyChanged(HeadingChangedArgs);
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs HeadingChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Heading));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs TitleChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Title));
             }
 
             #nullable disable
@@ -366,6 +375,9 @@ public sealed partial class ViewModelGeneratorTests
 
                 protected void OnPropertyChanged([global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
                     => RaisePropertyChanged(propertyName);
+
+                protected void OnPropertyChanged(global::System.ComponentModel.PropertyChangedEventArgs e)
+                    => PropertyChangedCore?.Invoke(this, e);
 
                 protected bool Set<T>(ref T field, T newValue, [global::System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
                 {

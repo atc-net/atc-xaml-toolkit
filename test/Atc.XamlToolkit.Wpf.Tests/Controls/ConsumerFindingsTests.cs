@@ -65,6 +65,12 @@ public sealed class ConsumerFindingsTests
 
         Assert.Equal([nameof(SealedNotifyingItem.IsChecked), nameof(SealedNotifyingItem.Label)], changed);
         Assert.True(typeof(SealedNotifyingItem).GetMethod("RaisePropertyChanged", AllInstance)!.IsPrivate);
-        Assert.True(typeof(SealedNotifyingItem).GetMethod("OnPropertyChanged", AllInstance)!.IsPrivate);
+        var onPropertyChanged = typeof(SealedNotifyingItem)
+            .GetMethods(AllInstance)
+            .Where(x => x.Name == "OnPropertyChanged")
+            .ToList();
+
+        Assert.Equal(2, onPropertyChanged.Count);
+        Assert.All(onPropertyChanged, x => Assert.True(x.IsPrivate));
     }
 }

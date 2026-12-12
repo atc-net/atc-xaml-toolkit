@@ -637,9 +637,11 @@ public sealed partial class ViewModelGeneratorTests : GeneratorTestBase
 
                         firstName = value;
                         ValidateProperty(value, nameof(FirstName));
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -686,9 +688,11 @@ public sealed partial class ViewModelGeneratorTests : GeneratorTestBase
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
             }
 
             #nullable disable
@@ -807,9 +811,11 @@ public sealed partial class ViewModelGeneratorTests : GeneratorTestBase
                         }
 
                         name = value;
-                        RaisePropertyChanged(nameof(Name));
+                        OnPropertyChanged(NameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs NameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(Name));
             }
 
             #nullable disable
@@ -869,7 +875,7 @@ public sealed partial class ViewModelGeneratorTests : GeneratorTestBase
                         }
 
                         firstName = value;
-                        RaisePropertyChanged(nameof(FirstName));
+                        OnPropertyChanged(FirstNameChangedArgs);
                     }
                 }
 
@@ -884,9 +890,12 @@ public sealed partial class ViewModelGeneratorTests : GeneratorTestBase
                         }
 
                         lastName = value;
-                        RaisePropertyChanged(nameof(LastName));
+                        OnPropertyChanged(LastNameChangedArgs);
                     }
                 }
+
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs FirstNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(FirstName));
+                private static readonly global::System.ComponentModel.PropertyChangedEventArgs LastNameChangedArgs = new global::System.ComponentModel.PropertyChangedEventArgs(nameof(LastName));
             }
 
             #nullable disable

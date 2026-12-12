@@ -26,6 +26,12 @@ internal sealed record ObservableDtoViewModelToGenerate(
     public bool IsDtoValueType { get; init; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether generated code raises <c>PropertyChanged</c> with cached
+    /// <c>PropertyChangedEventArgs</c> fields; false keeps the by-name call of the class.
+    /// </summary>
+    public bool RaiseWithCachedArgs { get; init; }
+
+    /// <summary>
     /// Gets or sets where the <c>[ObservableDtoViewModel]</c> attribute is, for the diagnostics
     /// about the DTO's members. It is only set when there is something to report, so that
     /// moving the class within its file does not change the model.

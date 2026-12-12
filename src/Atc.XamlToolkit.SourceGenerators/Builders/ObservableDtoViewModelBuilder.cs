@@ -146,14 +146,14 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
                     AppendLine("IsDirty = true;");
                 }
 
-                AppendLine($"RaisePropertyChanged(nameof({property.Name}));");
+                AppendPropertyChangedRaise($"nameof({property.Name})", NameConstants.RaisePropertyChanged, property.IsObsolete);
 
                 // Raise property changed for computed properties that depend on this property
                 foreach (var computedProperty in viewModelToGenerate.ComputedProperties)
                 {
                     if (computedProperty.DependentPropertyNames.Contains(property.Name, StringComparer.Ordinal))
                     {
-                        AppendLine($"RaisePropertyChanged(nameof({computedProperty.Name}));");
+                        AppendPropertyChangedRaise($"nameof({computedProperty.Name})", NameConstants.RaisePropertyChanged, property.IsObsolete);
                     }
                 }
 

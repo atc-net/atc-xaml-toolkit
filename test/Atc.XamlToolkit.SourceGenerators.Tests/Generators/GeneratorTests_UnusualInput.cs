@@ -69,7 +69,7 @@ public sealed class GeneratorTests_UnusualInput : GeneratorTestBase
         var generatedSource = GetSourcesGeneratedForAvaloniaConsumer(inputCode)
             .Single(source => source.Contains("partial class Vm", StringComparison.Ordinal));
 
-        generatedSource.Should().Contain("RaisePropertyChanged(nameof(Other));");
+        generatedSource.Should().Contain("OnPropertyChanged(OtherChangedArgs);");
     }
 
     [Theory]

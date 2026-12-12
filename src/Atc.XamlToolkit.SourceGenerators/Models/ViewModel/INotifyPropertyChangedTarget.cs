@@ -50,4 +50,10 @@ internal sealed record INotifyPropertyChangedTarget(
     /// <c>CultureChange</c> when its <c>PropertyChanged</c> event gets its first subscriber.
     /// </summary>
     public bool FollowsCulture { get; init; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the class declares <c>OnPropertyChanged(PropertyChangedEventArgs)</c>
+    /// itself, so the scaffolding has no second one.
+    /// </summary>
+    public bool DeclaresOnPropertyChangedWithArgs { get; init; }
 }
