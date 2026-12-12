@@ -201,8 +201,9 @@ internal static class ComputedPropertyInspector
         // invalidation set in a List<string> per observable property and
         // assign the snapshot back as a new EquatableArray once we know the
         // final shape.
-        foreach (var observableProperty in observableProperties)
+        for (var i = 0; i < observableProperties.Count; i++)
         {
+            var observableProperty = observableProperties[i];
             List<string>? appended = null;
             var existing = observableProperty.PropertyNamesToInvalidate;
 
@@ -231,7 +232,7 @@ internal static class ComputedPropertyInspector
             }
 
             var combined = existing.AsArray().Concat(appended).ToArray();
-            observableProperty.PropertyNamesToInvalidate = new EquatableArray<string>(combined);
+            observableProperties[i] = observableProperty with { PropertyNamesToInvalidate = new EquatableArray<string>(combined) };
         }
     }
 }

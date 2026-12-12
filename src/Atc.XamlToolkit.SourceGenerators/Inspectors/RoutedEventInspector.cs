@@ -197,20 +197,26 @@ internal static class RoutedEventInspector
                 GenerateDocumentation = ResolveGenerateDocumentation(classSymbol, fieldArgumentValues),
             };
 
-        NoteRaiseMethodThatCannotBeGenerated(routedEvent);
-        NoteOptionsWithoutEffect(routedEvent);
+        NoteRaiseMethodThatCannotBeGenerated(ref routedEvent);
+        NoteOptionsWithoutEffect(ref routedEvent);
 
         if (hasUnboundHandlerType)
         {
-            routedEvent.IgnoredOptions = new EquatableArray<IgnoredOption>(
-                routedEvent.IgnoredOptions
-                    .Append(new IgnoredOption(NameConstants.HandlerType, "an unbound generic handler type is only closed in a generic property template with as many type parameters; RoutedEventHandler is used"))
-                    .ToArray());
+            routedEvent = routedEvent with
+            {
+                IgnoredOptions = new EquatableArray<IgnoredOption>(
+                    routedEvent.IgnoredOptions
+                        .Append(new IgnoredOption(NameConstants.HandlerType, "an unbound generic handler type is only closed in a generic property template with as many type parameters; RoutedEventHandler is used"))
+                        .ToArray()),
+            };
         }
 
-        routedEvent.DiagnosticLocation = routedEvent.IgnoredOptions.IsEmpty
-            ? null
-            : DiagnosticLocation.From(fieldPropertyAttribute);
+        routedEvent = routedEvent with
+        {
+            DiagnosticLocation = routedEvent.IgnoredOptions.IsEmpty
+                ? null
+                : DiagnosticLocation.From(fieldPropertyAttribute),
+        };
 
         routedEventToGenerate.Add(routedEvent);
     }
@@ -252,7 +258,7 @@ internal static class RoutedEventInspector
     }
 
     private static void NoteOptionsWithoutEffect(
-        RoutedEventToGenerate routedEvent)
+        ref RoutedEventToGenerate routedEvent)
     {
         var ignoredOptions = new List<IgnoredOption>(routedEvent.IgnoredOptions);
 
@@ -269,7 +275,7 @@ internal static class RoutedEventInspector
 
         if (ignoredOptions.Count != routedEvent.IgnoredOptions.Count)
         {
-            routedEvent.IgnoredOptions = new EquatableArray<IgnoredOption>(ignoredOptions.ToArray());
+            routedEvent = routedEvent with { IgnoredOptions = new EquatableArray<IgnoredOption>(ignoredOptions.ToArray()) };
         }
     }
 
@@ -307,7 +313,7 @@ internal static class RoutedEventInspector
     }
 
     private static void NoteRaiseMethodThatCannotBeGenerated(
-        RoutedEventToGenerate routedEvent)
+        ref RoutedEventToGenerate routedEvent)
     {
         if (!routedEvent.GenerateRaiseMethod || routedEvent.CanGenerateRaiseMethod)
         {
@@ -318,6 +324,6 @@ internal static class RoutedEventInspector
             ? "a static class cannot raise an event; raise it on the element with RaiseEvent"
             : "the event args of the handler type cannot be created without guessing; only RoutedEventHandler, RoutedPropertyChangedEventHandler<T> and EventHandler<TArgs> are supported";
 
-        routedEvent.IgnoredOptions = new EquatableArray<IgnoredOption>([new IgnoredOption(NameConstants.GenerateRaiseMethod, reason)]);
+        routedEvent = routedEvent with { IgnoredOptions = new EquatableArray<IgnoredOption>([new IgnoredOption(NameConstants.GenerateRaiseMethod, reason)]) };
     }
 }

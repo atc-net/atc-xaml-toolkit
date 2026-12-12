@@ -23,30 +23,30 @@ internal sealed record ObservableDtoViewModelToGenerate(
     /// Gets or sets a value indicating whether the DTO is a value type, which the view model
     /// holds in a field that is not readonly.
     /// </summary>
-    public bool IsDtoValueType { get; set; }
+    public bool IsDtoValueType { get; init; }
 
     /// <summary>
     /// Gets or sets where the <c>[ObservableDtoViewModel]</c> attribute is, for the diagnostics
     /// about the DTO's members. It is only set when there is something to report, so that
     /// moving the class within its file does not change the model.
     /// </summary>
-    public DiagnosticLocation? AttributeLocation { get; set; }
+    public DiagnosticLocation? AttributeLocation { get; init; }
 
     /// <summary>
     /// Gets or sets the DTO members the view model does not wrap, reported as <c>AtcXamlToolkit0018</c>.
     /// </summary>
-    public EquatableArray<DtoMemberNotWrapped> MembersNotWrapped { get; set; } = EquatableArray<DtoMemberNotWrapped>.Empty;
+    public EquatableArray<DtoMemberNotWrapped> MembersNotWrapped { get; init; } = EquatableArray<DtoMemberNotWrapped>.Empty;
 
     /// <summary>
     /// Gets or sets the options of the attribute that have no effect, reported as <c>AtcXamlToolkit0013</c>.
     /// </summary>
-    public EquatableArray<DtoIgnoredOption> IgnoredOptions { get; set; } = EquatableArray<DtoIgnoredOption>.Empty;
+    public EquatableArray<DtoIgnoredOption> IgnoredOptions { get; init; } = EquatableArray<DtoIgnoredOption>.Empty;
 
     /// <summary>
     /// Gets or sets the <c>[RelayCommand]</c> methods whose command has the name of one before them,
     /// left out and reported as <c>AtcXamlToolkit0001</c>.
     /// </summary>
-    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
+    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; init; } = EquatableArray<DuplicateCommandToReport>.Empty;
 
     /// <summary>
     /// Gets a value indicating whether there is any diagnostic to report for the class.

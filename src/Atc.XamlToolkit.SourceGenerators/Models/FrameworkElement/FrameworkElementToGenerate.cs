@@ -16,36 +16,36 @@ internal sealed record FrameworkElementToGenerate(
     /// <summary>
     /// Gets or sets what <c>[DefaultStyleKey]</c> on the class asks for; null when the attribute is absent.
     /// </summary>
-    public DefaultStyleKeyToGenerate? DefaultStyleKey { get; set; }
+    public DefaultStyleKeyToGenerate? DefaultStyleKey { get; init; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the class declares a static constructor of its own.
     /// </summary>
-    public bool HasOwnStaticConstructor { get; set; }
+    public bool HasOwnStaticConstructor { get; init; }
 
     /// <summary>
     /// Gets or sets the fields marked with <c>[TemplatePartField]</c>.
     /// </summary>
-    public EquatableArray<TemplatePartToGenerate> TemplatePartsToGenerate { get; set; } = EquatableArray<TemplatePartToGenerate>.Empty;
+    public EquatableArray<TemplatePartToGenerate> TemplatePartsToGenerate { get; init; } = EquatableArray<TemplatePartToGenerate>.Empty;
 
     /// <summary>
     /// Gets or sets the types given to <c>[UseDependencyPropertyTemplate]</c> that cannot be
     /// applied as a property template.
     /// </summary>
-    public EquatableArray<UnusableTemplateToReport> UnusablePropertyTemplates { get; set; } = EquatableArray<UnusableTemplateToReport>.Empty;
+    public EquatableArray<UnusableTemplateToReport> UnusablePropertyTemplates { get; init; } = EquatableArray<UnusableTemplateToReport>.Empty;
 
     /// <summary>
     /// Gets or sets the members that are left out because another member generates the same name.
     /// </summary>
-    public EquatableArray<DuplicateMemberToReport> DuplicateMembers { get; set; } = EquatableArray<DuplicateMemberToReport>.Empty;
+    public EquatableArray<DuplicateMemberToReport> DuplicateMembers { get; init; } = EquatableArray<DuplicateMemberToReport>.Empty;
 
     /// <summary>
     /// Gets or sets each <c>[RelayCommand]</c> after the first that generates a command of the
     /// same name; it is left out and reported as <c>AtcXamlToolkit0001</c>.
     /// </summary>
-    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; set; } = EquatableArray<DuplicateCommandToReport>.Empty;
+    public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; init; } = EquatableArray<DuplicateCommandToReport>.Empty;
 
-    public EquatableArray<IgnoredOptionToReport> IgnoredTemplateOptions { get; set; } = EquatableArray<IgnoredOptionToReport>.Empty;
+    public EquatableArray<IgnoredOptionToReport> IgnoredTemplateOptions { get; init; } = EquatableArray<IgnoredOptionToReport>.Empty;
 
     /// <summary>
     /// Gets a value indicating whether there is any code to emit for the class.

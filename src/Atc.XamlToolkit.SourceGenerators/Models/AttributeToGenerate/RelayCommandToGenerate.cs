@@ -17,25 +17,25 @@ internal sealed record RelayCommandToGenerate(
     bool SupportsCancellation,
     bool GenerateDocumentation)
 {
-    public EquatableArray<string> DocumentationComments { get; set; } = EquatableArray<string>.Empty;
+    public EquatableArray<string> DocumentationComments { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>
     /// Gets or sets the name of the user's method when it returns a <c>ValueTask</c>.
     /// <see cref="MethodName"/> is then the name of a generated adapter method that returns
     /// a <c>Task</c>, because no command constructor accepts a ValueTask-returning method.
     /// </summary>
-    public string? ValueTaskMethodName { get; set; }
+    public string? ValueTaskMethodName { get; init; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the <see cref="CanExecuteName"/> method is called
     /// without arguments, because it has no overload that takes the command's parameters.
     /// </summary>
-    public bool CanExecuteTakesNoParameters { get; set; }
+    public bool CanExecuteTakesNoParameters { get; init; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the method of a command that is not asynchronous
     /// returns a value. The command then calls it from a lambda, because a method group that
     /// returns a value does not convert to the command's <c>Action</c>.
     /// </summary>
-    public bool ReturnsValue { get; set; }
+    public bool ReturnsValue { get; init; }
 }

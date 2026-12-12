@@ -24,5 +24,5 @@ internal sealed record TemplatePartToGenerate(
     /// Gets or sets a value indicating whether the type of the part uses a type parameter
     /// of the class, which cannot be written in the <c>typeof</c> of an attribute.
     /// </summary>
-    public bool UsesTypeParameter { get; set; }
+    public bool UsesTypeParameter { get; init; }
 }

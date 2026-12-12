@@ -19,5 +19,5 @@ internal sealed record DefaultStyleKeyToGenerate(
     /// only set on WPF when that constructor does not call <c>OverrideDefaultStyleKey()</c>, so
     /// that moving the class within its file does not change the model.
     /// </summary>
-    public DiagnosticLocation? OverrideNotCalledLocation { get; set; }
+    public DiagnosticLocation? OverrideNotCalledLocation { get; init; }
 }
