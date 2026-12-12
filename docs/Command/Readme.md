@@ -17,6 +17,19 @@
 
 All four are available on every platform package (WPF / WinUI / Avalonia); their public API is identical. WinUI's async variants additionally marshal `PropertyChanged(IsExecuting)` to the UI thread (see [Platform-specific implementation notes](AsyncCommandCancellation.md#platform-specific-implementation-notes)). When `CanExecute` is read again differs per platform: see [When `CanExecute` is re-read](#when-canexecute-is-re-read).
 
+### The command interfaces
+
+```text
+ICommand
+└── IRelayCommand                      RaiseCanExecuteChanged()
+    ├── IRelayCommand<in T>
+    │   └── IRelayCommandAsync<in T>   ExecuteAsync(T)
+    └── IRelayCommandAsync             IsExecuting, ExecuteAsync(object?), Cancel(), Dispose()
+        └── IRelayCommandAsync<in T>
+```
+
+So a `List<IRelayCommand>` holds every command, and an `IRelayCommandAsync` every async command, generic or not. Through `IRelayCommandAsync`, a generic command converts the parameter of `ExecuteAsync(object?)` the way `Execute` does, and throws when it cannot: `ArgumentException` for a value of another type, `FormatException` or `OverflowException` for text that is not a value of the type. `T` is contravariant: a command for `object` can be used where an `IRelayCommand<string>` is expected.
+
 ## Quick recipes
 
 ### Sync command with `CanExecute`
