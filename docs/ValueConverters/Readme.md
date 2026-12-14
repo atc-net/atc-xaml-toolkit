@@ -99,7 +99,7 @@ A value a converter cannot take, such as a `bool?` that is `null` for a `bool` c
 - `Convert` returns the platform's unset value (`DependencyProperty.UnsetValue`; on Avalonia `AvaloniaProperty.UnsetValue`). The binding then shows its `FallbackValue`, or the property's default without one.
 - `ConvertBack` of a two-way converter leaves the source as it is. WPF and WinUI get `DependencyProperty.UnsetValue`, and Avalonia gets `BindingOperations.DoNothing`: for the unset value, Avalonia would set the source to its default.
 - WinUI `x:Bind` casts what a converter returns to the property's type, so there the unset value fails with `InvalidCastException`. When the source can be `null`, use `{Binding}` with a `FallbackValue`, or give `x:Bind` a value of the converter's type.
-- The one-way converters' `ConvertBack` throws `NotSupportedException`, and an invalid `BoolToWidthValueConverter` parameter still throws.
+- The one-way converters' `ConvertBack` throws `NotSupportedException`. On WPF, a `BoolToWidthValueConverter` parameter that is not a length throws too (see below).
 - The multi-value converters return the unset value when a child binding has no value yet. Another value of the wrong type throws `UnexpectedTypeException`.
 
 ---
@@ -116,6 +116,8 @@ A value a converter cannot take, such as a `bool?` that is `null` for a `bool` c
 | Bool[] → Visibility       | `MultiBoolToVisibilityVisibleValueConverter`            | bool[] → Visibility (Avalonia: bool)    | All True → Visible (AND)<br/>One True → Visible (OR)  | `x:Bind` `And(a, b)` / `Or(a, b)` (2 to 4 values)    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
 
 `BoolToWidthValueConverter` reads the width from the `ConverterParameter`. No parameter, or `Auto`, gives `NaN`, which is `Auto` for a `Width`. WPF reads the parameter with its `LengthConverter`, so units such as `1in` work there too. WinUI and Avalonia read a plain number (invariant culture).
+
+A parameter the converter cannot read is a mistake in the XAML. WPF throws `FormatException` for it, so the mistake shows: not when the window opens, but the first time the value is `true`, as `false` gives 0 without reading the parameter. WinUI and Avalonia return 0 instead, which hides the element, and they do so for a width with a unit, such as `1in`, too.
 
 ### Multi-value converters: AND or OR
 

@@ -47,6 +47,16 @@ public sealed class BoolToWidthValueConverterTests
         }
     }
 
+    // Only a plain number is read here; units such as 1in are WPF only.
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("1in")]
+    [InlineData("10 px")]
+    public void Convert_ParameterThatIsNotANumber_ReturnsZero(string parameter)
+        => Assert.Equal(
+            0d,
+            converter.Convert(value: true, targetType: null!, parameter, culture: null!));
+
     [Fact]
     public void ConvertBack_Should_Throw_Exception()
     {
