@@ -5,7 +5,7 @@ namespace Avalonia.Threading;
 /// Provides extension methods for the <see cref="Dispatcher"/> class to invoke actions based on thread access requirements.
 /// </summary>
 /// <remarks>
-/// Avalonia's <see cref="DispatcherPriority"/> is a struct (not an enum) in 11.x, so it cannot
+/// Avalonia's <see cref="DispatcherPriority"/> is a struct, not an enum, so it cannot
 /// appear as a default parameter value. The no-priority overloads default to
 /// <see cref="DispatcherPriority.Default"/>, matching WPF / WinUI's <c>Normal</c> default.
 /// </remarks>
