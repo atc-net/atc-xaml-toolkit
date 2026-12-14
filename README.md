@@ -56,7 +56,7 @@ This is a base library for building WPF, WinUI, or Avalonia applications with th
 - **ViewModelBase** - Base class with INotifyPropertyChanged + Data-Annotations validation
 - **[ObservableValidator](docs/Mvvm/Readme.md#-form-validation-with-data-annotations)** - `INotifyDataErrorInfo` with Data-Annotations validation; `ViewModelBase` derives from it
 - **[MainWindowViewModelBase](docs/Mvvm/Readme.md#-mainwindowviewmodelbase)** - Main-window lifecycle (Loaded / Closing / KeyDown / KeyUp), F11 fullscreen toggle, `ApplicationExitCommand`
-- **[ViewModelDialogBase](docs/Mvvm/Readme.md#-closing-a-dialog-from-its-view-model)** - Dialog-specific ViewModels that close their own window (`RequestClose`, WPF `WindowCloser`)
+- **[ViewModelDialogBase](docs/Mvvm/Readme.md#-closing-a-dialog-from-its-view-model)** - Dialog-specific ViewModels that close their own window (`RequestClose`, `WindowCloser`)
 - **ObservableObject** - Lightweight observable pattern
 - **[`[INotifyPropertyChanged]`](docs/Mvvm/Readme.md#-inpc-on-plain-classes-with-inotifypropertychanged)** - Change notification on a class that cannot derive from `ObservableObject`
 - **[CultureChange](docs/Mvvm/Readme.md#-texts-that-follow-a-language-switch)** - Texts that follow a language or format switch: `[NotifyOnCultureChange]` and one call to `CultureChange.NotifyChanged()`
@@ -438,7 +438,7 @@ Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual St
 | `ObservableValidator` | `INotifyDataErrorInfo` with Data-Annotations validation | Atc.XamlToolkit |
 | `MainWindowViewModelBase` | Main window lifecycle management | Atc.XamlToolkit.Wpf/WinUI/Avalonia |
 | `ViewModelDialogBase` | Dialog-specific ViewModels | Atc.XamlToolkit |
-| `WindowCloser` | Closes a window when its `ViewModelDialogBase` asks for it | Atc.XamlToolkit.Wpf |
+| `WindowCloser` | Closes a window when its `ViewModelDialogBase` asks for it | Atc.XamlToolkit.Wpf/WinUI/Avalonia |
 | `ObservableObject` | Lightweight observable pattern | Atc.XamlToolkit |
 | `WeakPropertyChangedListener`, `WeakCollectionChangedListener`, `WeakEventListener<TSubscriber, TEventArgs>` | Listen to events without keeping the listener alive | Atc.XamlToolkit |
 | `PropertyMetadataDescriptor` | Reads the property metadata attributes | Atc.XamlToolkit |

@@ -1,0 +1,27 @@
+<UserControl
+    x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Mvvm.DialogClosing.DialogClosingView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="300"
+    d:DesignWidth="700"
+    mc:Ignorable="d">
+
+    <StackPanel Margin="10" Spacing="10">
+        <TextBlock
+            FontSize="18"
+            FontWeight="SemiBold"
+            Text="Closing a dialog from its view model" />
+        <TextBlock
+            Opacity="0.7"
+            Text="The dialog's view model derives from ViewModelDialogBase and calls RequestClose. WindowCloser.Source on the dialog window closes it with the request's result, which ShowDialog returns. 'OK in 2 seconds' asks from a background thread."
+            TextWrapping="Wrap" />
+        <Button
+            HorizontalAlignment="Left"
+            Click="OnOpenDialogClick"
+            Content="Open dialog" />
+        <TextBlock x:Name="ResultText" Text="No result yet." />
+    </StackPanel>
+
+</UserControl>
