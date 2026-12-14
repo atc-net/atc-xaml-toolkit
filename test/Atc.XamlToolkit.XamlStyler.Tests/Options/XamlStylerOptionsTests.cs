@@ -159,4 +159,15 @@ public sealed class XamlStylerOptionsTests
         // Assert
         clone.LineEnding.Should().Be(LineEnding.LF);
     }
+
+    [Fact]
+    public void Parse_SettingWrittenWithItsCSharpName_IsRead()
+    {
+        // Act
+        var options = XamlStylerOptions.Parse("""{ "ThicknessStyle": 0, "AttributesTolerance": 5 }""");
+
+        // Assert
+        options.ThicknessStyle.Should().Be(ThicknessStyle.None);
+        options.AttributesTolerance.Should().Be(5);
+    }
 }

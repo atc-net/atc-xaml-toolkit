@@ -37,6 +37,17 @@ public sealed class XamlStylerSettings
     public string? ConfigFileError { get; init; }
 
     /// <summary>
+    /// Gets notes on the <c>Settings.XamlStyler</c> file that did not stop the formatting: keys that are not a
+    /// setting, which are ignored, and settings written with the name of their C# property, such as
+    /// <c>ThicknessStyle</c> for <c>ThicknessSeparator</c>, which are used. Empty when there is nothing to note.
+    /// </summary>
+    /// <remarks>
+    /// The notes are about the file, not about one XAML file, so a tool that formats many files reports them
+    /// once for each <see cref="ConfigFilePath"/>.
+    /// </remarks>
+    public IReadOnlyList<string> ConfigFileWarnings { get; init; } = Array.Empty<string>();
+
+    /// <summary>
     /// Gets what happens with the line break at the end of the file.
     /// </summary>
     public FinalNewlineHandling FinalNewline { get; init; } = FinalNewlineHandling.Preserve;

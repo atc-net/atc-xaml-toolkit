@@ -135,4 +135,17 @@ internal static class StringExtensions
         this string source,
         string value) =>
         source.IndexOf(value, StringComparison.Ordinal) >= 0;
+
+    /// <summary>
+    /// Checks if a string contains the specified substring, ignoring case (ordinal comparison).
+    /// Works on both netstandard2.0 and net10.0.
+    /// </summary>
+    /// <param name="source">The source string.</param>
+    /// <param name="value">The substring to find.</param>
+    /// <returns>True if the substring was found.</returns>
+    [SuppressMessage("Globalization", "CA2249:Consider using String.Contains instead of String.IndexOf", Justification = "Cross-target helper; Contains(string, StringComparison) not available on netstandard2.0.")]
+    internal static bool ContainsOrdinalIgnoreCase(
+        this string source,
+        string value) =>
+        source.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
 }

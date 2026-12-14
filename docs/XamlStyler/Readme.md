@@ -140,6 +140,8 @@ The search starts in the file's folder and goes up. It stops at the first folder
 
 When a `Settings.XamlStyler` is not valid, or a `Settings.XamlStyler` or `.editorconfig` cannot be read (another program holds it, no access, a section pattern that is not valid), `settings.ConfigFileError` says why. Every file it applies to gets an `Error` result instead of being formatted with the wrong settings. An `.editorconfig` that could not be read is read again for the next file.
 
+Notes on a `Settings.XamlStyler` that do not stop the formatting are in `settings.ConfigFileWarnings`: a key that is not a setting, and a setting written with its C# property name (see [Options](#options)). They are about the settings file, not about one XAML file, so a tool that formats many files reports them once for each `settings.ConfigFilePath`.
+
 ### Create a Settings.XamlStyler
 
 `XamlStylerConfigFile.CreateJson(options)` returns the JSON of a `Settings.XamlStyler` with every setting, under the key names the Visual Studio extension reads. An unset `IndentWithTabs` is written as `false`.
@@ -159,8 +161,8 @@ The file then sets `IndentSize` and `IndentWithTabs`, so `.editorconfig` no long
 
 `XamlStylerOptions`, in the `Atc.XamlToolkit.XamlStyler.Options` namespace, holds the settings. In a `Settings.XamlStyler`:
 
-- Keys are matched without regard to case. A key the engine does not know is ignored, without a warning.
-- Four keys differ from the property names: `NewlineExemptionElements`, `SeparateByGroups`, `ThicknessSeparator` and `CommentPadding`. A property name used as a key, such as `"ThicknessStyle"`, is ignored.
+- Keys are matched without regard to case. A key that is not a setting is ignored, and `settings.ConfigFileWarnings` names it. `FormatOnSave`, `SaveAndCloseOnFormat` and `SearchToDriveRoot`, which the Visual Studio extension reads, are ignored without a warning.
+- Four keys differ from the property names: `NewlineExemptionElements`, `SeparateByGroups`, `ThicknessSeparator` and `CommentPadding`. The property name, such as `"ThicknessStyle"`, is read too, with a warning in `settings.ConfigFileWarnings`, because the Visual Studio extension knows only the key. When a file has both, the key wins.
 - Enum values must be numbers, for example `"ReorderVSM": 1`. A name, such as `"First"`, makes the file invalid: `settings.ConfigFileError` says why, and `XamlStylerOptions.Parse` throws `JsonException`.
 - Comments and trailing commas are allowed.
 - A key that is left out keeps its default. An empty file (`{}`) gives the same options as `new XamlStylerOptions()`.
