@@ -15,7 +15,6 @@ public sealed class XamlStylerService
     private readonly DocumentManipulationService documentManipulationService;
     private readonly IXamlStylerOptions options;
     private readonly XamlLanguageOptions xamlLanguageOptions;
-    private readonly XmlEscapingService xmlEscapingService;
     private Dictionary<XmlNodeType, IDocumentProcessor>? documentProcessors;
     private AttributeOrderRules? attributeOrderRules;
     private string[]? attributeOrderRulesSource;
@@ -34,7 +33,6 @@ public sealed class XamlStylerService
             throw new ArgumentNullException(nameof(options));
         }
 
-        xmlEscapingService = new XmlEscapingService();
         documentManipulationService = new DocumentManipulationService(options);
         this.options = options;
         this.xamlLanguageOptions = xamlLanguageOptions ?? new XamlLanguageOptions();
@@ -52,7 +50,7 @@ public sealed class XamlStylerService
             return xamlSource;
         }
 
-        var escapedDocument = xmlEscapingService.EscapeDocument(xamlSource);
+        var escapedDocument = XmlEscapingService.EscapeDocument(xamlSource);
         XDocument xDocument;
 
         try
@@ -62,7 +60,7 @@ public sealed class XamlStylerService
         catch (XmlException ex)
         {
             // The position and the quoted text are of the escaped document; report the source's.
-            throw xmlEscapingService.ToSourceException(ex, escapedDocument);
+            throw XmlEscapingService.ToSourceException(ex, escapedDocument);
         }
 
         var manipulatedDocument = documentManipulationService.ManipulateDocument(xDocument);
@@ -71,7 +69,7 @@ public sealed class XamlStylerService
         ApplyOptions(ignoredNamespacesPrefixes, options.IgnoreDesignTimeReferencePrefix);
 
         var formatted = Format(manipulatedDocument);
-        var result = xmlEscapingService.UnescapeDocument(formatted);
+        var result = XmlEscapingService.UnescapeDocument(formatted);
 
         result = TrimLeadingWhitespace(result);
 
@@ -143,7 +141,7 @@ public sealed class XamlStylerService
 
         documentProcessors = new Dictionary<XmlNodeType, IDocumentProcessor>
         {
-            { XmlNodeType.Element, new ElementDocumentProcessor(options, xamlLanguageOptions, attributeInfoFactory, attributeInfoFormatter, indentService, xmlEscapingService) },
+            { XmlNodeType.Element, new ElementDocumentProcessor(options, xamlLanguageOptions, attributeInfoFactory, attributeInfoFormatter, indentService) },
             { XmlNodeType.Text, new TextDocumentProcessor(indentService) },
             { XmlNodeType.CDATA, new CdataDocumentProcessor(indentService) },
             { XmlNodeType.ProcessingInstruction, new ProcessInstructionDocumentProcessor(indentService) },

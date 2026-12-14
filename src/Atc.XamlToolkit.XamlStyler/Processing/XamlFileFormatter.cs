@@ -28,7 +28,9 @@ public sealed class XamlFileFormatter
     private static readonly UTF8Encoding Utf8WithBom = new(encoderShouldEmitUTF8Identifier: true);
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly Dictionary<XamlStylerSettings, XamlStylerService> services = new();
+    // A service per settings object, kept as long as that object lives: a caller that makes settings per call
+    // does not fill the cache.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<XamlStylerSettings, XamlStylerService> services = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="XamlFileFormatter"/> class with the default
@@ -262,15 +264,7 @@ public sealed class XamlFileFormatter
     }
 
     private XamlStylerService GetService(XamlStylerSettings settings)
-    {
-        if (!services.TryGetValue(settings, out var service))
-        {
-            service = new XamlStylerService(settings.Options);
-            services[settings] = service;
-        }
-
-        return service;
-    }
+        => services.GetValue(settings, static s => new XamlStylerService(s.Options));
 
     private static string GetLineBreak(
         string original,

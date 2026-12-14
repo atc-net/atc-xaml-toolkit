@@ -731,4 +731,33 @@ public sealed class XamlStylerServiceTests : IDisposable
         expectedTagFirst.Should().NotBe(expectedMarginFirst);
         service.StyleDocument(first).Should().Be(expectedTagFirst);
     }
+
+    // A rule is a name (compared as text), "*" (any name), or a pattern with * or ? (any run of characters, any one).
+    [Theory]
+    [InlineData("Tag", "<Grid Tag=\"t\" Height=\"2\" Margin=\"3\" Width=\"1\" />")]
+    [InlineData("Ta", "<Grid Height=\"2\" Margin=\"3\" Tag=\"t\" Width=\"1\" />")]
+    [InlineData("Ta*", "<Grid Tag=\"t\" Height=\"2\" Margin=\"3\" Width=\"1\" />")]
+    [InlineData("*gin", "<Grid Margin=\"3\" Height=\"2\" Tag=\"t\" Width=\"1\" />")]
+    [InlineData("W?dth", "<Grid Width=\"1\" Height=\"2\" Margin=\"3\" Tag=\"t\" />")]
+    [InlineData("W?th", "<Grid Height=\"2\" Margin=\"3\" Tag=\"t\" Width=\"1\" />")]
+    [InlineData("tag", "<Grid Height=\"2\" Margin=\"3\" Tag=\"t\" Width=\"1\" />")]
+    public void StyleDocument_AttributeOrderingRule_MatchesNamesAsAWildcardPattern(
+        string firstRule,
+        string expected)
+    {
+        // Arrange
+        var options = new XamlStylerOptions
+        {
+            AttributeOrderingRuleGroups = [firstRule, "*"],
+            MaxAttributesPerLine = 10,
+            AttributesTolerance = 10,
+        };
+        var service = new XamlStylerService(options);
+
+        // Act
+        var result = service.StyleDocument("<Grid Width=\"1\" Margin=\"3\" Tag=\"t\" Height=\"2\" />");
+
+        // Assert
+        result.Should().Be(expected);
+    }
 }
