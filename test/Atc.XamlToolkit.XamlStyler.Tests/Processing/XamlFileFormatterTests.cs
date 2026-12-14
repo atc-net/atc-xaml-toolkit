@@ -550,8 +550,16 @@ public sealed class XamlFileFormatterTests
         };
         editor.Start();
 
+        // The default retries end after about 0.75 s, which a slow first run of the editor thread can miss (a
+        // virus scan of the new files). Retrying for as long as the editor waits makes the test independent of
+        // how fast that thread runs; the formatter stops retrying as soon as the editor has saved.
+        var formatter = new XamlFileFormatter
+        {
+            ReplaceRetryDelaysInMilliseconds = Enumerable.Repeat(20, 1500).ToArray(),
+        };
+
         // Act
-        var result = new XamlFileFormatter().FormatFile(path, write: true);
+        var result = formatter.FormatFile(path, write: true);
         editor.Join();
         holder.Dispose();
 

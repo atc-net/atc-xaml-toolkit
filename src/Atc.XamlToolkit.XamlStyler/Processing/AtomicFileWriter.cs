@@ -14,7 +14,8 @@ internal static class AtomicFileWriter
     private const int UnableToMoveReplacement = unchecked((int)0x80070498);
     private const int UnableToMoveReplacement2 = unchecked((int)0x80070499);
 
-    private static readonly int[] ReplaceRetryDelaysInMilliseconds = [50, 100, 200, 400];
+    // How long to wait before each new attempt to replace a file that another program has open.
+    internal static readonly int[] DefaultReplaceRetryDelaysInMilliseconds = [50, 100, 200, 400];
 
     /// <summary>
     /// Writes the text to a temporary file and replaces the file with it, unless the file no
@@ -24,12 +25,16 @@ internal static class AtomicFileWriter
     /// <param name="text">The text to write.</param>
     /// <param name="encoding">The encoding to write the text in, with or without its byte order mark.</param>
     /// <param name="bytesRead">The bytes the file held when it was read.</param>
+    /// <param name="replaceRetryDelaysInMilliseconds">
+    /// How long to wait before each new attempt to replace the file while another program has it open.
+    /// </param>
     /// <returns><see langword="false"/> when the file was changed by someone else and was left as it is.</returns>
     public static bool WriteIfUnchanged(
         string path,
         string text,
         Encoding encoding,
-        byte[] bytesRead)
+        byte[] bytesRead,
+        IReadOnlyList<int> replaceRetryDelaysInMilliseconds)
     {
         var directory = Path.GetDirectoryName(path) ?? ".";
         var tempPath = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
@@ -42,7 +47,7 @@ internal static class AtomicFileWriter
                 writer.Write(text);
             }
 
-            return ReplaceWithRetry(tempPath, path, bytesRead);
+            return ReplaceWithRetry(tempPath, path, bytesRead, replaceRetryDelaysInMilliseconds);
         }
         catch (IOException ex) when (ex.HResult is UnableToMoveReplacement or UnableToMoveReplacement2 && !File.Exists(path))
         {
@@ -64,9 +69,10 @@ internal static class AtomicFileWriter
     private static bool ReplaceWithRetry(
         string tempPath,
         string path,
-        byte[] bytesRead)
+        byte[] bytesRead,
+        IReadOnlyList<int> replaceRetryDelaysInMilliseconds)
     {
-        foreach (var delay in ReplaceRetryDelaysInMilliseconds)
+        foreach (var delay in replaceRetryDelaysInMilliseconds)
         {
             try
             {
