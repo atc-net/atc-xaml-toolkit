@@ -2,11 +2,11 @@
     x:Class="Atc.XamlToolkit.WpfSample.SampleControls.Mvvm.DialogClosing.ConfirmDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:mvvm="clr-namespace:Atc.XamlToolkit.Mvvm;assembly=Atc.XamlToolkit.Wpf"
+    xmlns:atcToolkit="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit"
     Title="Confirm"
     Width="420"
     Height="160"
-    mvvm:WindowCloser.Source="{Binding}"
+    atcToolkit:WindowCloser.Source="{Binding}"
     ResizeMode="NoResize"
     WindowStartupLocation="CenterOwner">
 

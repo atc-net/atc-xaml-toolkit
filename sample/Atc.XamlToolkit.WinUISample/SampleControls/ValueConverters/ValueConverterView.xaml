@@ -10,9 +10,7 @@
         <converters:BoolToVisibilityCollapsedValueConverter x:Key="BoolToVisibilityCollapsedConverter" />
         <converters:BoolToVisibilityVisibleValueConverter x:Key="BoolToVisibilityVisibleConverter" />
         <converters:BoolToWidthValueConverter x:Key="BoolToWidthConverter" />
-        <!--  Note: MultiBinding converters cannot be used in WinUI XAML (no MultiBinding support)  -->
-        <!-- <converters:MultiBoolToBoolValueConverter x:Key="MultiBoolToBoolConverter" /> -->
-        <!-- <converters:MultiBoolToVisibilityVisibleValueConverter x:Key="MultiBoolToVisibilityVisibleConverter" /> -->
+        <!--  The MultiBool converters have no MultiBinding in WinUI: x:Bind calls their static And and Or below  -->
 
         <!--  StringTo Converters  -->
         <converters:StringNullOrEmptyToBoolValueConverter x:Key="StringNullOrEmptyToBoolConverter" />
@@ -106,23 +104,37 @@
                     <!--  MultiBoolToBoolValueConverter  -->
                     <StackPanel Margin="0,10,0,5">
                         <TextBlock FontWeight="SemiBold" Text="MultiBoolToBoolValueConverter" />
-                        <TextBlock Margin="0,2,0,5" Text="Returns true only if all input booleans are true (AND logic)" />
                         <TextBlock
-                            Margin="0,5,0,0"
-                            Foreground="Orange"
-                            Text="⚠️ Note: WinUI 3 does not support MultiBinding in XAML. This converter must be used in code-behind."
+                            Margin="0,2,0,5"
+                            Text="WinUI has no MultiBinding, so x:Bind calls MultiBoolToBoolValueConverter.And or .Or with two to four values"
                             TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleSwitch x:Name="MultiBoolFirstSwitch" Header="First" />
+                            <ToggleSwitch x:Name="MultiBoolSecondSwitch" Header="Second" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Enabled when both are on (And)" IsEnabled="{x:Bind converters:MultiBoolToBoolValueConverter.And(MultiBoolFirstSwitch.IsOn, MultiBoolSecondSwitch.IsOn), Mode=OneWay}" />
+                            <Button
+                                Margin="10,0,0,0"
+                                Content="Enabled when one is on (Or)"
+                                IsEnabled="{x:Bind converters:MultiBoolToBoolValueConverter.Or(MultiBoolFirstSwitch.IsOn, MultiBoolSecondSwitch.IsOn), Mode=OneWay}" />
+                        </StackPanel>
                     </StackPanel>
 
                     <!--  MultiBoolToVisibilityVisibleValueConverter  -->
                     <StackPanel Margin="0,10,0,5">
                         <TextBlock FontWeight="SemiBold" Text="MultiBoolToVisibilityVisibleValueConverter" />
-                        <TextBlock Margin="0,2,0,5" Text="Shows element only if all input booleans are true" />
                         <TextBlock
-                            Margin="0,5,0,0"
-                            Foreground="Orange"
-                            Text="⚠️ Note: WinUI 3 does not support MultiBinding in XAML. This converter must be used in code-behind."
+                            Margin="0,2,0,5"
+                            Text="x:Bind calls MultiBoolToVisibilityVisibleValueConverter.And or .Or: Visible or Collapsed"
                             TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleSwitch x:Name="MultiVisibilityFirstSwitch" Header="First" />
+                            <ToggleSwitch x:Name="MultiVisibilitySecondSwitch" Header="Second" />
+                            <ToggleSwitch x:Name="MultiVisibilityThirdSwitch" Header="Third" />
+                        </StackPanel>
+                        <TextBlock Text="Visible when all three are on (And)" Visibility="{x:Bind converters:MultiBoolToVisibilityVisibleValueConverter.And(MultiVisibilityFirstSwitch.IsOn, MultiVisibilitySecondSwitch.IsOn, MultiVisibilityThirdSwitch.IsOn), Mode=OneWay}" />
+                        <TextBlock Text="Visible when one of the three is on (Or)" Visibility="{x:Bind converters:MultiBoolToVisibilityVisibleValueConverter.Or(MultiVisibilityFirstSwitch.IsOn, MultiVisibilitySecondSwitch.IsOn, MultiVisibilityThirdSwitch.IsOn), Mode=OneWay}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

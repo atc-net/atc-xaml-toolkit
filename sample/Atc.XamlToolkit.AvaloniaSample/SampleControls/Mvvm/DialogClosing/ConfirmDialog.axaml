@@ -2,12 +2,12 @@
     x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Mvvm.DialogClosing.ConfirmDialog"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:atcToolkit="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit"
     xmlns:dialogClosing="clr-namespace:Atc.XamlToolkit.AvaloniaSample.SampleControls.Mvvm.DialogClosing"
-    xmlns:mvvm="using:Atc.XamlToolkit.Mvvm"
     Title="Confirm"
     Width="420"
     Height="160"
-    mvvm:WindowCloser.Source="{Binding}"
+    atcToolkit:WindowCloser.Source="{Binding}"
     x:DataType="dialogClosing:ConfirmDialogViewModel"
     WindowStartupLocation="CenterOwner">
 

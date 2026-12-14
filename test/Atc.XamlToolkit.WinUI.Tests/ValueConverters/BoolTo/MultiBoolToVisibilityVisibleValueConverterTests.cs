@@ -81,4 +81,41 @@ public sealed class MultiBoolToVisibilityVisibleValueConverterTests
         nameof(Empty) => Empty,
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
+    [Theory]
+    [InlineData(Visibility.Visible, true, true)]
+    [InlineData(Visibility.Collapsed, true, false)]
+    [InlineData(Visibility.Collapsed, false, false)]
+    public void And_TwoValues_IsVisibleOnlyWhenBothAreTrue(
+        Visibility expected,
+        bool value1,
+        bool value2)
+        => Assert.Equal(expected, MultiBoolToVisibilityVisibleValueConverter.And(value1, value2));
+
+    [Fact]
+    public void And_ThreeAndFourValues_IsVisibleOnlyWhenAllAreTrue()
+    {
+        Assert.Equal(Visibility.Visible, MultiBoolToVisibilityVisibleValueConverter.And(true, true, true));
+        Assert.Equal(Visibility.Collapsed, MultiBoolToVisibilityVisibleValueConverter.And(false, true, true));
+        Assert.Equal(Visibility.Visible, MultiBoolToVisibilityVisibleValueConverter.And(true, true, true, true));
+        Assert.Equal(Visibility.Collapsed, MultiBoolToVisibilityVisibleValueConverter.And(true, false, true, true));
+    }
+
+    [Theory]
+    [InlineData(Visibility.Visible, false, true)]
+    [InlineData(Visibility.Visible, true, false)]
+    [InlineData(Visibility.Collapsed, false, false)]
+    public void Or_TwoValues_IsVisibleWhenOneIsTrue(
+        Visibility expected,
+        bool value1,
+        bool value2)
+        => Assert.Equal(expected, MultiBoolToVisibilityVisibleValueConverter.Or(value1, value2));
+
+    [Fact]
+    public void Or_ThreeAndFourValues_IsVisibleWhenOneIsTrue()
+    {
+        Assert.Equal(Visibility.Visible, MultiBoolToVisibilityVisibleValueConverter.Or(false, true, false));
+        Assert.Equal(Visibility.Collapsed, MultiBoolToVisibilityVisibleValueConverter.Or(false, false, false));
+        Assert.Equal(Visibility.Visible, MultiBoolToVisibilityVisibleValueConverter.Or(false, false, true, false));
+        Assert.Equal(Visibility.Collapsed, MultiBoolToVisibilityVisibleValueConverter.Or(false, false, false, false));
+    }
 }

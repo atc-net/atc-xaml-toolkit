@@ -111,6 +111,8 @@ dotnet add package Atc.XamlToolkit.Avalonia
 </Window>
 ```
 
+In WPF and Avalonia, `xmlns:atcToolkit="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit"` maps the behaviors, `WindowCloser` and the value converters in one XAML namespace, without naming the assembly. WinUI maps a code namespace with `using:` only.
+
 ## Benefits
 
 - **No Code-Behind** - Keep your Views clean and testable

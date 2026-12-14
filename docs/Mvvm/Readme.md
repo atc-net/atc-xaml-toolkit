@@ -543,6 +543,8 @@ In Avalonia, `WindowCloser.Source` closes the window too. Bind it to the window'
     mvvm:WindowCloser.Source="{Binding}">
 ```
 
+In WPF and Avalonia, `xmlns:atcToolkit="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit"` maps `WindowCloser` as well, together with the behaviors and the value converters.
+
 - The window closes with the request's result, which `ShowDialog<bool?>()` returns (`ShowDialog<bool>()`
   returns `false` for a request without a result). A window shown with `Show()` just closes.
 - The close always runs on the UI thread, after the work queued before it, also for a request from the

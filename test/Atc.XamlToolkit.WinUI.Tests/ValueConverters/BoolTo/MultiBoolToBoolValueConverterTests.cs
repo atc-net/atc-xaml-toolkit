@@ -82,4 +82,41 @@ public sealed class MultiBoolToBoolValueConverterTests
         nameof(Empty) => Empty,
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void And_TwoValues_IsTrueOnlyWhenBothAre(
+        bool expected,
+        bool value1,
+        bool value2)
+        => Assert.Equal(expected, MultiBoolToBoolValueConverter.And(value1, value2));
+
+    [Fact]
+    public void And_ThreeAndFourValues_IsTrueOnlyWhenAllAre()
+    {
+        Assert.True(MultiBoolToBoolValueConverter.And(true, true, true));
+        Assert.False(MultiBoolToBoolValueConverter.And(true, true, false));
+        Assert.True(MultiBoolToBoolValueConverter.And(true, true, true, true));
+        Assert.False(MultiBoolToBoolValueConverter.And(true, true, true, false));
+    }
+
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    public void Or_TwoValues_IsTrueWhenOneIs(
+        bool expected,
+        bool value1,
+        bool value2)
+        => Assert.Equal(expected, MultiBoolToBoolValueConverter.Or(value1, value2));
+
+    [Fact]
+    public void Or_ThreeAndFourValues_IsTrueWhenOneIs()
+    {
+        Assert.True(MultiBoolToBoolValueConverter.Or(false, false, true));
+        Assert.False(MultiBoolToBoolValueConverter.Or(false, false, false));
+        Assert.True(MultiBoolToBoolValueConverter.Or(false, false, false, true));
+        Assert.False(MultiBoolToBoolValueConverter.Or(false, false, false, false));
+    }
 }

@@ -72,7 +72,7 @@ The repository is organized into distinct platform-specific and shared packages:
 - **Atc.XamlToolkit.WinUI** - WinUI 3-specific implementation:
   - WinUI command implementations
   - WinUI behaviors
-  - WinUI value converters (they use the culture of the binding's `ConverterLanguage`, else `CultureInfo.CurrentCulture`: internal `ConverterLanguage.ToCulture()`)
+  - WinUI value converters (they use the culture of the binding's `ConverterLanguage`, else `CultureInfo.CurrentCulture`: internal `ConverterLanguage.ToCulture()`); `MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValueConverter` also have static `And` / `Or` (2 to 4 `bool` values) for `x:Bind`, as WinUI has no `MultiBinding`
   - MainWindowViewModelBase for WinUI lifecycle
   - `WinUiDispatcher` (create it on the UI thread, or pass the `DispatcherQueue`)
 
@@ -80,6 +80,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - Avalonia command implementations
   - Avalonia behaviors, on `Xaml.Behaviors.Interactivity` (the Avalonia 12 line of the behaviors; the `Avalonia.Xaml.Behaviors` package id stops at Avalonia 11 and fails to load on 12 once a behavior is added to `Interaction.Behaviors`, which `InteractionBehaviorsTests` covers)
   - Avalonia value converters
+  - WPF and Avalonia map the XAML namespace `https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit` to the behaviors, `Mvvm` (`WindowCloser`) and the converters (`AssemblyInfo.cs`); `.../schemas/value-converters` maps the converters only
   - MainWindowViewModelBase for Avalonia lifecycle
   - `AvaloniaUiDispatcher`
 

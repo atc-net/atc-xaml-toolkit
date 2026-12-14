@@ -52,6 +52,12 @@ WPF and Avalonia also accept the schema URL, which names no assembly (from versi
 xmlns:atcToolkitValueConverters="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/value-converters"
 ```
 
+The schema URL `https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit` maps the converters together with the behaviors and `WindowCloser`, so one `xmlns` covers all three (WPF and Avalonia):
+
+```xml
+xmlns:atcToolkit="https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit"
+```
+
 ---
 
 ## 🧹 Usage
@@ -106,8 +112,8 @@ A value a converter cannot take, such as a `bool?` that is `null` for a `bool` c
 | Bool → Visibility         | `BoolToVisibilityCollapsedValueConverter`               | bool → Visibility (Avalonia: bool)      | True → Collapsed<br/>False → Visible                  | True → Collapsed<br/>False → Visible                  | True → False<br/>False → True                         | ✅            |
 | Bool → Visibility         | `BoolToVisibilityVisibleValueConverter`                 | bool → Visibility (Avalonia: bool)      | True → Visible<br/>False → Collapsed                  | True → Visible<br/>False → Collapsed                  | True → True<br/>False → False                         | ✅            |
 | Bool → Width              | `BoolToWidthValueConverter`                             | bool + param → double                   | True + 10 → 10<br/>True + Auto → NaN (Auto)<br/>False → 0 | True + 10 → 10<br/>True + Auto → NaN (Auto)<br/>False → 0 | True + 10 → 10<br/>True + Auto → NaN (Auto)<br/>False → 0 | Not supported |
-| Bool[] → Bool             | `MultiBoolToBoolValueConverter`                         | bool[] → bool                           | All True → True (AND)<br/>One True → True (OR)        | From code only (no `MultiBinding`)                    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
-| Bool[] → Visibility       | `MultiBoolToVisibilityVisibleValueConverter`            | bool[] → Visibility (Avalonia: bool)    | All True → Visible (AND)<br/>One True → Visible (OR)  | From code only (no `MultiBinding`)                    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
+| Bool[] → Bool             | `MultiBoolToBoolValueConverter`                         | bool[] → bool                           | All True → True (AND)<br/>One True → True (OR)        | `x:Bind` `And(a, b)` / `Or(a, b)` (2 to 4 values)    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
+| Bool[] → Visibility       | `MultiBoolToVisibilityVisibleValueConverter`            | bool[] → Visibility (Avalonia: bool)    | All True → Visible (AND)<br/>One True → Visible (OR)  | `x:Bind` `And(a, b)` / `Or(a, b)` (2 to 4 values)    | All True → True (AND)<br/>One True → True (OR)        | Not supported |
 
 `BoolToWidthValueConverter` reads the width from the `ConverterParameter`. No parameter, or `Auto`, gives `NaN`, which is `Auto` for a `Width`. WPF reads the parameter with its `LengthConverter`, so units such as `1in` work there too. WinUI and Avalonia read a plain number (invariant culture).
 
@@ -118,7 +124,7 @@ A value a converter cannot take, such as a `bool?` that is `null` for a `bool` c
 - The `ConverterParameter` picks the operator for one binding: `AND` or `OR` (case is ignored), or a `BooleanOperatorType` value.
 - Without a parameter, or with any other value, the converter uses its `DefaultOperator` property. It is of type `Atc.BooleanOperatorType` and is `AND` unless you set it.
 
-WinUI has no `MultiBinding`, so in WinUI these two converters can only be called from code.
+WinUI has no `MultiBinding`. There, `x:Bind` calls the static functions `And` and `Or` of the two converters instead, with two, three or four `bool` values (see below).
 
 WPF:
 
@@ -147,6 +153,21 @@ Avalonia:
     </Button.IsEnabled>
 </Button>
 ```
+
+WinUI, with `xmlns:atcToolkitValueConverters="using:Atc.XamlToolkit.ValueConverters"`:
+
+```xml
+<!-- Enabled when HasChanges OR IsNew is true -->
+<Button
+    Content="Save"
+    IsEnabled="{x:Bind atcToolkitValueConverters:MultiBoolToBoolValueConverter.Or(ViewModel.HasChanges, ViewModel.IsNew), Mode=OneWay}" />
+
+<!-- Visible when IsLoaded AND HasItems are true -->
+<ListView Visibility="{x:Bind atcToolkitValueConverters:MultiBoolToVisibilityVisibleValueConverter.And(ViewModel.IsLoaded, ViewModel.HasItems), Mode=OneWay}" />
+```
+
+- The values must be `bool`: `x:Bind` does not convert a `bool?`, such as `CheckBox.IsChecked`, to `bool`.
+- `x:Bind` picks the function by the number of values, so there is one `And` and one `Or` for each count from two to four.
 
 To change the default for many bindings, declare your own instance as a resource. Do not change `DefaultOperator` on the shared `Instance`.
 
