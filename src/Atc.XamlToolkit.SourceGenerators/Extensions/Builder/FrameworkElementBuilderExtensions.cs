@@ -526,7 +526,7 @@ internal static class FrameworkElementBuilderExtensions
         if (xamlPlatform == XamlPlatform.Avalonia)
         {
             var genericParams = isAttached
-                ? $"<{p.OwnerType.RemoveNullableSuffix()}, {QualifiedNames.AvaloniaObject}, {p.Type}>"
+                ? $"<{p.OwnerType.RemoveNullableSuffix()}, {p.TargetType ?? QualifiedNames.AvaloniaObject}, {p.Type}>"
                 : $"<{p.OwnerType.RemoveNullableSuffix()}, {p.Type}>";
 
             // For non-attached properties (StyledProperty), use AvaloniaProperty.Register, not StyledProperty<T>.Register
@@ -547,10 +547,9 @@ internal static class FrameworkElementBuilderExtensions
 
         builder.IncreaseIndent();
 
-        // For Avalonia, only add comma if there's a default value (checked in body generation)
-        // For WPF/WinUI, always add comma as there are more parameters
-        var hasDefaultValue = p.DefaultValue is not null && !"null".Equals(p.DefaultValue);
-        var needsComma = xamlPlatform != XamlPlatform.Avalonia || hasDefaultValue;
+        // Avalonia takes more arguments only when an option is set; WPF and WinUI always do.
+        var needsComma = xamlPlatform != XamlPlatform.Avalonia ||
+                         GetAvaloniaRegistrationArguments(p).Count > 0;
 
         if (isAttached || p.IsOwnerTypeStatic || !p.GenerateClrAccessors)
         {
@@ -1487,20 +1486,68 @@ internal static class FrameworkElementBuilderExtensions
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p)
     {
-        //// Avalonia registration format is much simpler:
-        //// Register<TOwner, TValue>(name, defaultValue)
-        //// RegisterAttached<TOwner, THost, TValue>(name, defaultValue)
+        var arguments = GetAvaloniaRegistrationArguments(p);
+        if (arguments.Count == 0)
+        {
+            builder.AppendLine(");");
+        }
 
-        var hasDefaultValue = p.DefaultValue is not null &&
-                              !"null".Equals(p.DefaultValue);
-
-        builder.AppendLine(hasDefaultValue ? $"defaultValue: {p.DefaultValue});" : ");");
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            builder.AppendLine(i == arguments.Count - 1
+                ? $"{arguments[i]});"
+                : $"{arguments[i]},");
+        }
 
         builder.DecreaseIndent();
 
         //// For PropertyChangedCallback, Avalonia uses property changed pattern differently
         //// The callback is defined by the user directly in the class, not in the registration
         //// So we just skip generating PropertyMetadata for Avalonia
+    }
+
+    // The arguments of the Avalonia registration after the name, only those that are set, as
+    // named arguments:
+    // Register<TOwner, TValue>(name, defaultValue, inherits, defaultBindingMode, validate, coerce, enableDataValidation)
+    // RegisterAttached<TOwner, THost, TValue>(name, defaultValue, inherits, defaultBindingMode, validate, coerce)
+    private static List<string> GetAvaloniaRegistrationArguments(
+        BaseFrameworkElementPropertyToGenerate p)
+    {
+        var arguments = new List<string>();
+
+        if (p.DefaultValue is not null &&
+            !"null".Equals(p.DefaultValue))
+        {
+            arguments.Add($"defaultValue: {p.DefaultValue}");
+        }
+
+        if (p.Inherits)
+        {
+            arguments.Add("inherits: true");
+        }
+
+        if (p.DefaultBindingMode is not null)
+        {
+            arguments.Add($"defaultBindingMode: {QualifiedNames.AvaloniaBindingMode}.{p.DefaultBindingMode}");
+        }
+
+        if (!string.IsNullOrEmpty(p.ValidateValueCallback))
+        {
+            arguments.Add($"validate: {p.ValidateValueCallback}");
+        }
+
+        if (!string.IsNullOrEmpty(p.CoerceValueCallback))
+        {
+            arguments.Add($"coerce: {p.CoerceValueCallback}");
+        }
+
+        if (p.EnableDataValidation &&
+            p is not AttachedPropertyToGenerate)
+        {
+            arguments.Add("enableDataValidation: true");
+        }
+
+        return arguments;
     }
 
     // BooleanBoxes.Box takes a bool or a bool?. Avalonia gets the value as it is.

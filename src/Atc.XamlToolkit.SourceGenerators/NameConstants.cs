@@ -24,6 +24,7 @@ internal static class NameConstants
     public const string CommandName = nameof(CommandName);
     public const string ComputedProperty = nameof(ComputedProperty);
     public const string ComputedPropertyAttribute = nameof(ComputedPropertyAttribute);
+    public const string DefaultBindingMode = nameof(DefaultBindingMode);
     public const string DefaultStyleKey = nameof(DefaultStyleKey);
     public const string DefaultStyleKeyAttribute = nameof(DefaultStyleKeyAttribute);
     public const string DefaultUpdateSourceTrigger = nameof(DefaultUpdateSourceTrigger);
@@ -40,6 +41,7 @@ internal static class NameConstants
     public const string DocumentationValues = nameof(DocumentationValues);
     public const string DtoType = nameof(DtoType);
     public const string ElementParameterName = nameof(ElementParameterName);
+    public const string EnableDataValidation = nameof(EnableDataValidation);
     public const string EnableValidationOnInit = nameof(EnableValidationOnInit);
     public const string EnableValidationOnPropertyChanged = nameof(EnableValidationOnPropertyChanged);
     public const string Event = nameof(Event);
@@ -62,6 +64,7 @@ internal static class NameConstants
     public const string ICultureChangeListener = nameof(ICultureChangeListener);
     public const string IgnoreMethodNames = nameof(IgnoreMethodNames);
     public const string IgnorePropertyNames = nameof(IgnorePropertyNames);
+    public const string Inherits = nameof(Inherits);
     public const string INotifyPropertyChanged = nameof(INotifyPropertyChanged);
     public const string INotifyPropertyChangedAttribute = nameof(INotifyPropertyChangedAttribute);
     public const string InvertCanExecute = nameof(InvertCanExecute);

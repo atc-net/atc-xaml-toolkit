@@ -425,6 +425,28 @@ public abstract class GeneratorTestBase
             .Select(x => x.SourceText.ToString())
             .ToList();
 
+    /// <summary>
+    /// Runs all three generators in the minimal Avalonia consumer compilation of
+    /// <see cref="AssertCompilesWithAllGenerators"/>, emits the result and loads it, so a test can
+    /// use the generated members at run time.
+    /// </summary>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The loaded assembly.</returns>
+    internal static Assembly EmitAndLoadForAvaloniaConsumer(
+        params string[] inputCodes)
+    {
+        RunAllGeneratorsForConsumer(useConsumerGlobalUsings: true, inputCodes, out var outputCompilation);
+
+        using var stream = new MemoryStream();
+        var emitResult = outputCompilation.Emit(stream);
+        if (!emitResult.Success)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, emitResult.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error)));
+        }
+
+        return Assembly.Load(stream.ToArray());
+    }
+
     internal static IReadOnlyList<string> GetGeneratorDiagnosticIdsForAvaloniaConsumer(
         params string[] inputCodes)
         => GetGeneratorDiagnosticsForAvaloniaConsumer(inputCodes)

@@ -85,9 +85,9 @@ While the source generator provides a unified API for all platforms, there are s
 **Avalonia:**
 - Uses generic type parameters in property registration (e.g., `RegisterAttached<TOwner, THost, TValue>`)
 - Uses plain `bool` values instead of `BooleanBoxes`
-- Generated Get/Set methods use `AvaloniaObject` as the parameter type
+- Generated Get/Set methods use `AvaloniaObject` as the parameter type, or `TargetType`, which is then also the host type `THost` of the registration
 - **Important:** Owner class must inherit from `AvaloniaObject` (cannot be static)
-- Does NOT support WPF-specific features like `ValidateValueCallback`, `CoerceValueCallback`, or metadata flags: those options do not exist on the Avalonia attribute, so using one is a compile error (CS0246)
+- `Inherits`, `DefaultBindingMode`, `CoerceValueCallback` and `ValidateValueCallback` are passed to `RegisterAttached` (see the [options reference](#-options-reference)). The other WPF-specific options, such as metadata flags and `DefaultUpdateSourceTrigger`, do not exist on the Avalonia attribute, so using one is a compile error (CS0246)
 
 The source generator automatically detects your platform and generates the appropriate code.
 
@@ -110,13 +110,15 @@ The options of `[AttachedProperty]`. The class-level form `[AttachedProperty<T>(
 | `Category` | `string` | none | WPF, WinUI, Avalonia | Puts `[Category("...")]` on `Get{Name}` and `Set{Name}`. |
 | `Description` | `string` | none | WPF, WinUI, Avalonia | Puts `[Description("Get: ...")]` on `Get{Name}` and `[Description("Set: ...")]` on `Set{Name}`. |
 | `GenerateDocumentation` | `bool` | `false`, or `true` with `[assembly: GenerateDocumentationDefault]` | WPF, WinUI, Avalonia | Emit default XML summaries when the field has none. |
-| `TargetType` | `Type` | `DependencyObject` | WPF, WinUI | Type of the element parameter of `Get{Name}` / `Set{Name}`. |
-| `NullElementHandling` | `NullElementHandling` | `Default` | WPF, WinUI | What the accessors do with a `null` element. |
-| `ElementParameterName` | `string` | `element` | WPF, WinUI | Name of the element parameter of `Get{Name}` / `Set{Name}`. |
+| `TargetType` | `Type` | `DependencyObject` (Avalonia: `AvaloniaObject`) | WPF, WinUI, Avalonia | Type of the element parameter of `Get{Name}` / `Set{Name}`; on Avalonia also the host type of the registration. |
+| `NullElementHandling` | `NullElementHandling` | `Default` | WPF, WinUI, Avalonia | What the accessors do with a `null` element. |
+| `ElementParameterName` | `string` | `element` | WPF, WinUI, Avalonia | Name of the element parameter of `Get{Name}` / `Set{Name}`. |
 | `BrowsableForTargetType` | `bool` | `false` | WPF | Put `[AttachedPropertyBrowsableForType(typeof(TargetType))]` on `Get{Name}`. |
-| `CoerceValueCallback` | `string` | none | WPF | Name of a static coerce callback. |
+| `CoerceValueCallback` | `string` | none | WPF, Avalonia | Name of a static coerce callback. On Avalonia: `static T Coerce{Name}(AvaloniaObject sender, T value)`. |
 | `GenerateCoerceHook` | `bool` | `false` | WPF | Generate a typed `private static partial T Coerce{Name}(DependencyObject d, T value)` method that the class must implement. |
-| `ValidateValueCallback` | `string` | none | WPF | Name of a static validation callback. |
+| `ValidateValueCallback` | `string` | none | WPF, Avalonia | Name of a static validation callback. On Avalonia: `static bool Validate{Name}(T value)`; the default value must pass it. |
+| `Inherits` | `bool` | `false` | Avalonia | The value is inherited by child elements (on WPF the `Inherits` flag of `Flags`). |
+| `DefaultBindingMode` | `BindingMode` | not set (`OneWay`) | Avalonia | Binding mode of a binding that names none. |
 | `Flags` | `FrameworkPropertyMetadataOptions` | `None` | WPF | Metadata flags; makes the metadata a `FrameworkPropertyMetadata`. |
 | `DefaultUpdateSourceTrigger` | `UpdateSourceTrigger` | `Default` | WPF | Default update trigger for bindings. |
 | `IsAnimationProhibited` | `bool` | `false` | WPF | Prohibit animation of the property. |
@@ -162,7 +164,7 @@ private static double grow;
 
 With `GenerateClrAccessors = false` there are no methods; the documentation of the field then goes to the `{Name}Property` field.
 
-## 🎯 Typing the accessors with `TargetType` (WPF, WinUI)
+## 🎯 Typing the accessors with `TargetType`
 
 By default the generated `Get{Name}` and `Set{Name}` methods take a `DependencyObject`. `TargetType` narrows the parameter to the kind of element the property is meant for:
 
@@ -184,6 +186,8 @@ public static void SetCheckCornerRadius(global::System.Windows.UIElement element
 
 The type is written with its full name (on WinUI `global::Microsoft.UI.Xaml.UIElement`). This only changes the signature of the two methods. The property can still be set on any object from XAML, and the change hooks still receive a `DependencyObject`.
 
+On Avalonia, `TargetType` is also the host type of the registration, `RegisterAttached<TOwner, THost, TValue>`, so it must derive from `AvaloniaObject`, and Avalonia registers the property for that type. The change callback and hooks still receive an `AvaloniaObject`.
+
 On WPF, add `BrowsableForTargetType = true` to also put `[AttachedPropertyBrowsableForType(typeof(...))]` with the target type on the `Get{Name}` method, so designers offer the property only on elements of that type:
 
 ```csharp
@@ -199,7 +203,7 @@ public static double GetCheckSize(global::System.Windows.Controls.CheckBox eleme
 
 `BrowsableForTargetType` without `TargetType` has no effect, and is not reported.
 
-## 🚫 What the accessors do with a `null` element (WPF, WinUI)
+## 🚫 What the accessors do with a `null` element
 
 `NullElementHandling` decides what the generated `Get{Name}` and `Set{Name}` methods do when they are called with `null`:
 
@@ -617,7 +621,7 @@ public partial class DragBehavior
 
 ### ⚙️ Auto-Generated Code - for complex example (Avalonia)
 
-Avalonia's registration surface is **smaller** by design — there are no flags, no `ValidateValueCallback`, no `CoerceValueCallback`, no `DefaultUpdateSourceTrigger`, no `IsAnimationProhibited`. Those options do not exist on the Avalonia `[AttachedProperty]` attribute, so specifying one is a compile error (CS0246). Of the options in the WPF example, `DefaultValue` and `PropertyChangedCallback` remain; the [options reference](#-options-reference) lists everything the Avalonia attribute has.
+Avalonia's registration surface is **smaller** by design — there are no flags, no `DefaultUpdateSourceTrigger`, no `IsAnimationProhibited`. Those options do not exist on the Avalonia `[AttachedProperty]` attribute, so specifying one is a compile error (CS0246). Of the options in the WPF example, `DefaultValue` and `PropertyChangedCallback` remain as they are. `CoerceValueCallback` and `ValidateValueCallback` exist on Avalonia too, with Avalonia's method signatures, and so do `Inherits` and `DefaultBindingMode`; the [options reference](#-options-reference) lists everything the Avalonia attribute has.
 
 `PropertyChangedCallback` is wired up differently: instead of being passed into the registration call, it's bound through `Property.Changed.AddClassHandler<AvaloniaObject>(...)` in a generated **static field initializer**. The handler runs for every `AvaloniaObject` the property is attached to, and the class can still declare its own static constructor:
 

@@ -87,6 +87,24 @@ internal abstract record BaseFrameworkElementPropertyToGenerate(
     public string? TargetType { get; init; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether an Avalonia property inherits its value from the
+    /// parent element (<c>inherits: true</c> in the registration).
+    /// </summary>
+    public bool Inherits { get; init; }
+
+    /// <summary>
+    /// Gets or sets the member name of the Avalonia <c>BindingMode</c> a binding to the property
+    /// uses by default; <c>null</c> for Avalonia's default.
+    /// </summary>
+    public string? DefaultBindingMode { get; init; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether an Avalonia styled property takes part in data
+    /// validation (<c>enableDataValidation: true</c> in the registration).
+    /// </summary>
+    public bool EnableDataValidation { get; init; }
+
+    /// <summary>
     /// Gets or sets how the accessor methods of an attached property treat a null element:
     /// the name of the <c>NullElementHandling</c> member, or <c>null</c> for the default.
     /// </summary>

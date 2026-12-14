@@ -66,6 +66,7 @@ internal static class QualifiedNames
     public const string AvaloniaObject = "global::Avalonia.AvaloniaObject";
     public const string AvaloniaStyledProperty = "global::Avalonia.StyledProperty";
     public const string AvaloniaPropertyChangedEventArgs = "global::Avalonia.AvaloniaPropertyChangedEventArgs";
+    public const string AvaloniaBindingMode = "global::Avalonia.Data.BindingMode";
 
     /// <summary>
     /// Gets the namespace of the platform's property system types: DependencyProperty,

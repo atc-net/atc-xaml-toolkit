@@ -106,7 +106,7 @@ While the source generator provides a unified API across all platforms, there ar
 - Uses `Avalonia.AvaloniaProperty.Register<>()` for registration
 - Property changed callbacks are registered in a static constructor via `.Changed.AddClassHandler<T>()`; in a class that declares a static constructor of its own, by static field initializers instead
 - Does NOT use `BooleanBoxes` (uses plain bool values)
-- Has the same options as WinUI (see the options reference below); the WPF-only options do not exist on `[StyledProperty]`, so using one is a compile error (CS0246)
+- Has the WinUI options and five registration options of its own: `Inherits`, `DefaultBindingMode`, `CoerceValueCallback`, `ValidateValueCallback` and `EnableDataValidation` (see [Avalonia registration options](#-avalonia-registration-options)). The other WPF-only options do not exist on `[StyledProperty]`, so using one is a compile error (CS0246)
 - Control must inherit from `AvaloniaObject` (or `UserControl`, `Control`, etc.)
 
 The source generator automatically detects your platform and generates the appropriate code.
@@ -130,9 +130,12 @@ The options of `[DependencyProperty]` (WPF, WinUI) and `[StyledProperty]` (Avalo
 | `Category` | `string` | none | WPF, WinUI, Avalonia | Puts `[Category("...")]` on the CLR property. |
 | `Description` | `string` | none | WPF, WinUI, Avalonia | Puts `[Description("...")]` on the CLR property. |
 | `GenerateDocumentation` | `bool` | `false`, or `true` with `[assembly: GenerateDocumentationDefault]` | WPF, WinUI, Avalonia | Emit default XML summaries when the field has none. |
-| `CoerceValueCallback` | `string` | none | WPF | Name of a static coerce callback. |
+| `CoerceValueCallback` | `string` | none | WPF, Avalonia | Name of a static coerce callback. On Avalonia: `static T Coerce{Name}(AvaloniaObject sender, T value)`. |
 | `GenerateCoerceHook` | `bool` | `false` | WPF | Generate a typed `private partial T Coerce{Name}(T value)` method that the class must implement. |
-| `ValidateValueCallback` | `string` | none | WPF | Name of a static validation callback. |
+| `ValidateValueCallback` | `string` | none | WPF, Avalonia | Name of a static validation callback. On Avalonia: `static bool Validate{Name}(T value)`; the default value must pass it. |
+| `Inherits` | `bool` | `false` | Avalonia | The value is inherited by child elements (on WPF the `Inherits` flag of `Flags`). |
+| `DefaultBindingMode` | `BindingMode` | not set (`OneWay`) | Avalonia | Binding mode of a binding that names none (on WPF the `BindsTwoWayByDefault` flag). |
+| `EnableDataValidation` | `bool` | `false` | Avalonia | The property takes part in data validation. |
 | `Flags` | `FrameworkPropertyMetadataOptions` | `None` | WPF | Metadata flags; makes the metadata a `FrameworkPropertyMetadata`. |
 | `DefaultUpdateSourceTrigger` | `UpdateSourceTrigger` | `Default` | WPF | Default update trigger for bindings. |
 | `IsAnimationProhibited` | `bool` | `false` | WPF | Prohibit animation of the property. |
@@ -141,7 +144,7 @@ The options of `[DependencyProperty]` (WPF, WinUI) and `[StyledProperty]` (Avalo
 | `PropertyKeyAccessModifier` | `PropertyAccessModifier` | private | WPF | Accessibility of the `{Name}PropertyKey` field of a read-only property. |
 | `AddOwnerOf` | `Type` | none | WPF | Share the existing property of this type instead of registering a new one. |
 
-The options marked WPF do not exist on the WinUI attribute or on `[StyledProperty]`; using one there does not compile.
+The options marked WPF only do not exist on the WinUI attribute or on `[StyledProperty]`, and those marked Avalonia only exist on `[StyledProperty]` alone; using one elsewhere does not compile.
 
 ## 🏷️ Naming the property with `PropertyName`
 
@@ -424,7 +427,47 @@ private partial double CoerceMaximum(double value);
 - The method **must be implemented**. It returns a value, so unlike the change hooks it cannot be left out; forgetting it is a compile error (CS8795).
 - It is a separate option, not part of `GeneratePartialHooks`, for that reason.
 - If `CoerceValueCallback` is also set, that callback runs first and its result is passed to the typed method.
-- **WPF only.** WinUI and Avalonia styled properties registered by the generator have no coerce callback.
+- **WPF only.** On Avalonia, `CoerceValueCallback` names a coerce method with Avalonia's signature (see [Avalonia registration options](#-avalonia-registration-options)); WinUI has no coercion.
+
+## 🔩 Avalonia registration options
+
+`[StyledProperty]` passes five options to `AvaloniaProperty.Register`, as named arguments, and only those that are set:
+
+- `Inherits = true`: the value is inherited by child elements, as `FontSize` is.
+- `DefaultBindingMode`: the mode of a binding that names none. `BindingMode.TwoWay` makes `{Binding Value}` two-way, as an input control's value should be.
+- `ValidateValueCallback`: a static `bool Validate{Name}(T value)`. Setting a value it rejects throws an `ArgumentException`. The default value must pass it too, as Avalonia checks it when the property is registered.
+- `CoerceValueCallback`: a static `T Coerce{Name}(AvaloniaObject sender, T value)`, which returns the value to use.
+- `EnableDataValidation = true`: the errors of a binding to the property (an exception from the source's setter, `INotifyDataErrorInfo`) are reported to the control. Avalonia 12 reports them without an `UpdateDataValidation` override; to display them, put a `DataValidationErrors` around the control in its template (in a `UserControl`, around its content). It goes with `DefaultBindingMode = BindingMode.TwoWay`, so the value goes back to the source.
+
+```csharp
+public partial class NumberBox : TemplatedControl
+{
+    [StyledProperty(
+        DefaultBindingMode = BindingMode.TwoWay,
+        ValidateValueCallback = nameof(IsNotNegative),
+        CoerceValueCallback = nameof(AtMostMaximum),
+        EnableDataValidation = true)]
+    private int value;
+
+    private static bool IsNotNegative(int value)
+        => value >= 0;
+
+    private static int AtMostMaximum(AvaloniaObject sender, int value)
+        => Math.Min(value, 100);
+}
+```
+
+```csharp
+public static readonly global::Avalonia.StyledProperty<int> ValueProperty = global::Avalonia.AvaloniaProperty.Register<NumberBox, int>(
+    nameof(Value),
+    defaultValue: 0,
+    defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay,
+    validate: IsNotNegative,
+    coerce: AtMostMaximum,
+    enableDataValidation: true);
+```
+
+`[AttachedProperty]` on Avalonia has the same options except `EnableDataValidation`, which `RegisterAttached` does not take. The names are those of the WPF options, but WPF sets `Inherits` and two-way binding through `Flags`, and its callbacks take `DependencyObject` and `object`, so the methods differ between the platforms.
 
 ## 🗂️ `Category` and `Description` for designers
 
@@ -852,5 +895,5 @@ public partial class ColorPickerControl
 - Registration uses `Avalonia.AvaloniaProperty.Register<TOwner, TValue>()`
 - No `BooleanBoxes` - plain bool values are used
 - Property changed callbacks registered in static constructor via `.Changed.AddClassHandler<T>()`
-- Simpler metadata system - no flags, coercion or validation: those options do not exist on `[StyledProperty]` (see the options reference above for what does)
+- Simpler metadata system - no flags: `Inherits`, `DefaultBindingMode`, coercion, validation and data validation are arguments of the registration (see [Avalonia registration options](#-avalonia-registration-options))
 - The getter ends with the null-forgiving operator (`GetValue(...)!`)

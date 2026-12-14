@@ -186,8 +186,8 @@ Each platform package (Wpf, WinUI, Avalonia) has:
 
 1. **DependencyProperty / StyledProperty:**
    - WPF/WinUI: Use `[DependencyProperty]` → generates `DependencyProperty` with `PropertyMetadata`; on WPF with `FrameworkPropertyMetadata` when `Flags`, `DefaultUpdateSourceTrigger` or `IsAnimationProhibited` is set, or with the class `MetadataType` names
-   - The attribute classes differ per platform (`src/Atc.XamlToolkit.{Wpf,WinUI,Avalonia}/Controls/Attributes/`): the WPF-only options (`Flags`, `CoerceValueCallback`, `ValidateValueCallback`, `IsReadOnly`, `AddOwnerOf`, `MetadataType`, ...) do not exist on the WinUI and Avalonia attributes, so using one there is a compile error, not something the generator ignores
-   - Avalonia: Use `[StyledProperty]` → generates `StyledProperty<T>` with `Avalonia.AvaloniaProperty.Register<>()`
+   - The attribute classes differ per platform (`src/Atc.XamlToolkit.{Wpf,WinUI,Avalonia}/Controls/Attributes/`): the WPF-only options (`Flags`, `IsReadOnly`, `AddOwnerOf`, `MetadataType`, ...) do not exist on the WinUI and Avalonia attributes, nor `CoerceValueCallback` / `ValidateValueCallback` on WinUI, so using one there is a compile error, not something the generator ignores
+   - Avalonia: Use `[StyledProperty]` → generates `StyledProperty<T>` with `Avalonia.AvaloniaProperty.Register<>()`; `Inherits`, `DefaultBindingMode`, `CoerceValueCallback`, `ValidateValueCallback` and (styled only) `EnableDataValidation` become named arguments of `Register` / `RegisterAttached` (`GetAvaloniaRegistrationArguments`), and the Avalonia `[AttachedProperty]` `TargetType` is also `THost`
    - Avalonia uses plain bool values (no BooleanBoxes) and registers callbacks in static constructor via `.Changed.AddClassHandler<T>()`; a class with a static constructor of its own gets static field initializers instead
 
 2. **AttachedProperty:**

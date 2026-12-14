@@ -1,8 +1,9 @@
 namespace Atc.XamlToolkit.Controls.Attributes;
 
 /// <summary>
-/// Base attribute for Avalonia styled property attributes.
-/// Simplified version without WPF-specific features (coercion, validation, flags, etc.).
+/// Base attribute for Avalonia styled and attached property attributes. The options are named
+/// as on the WPF and WinUI attributes; options the Avalonia registration has no counterpart
+/// for (such as <c>Flags</c> and <c>DefaultUpdateSourceTrigger</c>) are not offered.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class, Inherited = false)]
 public abstract class StyledPropertyBaseAttribute : Attribute
@@ -26,6 +27,35 @@ public abstract class StyledPropertyBaseAttribute : Attribute
     /// Gets or sets the name of the property changed callback method.
     /// </summary>
     public string? PropertyChangedCallback { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the property inherits its value from the parent
+    /// element, as <c>FontSize</c> does: <c>inherits: true</c> in the registration. The default
+    /// is <c>false</c>. On WPF this is the <c>Inherits</c> flag of <c>Flags</c>.
+    /// </summary>
+    public bool Inherits { get; set; }
+
+    /// <summary>
+    /// Gets or sets the binding mode a binding to the property uses when the binding names
+    /// none, for example <see cref="global::Avalonia.Data.BindingMode.TwoWay"/> for the value of
+    /// an input control. When not set, Avalonia's default applies (<c>OneWay</c>).
+    /// </summary>
+    public global::Avalonia.Data.BindingMode DefaultBindingMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of a static method that coerces a new value:
+    /// <c>static T Coerce{Name}(AvaloniaObject sender, T value)</c>, passed to the registration
+    /// as <c>coerce</c>. It runs for every value set, and returns the value to use.
+    /// </summary>
+    public string? CoerceValueCallback { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of a static method that accepts or rejects a value:
+    /// <c>static bool Validate{Name}(T value)</c>, passed to the registration as
+    /// <c>validate</c>. Setting a value it rejects throws an <see cref="ArgumentException"/>,
+    /// and the default value must pass it, as it is checked when the property is registered.
+    /// </summary>
+    public string? ValidateValueCallback { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a typed partial method is generated that is
