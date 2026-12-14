@@ -7,6 +7,7 @@ global using Atc.XamlToolkit.Mvvm;
 global using Atc.XamlToolkit.SourceGenerators.Generators;
 global using Atc.XamlToolkit.XamlStyler;
 global using Atc.XamlToolkit.XamlStyler.Options;
+global using Atc.XamlToolkit.XamlStyler.Processing;
 global using BenchmarkDotNet.Attributes;
 global using BenchmarkDotNet.Running;
 global using Microsoft.CodeAnalysis;

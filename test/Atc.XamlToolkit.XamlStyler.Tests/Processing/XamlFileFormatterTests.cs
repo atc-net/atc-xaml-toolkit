@@ -37,6 +37,46 @@ public sealed class XamlFileFormatterTests
         result.Status.Should().Be(XamlFormatStatus.Unchanged);
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void FormatText_FormattedOutputWithEitherLineBreak_IsUnchangedOnTheNextRun(
+        string lineBreak)
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var settings = new XamlStylerSettings(new XamlStylerOptions());
+        var input = UnformattedXaml.Replace("\n", lineBreak, StringComparison.Ordinal);
+        var formatted = formatter.FormatText(input, settings).FormattedText!;
+
+        // Act
+        var result = formatter.FormatText(formatted, settings);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Unchanged);
+        result.FormattedText.Should().Be(formatted);
+    }
+
+    // A formatted document whose line breaks are mixed is formatted already, but its line breaks still become
+    // those of its first line.
+    [Fact]
+    public void FormatText_FormattedTextWithMixedLineBreaks_GetsTheLineBreakOfItsFirstLine()
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var settings = new XamlStylerSettings(new XamlStylerOptions());
+        var formatted = formatter.FormatText(UnformattedXaml, settings).FormattedText!;
+        var firstLineFeed = formatted.IndexOf('\n', StringComparison.Ordinal);
+        var mixed = formatted[..(firstLineFeed + 1)] + formatted[(firstLineFeed + 1)..].Replace("\n", "\r\n", StringComparison.Ordinal);
+
+        // Act
+        var result = formatter.FormatText(mixed, settings);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Changed);
+        result.FormattedText.Should().Be(formatted);
+    }
+
     // The styler puts a comment on a line of its own, which in xml:space="preserve" content adds
     // text that is shown, once more on every run.
     [Fact]
