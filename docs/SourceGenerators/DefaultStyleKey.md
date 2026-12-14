@@ -6,7 +6,7 @@ A custom control finds its default style by a type key. Telling the framework wh
 |---|---|---|
 | WPF | ✅ | A static constructor that calls `DefaultStyleKeyProperty.OverrideMetadata(...)` |
 | Avalonia | ✅ | `protected override Type StyleKeyOverride => typeof(...)` |
-| WinUI 3 | ❌ | WinUI sets `DefaultStyleKey` in the instance constructor, which generated code cannot add to. The attribute does not exist in the WinUI package. |
+| WinUI 3 | ❌ | WinUI sets `DefaultStyleKey` in the instance constructor, which generated code cannot add to. The attribute does not exist in the WinUI package. Set the key by hand: see [WinUI](#winui-set-the-key-in-the-constructor). |
 
 ## 🚀 Usage
 
@@ -42,6 +42,22 @@ public partial class Flyout
     protected override global::System.Type StyleKeyOverride => typeof(Flyout);
 }
 ```
+
+### WinUI: set the key in the constructor
+
+WinUI has no `[DefaultStyleKey]`. The key is set on each instance, in the constructor, and generated code cannot add a line to a constructor the class declares. It is one line, as in the WinUI templated-control template:
+
+```csharp
+public sealed partial class Flyout : Control
+{
+    public Flyout()
+    {
+        DefaultStyleKey = typeof(Flyout);
+    }
+}
+```
+
+The style goes in `Themes/Generic.xaml`, with `TargetType="local:Flyout"`. To keep the style of the base control instead, which is what `[DefaultStyleKey(typeof(Button))]` does on WPF and Avalonia, leave `DefaultStyleKey` unset: the control then uses its base class's default style.
 
 ## 🎨 Reusing another control's style
 
