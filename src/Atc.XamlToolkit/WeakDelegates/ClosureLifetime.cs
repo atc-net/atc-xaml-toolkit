@@ -1,5 +1,5 @@
 // ReSharper disable once CheckNamespace
-namespace System;
+namespace Atc.XamlToolkit;
 
 /// <summary>
 /// Keeps the closure of a lambda alive in a weak delegate.

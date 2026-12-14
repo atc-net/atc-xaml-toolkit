@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Command.RelayCommandAsync.#ctor(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Func{System.Boolean},Atc.XamlToolkit.Command.IErrorHandler,System.Boolean)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Command.RelayCommandAsync.#ctor(System.Func{System.Threading.Tasks.Task},System.Func{System.Boolean},Atc.XamlToolkit.Command.IErrorHandler,System.Boolean)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Command.RelayCommandAsync`1.#ctor(System.Func{`0,System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Func{`0,System.Boolean},Atc.XamlToolkit.Command.IErrorHandler,System.Boolean)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Command.RelayCommandAsync`1.#ctor(System.Func{`0,System.Threading.Tasks.Task},System.Func{`0,System.Boolean},Atc.XamlToolkit.Command.IErrorHandler,System.Boolean)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Threading.WinUiDispatcher.#ctor(Atc.XamlToolkit.Command.IErrorHandler)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Threading.WinUiDispatcher.#ctor(Microsoft.UI.Dispatching.DispatcherQueue,Atc.XamlToolkit.Command.IErrorHandler)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

@@ -486,12 +486,12 @@ WinUI has no `x:Static`. Declare the converter as a resource (with `xmlns:conver
 
 ### Overview
 
-The `IErrorHandler` interface (namespace `Atc.XamlToolkit.Command`) is a central place to handle exceptions from async commands. `RelayCommandAsync` and `RelayCommandAsync<T>` take one in their constructor.
+The `IErrorHandler` interface (namespace `Atc.XamlToolkit`) is a central place to handle the exceptions no caller can catch: those of async commands, and those of work given to `Post` of a UI dispatcher. `RelayCommandAsync`, `RelayCommandAsync<T>` and the UI dispatchers take one in their constructor.
 
 ### API
 
 ```csharp
-namespace Atc.XamlToolkit.Command;
+namespace Atc.XamlToolkit;
 
 public interface IErrorHandler
 {
@@ -515,7 +515,7 @@ The async command catches exceptions in `Execute(object?)`, the method a button 
 #### Step 1: Implement Error Handler
 
 ```csharp
-using Atc.XamlToolkit.Command;
+using Atc.XamlToolkit;
 using Microsoft.Extensions.Logging;
 
 public class GlobalErrorHandler : IErrorHandler
@@ -541,6 +541,7 @@ public class GlobalErrorHandler : IErrorHandler
 #### Step 2: Pass It to the Command Constructor
 
 ```csharp
+using Atc.XamlToolkit;
 using Atc.XamlToolkit.Command;
 using Atc.XamlToolkit.Mvvm;
 
@@ -566,10 +567,16 @@ public class MyViewModel : ViewModelBase
 
 #### Step 3: Or Catch in a Generated Command
 
-Commands made by `[RelayCommand]` take no error handler. Catch the exception in the method and pass it on yourself:
+Commands made by `[RelayCommand]` take no error handler of their own. They use `CommandErrorHandler.Default`, so set it once at startup:
 
 ```csharp
-using Atc.XamlToolkit.Command;
+CommandErrorHandler.Default = new GlobalErrorHandler(logger);
+```
+
+To handle the exceptions of one command differently, catch them in the method:
+
+```csharp
+using Atc.XamlToolkit;
 using Atc.XamlToolkit.Mvvm;
 
 public partial class MyViewModel : ViewModelBase
@@ -616,7 +623,7 @@ See [Error handling](../Command/ErrorHandling.md) for more.
 
 ### Overview
 
-Low-level interfaces in the `System` namespace (in the `Atc.XamlToolkit` assembly). They let you run a `WeakAction<T>` or a `WeakFunc<T, TResult>` without knowing `T`, for example when you keep many of them in one list.
+Low-level interfaces in the `Atc.XamlToolkit` namespace. They let you run a `WeakAction<T>` or a `WeakFunc<T, TResult>` without knowing `T`, for example when you keep many of them in one list.
 
 ### API
 

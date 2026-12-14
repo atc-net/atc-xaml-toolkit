@@ -1,5 +1,4 @@
 // ReSharper disable AsyncVoidMethod
-// ReSharper disable InconsistentNaming
 // ReSharper disable InvertIf
 namespace Atc.XamlToolkit.Command;
 
@@ -7,22 +6,17 @@ namespace Atc.XamlToolkit.Command;
 /// Base class for generic asynchronous relay commands that provides common functionality for async command execution logic with typed parameters.
 /// </summary>
 /// <typeparam name="T">The type of the command parameter.</typeparam>
-[SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "OK")]
-[SuppressMessage("Design", "CA1051:Do not declare visible instance fields", Justification = "OK")]
-[SuppressMessage("Naming", "CA1708:Identifiers should differ by more than case", Justification = "OK")]
-[SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:Fields should be private", Justification = "OK")]
-[SuppressMessage("StyleCop.CSharp.NamingRules", "SA1304:Non-private readonly fields should begin with upper-case letter", Justification = "OK")]
 public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyPropertyChanged
 {
-    protected readonly Func<T, Task>? execute;
-    protected readonly Func<T, CancellationToken, Task>? executeWithCancellation;
-    protected readonly WeakFunc<T, bool>? wfCanExecute;
-    protected readonly IErrorHandler? errorHandler;
-    protected bool isExecuting;
-    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
-    protected CancellationTokenSource? cancellationTokenSource;
+    private readonly Func<T, Task>? execute;
+    private readonly Func<T, CancellationToken, Task>? executeWithCancellation;
+    private readonly WeakFunc<T, bool>? wfCanExecute;
+    private readonly IErrorHandler? errorHandler;
     private readonly AsyncRunTokenSources runTokenSources = new();
     private readonly AsyncExecutionCount executionCount = new();
+    private bool isExecuting;
+    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
+    private CancellationTokenSource? cancellationTokenSource;
 
     /// <summary>
     /// Gets a value indicating whether the command is currently executing.

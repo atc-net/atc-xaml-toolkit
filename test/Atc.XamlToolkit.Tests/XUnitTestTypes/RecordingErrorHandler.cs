@@ -1,6 +1,6 @@
 namespace Atc.XamlToolkit.Tests.XUnitTestTypes;
 
-internal sealed class RecordingErrorHandler : Atc.XamlToolkit.Command.IErrorHandler
+internal sealed class RecordingErrorHandler : IErrorHandler
 {
     private readonly TaskCompletionSource<Exception> firstError = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

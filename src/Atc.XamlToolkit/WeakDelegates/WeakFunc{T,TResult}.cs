@@ -1,5 +1,5 @@
 // ReSharper disable once CheckNamespace
-namespace System;
+namespace Atc.XamlToolkit;
 
 /// <summary>
 /// Stores a Func without causing a hard reference

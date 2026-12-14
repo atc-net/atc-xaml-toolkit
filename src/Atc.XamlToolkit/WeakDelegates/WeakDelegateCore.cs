@@ -1,5 +1,5 @@
 // ReSharper disable once CheckNamespace
-namespace System;
+namespace Atc.XamlToolkit;
 
 /// <summary>
 /// The state and the rules that <see cref="WeakAction"/>, <see cref="WeakAction{T}"/>, <see cref="WeakFunc{TResult}"/>

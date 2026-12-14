@@ -1,6 +1,6 @@
 // ReSharper disable once UnusedMemberInSuper.Global
 // ReSharper disable once CheckNamespace
-namespace System;
+namespace Atc.XamlToolkit;
 
 /// <summary>
 /// Stores an <see cref="Action" /> without causing a hard reference

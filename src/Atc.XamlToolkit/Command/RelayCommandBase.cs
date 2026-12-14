@@ -1,17 +1,18 @@
-// ReSharper disable InconsistentNaming
 namespace Atc.XamlToolkit.Command;
 
 /// <summary>
 /// Base class for relay commands that provides common functionality for command execution logic.
 /// </summary>
-[SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "OK")]
-[SuppressMessage("Design", "CA1051:Do not declare visible instance fields", Justification = "OK")]
-[SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:Fields should be private", Justification = "OK")]
-[SuppressMessage("StyleCop.CSharp.NamingRules", "SA1304:Non-private readonly fields should begin with upper-case letter", Justification = "OK")]
 public abstract class RelayCommandBase : IRelayCommand
 {
-    protected readonly WeakAction? waExecute;
-    protected readonly WeakFunc<bool>? wfCanExecute;
+    private readonly WeakAction? waExecute;
+    private readonly WeakFunc<bool>? wfCanExecute;
+
+    /// <summary>
+    /// Gets a value indicating whether the command has execution status logic. A command without it
+    /// can always execute, so it never raises <see cref="CanExecuteChanged"/>.
+    /// </summary>
+    protected bool HasCanExecute => wfCanExecute is not null;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RelayCommandBase"/> class.

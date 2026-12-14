@@ -52,7 +52,7 @@ public sealed class PortableRelayCommand<T> : RelayCommandBase<T>
     {
         add
         {
-            if (wfCanExecute is not null)
+            if (HasCanExecute)
             {
                 canExecuteChanged.Add(value);
             }
@@ -60,7 +60,7 @@ public sealed class PortableRelayCommand<T> : RelayCommandBase<T>
 
         remove
         {
-            if (wfCanExecute is not null)
+            if (HasCanExecute)
             {
                 canExecuteChanged.Remove(value);
             }

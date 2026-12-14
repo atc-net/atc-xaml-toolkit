@@ -121,7 +121,7 @@ Register once in DI, inject into every view-model that owns async commands.
 If you want to surface errors to the user, keep the handler short and don't block in it. `HandleError` runs on the thread that called `Execute`: the UI thread for a button, but a pool thread when code calls `Execute` from one. A handler that can be used from both marshals to the UI thread through `IUiDispatcher`:
 
 ```csharp
-using Atc.XamlToolkit.Command;
+using Atc.XamlToolkit;
 using Atc.XamlToolkit.Threading;
 
 public sealed class ToastErrorHandler(IUiDispatcher uiDispatcher, IToastService toasts) : IErrorHandler
@@ -206,7 +206,7 @@ The full async cancellation guide ([AsyncCommandCancellation.md](AsyncCommandCan
 
 ## Cross-references
 
-- [`IErrorHandler` source](../../src/Atc.XamlToolkit/Command/IErrorHandler.cs)
+- [`IErrorHandler` source](../../src/Atc.XamlToolkit/IErrorHandler.cs)
 - [`RelayCommandAsyncBase.Execute`](../../src/Atc.XamlToolkit/Command/RelayCommandAsyncBase.cs) — the actual try/catch site
 - [Async cancellation — full guide](AsyncCommandCancellation.md)
 - [Commands overview](Readme.md)
