@@ -1,59 +1,9 @@
 namespace Atc.XamlToolkit.Avalonia.Tests.Command;
 
-// The protected cancellationTokenSource field is public API for a class that derives from an async command:
-// it holds the token source of the latest run that is in progress, and is null once no run is.
+// Each run of an async command has a token source of its own; Cancel reaches every run in progress,
+// also after Dispose.
 public sealed class RelayCommandAsyncTokenSourceTests
 {
-    [Fact]
-    public async Task RelayCommandAsync_ProtectedTokenSource_IsTheLatestRunsWhileItRuns_AndNullAfterwards()
-    {
-        // Arrange
-        var release = new TaskCompletionSource();
-        CancellationToken runToken = default;
-        using var command = new InspectableCommand(
-            async cancellationToken =>
-            {
-                runToken = cancellationToken;
-                await release.Task;
-            });
-
-        // Act
-        var run = command.ExecuteAsync(parameter: null);
-        var tokenWhileRunning = command.LatestTokenSource?.Token;
-        release.SetResult();
-        await run;
-
-        // Assert
-        Assert.NotNull(tokenWhileRunning);
-        Assert.Equal(runToken, tokenWhileRunning.Value);
-        Assert.Null(command.LatestTokenSource);
-    }
-
-    [Fact]
-    public async Task RelayCommandAsyncOfT_ProtectedTokenSource_IsTheLatestRunsWhileItRuns_AndNullAfterwards()
-    {
-        // Arrange
-        var release = new TaskCompletionSource();
-        CancellationToken runToken = default;
-        using var command = new InspectableCommandOfT(
-            async (_, cancellationToken) =>
-            {
-                runToken = cancellationToken;
-                await release.Task;
-            });
-
-        // Act
-        var run = command.ExecuteAsync(1);
-        var tokenWhileRunning = command.LatestTokenSource?.Token;
-        release.SetResult();
-        await run;
-
-        // Assert
-        Assert.NotNull(tokenWhileRunning);
-        Assert.Equal(runToken, tokenWhileRunning.Value);
-        Assert.Null(command.LatestTokenSource);
-    }
-
     [Fact]
     public async Task RelayCommandAsync_CancelWithTwoRuns_CancelsBoth_AndDisposeDuringARun_LeavesItCancellable()
     {
@@ -79,19 +29,5 @@ public sealed class RelayCommandAsyncTokenSourceTests
         Assert.Equal(2, tokens.Count);
         Assert.All(tokens, token => Assert.True(token.IsCancellationRequested));
         Assert.False(command.IsExecuting);
-    }
-
-    private sealed class InspectableCommand(Func<CancellationToken, Task> execute)
-        : RelayCommandAsync(execute)
-    {
-        public CancellationTokenSource? LatestTokenSource
-            => cancellationTokenSource;
-    }
-
-    private sealed class InspectableCommandOfT(Func<int, CancellationToken, Task> execute)
-        : RelayCommandAsync<int>(execute)
-    {
-        public CancellationTokenSource? LatestTokenSource
-            => cancellationTokenSource;
     }
 }

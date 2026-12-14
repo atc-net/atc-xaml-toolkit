@@ -103,13 +103,7 @@ public class Messenger : IMessenger
 
                 var weakAction = new WeakAction<TMessage>(recipient, action, keepTargetAlive);
 
-                var item = new WeakActionAndToken
-                {
-                    Action = weakAction,
-                    Token = token,
-                };
-
-                list.Add(item);
+                list.Add(new WeakActionAndToken(weakAction, token));
             }
         }
 

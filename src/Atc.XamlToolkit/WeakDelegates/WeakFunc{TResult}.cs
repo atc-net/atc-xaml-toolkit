@@ -1,5 +1,5 @@
 // ReSharper disable once CheckNamespace
-namespace System;
+namespace Atc.XamlToolkit;
 
 /// <summary>
 /// Stores a <see cref="Func{TResult}" /> without causing a hard reference

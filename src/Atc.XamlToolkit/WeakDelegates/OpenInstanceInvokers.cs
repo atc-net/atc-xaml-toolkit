@@ -1,5 +1,5 @@
 // ReSharper disable once CheckNamespace
-namespace System;
+namespace Atc.XamlToolkit;
 
 /// <summary>
 /// Makes the delegates that call the method of an instance delegate on a target given as <see cref="object"/>, so

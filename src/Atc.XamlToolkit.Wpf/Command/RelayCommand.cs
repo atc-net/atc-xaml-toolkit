@@ -38,7 +38,7 @@ public sealed class RelayCommand : RelayCommandBase
     {
         add
         {
-            if (wfCanExecute is not null)
+            if (HasCanExecute)
             {
                 canExecuteChanged.Add(value);
             }
@@ -46,7 +46,7 @@ public sealed class RelayCommand : RelayCommandBase
 
         remove
         {
-            if (wfCanExecute is not null)
+            if (HasCanExecute)
             {
                 canExecuteChanged.Remove(value);
             }

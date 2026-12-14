@@ -6,7 +6,7 @@ namespace Atc.XamlToolkit.Command;
 /// </summary>
 /// <remarks>
 /// Every run gets its own token source, so a canceled token is never reused. <see cref="CancelAll"/> cancels every
-/// run in progress, and a run disposes its own source when it ends. The command's protected
+/// run in progress, and a run disposes its own source when it ends. The command's
 /// <c>cancellationTokenSource</c> field is passed by reference: it holds the source of the latest run in progress.
 /// </remarks>
 internal sealed class AsyncRunTokenSources

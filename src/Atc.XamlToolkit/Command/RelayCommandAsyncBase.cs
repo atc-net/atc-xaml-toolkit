@@ -1,27 +1,21 @@
 // ReSharper disable AsyncVoidMethod
-// ReSharper disable InconsistentNaming
 // ReSharper disable InvertIf
 namespace Atc.XamlToolkit.Command;
 
 /// <summary>
 /// Base class for asynchronous relay commands that provides common functionality for async command execution logic.
 /// </summary>
-[SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "OK")]
-[SuppressMessage("Design", "CA1051:Do not declare visible instance fields", Justification = "OK")]
-[SuppressMessage("Naming", "CA1708:Identifiers should differ by more than case", Justification = "OK")]
-[SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:Fields should be private", Justification = "OK")]
-[SuppressMessage("StyleCop.CSharp.NamingRules", "SA1304:Non-private readonly fields should begin with upper-case letter", Justification = "OK")]
 public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropertyChanged
 {
-    protected readonly Func<Task>? execute;
-    protected readonly Func<CancellationToken, Task>? executeWithCancellation;
-    protected readonly WeakFunc<bool>? wfCanExecute;
-    protected readonly IErrorHandler? errorHandler;
-    protected bool isExecuting;
-    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
-    protected CancellationTokenSource? cancellationTokenSource;
+    private readonly Func<Task>? execute;
+    private readonly Func<CancellationToken, Task>? executeWithCancellation;
+    private readonly WeakFunc<bool>? wfCanExecute;
+    private readonly IErrorHandler? errorHandler;
     private readonly AsyncRunTokenSources runTokenSources = new();
     private readonly AsyncExecutionCount executionCount = new();
+    private bool isExecuting;
+    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
+    private CancellationTokenSource? cancellationTokenSource;
 
     /// <summary>
     /// Gets a value indicating whether the command is currently executing.

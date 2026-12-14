@@ -60,7 +60,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - Messaging system (Messenger, GenericMessage, etc.)
   - `CultureChange.NotifyChanged()`, `ICultureChangeListener`, `[NotifyOnCultureChange]`: view models that follow a language or format switch (weak registry, two phases: every hook, then every raise)
   - Data converters base classes
-  - Performance utilities (BooleanBoxes, WeakAction)
+  - Performance utilities (BooleanBoxes; `WeakAction` / `WeakFunc` in the `Atc.XamlToolkit` namespace, under `WeakDelegates/`)
   - `Threading/`: `IUiDispatcher` (run work on the UI thread from a view model), `UiDispatcherPriority`, `InlineUiDispatcher` (runs inline, for tests)
 
 - **Atc.XamlToolkit.Wpf** - WPF-specific implementation:
@@ -145,7 +145,8 @@ The toolkit is built around the MVVM pattern with the following core components:
    - Synchronous: `RelayCommand`, `RelayCommand<T>`
    - Asynchronous: `RelayCommandAsync`, `RelayCommandAsync<T>` (with cancellation token support)
    - Base classes in core package, platform-specific implementations in platform packages, and the portable commands in the core package for a library without a platform package
-   - IErrorHandler interface for centralized error handling; `CommandErrorHandler.Default` for the async commands given none (the generated ones)
+   - `IErrorHandler` (namespace `Atc.XamlToolkit`) for centralized error handling, used by the async commands and the UI dispatchers' `Post`; `CommandErrorHandler.Default` for the async commands given none (the generated ones)
+   - The command base classes keep their state in private fields; a derived command asks `HasCanExecute` (sync bases) instead of reading a field
 
 4. **Messaging** - Pub/sub messaging system for decoupled communication:
    - Messenger (singleton or instance)

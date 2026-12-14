@@ -140,7 +140,7 @@ If `DataService` lives longer than `ViewModel`, the ViewModel can never be colle
 
 ### The Solution: Weak References
 
-`WeakAction` and `WeakFunc` store a delegate without keeping the object whose method it calls alive. They live in the `System` namespace of the `Atc.XamlToolkit` assembly:
+`WeakAction` and `WeakFunc` store a delegate without keeping the object whose method it calls alive. They are in the `Atc.XamlToolkit` namespace:
 
 | Type | Stores | Run it with |
 |------|--------|-------------|
