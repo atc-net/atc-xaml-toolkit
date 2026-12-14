@@ -44,13 +44,15 @@ Use `AnimationBehavior` in XAML:
 | AnimationType | Description |
 |---------------|-------------|
 | `FadeIn` | Fades element from transparent to opaque |
-| `FadeOut` | Fades element from opaque to transparent |
+| `FadeOut` | Fades element from the opacity it has now to transparent, so a fade-out that interrupts a fade-in does not jump to opaque first |
 | `SlideInFromLeft` | Slides element in from the left side |
 | `SlideInFromRight` | Slides element in from the right side |
 | `SlideInFromTop` | Slides element in from the top |
 | `SlideInFromBottom` | Slides element in from the bottom |
 | `ScaleIn` | Scales element from 0 to full size |
 | `ScaleOut` | Scales element from full size to 0 |
+
+The three platforms play the same animations: `FadeIn`, the slides and the scales ease out (cubic), and `FadeOut` eases in (cubic). On WPF and Avalonia, an animation stops the one before it of the same kind (fade, slide or scale); animations of the other kinds go on.
 
 ## Platform-Specific Usage
 
