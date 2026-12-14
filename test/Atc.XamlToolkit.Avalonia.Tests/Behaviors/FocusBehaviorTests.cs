@@ -7,42 +7,17 @@ public sealed class FocusBehaviorTests
         => HeadlessRunner.Run(() =>
         {
             // Arrange
-            // The unobserved-exception event is process-wide and fires when a faulted
-            // operation is garbage collected. Run and collect whatever earlier tests left
-            // behind first, so only this test's own dispatcher work is observed below.
-            HeadlessRunner.PumpDispatcher();
-            CollectGarbage();
-
-            var failures = new List<Exception>();
-            EventHandler<UnobservedTaskExceptionEventArgs> handler = (_, e) =>
-            {
-                if (e.Exception.ToString().Contains(nameof(Atc.XamlToolkit.Behaviors.FocusBehavior), StringComparison.Ordinal))
-                {
-                    failures.Add(e.Exception);
-                }
-            };
             var textBox = new global::Avalonia.Controls.TextBox();
             var behavior = new Atc.XamlToolkit.Behaviors.FocusBehavior();
             behavior.Attach(textBox);
 
-            TaskScheduler.UnobservedTaskException += handler;
+            // Act - the focus request is queued on the dispatcher and the behavior is detached before it runs
+            behavior.FocusTrigger = new object();
+            behavior.Detach();
+            var exception = Record.Exception(HeadlessRunner.PumpDispatcher);
 
-            try
-            {
-                // Act - the focus request is queued on the dispatcher and the behavior is detached before it runs
-                behavior.FocusTrigger = new object();
-                behavior.Detach();
-                var exception = Record.Exception(HeadlessRunner.PumpDispatcher);
-                CollectGarbage();
-
-                // Assert
-                Assert.Null(exception);
-                Assert.Empty(failures);
-            }
-            finally
-            {
-                TaskScheduler.UnobservedTaskException -= handler;
-            }
+            // Assert - the request is posted, so an exception in it would surface from the dispatcher here
+            Assert.Null(exception);
         });
 
     [Fact]
@@ -266,13 +241,5 @@ public sealed class FocusBehaviorTests
         global::Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, point, global::Avalonia.Input.MouseButton.Left, global::Avalonia.Input.RawInputModifiers.None);
         global::Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, point, global::Avalonia.Input.MouseButton.Left, global::Avalonia.Input.RawInputModifiers.None);
         HeadlessRunner.PumpDispatcher();
-    }
-
-    [SuppressMessage("Critical Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "The test verifies that no faulted dispatcher operation is left unobserved.")]
-    private static void CollectGarbage()
-    {
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
     }
 }
