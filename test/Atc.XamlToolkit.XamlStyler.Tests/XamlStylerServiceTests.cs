@@ -141,6 +141,27 @@ public sealed class XamlStylerServiceTests : IDisposable
         fileContent.Should().NotBe(UnformattedXaml);
     }
 
+    // The file is written through a temporary file next to it, which replaces it.
+    [Fact]
+    public void StyleFile_NeedsFormatting_LeavesNoTemporaryFileBehind()
+    {
+        // Arrange
+        var service = new XamlStylerService(new XamlStylerOptions());
+        var filePath = CreateTempFile(
+            "unformatted.xaml",
+            UnformattedXaml);
+        var directory = Path.GetDirectoryName(filePath)!;
+        var filesBefore = Directory.GetFiles(directory).Length;
+
+        // Act
+        var result = service.StyleFile(filePath);
+
+        // Assert
+        result.Should().BeTrue();
+        Directory.GetFiles(directory).Should().HaveCount(filesBefore);
+        File.ReadAllText(filePath).Should().Be(service.StyleDocument(UnformattedXaml));
+    }
+
     [Fact]
     public void StyleDocument_NestedMarkupExtension_PreservesBinding()
     {

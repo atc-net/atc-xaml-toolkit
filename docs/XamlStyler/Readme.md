@@ -24,7 +24,7 @@ bool changed = service.StyleFile("Views/MainWindow.xaml");
 ```
 
 - `StyleDocument` returns the formatted text. It throws `XmlException` for invalid XAML.
-- `StyleFile` formats a file in place and returns whether it changed. It keeps the file's encoding, or writes UTF-8 with a byte order mark when `forceUtf8Bom` is `true`. It throws for a file that is not UTF-8 and has no byte order mark.
+- `StyleFile` formats a file in place and returns whether it changed. It writes through a temporary file, so a failed write never leaves half a file, and leaves a file that another program saved meanwhile as that program saved it (and returns `false`). It keeps the file's encoding, or writes UTF-8 with a byte order mark when `forceUtf8Bom` is `true`. It throws for a file that is not UTF-8 and has no byte order mark.
 - The options are used as given: no `Settings.XamlStyler` or `.editorconfig` is looked up. To load a `Settings.XamlStyler`:
   - `new XamlStylerOptions(path)` or `XamlStylerOptions.FromConfigFile(path)` fall back to the defaults when the file is not valid.
   - `XamlStylerOptions.Parse(json)` throws `JsonException` for an invalid file, so a tool can report it. A file is invalid when it is not JSON, when a value has the wrong type, or when a value cannot be used: `null` for a text or a list (such as `"AttributeOrderingRuleGroups": null`), or a number that is not one of an option's values (such as `"ReorderSetters": 9`). The message names the key.

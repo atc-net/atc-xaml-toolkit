@@ -79,8 +79,12 @@ public sealed class XamlStylerService
     }
 
     /// <summary>
-    /// Styles a XAML file in-place. Returns true if the file was modified.
+    /// Styles a XAML file in place. Returns true if the file was modified.
     /// </summary>
+    /// <remarks>
+    /// The file is written through a temporary file, so a failed write never leaves half a file. A file that another
+    /// program saved while it was styled is left as that program saved it, and false is returned.
+    /// </remarks>
     /// <param name="filePath">The path to the XAML file.</param>
     /// <param name="forceUtf8Bom">When true, always writes files with UTF-8 BOM regardless of original encoding.</param>
     /// <returns>True if the file was modified; otherwise, false.</returns>
@@ -95,10 +99,11 @@ public sealed class XamlStylerService
 
         string originalContent;
         Encoding detectedEncoding;
+        var bytesRead = File.ReadAllBytes(filePath);
 
         // Invalid bytes throw instead of being replaced with U+FFFD: a file in another encoding
         // (without a byte order mark) must not be rewritten with its content damaged.
-        using (var stream = File.OpenRead(filePath))
+        using (var stream = new MemoryStream(bytesRead, writable: false))
         using (var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true), detectEncodingFromByteOrderMarks: true))
         {
             originalContent = reader.ReadToEnd();
@@ -116,13 +121,9 @@ public sealed class XamlStylerService
             ? new UTF8Encoding(encoderShouldEmitUTF8Identifier: true)
             : detectedEncoding;
 
-        using (var stream = File.Create(filePath))
-        using (var writer = new StreamWriter(stream, writeEncoding))
-        {
-            writer.Write(formattedContent);
-        }
-
-        return true;
+        // Through a temporary file, so a failed write never leaves half a file; a file another program saved
+        // while it was styled is left as that program saved it.
+        return Processing.AtomicFileWriter.WriteIfUnchanged(filePath, formattedContent, writeEncoding, bytesRead);
     }
 
     private void ApplyOptions(
