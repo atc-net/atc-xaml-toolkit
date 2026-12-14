@@ -43,7 +43,7 @@ All four can be used on a property or a field, once per member.
 | `PropertyMetadataDescriptor.GetGroupedDescriptors(Type)` | `IReadOnlyList<(string GroupName, IReadOnlyList<PropertyMetadataInfo> Properties)>`, in the same order |
 
 - Group names and display names are compared ordinally, so the groups come in the order of their names: `General` before `Image`.
-- Each call reads the type with reflection; nothing is cached.
+- Each call reads the type with reflection; nothing is cached. For a type with ten described properties a call takes about 26 µs and allocates about 13 KB (`PropertyMetadataDescriptorBenchmarks`), which does not matter once per object shown. Code that calls it for every item of a long list can keep the result per type: the `PropertyMetadataInfo` objects are mutable, so give each caller copies.
 
 ## 📦 PropertyMetadataInfo
 
