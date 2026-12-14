@@ -46,6 +46,19 @@ public sealed class EventToCommandBehaviorTests
             Assert.Equal(1, executed);
         });
 
+    // The test project compiles no XAML, so the attribute the Avalonia XAML compiler reads is checked instead.
+    [Fact]
+    public void Command_IsTheContentProperty()
+    {
+        // Act
+        var property = typeof(Atc.XamlToolkit.Behaviors.EventToCommandBehavior)
+            .GetProperty(nameof(Atc.XamlToolkit.Behaviors.EventToCommandBehavior.Command));
+
+        // Assert
+        Assert.NotNull(property);
+        Assert.True(Attribute.IsDefined(property, typeof(global::Avalonia.Metadata.ContentAttribute)));
+    }
+
     [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "The test verifies that a derived behavior works.")]
     private sealed class DerivedEventToCommandBehavior : Atc.XamlToolkit.Behaviors.EventToCommandBehavior;
 }

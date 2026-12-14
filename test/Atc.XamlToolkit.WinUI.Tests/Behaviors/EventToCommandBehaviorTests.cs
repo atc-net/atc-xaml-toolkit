@@ -255,6 +255,18 @@ public sealed class EventToCommandBehaviorTests(XamlUiThread ui)
     private static void Click(Button button)
         => new ButtonAutomationPeer(button).Invoke();
 
+    [Fact]
+    public void Command_IsTheContentProperty()
+    {
+        // Act
+        var attribute = (Microsoft.UI.Xaml.Markup.ContentPropertyAttribute?)Attribute.GetCustomAttribute(
+            typeof(EventToCommandBehavior),
+            typeof(Microsoft.UI.Xaml.Markup.ContentPropertyAttribute));
+
+        // Assert
+        Assert.Equal(nameof(EventToCommandBehavior.Command), attribute?.Name);
+    }
+
     [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "The test verifies that a derived behavior works.")]
     private sealed class DerivedEventToCommandBehavior : EventToCommandBehavior;
 }

@@ -6,6 +6,7 @@ namespace Atc.XamlToolkit.Behaviors;
 /// Behavior that executes a command when a specified event is raised.
 /// </summary>
 [SuppressMessage("", "MA0015:The expression does not match a parameter", Justification = "OK")]
+[System.Windows.Markup.ContentProperty(nameof(Command))]
 public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
 {
     /// <summary>

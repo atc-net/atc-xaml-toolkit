@@ -32,6 +32,8 @@ Use `EventToCommandBehavior` in XAML:
 | `CommandParameter` | `object` | Optional parameter to pass to the command |
 | `PassEventArgsToCommand` | `bool` | If `true`, passes the event arguments instead of `CommandParameter` |
 
+`Command` is the content property on all three platforms, so the command can also be written as the element's content, for example `<atc:EventToCommandBehavior EventName="Click"><Binding Path="SaveCommand" /></atc:EventToCommandBehavior>`.
+
 ## Platform-Specific Usage
 
 ### WPF

@@ -47,6 +47,7 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
     /// <summary>
     /// Gets or sets the command to execute when the event is raised.
     /// </summary>
+    [Avalonia.Metadata.Content]
     public ICommand? Command
     {
         get => GetValue(CommandProperty);
