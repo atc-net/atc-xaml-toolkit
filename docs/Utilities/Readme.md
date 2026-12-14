@@ -186,7 +186,8 @@ public abstract class ValueConverterBase<TInput, TOutput> : IValueConverter
 - Both methods are abstract. A one-way converter throws `NotSupportedException` from `ConvertBack`.
 - `targetType` is not passed on.
 - A `null` value is passed on as `default` when the type can hold `null` (a reference type or a `Nullable<T>`).
-- A value of another type, or a `null` the type cannot hold, throws `UnexpectedTypeException`.
+- Through `IValueConverter`, a value of another type, or a `null` the type cannot hold, throws `UnexpectedTypeException`.
+- The protected `TryConvert(value, parameter, culture, out result)` and `TryConvertBack(...)` return `false` for such a value instead. The built-in converters use them to return the platform's unset value, so the binding shows its `FallbackValue`: `TryConvert(value, parameter, culture, out var result) ? result : DependencyProperty.UnsetValue`. On Avalonia, return `BindingOperations.DoNothing` from `ConvertBack`, which leaves the source as it is.
 
 #### Usage Example (WPF)
 
@@ -475,7 +476,7 @@ WinUI has no `x:Static`. Declare the converter as a resource (with `xmlns:conver
 ### Benefits
 
 - ✅ **Typed methods** - You work with your own types, not `object`
-- ✅ **Type checks** - A value of the wrong type throws `UnexpectedTypeException` with both type names
+- ✅ **Type checks** - A value of the wrong type throws `UnexpectedTypeException` with both type names, or, through `TryConvert`, gives the platform's unset value
 - ✅ **Easy testing** - Call the typed `Convert` directly in a unit test
 - ✅ **One implementation** - The conversion logic is the same on every platform; only the small platform part differs
 

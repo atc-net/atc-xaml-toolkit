@@ -26,11 +26,9 @@ public sealed class StringNullOrEmptyToBoolValueConverter :
         Type targetType,
         object? parameter,
         CultureInfo culture)
-        => ((Data.Converters.IValueConverter)this).Convert(
-            value,
-            targetType,
-            parameter,
-            culture);
+        => TryConvert(value, parameter, culture, out var result)
+            ? result
+            : DependencyProperty.UnsetValue;
 
     object? System.Windows.Data.IValueConverter.ConvertBack(
         object? value,
