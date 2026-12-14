@@ -28,9 +28,8 @@ public interface IMainWindowViewModelBase : IViewModelBase
     /// <summary>
     /// Bind to a Close / Exit menu item. Invokes <see cref="OnClosing"/>, which in turn calls
     /// <see cref="Microsoft.UI.Xaml.Application.Exit"/>. Override the protected
-    /// <c>ApplicationExitCode</c> on the derived view model to return a non-zero exit code
-    /// (note: WinUI's <c>Application.Exit()</c> ignores the code; the protected member is kept
-    /// for parity with the WPF/Avalonia base classes).
+    /// <c>ApplicationExitCode</c> on the derived view model to return a non-zero exit code:
+    /// <c>Application.Exit()</c> takes no code, so it is set as <see cref="System.Environment.ExitCode"/> first.
     /// </summary>
     ICommand ApplicationExitCommand { get; }
 

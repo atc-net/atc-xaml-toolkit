@@ -48,6 +48,41 @@ public sealed class MainWindowViewModelBaseTests
         Assert.Equal([nameof(IMainWindowViewModelBase.OnLoaded)], viewModel.Calls);
     }
 
+    // A window that sizes to its content declares no Width or Height; what counts is the size it got.
+    [Fact]
+    public void OnLoaded_ElementWithoutADeclaredSizeThatFillsTheWorkArea_Maximizes()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var sut = new TestMainWindowViewModelBase();
+            var element = Arranged(new System.Windows.Controls.Border(), SystemParameters.WorkArea.Size);
+
+            // Act
+            sut.OnLoaded(element, new RoutedEventArgs());
+
+            // Assert
+            Assert.True(double.IsNaN(element.Width));
+            Assert.Equal(WindowState.Maximized, sut.WindowState);
+        });
+
+    [Fact]
+    public void OnLoaded_ElementSmallerThanTheWorkArea_StaysNormal()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var sut = new TestMainWindowViewModelBase();
+            var workArea = SystemParameters.WorkArea;
+            var element = Arranged(
+                new System.Windows.Controls.Border(),
+                new Size(workArea.Width / 2, workArea.Height / 2));
+
+            // Act
+            sut.OnLoaded(element, new RoutedEventArgs());
+
+            // Assert
+            Assert.Equal(WindowState.Normal, sut.WindowState);
+        });
+
     [Fact]
     public void OnClosing_Overridden_IsCalled()
     {
@@ -153,6 +188,15 @@ public sealed class MainWindowViewModelBaseTests
                 window.Close();
             }
         });
+
+    private static FrameworkElement Arranged(
+        FrameworkElement element,
+        Size size)
+    {
+        element.Measure(size);
+        element.Arrange(new Rect(size));
+        return element;
+    }
 
     private static KeyEventArgs CreateKeyEventArgs(
         Window window,

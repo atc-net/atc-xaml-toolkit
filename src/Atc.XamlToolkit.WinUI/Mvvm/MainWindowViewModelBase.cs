@@ -61,6 +61,8 @@ namespace Atc.XamlToolkit.Mvvm
                 return;
             }
 
+            // Application.Exit takes no exit code: the process ends with the one set here, as on WPF and Avalonia.
+            Environment.ExitCode = ApplicationExitCode;
             Application.Current.Exit();
         }
 
