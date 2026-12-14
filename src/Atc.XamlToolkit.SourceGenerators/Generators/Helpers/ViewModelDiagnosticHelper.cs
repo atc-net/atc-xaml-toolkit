@@ -504,8 +504,9 @@ internal static class ViewModelDiagnosticHelper
         }
     }
 
-    // No command is generated for the method: the project has the core package only, so there are
-    // no command types (AtcXamlToolkit0026), or no generator makes commands for its class (AtcXamlToolkit0024).
+    // No command is generated for the method: the project has no command types, neither a platform package's
+    // nor the portable ones of the core package (AtcXamlToolkit0026), or no generator makes commands for its
+    // class (AtcXamlToolkit0024).
     private static Diagnostic? GetNoCommandGeneratedDiagnostic(
         Compilation compilation,
         IMethodSymbol methodSymbol,

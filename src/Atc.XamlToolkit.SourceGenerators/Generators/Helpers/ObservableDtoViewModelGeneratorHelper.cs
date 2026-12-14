@@ -130,7 +130,8 @@ internal static class ObservableDtoViewModelGeneratorHelper
             return null;
         }
 
-        // Without a platform package there are no command types to generate (AtcXamlToolkit0026).
+        // Without any command types there are no commands to generate (AtcXamlToolkit0026); a project
+        // without a platform package gets the portable ones of the core package.
         var customCommands = context.SemanticModel.Compilation.LacksRelayCommandTypes()
             ? []
             : result.CustomCommands.ToArray();
@@ -156,6 +157,7 @@ internal static class ObservableDtoViewModelGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             IsDtoValueType = result.IsDtoValueType,
+            UsesPortableRelayCommands = context.SemanticModel.Compilation.UsesPortableRelayCommands(),
             RaiseWithCachedArgs = PropertyChangedRaiseInspector.UsesCachedArgs(classSymbol),
             AttributeLocation = result.AttributeLocation,
             MembersNotWrapped = new EquatableArray<DtoMemberNotWrapped>(result.MembersNotWrapped.ToArray()),

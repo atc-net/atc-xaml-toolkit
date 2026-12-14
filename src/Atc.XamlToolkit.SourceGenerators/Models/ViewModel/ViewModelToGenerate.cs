@@ -11,6 +11,13 @@ internal sealed record ViewModelToGenerate(
     : GenerateBase(NamespaceName, ClassName, ClassAccessModifier, IsStatic: false)
 {
     /// <summary>
+    /// Gets or sets a value indicating whether the commands are the portable ones of the core package
+    /// (<c>PortableRelayCommand</c> and the others), as the compilation has no platform package; their
+    /// generated code uses no platform type.
+    /// </summary>
+    public bool UsesPortableRelayCommands { get; init; }
+
+    /// <summary>
     /// Gets or sets the expression that reads the view model's <c>IUiDispatcher</c> in generated
     /// <c>AutoSetIsBusy</c> code, e.g. <c>this.uiDispatcher</c>; null without one.
     /// </summary>

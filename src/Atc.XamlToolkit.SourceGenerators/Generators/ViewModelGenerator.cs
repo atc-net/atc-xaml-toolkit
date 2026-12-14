@@ -76,6 +76,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         {
             XamlPlatform = viewModelToGenerate.XamlPlatform,
             UiDispatcherMemberAccess = viewModelToGenerate.UiDispatcherMemberAccess,
+            UsesPortableRelayCommands = viewModelToGenerate.UsesPortableRelayCommands,
             RaiseWithCachedArgs = viewModelToGenerate.RaiseWithCachedArgs,
         };
 

@@ -246,41 +246,4 @@ public sealed class GeneratorTests_SilentAttributes : GeneratorTestBase
         diagnosticIds.Should().NotContain("AtcXamlToolkit0025");
         diagnosticIds.Should().NotContain("AtcXamlToolkit0002");
     }
-
-    [Fact]
-    public void RelayCommand_InALibraryWithoutAPlatformPackage_IsReportedAndCompiles()
-    {
-        const string inputCode =
-            """
-            namespace TestNamespace;
-
-            public partial class OrderViewModel : ViewModelBase
-            {
-                [ObservableProperty]
-                private string name = string.Empty;
-
-                [RelayCommand(AutoSetIsBusy = true)]
-                private Task SaveAsync() => Task.CompletedTask;
-
-                [RelayCommand]
-                private void Close()
-                {
-                }
-            }
-
-            public partial class OrderHelper
-            {
-                [RelayCommand]
-                private void Print()
-                {
-                }
-            }
-            """;
-
-        var (problems, diagnosticIds) = CompileWithAllGeneratorsForCoreOnlyConsumer(inputCode);
-
-        problems.Should().BeEmpty();
-        diagnosticIds.Should().Contain("AtcXamlToolkit0026");
-        diagnosticIds.Should().NotContain("AtcXamlToolkit0024");
-    }
 }

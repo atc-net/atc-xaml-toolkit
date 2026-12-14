@@ -468,17 +468,83 @@ public abstract class GeneratorTestBase
     /// <returns>The compile problems, empty when the result compiles, and the diagnostic IDs.</returns>
     internal static (IReadOnlyList<string> Problems, IReadOnlyList<string> DiagnosticIds) CompileWithAllGeneratorsForCoreOnlyConsumer(
         params string[] inputCodes)
+        => CompileWithReferences(
+            ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x)),
+            inputCodes);
+
+    /// <summary>
+    /// Runs all three generators for a library that references neither the core package nor a platform package,
+    /// so that the input can declare stand-ins of the toolkit's types, and returns the compile problems and the
+    /// IDs of the generators' diagnostics.
+    /// </summary>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The compile problems, empty when the result compiles, and the diagnostic IDs.</returns>
+    internal static (IReadOnlyList<string> Problems, IReadOnlyList<string> DiagnosticIds) CompileWithAllGeneratorsWithoutTheToolkit(
+        params string[] inputCodes)
+        => CompileWithReferences(
+            ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x) && !IsToolkitReference(x)),
+            inputCodes);
+
+    /// <summary>
+    /// Runs all three generators for a library that references the core package only, as
+    /// <see cref="CompileWithAllGeneratorsForCoreOnlyConsumer"/>, and returns the generated source texts.
+    /// </summary>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The text of every generated file.</returns>
+    internal static IReadOnlyList<string> GetSourcesGeneratedForCoreOnlyConsumer(
+        params string[] inputCodes)
+        => RunAllGeneratorsForConsumer(
+                useConsumerGlobalUsings: true,
+                inputCodes,
+                out _,
+                ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x)))
+            .Results
+            .SelectMany(x => x.GeneratedSources)
+            .Select(x => x.SourceText.ToString())
+            .ToList();
+
+    /// <summary>
+    /// Runs all three generators for a library that references the core package only, emits the result and
+    /// loads it, so a test can run the generated members.
+    /// </summary>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The loaded assembly.</returns>
+    internal static Assembly EmitAndLoadForCoreOnlyConsumer(
+        params string[] inputCodes)
     {
-        var runResult = RunAllGeneratorsForConsumer(
+        RunAllGeneratorsForConsumer(
             useConsumerGlobalUsings: true,
             inputCodes,
             out var outputCompilation,
             ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x)));
 
+        using var stream = new MemoryStream();
+        var emitResult = outputCompilation.Emit(stream);
+        if (!emitResult.Success)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, emitResult.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error)));
+        }
+
+        return Assembly.Load(stream.ToArray());
+    }
+
+    private static (IReadOnlyList<string> Problems, IReadOnlyList<string> DiagnosticIds) CompileWithReferences(
+        IEnumerable<MetadataReference> references,
+        string[] inputCodes)
+    {
+        var runResult = RunAllGeneratorsForConsumer(
+            useConsumerGlobalUsings: true,
+            inputCodes,
+            out var outputCompilation,
+            references);
+
         return (
             CollectCompileProblems(runResult, outputCompilation, []),
             runResult.Diagnostics.Select(x => x.Id).ToList());
     }
+
+    private static bool IsToolkitReference(MetadataReference reference)
+        => Path.GetFileName(reference.Display ?? string.Empty).Equals("Atc.XamlToolkit.dll", StringComparison.Ordinal);
 
     private static bool IsPlatformReference(MetadataReference reference)
     {

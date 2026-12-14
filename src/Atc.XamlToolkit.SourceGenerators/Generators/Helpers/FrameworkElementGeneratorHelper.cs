@@ -157,7 +157,8 @@ internal static class FrameworkElementGeneratorHelper
             duplicateCommands = result.DuplicateCommands;
         }
 
-        // Without a platform package there are no command types to generate (AtcXamlToolkit0026).
+        // Without any command types there are no commands to generate (AtcXamlToolkit0026); a project
+        // without a platform package gets the portable ones of the core package.
         if (context.SemanticModel.Compilation.LacksRelayCommandTypes())
         {
             allRelayCommands.Clear();
@@ -229,6 +230,7 @@ internal static class FrameworkElementGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             DefaultStyleKey = defaultStyleKey,
+            UsesPortableRelayCommands = context.SemanticModel.Compilation.UsesPortableRelayCommands(),
             HasOwnStaticConstructor = classSymbol.StaticConstructors.Any(x => !x.IsImplicitlyDeclared),
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
             UnusablePropertyTemplates = new EquatableArray<UnusableTemplateToReport>(unusableTemplates.ToArray()),

@@ -14,6 +14,13 @@ internal sealed record FrameworkElementToGenerate(
     : GenerateBase(NamespaceName, ClassName, ClassAccessModifier, IsStatic)
 {
     /// <summary>
+    /// Gets or sets a value indicating whether the commands are the portable ones of the core package
+    /// (<c>PortableRelayCommand</c> and the others), as the compilation has no platform package; their
+    /// generated code uses no platform type.
+    /// </summary>
+    public bool UsesPortableRelayCommands { get; init; }
+
+    /// <summary>
     /// Gets or sets what <c>[DefaultStyleKey]</c> on the class asks for; null when the attribute is absent.
     /// </summary>
     public DefaultStyleKeyToGenerate? DefaultStyleKey { get; init; }

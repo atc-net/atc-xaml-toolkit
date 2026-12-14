@@ -6,16 +6,28 @@ internal static class CompilationExtensions
     private static readonly ConditionalWeakTable<Compilation, StrongBox<XamlPlatform>> PlatformCache = new();
 
     /// <summary>
-    /// Tells whether the compilation references the core package but no platform package: then
-    /// <c>[RelayCommand]</c> resolves, but the command types the generated code uses
-    /// (<c>Atc.XamlToolkit.Command.RelayCommand</c> and the others, which each platform package
-    /// declares) do not exist. No command is generated then, and <c>AtcXamlToolkit0026</c> says why.
+    /// Tells whether <c>[RelayCommand]</c> resolves but no command type the generated code can use exists:
+    /// neither the <c>RelayCommand</c> types of a platform package nor the portable ones of the core package, as
+    /// with a core package older than the generator. No command is generated then, and
+    /// <c>AtcXamlToolkit0026</c> says why.
     /// </summary>
     /// <param name="compilation">The compilation.</param>
     /// <returns>True when commands cannot be generated.</returns>
     public static bool LacksRelayCommandTypes(this Compilation compilation)
         => compilation.GetTypeByMetadataName("Atc.XamlToolkit.Mvvm.RelayCommandAttribute") is not null &&
-           compilation.GetTypeByMetadataName("Atc.XamlToolkit.Command.RelayCommand") is null;
+           compilation.GetTypeByMetadataName("Atc.XamlToolkit.Command.RelayCommand") is null &&
+           compilation.GetTypeByMetadataName("Atc.XamlToolkit.Command.PortableRelayCommand") is null;
+
+    /// <summary>
+    /// Tells whether the compilation references the core package but no platform package, such as a view-model
+    /// library shared by a WPF and an Avalonia application: then the generated commands are the portable ones
+    /// (<c>PortableRelayCommand</c> and the others) of the core package, and the generated code uses no platform type.
+    /// </summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <returns>True when commands are generated with the portable types.</returns>
+    public static bool UsesPortableRelayCommands(this Compilation compilation)
+        => compilation.GetTypeByMetadataName("Atc.XamlToolkit.Command.RelayCommand") is null &&
+           compilation.GetTypeByMetadataName("Atc.XamlToolkit.Command.PortableRelayCommand") is not null;
 
     /// <summary>
     /// Determines the XAML platform based on the compilation references.

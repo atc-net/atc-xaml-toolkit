@@ -15,7 +15,7 @@ internal static class FrameworkElementBuilderExtensions
 
         var xamlPlatform = frameworkElementToGenerate.XamlPlatform;
 
-        var namespaces = CommandBuilderBase.GetCommandUsings(xamlPlatform, frameworkElementToGenerate.RelayCommandsToGenerate);
+        var namespaces = CommandBuilderBase.GetCommandUsings(xamlPlatform, frameworkElementToGenerate.UsesPortableRelayCommands, frameworkElementToGenerate.RelayCommandsToGenerate);
 
         var properties = frameworkElementToGenerate.AttachedPropertiesToGenerate
             .Cast<BaseFrameworkElementPropertyToGenerate>()

@@ -312,13 +312,13 @@ internal static class DiagnosticFactory
     private static readonly DiagnosticDescriptor RelayCommandWithoutPlatformPackageDescriptor =
         new(
             id: "AtcXamlToolkit0026",
-            title: "[RelayCommand] needs a platform package",
-            messageFormat: "Method '{0}' is decorated with [RelayCommand], but the project references no platform package (Atc.XamlToolkit.Wpf, Atc.XamlToolkit.WinUI or Atc.XamlToolkit.Avalonia), which declares the command types. No command is generated. Reference the platform package, or declare the command property by hand.",
+            title: "[RelayCommand] finds no command types",
+            messageFormat: "Method '{0}' is decorated with [RelayCommand], but the project has no command types: neither those of a platform package (Atc.XamlToolkit.Wpf, Atc.XamlToolkit.WinUI or Atc.XamlToolkit.Avalonia) nor the portable ones of Atc.XamlToolkit, which is older than the source generator. No command is generated. Use the Atc.XamlToolkit that comes with the generator, or declare the command property by hand.",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "The generated command properties use RelayCommand and RelayCommandAsync, which each platform package declares for its own ICommand. A library that references only Atc.XamlToolkit, such as a view-model library shared by a WPF and an Avalonia app, has [RelayCommand] but not those types, so no command is generated there, instead of code that does not compile.");
+            description: "The generated command properties use the RelayCommand types of the platform package, or in a library without one, such as a view-model library shared by a WPF and an Avalonia app, the PortableRelayCommand types of Atc.XamlToolkit. An Atc.XamlToolkit older than the generator has neither, so no command is generated, instead of code that does not compile.");
 
     public static Diagnostic CreateRelayCommandInClassWithoutCommands(
         string methodName,

@@ -56,6 +56,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - `buildTransitive/Atc.XamlToolkit.targets`: warns `AtcXamlToolkitCfg0001` when the consumer's C# compiler is older than the Roslyn version the generators reference. When `Microsoft.CodeAnalysis.CSharp` is raised in the generator project, raise `_AtcXamlToolkitMinimumCompilerVersion` with it (`CompilerVersionCheckTests` fails until then), and the SDK version in `README.md` and `docs/GettingStarted.md`
   - `ViewModelBase`, `ObservableObject`
   - Command interfaces and base implementations
+  - `PortableRelayCommand`, `PortableRelayCommand<T>`, `PortableRelayCommandAsync`, `PortableRelayCommandAsync<T>`: the commands of a library without a platform package (`[RelayCommand]` creates them there); `CanExecuteChanged` is raised on the `SynchronizationContext` of the thread that subscribed (internal `PortableCanExecuteChangedEvent`), with no requery after input
   - Messaging system (Messenger, GenericMessage, etc.)
   - `CultureChange.NotifyChanged()`, `ICultureChangeListener`, `[NotifyOnCultureChange]`: view models that follow a language or format switch (weak registry, two phases: every hook, then every raise)
   - Data converters base classes
@@ -143,7 +144,7 @@ The toolkit is built around the MVVM pattern with the following core components:
 3. **Commands** - Command infrastructure with:
    - Synchronous: `RelayCommand`, `RelayCommand<T>`
    - Asynchronous: `RelayCommandAsync`, `RelayCommandAsync<T>` (with cancellation token support)
-   - Base classes in core package, platform-specific implementations in platform packages
+   - Base classes in core package, platform-specific implementations in platform packages, and the portable commands in the core package for a library without a platform package
    - IErrorHandler interface for centralized error handling; `CommandErrorHandler.Default` for the async commands given none (the generated ones)
 
 4. **Messaging** - Pub/sub messaging system for decoupled communication:
@@ -234,7 +235,7 @@ Each platform package (Wpf, WinUI, Avalonia) has:
   - It inherits from `AvaloniaObject` or `Window` (Avalonia windows and controls, the WinUI `Window`) and `ViewModelGeneratorHelper.CanRaisePropertyChanged` is false, so the two generators never both make its commands, OR
   - Its name ends with **"Attach"**, **"Behavior"**, or **"Helper"**
 - The last three rules only matter for `[RelayCommand]` in a control, window, behavior or helper; `[RelayCommand]` alone does not qualify a class, so view model commands stay with `ViewModelGenerator`
-- `ViewModelGeneratorHelper.GeneratesCommandsFor()` combines the three generators' rules; a `[RelayCommand]` in a partial class none of them handles is `AtcXamlToolkit0024`. `CompilationExtensions.LacksRelayCommandTypes()` (core package without a platform package) drops the commands in all three generators and reports `AtcXamlToolkit0026`
+- `ViewModelGeneratorHelper.GeneratesCommandsFor()` combines the three generators' rules; a `[RelayCommand]` in a partial class none of them handles is `AtcXamlToolkit0024`. `CompilationExtensions.UsesPortableRelayCommands()` (core package without a platform package) makes the three generators create the core's `PortableRelayCommand*` instead (`UsesPortableRelayCommands` on the models and `CommandBuilderBase`: no platform usings, no WinUI `x:Bind` re-raise, `AutoSetIsBusy` awaits with `ConfigureAwait(true)` and sets `IsBusy` inline or through the `IUiDispatcher` member); `LacksRelayCommandTypes()` (neither kind, an `Atc.XamlToolkit` older than the generator) drops the commands and reports `AtcXamlToolkit0026`
 - The check is `HasAnythingAroundFrameworkElement()` in `NamedTypeSymbolExtensions.cs`
 - A class marked `[DependencyPropertyTemplate]` gets no code of its own; its attributed fields are generated in every class that names it in `[UseDependencyPropertyTemplate(typeof(...))]` (`PropertyTemplateInspector.cs`, see `docs/SourceGenerators/PropertyTemplate.md`)
 - The fields the generator skips (not private, PascalCase, a routed event field that is not a `RoutedEvent` or ends with `Event`) and what a template carries besides its fields (`AtcXamlToolkit0020`) are reported by pipelines of their own in `FrameworkElementDiagnosticHelper.cs`, so a field or a template is reported once, also when the main pipeline drops the class. So is a `DefaultValue` that names a `PropertyDefaultValueConstants` constant the number type lacks, such as `NaN` on a `uint` (`AtcXamlToolkit0028`, an error; the generated code takes the type's default). `DefaultValueConstants.cs` is the one list of which type has which constant, shared with `ObjectExtensions.TransformDefaultValueIfNeeded()`
