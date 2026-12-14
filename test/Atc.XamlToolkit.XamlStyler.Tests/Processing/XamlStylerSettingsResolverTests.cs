@@ -318,4 +318,134 @@ public sealed class XamlStylerSettingsResolverTests
         settings.ConfigFileError.Should().BeNull();
         settings.Options.IndentSize.Should().Be(2);
     }
+
+    [Fact]
+    public void Resolve_KeyThatIsNoSetting_IsReportedAndTheRestIsUsed()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText("Settings.XamlStyler", """{ "AttributesTolerance": 1, "AttributeTolerance": 3 }""");
+
+        // Act
+        var settings = new XamlStylerSettingsResolver().Resolve(temp.PathOf("MainView.xaml"));
+
+        // Assert
+        settings.ConfigFileError.Should().BeNull();
+        settings.Options.AttributesTolerance.Should().Be(1);
+        settings.ConfigFileWarnings.Should().ContainSingle().Which.Should().Contain("'AttributeTolerance'");
+        settings.Sources.Should().NotContainKey("AttributeTolerance");
+    }
+
+    // The keys of the default Settings.XamlStyler of the XAML Styler extension for Visual Studio, which includes
+    // keys that only matter inside Visual Studio (FormatOnSave, SaveAndCloseOnFormat, SearchToDriveRoot).
+    [Fact]
+    public void Resolve_DefaultSettingsOfTheVisualStudioExtension_HasNoWarnings()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText(
+            "Settings.XamlStyler",
+            """
+            {
+              "IndentSize": 4,
+              "IndentWithTabs": false,
+              "AttributesTolerance": 2,
+              "KeepFirstAttributeOnSameLine": false,
+              "MaxAttributeCharactersPerLine": 0,
+              "MaxAttributesPerLine": 1,
+              "NewlineExemptionElements": "RadialGradientBrush, GradientStop, LinearGradientBrush, ScaleTransform, SkewTransform, RotateTransform, TranslateTransform, Trigger, Condition, Setter",
+              "SeparateByGroups": false,
+              "AttributeIndentation": 0,
+              "AttributeIndentationStyle": 1,
+              "RemoveDesignTimeReferences": false,
+              "EnableAttributeReordering": true,
+              "AttributeOrderingRuleGroups": [ "x:Class", "xmlns, xmlns:x", "xmlns:*", "*:*, *" ],
+              "FirstLineAttributes": "",
+              "OrderAttributesByName": true,
+              "PutEndingBracketOnNewLine": false,
+              "RemoveEndingTagOfEmptyElement": true,
+              "SpaceBeforeClosingSlash": true,
+              "RootElementLineBreakRule": 0,
+              "ReorderVSM": 2,
+              "ReorderGridChildren": false,
+              "ReorderCanvasChildren": false,
+              "ReorderSetters": 0,
+              "FormatMarkupExtension": true,
+              "NoNewLineMarkupExtensions": "x:Bind, Binding",
+              "ThicknessSeparator": 2,
+              "ThicknessAttributes": "Margin, Padding, BorderThickness, ThumbnailClipMargin",
+              "FormatOnSave": true,
+              "SaveAndCloseOnFormat": true,
+              "CommentPadding": 2,
+              "SearchToDriveRoot": true
+            }
+            """);
+
+        // Act
+        var settings = new XamlStylerSettingsResolver().Resolve(temp.PathOf("MainView.xaml"));
+
+        // Assert
+        settings.ConfigFileError.Should().BeNull();
+        settings.ConfigFileWarnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Resolve_SettingsWrittenWithTheirCSharpNames_AreUsedAndReported()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText(
+            "Settings.XamlStyler",
+            """
+            {
+              "NoNewLineElements": "Setter",
+              "PutAttributeOrderRuleGroupsOnSeparateLines": true,
+              "ThicknessStyle": 1,
+              "commentSpaces": 4
+            }
+            """);
+
+        // Act
+        var settings = new XamlStylerSettingsResolver().Resolve(temp.PathOf("MainView.xaml"));
+
+        // Assert
+        settings.ConfigFileError.Should().BeNull();
+        settings.Options.NoNewLineElements.Should().Be("Setter");
+        settings.Options.PutAttributeOrderRuleGroupsOnSeparateLines.Should().BeTrue();
+        settings.Options.ThicknessStyle.Should().Be(ThicknessStyle.Space);
+        settings.Options.CommentSpaces.Should().Be(4);
+        settings.ConfigFileWarnings.Should().HaveCount(4);
+        settings.ConfigFileWarnings.Should().Contain(x => x.Contains("'ThicknessStyle' is read as 'ThicknessSeparator'", StringComparison.Ordinal));
+        settings.Sources["ThicknessSeparator"].Should().StartWith("Settings.XamlStyler");
+        settings.Sources["CommentPadding"].Should().StartWith("Settings.XamlStyler");
+    }
+
+    [Fact]
+    public void Resolve_SettingWrittenWithBothNames_TheSettingNameWins()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText("Settings.XamlStyler", """{ "CommentSpaces": 5, "CommentPadding": 3 }""");
+
+        // Act
+        var settings = new XamlStylerSettingsResolver().Resolve(temp.PathOf("MainView.xaml"));
+
+        // Assert
+        settings.Options.CommentSpaces.Should().Be(3);
+        settings.ConfigFileWarnings.Should().ContainSingle().Which.Should().Contain("'CommentSpaces' is ignored");
+    }
+
+    [Fact]
+    public void Resolve_CSharpNameWithAValueOfTheWrongType_ReportsTheErrorWithBothNames()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        temp.WriteText("Settings.XamlStyler", """{ "ThicknessStyle": "Space" }""");
+
+        // Act
+        var settings = new XamlStylerSettingsResolver().Resolve(temp.PathOf("MainView.xaml"));
+
+        // Assert
+        settings.ConfigFileError.Should().Contain("'ThicknessStyle'").And.Contain("'ThicknessSeparator'");
+    }
 }

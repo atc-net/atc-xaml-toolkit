@@ -42,13 +42,6 @@ public sealed class XamlStylerSettingsResolver
         AllowTrailingCommas = true,
     };
 
-    private static readonly string[] OptionKeys = typeof(XamlStylerOptions)
-        .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-        .Select(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name)
-        .Where(name => name is not null)
-        .Select(name => name!)
-        .ToArray();
-
     private readonly XamlStylerResolverOptions resolverOptions;
     private readonly EditorConfigResolver editorConfigResolver = new();
     private readonly Dictionary<string, string?> configFileByDirectory = new(StringComparer.OrdinalIgnoreCase);
@@ -192,7 +185,7 @@ public sealed class XamlStylerSettingsResolver
     {
         var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var key in OptionKeys)
+        foreach (var key in SettingsFileKeys.SettingKeys)
         {
             sources[key] = DefaultSource;
         }
@@ -242,6 +235,7 @@ public sealed class XamlStylerSettingsResolver
         {
             ConfigFilePath = configPath,
             ConfigFileError = configFile?.Error,
+            ConfigFileWarnings = configFile?.Warnings ?? [],
             FinalNewline = finalNewline,
             Encoding = encoding,
             EditorConfig = editorConfig,
@@ -376,6 +370,8 @@ public sealed class XamlStylerSettingsResolver
 
         public string? Error { get; }
 
+        public IReadOnlyList<string> Warnings { get; private init; } = [];
+
         public bool HasPositiveIndentSize { get; private init; }
 
         public bool HasIndentWithTabs { get; private init; }
@@ -399,6 +395,7 @@ public sealed class XamlStylerSettingsResolver
             {
                 var hasPositiveIndentSize = false;
                 var hasIndentWithTabs = false;
+                var fileKeys = new List<string>();
 
                 using (var document = JsonDocument.Parse(json, JsonDocumentOptions))
                 {
@@ -409,7 +406,13 @@ public sealed class XamlStylerSettingsResolver
 
                     foreach (var property in document.RootElement.EnumerateObject())
                     {
-                        keys.Add(property.Name);
+                        fileKeys.Add(property.Name);
+
+                        if (SettingsFileKeys.FindSettingKey(property.Name) is { } settingKey)
+                        {
+                            keys.Add(settingKey);
+                        }
+
                         hasPositiveIndentSize |= string.Equals(property.Name, IndentSizeKey, StringComparison.OrdinalIgnoreCase)
                                                  && property.Value.ValueKind == JsonValueKind.Number
                                                  && property.Value.TryGetInt32(out var indentSize)
@@ -423,6 +426,7 @@ public sealed class XamlStylerSettingsResolver
                 {
                     HasPositiveIndentSize = hasPositiveIndentSize,
                     HasIndentWithTabs = hasIndentWithTabs,
+                    Warnings = SettingsFileKeys.DescribeUnusualKeys(fileKeys),
                 };
             }
             catch (JsonException ex)

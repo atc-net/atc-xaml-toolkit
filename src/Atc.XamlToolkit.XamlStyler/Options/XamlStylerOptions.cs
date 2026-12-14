@@ -222,8 +222,16 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
     /// text leaves out keep their default value.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// A setting may also be written with the name of its C# property, such as <c>ThicknessStyle</c>
+    /// for <c>ThicknessSeparator</c>; when both are written, the setting name wins. Keys that are no
+    /// setting are ignored. <c>XamlStylerSettingsResolver</c> reports both in
+    /// <c>XamlStylerSettings.ConfigFileWarnings</c>.
+    /// </para>
+    /// <para>
     /// Unlike <see cref="XamlStylerOptions(string)"/>, which falls back to the defaults, this
     /// throws when the text is not a valid configuration, so a tool can report the file.
+    /// </para>
     /// </remarks>
     /// <param name="json">The JSON text.</param>
     /// <returns>The loaded options.</returns>
@@ -319,6 +327,7 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
             return false;
         }
 
+        SettingsFileKeys.ApplyOtherNames(json, loaded, JsonOptions);
         ThrowIfNotUsable(loaded);
 
         IndentSize = loaded.IndentSize > 0 ? loaded.IndentSize : FallbackIndentSize;
