@@ -33,6 +33,11 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 
     private object? lastTrigger;
 
+    // The run of each kind that is still playing or still holds its end value (FillMode.Forward).
+    private CancellationTokenSource? fadeRun;
+    private CancellationTokenSource? slideRun;
+    private CancellationTokenSource? scaleRun;
+
     /// <summary>
     /// Gets or sets the trigger value. When changed, the animation will play.
     /// </summary>
@@ -170,6 +175,16 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         }
     }
 
+    // Stops the run of the same kind before the next starts, as WPF does when an animation of the same property
+    // begins; runs of the other kinds go on. Without it, every run would hold its end value for as long as the
+    // element lives, and the newest would not always win.
+    private static CancellationToken Replace(ref CancellationTokenSource? run)
+    {
+        run?.Cancel();
+        run = new CancellationTokenSource();
+        return run.Token;
+    }
+
     private void AnimateFadeIn(TimeSpan duration)
     {
         ArgumentNullException.ThrowIfNull(AssociatedObject);
@@ -177,6 +192,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         var animation = new Animation
         {
             Duration = duration,
+            Easing = new CubicEaseOut(),
             FillMode = FillMode.Forward,
             Children =
             {
@@ -199,16 +215,19 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
             },
         };
 
-        _ = animation.RunAsync(AssociatedObject);
+        _ = animation.RunAsync(AssociatedObject, Replace(ref fadeRun));
     }
 
     private void AnimateFadeOut(TimeSpan duration)
     {
         ArgumentNullException.ThrowIfNull(AssociatedObject);
 
+        // From the opacity it has now, read before the fade still running is stopped, so a fade-out that
+        // interrupts a fade-in does not jump to fully visible first.
         var animation = new Animation
         {
             Duration = duration,
+            Easing = new CubicEaseIn(),
             FillMode = FillMode.Forward,
             Children =
             {
@@ -231,7 +250,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
             },
         };
 
-        _ = animation.RunAsync(AssociatedObject);
+        _ = animation.RunAsync(AssociatedObject, Replace(ref fadeRun));
     }
 
     private void AnimateSlideIn(
@@ -270,7 +289,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         }
 
         // Run animation on the control, targeting the RenderTransform properties
-        _ = animation.RunAsync(AssociatedObject);
+        _ = animation.RunAsync(AssociatedObject, Replace(ref slideRun));
     }
 
     private static void AddTranslateKeyFrames(
@@ -327,7 +346,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         var animation = CreateScaleAnimation(duration, from, to);
 
         // Run animation on the control, targeting the RenderTransform properties
-        _ = animation.RunAsync(AssociatedObject);
+        _ = animation.RunAsync(AssociatedObject, Replace(ref scaleRun));
     }
 
     private static Animation CreateScaleAnimation(

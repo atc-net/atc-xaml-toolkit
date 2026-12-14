@@ -182,9 +182,9 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
 
     private void AnimateFadeOut(TimeSpan duration)
     {
+        // No From: the fade starts at the opacity the element has now, also when it interrupts a fade-in.
         var animation = new System.Windows.Media.Animation.DoubleAnimation
         {
-            From = 1,
             To = 0,
             Duration = duration,
             EasingFunction = EaseInCubic,
