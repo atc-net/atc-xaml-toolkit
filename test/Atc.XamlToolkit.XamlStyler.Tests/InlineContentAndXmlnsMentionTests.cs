@@ -18,6 +18,55 @@ public sealed class InlineContentAndXmlnsMentionTests
         result.Should().Contain(expectedPart);
     }
 
+    // Nothing separates these children in the source; a line break between them would be shown as a space.
+    [Theory]
+    [InlineData("<TextBlock>a<Button /></TextBlock>", "a<Button />")]
+    [InlineData("<TextBlock><Run>a</Run><Button /></TextBlock>", "<Run>a</Run><Button />")]
+    [InlineData("<TextBlock><Button /><Button /></TextBlock>", "<Button /><Button />")]
+    public void ElementThatFollowsContentWithoutASpace_InInlineContent_StaysOnItsLine(
+        string xaml,
+        string expectedPart)
+    {
+        var result = Style(xaml);
+
+        result.Should().Contain(expectedPart, "a line break between them would be shown as a space");
+    }
+
+    [Theory]
+    [InlineData("<TextBlock>a <Button /></TextBlock>")]
+    [InlineData("<TextBlock><Run>a</Run> <Button /></TextBlock>")]
+    public void ElementThatFollowsASpace_InInlineContent_StillGoesOnALineOfItsOwn(
+        string xaml)
+    {
+        // The line break is shown as the space that was there.
+        var result = Style(xaml);
+
+        result.Should().MatchRegex(@"\n\s*<Button />");
+    }
+
+    // Figure and Floater are inline elements (AnchoredBlock), like Run or Span.
+    [Theory]
+    [InlineData("Figure")]
+    [InlineData("Floater")]
+    public void AnchoredBlocks_InAParagraph_KeepTheTextAroundThemAttached(
+        string elementName)
+    {
+        var xaml = $"<Paragraph>a<{elementName}><Paragraph>b</Paragraph></{elementName}>c</Paragraph>";
+
+        var result = Style(xaml);
+
+        result.Should().Contain($"a<{elementName}>").And.Contain($"</{elementName}>c");
+    }
+
+    // TimeSpan is not a Span: its children are not inline content.
+    [Fact]
+    public void TimeSpan_IsNotTakenForASpan()
+    {
+        var result = Style("<sys:TimeSpan xmlns:sys=\"clr-namespace:System;assembly=mscorlib\"><x /><y /></sys:TimeSpan>");
+
+        result.Should().NotContain("<x /><y />");
+    }
+
     [Fact]
     public void SpaceBetweenBlockElementsOnOneLine_OutsideInlineContent_IsStillDropped()
     {

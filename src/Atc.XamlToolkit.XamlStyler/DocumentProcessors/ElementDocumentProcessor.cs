@@ -11,7 +11,10 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
     private readonly IList<string> noNewLineElementsList;
     private readonly IList<string> firstLineAttributes;
     private readonly string[] inlineCollections = ["TextBlock", "RichTextBlock", "Paragraph", "Run", "Span", "Bold", "Italic", "Underline", "Hyperlink", "InlineUIContainer", "AnchoredBlock"];
-    private readonly string[] inlineTypes = ["Paragraph", "Run", "Span", "InlineUIContainer", "AnchoredBlock", "Hyperlink", "Bold", "Italic", "Underline", "LineBreak"];
+    private readonly string[] inlineTypes = ["Paragraph", "Run", "Span", "InlineUIContainer", "AnchoredBlock", "Figure", "Floater", "Hyperlink", "Bold", "Italic", "Underline", "LineBreak"];
+
+    // Types whose names end with the name of an inline type without being one.
+    private static readonly string[] NotInlineTypes = ["TimeSpan"];
 
     public ElementDocumentProcessor(
         IXamlStylerOptions options,
@@ -34,6 +37,8 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
         StringBuilder output,
         ElementProcessContext elementProcessContext)
     {
+        // Before this element is counted: true when nothing (but whitespace) came before it in its parent.
+        var isFirstContentOfParent = elementProcessContext.Current.ContentType == ContentTypes.None;
         elementProcessContext.UpdateParentElementProcessStatus(ContentTypes.Mixed);
 
         var elementName = xmlReader.Name;
@@ -71,6 +76,18 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
                     // The preceding text ended with whitespace (e.g. "Hello <Run />"); keep one space.
                     output.Append(' ');
                 }
+            }
+            else if (parent is not null
+                && parentIsInlineCollection
+                && !isFirstContentOfParent
+                && !output.IsNewLine()
+                && output.Length > 0
+                && output[output.Length - 1] is not (' ' or '\t')
+                && parent.TextTrailingWhitespaceIndex != output.Length)
+            {
+                // Nothing separates this element from the text or element before it (e.g. "a<Button />"):
+                // a line break here would be shown as a space, so it stays where it is.
+                parent.IsSignificantWhiteSpace = true;
             }
             else
             {
@@ -380,6 +397,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
             ? localName.Substring(0, propertyStart)
             : localName;
 
-        return ownerName.EndsWith(typeName, StringComparison.Ordinal);
+        return ownerName.EndsWith(typeName, StringComparison.Ordinal)
+            && !NotInlineTypes.Contains(ownerName, StringComparer.Ordinal);
     }
 }
