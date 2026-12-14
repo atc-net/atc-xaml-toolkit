@@ -24,4 +24,14 @@ public sealed class StyledPropertyAttribute : StyledPropertyBaseAttribute
     /// name, for example because the class has locals or parameters of the same name.
     /// </summary>
     public string? PropertyName { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the property takes part in data validation:
+    /// <c>enableDataValidation: true</c> in the registration, so the errors of a binding to it
+    /// (an exception from the source's setter, <c>INotifyDataErrorInfo</c>) are reported to the
+    /// control. A <c>DataValidationErrors</c> around the control, in its template, displays them.
+    /// Usually combined with a two-way <see cref="StyledPropertyBaseAttribute.DefaultBindingMode"/>.
+    /// The default is <c>false</c>.
+    /// </summary>
+    public bool EnableDataValidation { get; set; }
 }

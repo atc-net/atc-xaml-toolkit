@@ -125,6 +125,7 @@ internal static class FrameworkElementInspectorHelper
             };
             ApplyMetadataType(ref propertyToGenerate, metadataType, ignoredMetadataType);
             ApplyAccessOptions(ref propertyToGenerate, options);
+            ApplyAvaloniaRegistrationOptions(ref propertyToGenerate, options, xamlPlatform);
             ApplyAddOwner(ref propertyToGenerate, options, xamlPlatform);
             ApplyReadOnlyKey(ref propertyToGenerate, options, xamlPlatform);
             DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, options);
@@ -270,6 +271,7 @@ internal static class FrameworkElementInspectorHelper
         };
         ApplyMetadataType(ref propertyToGenerate, metadataType, ignoredMetadataType);
         ApplyAccessOptions(ref propertyToGenerate, options);
+        ApplyAvaloniaRegistrationOptions(ref propertyToGenerate, options, xamlPlatform);
         ApplyAddOwner(ref propertyToGenerate, options, xamlPlatform);
         ApplyReadOnlyKey(ref propertyToGenerate, options, xamlPlatform);
         DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, options);
@@ -319,6 +321,26 @@ internal static class FrameworkElementInspectorHelper
             usingDirectives);
 
         return new EquatableArray<string>(usingDirectives.ToArray());
+    }
+
+    // Inherits, DefaultBindingMode and EnableDataValidation are arguments of the Avalonia
+    // registration. Only the Avalonia attributes have them.
+    private static void ApplyAvaloniaRegistrationOptions(
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        FrameworkElementPropertyOptions options,
+        XamlPlatform xamlPlatform)
+    {
+        if (xamlPlatform != XamlPlatform.Avalonia)
+        {
+            return;
+        }
+
+        propertyToGenerate = propertyToGenerate with
+        {
+            Inherits = options.Inherits,
+            DefaultBindingMode = options.DefaultBindingMode,
+            EnableDataValidation = options.EnableDataValidation,
+        };
     }
 
     // AccessModifier, GenerateClrAccessors and TargetType decide how the generated members

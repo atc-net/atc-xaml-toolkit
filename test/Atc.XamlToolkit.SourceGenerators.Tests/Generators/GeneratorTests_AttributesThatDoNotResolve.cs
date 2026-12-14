@@ -191,6 +191,60 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
     }
 
     [Fact]
+    public void StyledAndAttachedProperty_AvaloniaRegistrationOptions_GenerateTheSameCodeAsWithResolvedAttributes()
+    {
+        const string inputCode =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaProperty { }
+
+                public class AvaloniaObject { }
+
+                public class AvaloniaPropertyChangedEventArgs { }
+            }
+
+            namespace Avalonia.Data
+            {
+                public enum BindingMode { Default, OneWay, TwoWay, OneTime, OneWayToSource }
+            }
+
+            namespace TestNamespace
+            {
+                using Atc.XamlToolkit;
+                using Avalonia.Data;
+
+                public class Host : Avalonia.AvaloniaObject
+                {
+                }
+
+                public partial class MyControl : Avalonia.AvaloniaObject
+                {
+                    [@StyledProperty(Inherits = true, DefaultBindingMode = BindingMode.TwoWay, CoerceValueCallback = nameof(CoerceSize), ValidateValueCallback = nameof(IsValidSize), EnableDataValidation = true)]
+                    private double size;
+
+                    [@AttachedProperty(TargetType = typeof(global::TestNamespace.Host), NullElementHandling = NullElementHandling.ThrowArgumentNullException, ElementParameterName = "host", Inherits = true, DefaultBindingMode = BindingMode.OneWayToSource)]
+                    private static int column;
+
+                    private static double CoerceSize(Avalonia.AvaloniaObject sender, double value) => value;
+
+                    private static bool IsValidSize(double value) => true;
+                }
+            }
+            """;
+
+        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+
+        var (code, _) = Generate<FrameworkElementGenerator>(inputCode.Replace(Placeholder, "Missing.", StringComparison.Ordinal));
+        Assert.Contains("inherits: true,", code, StringComparison.Ordinal);
+        Assert.Contains("defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay,", code, StringComparison.Ordinal);
+        Assert.Contains("enableDataValidation: true);", code, StringComparison.Ordinal);
+        Assert.Contains("defaultBindingMode: global::Avalonia.Data.BindingMode.OneWayToSource);", code, StringComparison.Ordinal);
+        Assert.Contains("Host host)", code, StringComparison.Ordinal);
+        Assert.Contains("ThrowIfNull(host)", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ObservableDtoViewModel_GeneratesTheSameCodeAsWithResolvedAttributes()
     {
         const string inputCode =

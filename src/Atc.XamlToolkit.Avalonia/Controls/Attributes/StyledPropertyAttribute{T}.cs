@@ -39,6 +39,16 @@ public sealed class StyledPropertyAttribute<T> : StyledPropertyBaseAttribute
     public string PropertyName { get; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the property takes part in data validation:
+    /// <c>enableDataValidation: true</c> in the registration, so the errors of a binding to it
+    /// (an exception from the source's setter, <c>INotifyDataErrorInfo</c>) are reported to the
+    /// control. A <c>DataValidationErrors</c> around the control, in its template, displays them.
+    /// Usually combined with a two-way <see cref="StyledPropertyBaseAttribute.DefaultBindingMode"/>.
+    /// The default is <c>false</c>.
+    /// </summary>
+    public bool EnableDataValidation { get; set; }
+
+    /// <summary>
     /// Gets the type.
     /// </summary>
     public Type Type { get; } = typeof(T);

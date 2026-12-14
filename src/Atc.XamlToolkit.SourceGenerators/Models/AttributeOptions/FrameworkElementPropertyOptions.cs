@@ -55,6 +55,15 @@ internal sealed record FrameworkElementPropertyOptions
     /// <summary>Gets <c>IsAnimationProhibited</c>; <c>null</c> when not set.</summary>
     public bool? IsAnimationProhibited { get; init; }
 
+    /// <summary>Gets a value indicating whether <c>Inherits</c> (Avalonia) is <c>true</c>.</summary>
+    public bool Inherits { get; init; }
+
+    /// <summary>Gets the member name of <c>DefaultBindingMode</c> (Avalonia); <c>null</c> when not set.</summary>
+    public string? DefaultBindingMode { get; init; }
+
+    /// <summary>Gets a value indicating whether <c>EnableDataValidation</c> (Avalonia) is <c>true</c>.</summary>
+    public bool EnableDataValidation { get; init; }
+
     /// <summary>Gets <c>Category</c>, escaped for a string literal; <c>null</c> when not set or <c>null</c>.</summary>
     public string? Category { get; init; }
 
@@ -138,6 +147,9 @@ internal sealed record FrameworkElementPropertyOptions
             IsAnimationProhibited = arguments.IsSet(NameConstants.IsAnimationProhibited)
                 ? arguments.GetBool(NameConstants.IsAnimationProhibited) == true
                 : null,
+            Inherits = arguments.GetBool(NameConstants.Inherits) == true,
+            DefaultBindingMode = arguments.GetEnumMemberName(NameConstants.DefaultBindingMode),
+            EnableDataValidation = arguments.GetBool(NameConstants.EnableDataValidation) == true,
             Category = ToStringLiteralContent(arguments.GetString(NameConstants.Category)),
             Description = ToStringLiteralContent(arguments.GetString(NameConstants.Description)),
             GenerateDocumentation = arguments.GetBool(NameConstants.GenerateDocumentation),
