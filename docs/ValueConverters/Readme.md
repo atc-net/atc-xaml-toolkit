@@ -88,6 +88,14 @@ WinUI passes a converter a language instead of a culture. The WinUI converters u
 
 Avalonia has no `Visibility` type: controls have a `bool` `IsVisible` property instead. So on Avalonia, the `...ToVisibility...` converters return `bool` (`true` for visible).
 
+A value a converter cannot take, such as a `bool?` that is `null` for a `bool` converter or a value of another type, does not throw:
+
+- `Convert` returns the platform's unset value (`DependencyProperty.UnsetValue`; on Avalonia `AvaloniaProperty.UnsetValue`). The binding then shows its `FallbackValue`, or the property's default without one.
+- `ConvertBack` of a two-way converter leaves the source as it is. WPF and WinUI get `DependencyProperty.UnsetValue`, and Avalonia gets `BindingOperations.DoNothing`: for the unset value, Avalonia would set the source to its default.
+- WinUI `x:Bind` casts what a converter returns to the property's type, so there the unset value fails with `InvalidCastException`. When the source can be `null`, use `{Binding}` with a `FallbackValue`, or give `x:Bind` a value of the converter's type.
+- The one-way converters' `ConvertBack` throws `NotSupportedException`, and an invalid `BoolToWidthValueConverter` parameter still throws.
+- The multi-value converters return the unset value when a child binding has no value yet. Another value of the wrong type throws `UnexpectedTypeException`.
+
 ---
 
 ## #️⃣ ValueConverters - Bool to [...]

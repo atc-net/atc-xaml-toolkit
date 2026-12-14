@@ -25,11 +25,9 @@ public sealed class StringNullOrEmptyToInverseBoolValueConverter :
         Type targetType,
         object? parameter,
         string language)
-        => ((IValueConverter)this).Convert(
-            value,
-            targetType,
-            parameter,
-            ConverterLanguage.ToCulture(language));
+        => TryConvert(value, parameter, ConverterLanguage.ToCulture(language), out var result)
+            ? result
+            : DependencyProperty.UnsetValue;
 
     object? Microsoft.UI.Xaml.Data.IValueConverter.ConvertBack(
         object? value,

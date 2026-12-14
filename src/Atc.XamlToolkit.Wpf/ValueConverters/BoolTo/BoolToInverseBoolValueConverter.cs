@@ -25,20 +25,16 @@ public sealed class BoolToInverseBoolValueConverter :
         Type targetType,
         object? parameter,
         CultureInfo culture)
-        => ((Data.Converters.IValueConverter)this).Convert(
-            value,
-            targetType,
-            parameter,
-            culture);
+        => TryConvert(value, parameter, culture, out var result)
+            ? result
+            : DependencyProperty.UnsetValue;
 
     object? System.Windows.Data.IValueConverter.ConvertBack(
         object? value,
         Type targetType,
         object? parameter,
         CultureInfo culture)
-        => ((Data.Converters.IValueConverter)this).ConvertBack(
-            value,
-            targetType,
-            parameter,
-            culture);
+        => TryConvertBack(value, parameter, culture, out var result)
+            ? result
+            : DependencyProperty.UnsetValue;
 }

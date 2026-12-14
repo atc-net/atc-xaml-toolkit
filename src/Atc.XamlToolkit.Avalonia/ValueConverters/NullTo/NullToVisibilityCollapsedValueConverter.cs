@@ -40,7 +40,7 @@ public sealed class NullToVisibilityCollapsedValueConverter :
     {
         if (value is not bool boolValue)
         {
-            throw new UnexpectedTypeException(value?.GetType() ?? typeof(object), typeof(bool));
+            return global::Avalonia.Data.BindingOperations.DoNothing;
         }
 
         return ConvertBack(

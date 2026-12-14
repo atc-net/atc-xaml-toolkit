@@ -25,11 +25,9 @@ public sealed class StringNullOrEmptyToBoolValueConverter :
         Type targetType,
         object? parameter,
         CultureInfo culture)
-        => ((IValueConverter)this).Convert(
-            value,
-            targetType,
-            parameter,
-            culture);
+        => TryConvert(value, parameter, culture, out var result)
+            ? result
+            : AvaloniaProperty.UnsetValue;
 
     object? Avalonia.Data.Converters.IValueConverter.ConvertBack(
         object? value,

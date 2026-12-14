@@ -3,6 +3,7 @@ global using System.Collections.Specialized;
 global using System.ComponentModel;
 global using System.ComponentModel.DataAnnotations;
 global using System.Diagnostics.CodeAnalysis;
+global using System.Globalization;
 global using System.Runtime.CompilerServices;
 global using Atc.XamlToolkit.Data.Converters;
 global using Atc.XamlToolkit.Messaging;

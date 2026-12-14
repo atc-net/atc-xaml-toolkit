@@ -42,7 +42,7 @@ public sealed class NullToVisibilityCollapsedValueConverter :
     {
         if (value is not Visibility visibility)
         {
-            throw new UnexpectedTypeException(value?.GetType() ?? typeof(object), typeof(Visibility));
+            return DependencyProperty.UnsetValue;
         }
 
         return ConvertBack(
