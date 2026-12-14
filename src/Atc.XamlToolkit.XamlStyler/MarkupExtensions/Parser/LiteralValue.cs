@@ -3,7 +3,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// <summary>
 /// A literal string value in a markup extension argument.
 /// </summary>
-public sealed class LiteralValue : Value
+internal sealed class LiteralValue : Value
 {
     /// <summary>Gets the string value.</summary>
     public string Value { get; }

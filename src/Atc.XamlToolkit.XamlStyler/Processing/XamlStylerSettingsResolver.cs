@@ -209,9 +209,9 @@ public sealed class XamlStylerSettingsResolver
         {
             "lf" => LineEnding.LF,
             "crlf" => LineEnding.CRLF,
-            _ => LineEnding.Auto,
+            _ => LineEnding.Preserve,
         };
-        sources[LineEndingKey] = options.LineEnding == LineEnding.Auto ? DefaultSource : editorConfigSource;
+        sources[LineEndingKey] = options.LineEnding == LineEnding.Preserve ? DefaultSource : editorConfigSource;
 
         var finalNewline = editorConfig.InsertFinalNewline switch
         {

@@ -20,7 +20,7 @@ public sealed class XamlStylerSettings
 
     /// <summary>
     /// Gets the styler options. <see cref="XamlStylerOptions.LineEnding"/> set to
-    /// <see cref="LineEnding.Auto"/> keeps the line endings the document already uses.
+    /// <see cref="LineEnding.Preserve"/> keeps the line break the document uses.
     /// </summary>
     public XamlStylerOptions Options { get; }
 

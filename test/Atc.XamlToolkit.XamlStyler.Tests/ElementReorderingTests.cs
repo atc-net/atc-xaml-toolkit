@@ -133,7 +133,7 @@ public sealed class ElementReorderingTests
         var result = StyleWith(xaml, o => o.ReorderSetters = ReorderSettersBy.Property);
 
         var expected = string.Join(
-            Environment.NewLine,
+            "\n",
             $"<Style xmlns=\"{xamlNamespace}\">",
             "    <Setter Property=\"Background\" Value=\"Red\" />",
             "    <Setter Property=\"Height\" Value=\"50\" />",

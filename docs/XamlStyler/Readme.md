@@ -6,29 +6,10 @@ It has two levels:
 
 | Use | Type | Namespace |
 |-----|------|-----------|
-| Format text or a file with options you choose | `XamlStylerService` | `Atc.XamlToolkit.XamlStyler` |
 | Format files with the settings that apply to each of them, for command-line tools, editors and agents | `XamlFileFormatter` | `Atc.XamlToolkit.XamlStyler.Processing` |
+| Format text with options you choose; no files are read or written | `XamlStylerService` | `Atc.XamlToolkit.XamlStyler` |
 
 The [atc-auto-formatter](https://github.com/atc-net/atc-auto-formatter) CLI is built on `XamlFileFormatter`.
-
-## XamlStylerService
-
-```csharp
-using Atc.XamlToolkit.XamlStyler;
-using Atc.XamlToolkit.XamlStyler.Options;
-
-var service = new XamlStylerService(new XamlStylerOptions());
-
-string formatted = service.StyleDocument(xaml);
-bool changed = service.StyleFile("Views/MainWindow.xaml");
-```
-
-- `StyleDocument` returns the formatted text. It throws `XmlException` for invalid XAML.
-- `StyleFile` formats a file in place and returns whether it changed. It writes through a temporary file, so a failed write never leaves half a file, and leaves a file that another program saved meanwhile as that program saved it (and returns `false`). It keeps the file's encoding, or writes UTF-8 with a byte order mark when `forceUtf8Bom` is `true`. It throws for a file that is not UTF-8 and has no byte order mark.
-- The options are used as given: no `Settings.XamlStyler` or `.editorconfig` is looked up. To load a `Settings.XamlStyler`:
-  - `new XamlStylerOptions(path)` or `XamlStylerOptions.FromConfigFile(path)` fall back to the defaults when the file is not valid.
-  - `XamlStylerOptions.Parse(json)` throws `JsonException` for an invalid file, so a tool can report it. A file is invalid when it is not JSON, when a value has the wrong type, or when a value cannot be used: `null` for a text or a list (such as `"AttributeOrderingRuleGroups": null`), or a number that is not one of an option's values (such as `"ReorderSetters": 9`). The message names the key.
-  - `XamlStylerOptions.FindConfigFile(startPath)` returns the nearest `Settings.XamlStyler` upwards, up to the drive root.
 
 ## XamlFileFormatter
 
@@ -102,6 +83,23 @@ A file gets an `Error` result when:
 - another program, such as an editor, saved it while it was formatted. The file keeps that save; format it again.
 
 Only invalid arguments throw: `null` text or settings, or an empty path.
+
+## XamlStylerService
+
+`XamlStylerService` formats text with the options you give it. It reads no `Settings.XamlStyler` or `.editorconfig`, and writes nothing; to format files, use `XamlFileFormatter`.
+
+```csharp
+using Atc.XamlToolkit.XamlStyler;
+using Atc.XamlToolkit.XamlStyler.Options;
+
+var service = new XamlStylerService(new XamlStylerOptions());
+
+string formatted = service.StyleDocument(xaml);
+```
+
+- `StyleDocument` returns the formatted text with the line break the text uses, unless `LineEnding` is `LF` or `CRLF`. It throws `XmlException` for invalid XAML.
+- It formats once: it does not repeat until the output stops changing, and does not check the result with `XamlContentGuard`.
+- To use a `Settings.XamlStyler` with it, `XamlStylerSettingsResolver.FindConfigFile(startPath, searchToDriveRoot)` finds the nearest file and `XamlStylerOptions.Parse(json)` reads its text. `Parse` throws `JsonException` for an invalid file, so a tool can report it. A file is invalid when it is not JSON, when a value has the wrong type, or when a value cannot be used: `null` for a text or a list (such as `"AttributeOrderingRuleGroups": null`), or a number that is not one of an option's values (such as `"ReorderSetters": 9`). The message names the key.
 
 ## Settings
 
@@ -199,7 +197,7 @@ The file then sets `IndentSize` and `IndentWithTabs`, so `.editorconfig` no long
 | `ThicknessAttributes` | `ThicknessAttributes` | `"Margin, Padding, BorderThickness, ThumbnailClipMargin"` | Attribute names, separated by commas | The attributes `ThicknessSeparator` applies to |
 | `CommentSpaces` | `CommentPadding` | `2` | A number | Spaces between `<!--` or `-->` and the comment text |
 | `SuppressProcessing` | `SuppressProcessing` | `false` | `true`, `false` | Leave the files unchanged |
-| `LineEnding` | none | `0` Auto | `0` Auto, `1` LF, `2` CRLF | Not read from `Settings.XamlStyler`. `XamlFileFormatter` takes it from `.editorconfig` `end_of_line`; with `Auto` it keeps the file's line endings. Set it in code for `XamlStylerService` |
+| `LineEnding` | none | `0` Preserve | `0` Preserve, `1` LF, `2` CRLF | Not read from `Settings.XamlStyler`: `XamlFileFormatter` takes it from `.editorconfig` `end_of_line`. `Preserve` keeps the line break the document uses, in `XamlStylerService` too |
 
 The default of `NewlineExemptionElements`:
 

@@ -91,7 +91,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - FrameworkElementGenerator - Processes `[DependencyProperty]`, `[StyledProperty]` (Avalonia), `[AttachedProperty]`, `[RoutedEvent]` (WPF only), `[DefaultStyleKey]` (WPF, Avalonia), `[TemplatePartField]`, `[UseDependencyPropertyTemplate]` / `[DependencyPropertyTemplate]`, and `[RelayCommand]` in controls, behaviors and helpers
 
 - **Atc.XamlToolkit.XamlStyler** - XAML formatting engine (netstandard2.0 + net10.0), compatible with the XAML Styler extension for Visual Studio and its `Settings.XamlStyler` files; no dependency on the other packages:
-  - `XamlStylerService` - formats a document or a file with the options given
+  - `XamlStylerService` - formats XAML text with the options given (`LineEnding.Preserve` keeps the text's line break); files go through `XamlFileFormatter`. The defaults are the `XamlStylerOptions` property initializers, and `XamlStylerOptions.Parse` reads a `Settings.XamlStyler`
   - `Processing/` - `XamlFileFormatter` and `XamlStylerSettingsResolver`: settings per file from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, writes through a temporary file and leaves a file another program saved meanwhile (`Error`); used by the atc-auto-formatter CLI. `Options/SettingsFileKeys` knows the keys of a `Settings.XamlStyler` (setting names, the C# names that differ, the keys only the Visual Studio extension uses): a key that is no setting, or a C# name, is a note in `XamlStylerSettings.ConfigFileWarnings`, not an error
   - Test input under `test/Atc.XamlToolkit.XamlStyler.Tests/TestData` is left unformatted on purpose; exclude it when formatting the repository
 

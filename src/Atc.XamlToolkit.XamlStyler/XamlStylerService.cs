@@ -1,8 +1,12 @@
 namespace Atc.XamlToolkit.XamlStyler;
 
 /// <summary>
-/// Main XAML styling service. Formats XAML documents according to the provided options.
+/// Formats the text of a XAML document with the options given.
 /// </summary>
+/// <remarks>
+/// To format files, use <see cref="Processing.XamlFileFormatter"/>: it finds the settings of each file, formats until
+/// the output stops changing, checks that no content was lost, and writes through a temporary file.
+/// </remarks>
 public sealed class XamlStylerService
 {
     [SuppressMessage("Security", "S5332:Using http protocol is insecure", Justification = "OK - XML namespace identifiers, not URLs.")]
@@ -14,7 +18,6 @@ public sealed class XamlStylerService
 
     private readonly DocumentManipulationService documentManipulationService;
     private readonly IXamlStylerOptions options;
-    private readonly XamlLanguageOptions xamlLanguageOptions;
     private Dictionary<XmlNodeType, IDocumentProcessor>? documentProcessors;
     private AttributeOrderRules? attributeOrderRules;
     private string[]? attributeOrderRulesSource;
@@ -23,10 +26,7 @@ public sealed class XamlStylerService
     /// Initializes a new instance of the <see cref="XamlStylerService"/> class.
     /// </summary>
     /// <param name="options">The formatting options.</param>
-    /// <param name="xamlLanguageOptions">Optional XAML language options.</param>
-    public XamlStylerService(
-        IXamlStylerOptions options,
-        XamlLanguageOptions? xamlLanguageOptions = null)
+    public XamlStylerService(IXamlStylerOptions options)
     {
         if (options is null)
         {
@@ -35,14 +35,15 @@ public sealed class XamlStylerService
 
         documentManipulationService = new DocumentManipulationService(options);
         this.options = options;
-        this.xamlLanguageOptions = xamlLanguageOptions ?? new XamlLanguageOptions();
     }
 
     /// <summary>
-    /// Styles a XAML document string and returns the formatted result.
+    /// Formats the text of a XAML document. With <see cref="LineEnding.Preserve"/> the result has the line break
+    /// the document uses.
     /// </summary>
-    /// <param name="xamlSource">The XAML source string to format.</param>
-    /// <returns>The formatted XAML string.</returns>
+    /// <param name="xamlSource">The XAML text to format.</param>
+    /// <returns>The formatted text, or <paramref name="xamlSource"/> when the options set <c>SuppressProcessing</c>.</returns>
+    /// <exception cref="XmlException">The text is not well-formed XML; the position is that of <paramref name="xamlSource"/>.</exception>
     public string StyleDocument(string xamlSource)
     {
         if (!documentManipulationService.AllowProcessing)
@@ -73,60 +74,7 @@ public sealed class XamlStylerService
 
         result = TrimLeadingWhitespace(result);
 
-        return ApplyLineEnding(result);
-    }
-
-    /// <summary>
-    /// Styles a XAML file in place. Returns true if the file was modified.
-    /// </summary>
-    /// <remarks>
-    /// The file is written through a temporary file, so a failed write never leaves half a file. A file that another
-    /// program saved while it was styled is left as that program saved it, and false is returned.
-    /// </remarks>
-    /// <param name="filePath">The path to the XAML file.</param>
-    /// <param name="forceUtf8Bom">When true, always writes files with UTF-8 BOM regardless of original encoding.</param>
-    /// <returns>True if the file was modified; otherwise, false.</returns>
-    public bool StyleFile(
-        string filePath,
-        bool forceUtf8Bom = false)
-    {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException("XAML file not found.", filePath);
-        }
-
-        string originalContent;
-        Encoding detectedEncoding;
-        var bytesRead = File.ReadAllBytes(filePath);
-
-        // Invalid bytes throw instead of being replaced with U+FFFD: a file in another encoding
-        // (without a byte order mark) must not be rewritten with its content damaged.
-        using (var stream = new MemoryStream(bytesRead, writable: false))
-        using (var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true), detectEncodingFromByteOrderMarks: true))
-        {
-            originalContent = reader.ReadToEnd();
-            detectedEncoding = reader.CurrentEncoding;
-        }
-
-        var formattedContent = StyleDocument(originalContent);
-
-        if (string.Equals(originalContent, formattedContent, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var writeEncoding = forceUtf8Bom
-            ? new UTF8Encoding(encoderShouldEmitUTF8Identifier: true)
-            : detectedEncoding;
-
-        // Through a temporary file, so a failed write never leaves half a file; a file another program saved
-        // while it was styled is left as that program saved it.
-        return Processing.AtomicFileWriter.WriteIfUnchanged(
-            filePath,
-            formattedContent,
-            writeEncoding,
-            bytesRead,
-            Processing.AtomicFileWriter.DefaultReplaceRetryDelaysInMilliseconds);
+        return LineBreakService.Normalize(result, LineBreakService.Choose(xamlSource, options.LineEnding));
     }
 
     private void ApplyOptions(
@@ -146,7 +94,7 @@ public sealed class XamlStylerService
 
         documentProcessors = new Dictionary<XmlNodeType, IDocumentProcessor>
         {
-            { XmlNodeType.Element, new ElementDocumentProcessor(options, xamlLanguageOptions, attributeInfoFactory, attributeInfoFormatter, indentService) },
+            { XmlNodeType.Element, new ElementDocumentProcessor(options, attributeInfoFactory, attributeInfoFormatter, indentService) },
             { XmlNodeType.Text, new TextDocumentProcessor(indentService) },
             { XmlNodeType.CDATA, new CdataDocumentProcessor(indentService) },
             { XmlNodeType.ProcessingInstruction, new ProcessInstructionDocumentProcessor(indentService) },
@@ -257,12 +205,4 @@ public sealed class XamlStylerService
 
         return content;
     }
-
-    private string ApplyLineEnding(string content) =>
-        options.LineEnding switch
-        {
-            LineEnding.LF => content.ReplaceOrdinal("\r\n", "\n"),
-            LineEnding.CRLF => content.ReplaceOrdinal("\r\n", "\n").ReplaceOrdinal("\n", "\r\n"),
-            _ => content,
-        };
 }

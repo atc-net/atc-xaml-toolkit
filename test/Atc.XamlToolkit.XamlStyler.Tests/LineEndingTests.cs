@@ -40,18 +40,21 @@ public sealed class LineEndingTests
         lfOnly.Should().NotContain("\n");
     }
 
-    [Fact]
-    public void LineEnding_Auto_PreservesDefault()
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void LineEnding_Preserve_KeepsTheLineBreakOfTheDocument(
+        string lineBreak)
     {
-        // Arrange
-        var options = new XamlStylerOptions { LineEnding = LineEnding.Auto };
-        var service = new XamlStylerService(options);
+        // Arrange: a comment and text over several lines, which the parser reads with "\n"
+        var xaml = $"<Root xmlns=\"{WpfNamespace}\">{lineBreak}<!-- one{lineBreak}two -->{lineBreak}<TextBlock xml:space=\"preserve\">a{lineBreak}b</TextBlock>{lineBreak}</Root>";
+        var service = new XamlStylerService(new XamlStylerOptions { LineEnding = LineEnding.Preserve });
 
         // Act
-        var result = service.StyleDocument(TestXaml);
+        var result = service.StyleDocument(xaml);
 
-        // Assert - Should produce some output without error
-        result.Should().NotBeNullOrWhiteSpace();
-        result.Should().Contain("<Root");
+        // Assert
+        result.Should().Contain(lineBreak);
+        result.Replace(lineBreak, string.Empty, StringComparison.Ordinal).Should().NotContainAny("\r", "\n");
     }
 }

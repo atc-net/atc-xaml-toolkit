@@ -213,8 +213,8 @@ public sealed class XamlFileFormatter
             return Error(filePath, original, $"The styler failed ({ex.GetType().Name}): {ex.Message}", settings);
         }
 
-        var lineBreak = GetLineBreak(original, settings.Options.LineEnding);
-        formatted = NormalizeLineBreaks(formatted, lineBreak);
+        // The service already wrote this line break; the final newline needs it too.
+        var lineBreak = LineBreakService.Choose(original, settings.Options.LineEnding);
         formatted = ApplyFinalNewline(formatted, original, settings.FinalNewline, lineBreak);
 
         // Text that comes back as it was has lost nothing, so the guard has nothing to check.
@@ -271,39 +271,6 @@ public sealed class XamlFileFormatter
 
     private XamlStylerService GetService(XamlStylerSettings settings)
         => services.GetValue(settings, static s => new XamlStylerService(s.Options));
-
-    private static string GetLineBreak(
-        string original,
-        LineEnding lineEnding)
-    {
-        switch (lineEnding)
-        {
-            case LineEnding.LF:
-                return "\n";
-            case LineEnding.CRLF:
-                return "\r\n";
-        }
-
-        var firstLineFeed = original.IndexOf("\n", StringComparison.Ordinal);
-        if (firstLineFeed < 0)
-        {
-            return Environment.NewLine;
-        }
-
-        return firstLineFeed > 0 && original[firstLineFeed - 1] == '\r'
-            ? "\r\n"
-            : "\n";
-    }
-
-    private static string NormalizeLineBreaks(
-        string text,
-        string lineBreak)
-    {
-        var normalized = text.ReplaceOrdinal("\r\n", "\n");
-        return string.Equals(lineBreak, "\n", StringComparison.Ordinal)
-            ? normalized
-            : normalized.ReplaceOrdinal("\n", lineBreak);
-    }
 
     // "\r\n", "\r" and "\n" each count as one line break, and any line break equals any other.
     private static bool EqualsIgnoringLineBreaks(

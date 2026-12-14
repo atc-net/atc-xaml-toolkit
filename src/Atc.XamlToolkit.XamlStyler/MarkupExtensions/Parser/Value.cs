@@ -3,7 +3,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// <summary>
 /// Base class for values in a markup extension: either a literal or a nested markup extension.
 /// </summary>
-public abstract class Value
+internal abstract class Value
 {
     /// <summary>
     /// Converts a string to a <see cref="LiteralValue"/>.

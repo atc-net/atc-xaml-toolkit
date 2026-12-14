@@ -3,7 +3,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// <summary>
 /// A named argument in a markup extension (e.g., Path=Name).
 /// </summary>
-public sealed class NamedArgument : Argument
+internal sealed class NamedArgument : Argument
 {
     /// <summary>Gets the argument name.</summary>
     public string Name { get; }
