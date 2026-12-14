@@ -384,7 +384,8 @@ WinUI XAML has no `x:Static`. There, declare the converter once as a resource in
 - `Messenger.Send` to 10 and 1000 recipients, and registering and unregistering them without a `SynchronizationContext`;
 - the `ViewModelGenerator` on 200 view models: a first run, and a run after an edit to one file;
 - `XamlStylerService.StyleDocument` on a document that needs formatting and on one that is already formatted, and creating a service;
-- `XamlFileFormatter.FormatText` on a document that needs formatting and on one that is already formatted.
+- `XamlFileFormatter.FormatText` on a document that needs formatting and on one that is already formatted;
+- `PropertyMetadataDescriptor.GetDescriptors` and `GetGroupedDescriptors` on a type with ten described properties, and, for comparison, a cache per type that returns copies.
 
 Run them in Release; the arguments select which:
 
