@@ -59,7 +59,7 @@ public sealed class WeakAction<T> : WeakAction, IExecuteWithObject
             return;
         }
 
-        _ = Core.TryInvoke([parameter], out _);
+        _ = Core.TryInvokeAction<T?>(parameter);
     }
 
     /// <summary>

@@ -156,7 +156,7 @@ Every type also has:
 - `IsStatic`, `MethodName` and `Target`
 - `MarkForDeletion()` - drops all references
 
-`Execute` does nothing when the target is gone (a `WeakFunc` then returns `default`).
+`Execute` does nothing when the target is gone (a `WeakFunc` then returns `default`). A method of an object is called through a delegate made once per method and shared, so a call allocates nothing; a method of a struct is called through reflection.
 
 A lambda that captures variables has a hidden object, made by the compiler, as its target, and only the delegate refers to it. That object is kept alive: by the weak delegate itself, or, when an owner is given, for as long as the owner lives (without keeping the owner alive). `keepTargetAlive: true` holds the target strongly; it is for a method of an object that nothing else keeps alive. Versions up to 4.2.0 held a captured lambda's object weakly, so it needed `keepTargetAlive: true`.
 

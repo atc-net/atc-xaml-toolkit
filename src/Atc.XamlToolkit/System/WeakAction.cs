@@ -159,7 +159,7 @@ public class WeakAction
             return;
         }
 
-        _ = Core.TryInvoke(parameters: null, out _);
+        _ = Core.TryInvokeAction();
     }
 
     /// <summary>
