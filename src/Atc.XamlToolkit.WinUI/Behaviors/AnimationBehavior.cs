@@ -4,7 +4,7 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that provides simple animations for UI elements in WinUI applications.
 /// Supports fade, slide, and scale animations triggered by property changes.
 /// </summary>
-public sealed class AnimationBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
+public class AnimationBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
 {
     /// <summary>
     /// Dependency property for the animation trigger.

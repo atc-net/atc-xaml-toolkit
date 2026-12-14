@@ -4,7 +4,7 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that manages focus for UI elements in WinUI applications.
 /// Allows declarative focus control through XAML properties.
 /// </summary>
-public sealed class FocusBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
+public class FocusBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
 {
     /// <summary>
     /// Dependency property for controlling whether the element should receive focus when attached.

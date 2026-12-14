@@ -4,7 +4,7 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that enables custom keyboard navigation for UI elements in WinUI applications.
 /// Supports arrow keys, Enter, Escape, and Tab navigation with customizable commands.
 /// </summary>
-public sealed class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
+public class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
 {
     /// <summary>
     /// Dependency property for the command to execute on Up arrow key.

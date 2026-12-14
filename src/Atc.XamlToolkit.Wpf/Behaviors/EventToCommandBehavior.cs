@@ -65,9 +65,9 @@ public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<Framewor
     /// <summary>
     /// Gets or sets the command to execute when the event is raised.
     /// </summary>
-    public ICommand Command
+    public ICommand? Command
     {
-        get => (ICommand)GetValue(CommandProperty);
+        get => (ICommand?)GetValue(CommandProperty);
         set => SetValue(CommandProperty, value);
     }
 
