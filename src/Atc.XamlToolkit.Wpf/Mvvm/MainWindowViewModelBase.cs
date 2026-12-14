@@ -35,9 +35,11 @@ public class MainWindowViewModelBase : ViewModelBase, IMainWindowViewModelBase
         object sender,
         RoutedEventArgs e)
     {
+        // The actual size, not the declared one: a window that sizes to its content declares no size.
+        // Both the actual size and the work area are in device-independent pixels.
         if (sender is FrameworkElement frameworkElement &&
-            (frameworkElement.Width >= SystemParameters.PrimaryScreenWidth ||
-             frameworkElement.Height >= SystemParameters.PrimaryScreenHeight))
+            (frameworkElement.ActualWidth >= SystemParameters.WorkArea.Width ||
+             frameworkElement.ActualHeight >= SystemParameters.WorkArea.Height))
         {
             WindowState = WindowState.Maximized;
         }
