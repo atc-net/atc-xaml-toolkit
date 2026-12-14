@@ -9,7 +9,8 @@ namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 /// <remarks>
 /// The generator may report an option it ignores on a shape; the code must compile all the same. The code is
 /// compiled against the Avalonia package, the platform the tests can compile; the expression that creates a
-/// command is the same on every platform.
+/// command is the same on every platform. It is also compiled against the core package alone, where the commands
+/// are the portable ones and the code uses no platform type.
 /// </remarks>
 public sealed class GeneratorTests_RelayCommand_EveryOptionCombination : GeneratorTestBase
 {
@@ -28,23 +29,44 @@ public sealed class GeneratorTests_RelayCommand_EveryOptionCombination : Generat
     public void EveryCombination_Compiles(
         string classDeclaration,
         string members)
+        => AssertCompilesWithAllGenerators(ToInputCode(classDeclaration, members));
+
+    [Theory]
+    [InlineData("ShapesViewModel : ViewModelBase", "")]
+    [InlineData("ShapesWithDispatcherViewModel : ViewModelBase", "private readonly Atc.XamlToolkit.Threading.IUiDispatcher? dispatcher;")]
+    [InlineData("ShapesBehavior", "public bool IsBusy { get; set; }")]
+    public void EveryCombination_InALibraryWithoutAPlatformPackage_Compiles(
+        string classDeclaration,
+        string members)
+    {
+        var (problems, diagnosticIds) = CompileWithAllGeneratorsForCoreOnlyConsumer(ToInputCode(classDeclaration, members));
+
+        if (problems.Count > 0)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, problems));
+        }
+
+        diagnosticIds.Should().NotContain("AtcXamlToolkit0026");
+    }
+
+    private static string ToInputCode(
+        string classDeclaration,
+        string members)
     {
         var methods = string.Join(Environment.NewLine, GetShapes().Select(ToMethod));
-        var inputCode =
-            $$"""
-              namespace TestNamespace;
 
-              public partial class {{classDeclaration}}
-              {
-                  {{members}}
+        return $$"""
+                 namespace TestNamespace;
 
-                  private bool CanRun() => true;
+                 public partial class {{classDeclaration}}
+                 {
+                     {{members}}
 
-              {{methods}}
-              }
-              """;
+                     private bool CanRun() => true;
 
-        AssertCompilesWithAllGenerators(inputCode);
+                 {{methods}}
+                 }
+                 """;
     }
 
     private static IEnumerable<Shape> GetShapes()

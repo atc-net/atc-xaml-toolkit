@@ -756,7 +756,7 @@ public partial class CustomerViewModel : global::Atc.XamlToolkit.Mvvm.ICultureCh
 
 ## ⚡ Attributes for `RelayCommand` Source-Generation
 
-The `RelayCommand` attribute generates `IRelayCommand` properties, eliminating manual command setup.
+The `RelayCommand` attribute generates `IRelayCommand` properties, eliminating manual command setup. The commands are those of the platform package, or in a library without one, the portable commands of the core package: see [View models in a library without a platform package](../Command/Readme.md#view-models-in-a-library-without-a-platform-package).
 
 **RelayCommand options:**
 
@@ -1124,7 +1124,7 @@ The generated code sets an `IsBusy` property of the class. `ViewModelBase` has o
 The most powerful feature combination is `AutoSetIsBusy + SupportsCancellation`, which provides:
 
 - ✅ **Automatic IsBusy management** - Sets `IsBusy = true` during execution, `false` when complete
-- ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates
+- ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates. In a library without a platform package `IsBusy` is set on the thread the command started on: see [View models in a library without a platform package](../Command/Readme.md#view-models-in-a-library-without-a-platform-package)
 - ✅ **Cancel command property** - Generates `{CommandName}CancelCommand` for easy XAML binding
 - ✅ **Cancel method** - Generates `Cancel{CommandName}()` method for programmatic cancellation
 - ✅ **Proper exception handling** - `OperationCanceledException` is caught and handled silently
@@ -1399,7 +1399,7 @@ All async commands generated with `[RelayCommand]` expose an `IsExecuting` prope
 
 ### WinUI Usage with x:Bind
 
-WinUI requires `x:Bind` for compiled bindings. The source generator automatically handles the complexity of nested property path bindings:
+WinUI requires `x:Bind` for compiled bindings. The source generator automatically handles the complexity of nested property path bindings (not for commands generated in a view-model library without a platform package: see [View models in a library without a platform package](../Command/Readme.md#view-models-in-a-library-without-a-platform-package)):
 
 ```xml
 <!-- WinUI - uses {x:Bind} -->

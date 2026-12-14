@@ -13,6 +13,14 @@ internal abstract class CommandBuilderBase : BuilderBase
     /// </summary>
     public string? UiDispatcherMemberAccess { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the commands are the portable ones of the core package, as the
+    /// compilation has no platform package. Their code then uses no platform type: <c>AutoSetIsBusy</c> sets
+    /// <c>IsBusy</c> on the thread the command started on, through the <c>SynchronizationContext</c> its
+    /// <c>await</c> resumes on, or through the view model's <c>IUiDispatcher</c> when it has one.
+    /// </summary>
+    public bool UsesPortableRelayCommands { get; set; }
+
     public virtual void GenerateRelayCommands(
         CommandBuilderBase builder,
         EquatableArray<RelayCommandToGenerate> relayCommandsToGenerate)
@@ -47,9 +55,11 @@ internal abstract class CommandBuilderBase : BuilderBase
         AppendDisposeCommandsMethod(builder, relayCommandsToGenerate);
     }
 
-    // Returns the namespaces the generated command code refers to by simple names.
+    // Returns the namespaces the generated command code refers to by simple names. The portable commands
+    // use no platform type, so they need no platform namespace.
     public static List<string> GetCommandUsings(
         XamlPlatform xamlPlatform,
+        bool usesPortableRelayCommands,
         EquatableArray<RelayCommandToGenerate> commands)
     {
         var namespaces = new List<string>();
@@ -66,6 +76,11 @@ internal abstract class CommandBuilderBase : BuilderBase
             // Task and CancellationToken
             namespaces.Add("System.Threading");
             namespaces.Add("System.Threading.Tasks");
+        }
+
+        if (usesPortableRelayCommands)
+        {
+            return namespaces;
         }
 
         switch (xamlPlatform)
@@ -149,7 +164,7 @@ internal abstract class CommandBuilderBase : BuilderBase
         {
             var cmd = commands[i];
             var interfaceType = cmd.GetInterfaceType();
-            var implementationType = cmd.GetImplementationType();
+            var implementationType = cmd.GetImplementationType(builder.UsesPortableRelayCommands);
             var generic = cmd.GetGenericArgAsString();
             var propName = cmd.GetCommandAsPropertyName();
             var fieldName = cmd.GetCommandAsFieldName();
@@ -163,9 +178,11 @@ internal abstract class CommandBuilderBase : BuilderBase
             builder.AppendDocumentation(cmd.DocumentationComments, cmd.GenerateDocumentation, $"Gets the {propName}.");
 
             // For WinUI async commands, generate full properties with PropertyChanged subscription
-            // A control, behavior or helper class has no OnPropertyChanged to raise it with.
+            // A control, behavior or helper class has no OnPropertyChanged to raise it with, and the
+            // portable commands of a library without a platform package do not know the head that binds them.
             var needsPropertyChangedSubscription =
                 builder.XamlPlatform == XamlPlatform.WinUI &&
+                !builder.UsesPortableRelayCommands &&
                 cmd.UseTask &&
                 builder is not FrameworkElementBuilder;
 
@@ -286,7 +303,11 @@ internal abstract class CommandBuilderBase : BuilderBase
                     builder.AppendLine("/// </summary>");
                 }
 
-                builder.AppendLine($"public {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {cancelCommandFieldName} ??= new {QualifiedNames.RelayCommand}({cancelMethodName});");
+                var cancelCommandType = builder.UsesPortableRelayCommands
+                    ? QualifiedNames.PortableRelayCommand
+                    : QualifiedNames.RelayCommand;
+
+                builder.AppendLine($"public {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {cancelCommandFieldName} ??= new {cancelCommandType}({cancelMethodName});");
             }
 
             if (i < commands.Count - 1)
@@ -496,7 +517,9 @@ internal abstract class CommandBuilderBase : BuilderBase
         // For WinUI with dispatcher invocation, capture the DispatcherQueue once at the start
         string? capturedDispatcherVar = null;
 
-        if ((useDispatcherInvokeAsync || useDispatcherInvoke) && builder.XamlPlatform == XamlPlatform.WinUI)
+        if ((useDispatcherInvokeAsync || useDispatcherInvoke) &&
+            builder.XamlPlatform == XamlPlatform.WinUI &&
+            !builder.UsesPortableRelayCommands)
         {
             capturedDispatcherVar = builder.GetUniqueVariableName("dispatcherQueue");
             builder.AppendLine($"var {capturedDispatcherVar} = {QualifiedNames.WinUIDispatcherQueue}.GetForCurrentThread();");
@@ -521,6 +544,13 @@ internal abstract class CommandBuilderBase : BuilderBase
         builder.AppendLine("{");
         builder.IncreaseIndent();
 
+        // A platform command sets IsBusy back through the platform's dispatcher, from any thread. A portable
+        // command resumes on the SynchronizationContext captured when it started, the UI thread's for a command
+        // started by a control, and sets it there.
+        var continueOnCapturedContext = builder.UsesPortableRelayCommands
+            ? "true"
+            : "false";
+
         if (cmd.UseTask)
         {
             if (useAwait &&
@@ -534,15 +564,15 @@ internal abstract class CommandBuilderBase : BuilderBase
 
                 builder.AppendLine(
                     execExpr.EndsWith(")", StringComparison.Ordinal)
-                        ? $"await {execExpr}.ConfigureAwait(false);"
-                        : $"await {execExpr}().ConfigureAwait(false);");
+                        ? $"await {execExpr}.ConfigureAwait({continueOnCapturedContext});"
+                        : $"await {execExpr}().ConfigureAwait({continueOnCapturedContext});");
             }
             else
             {
                 builder.AppendLine($"await {QualifiedNames.Task}");
                 builder.IncreaseIndent();
                 builder.AppendLine($".Run({execExpr.RemoveTaskDotRun()})");
-                builder.AppendLine(".ConfigureAwait(false);");
+                builder.AppendLine($".ConfigureAwait({continueOnCapturedContext});");
                 builder.DecreaseIndent();
             }
         }
@@ -553,7 +583,7 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine($"await {QualifiedNames.Task}");
                 builder.IncreaseIndent();
                 builder.AppendLine($".Run({execExpr.RemoveTaskDotRun()})");
-                builder.AppendLine(".ConfigureAwait(false);");
+                builder.AppendLine($".ConfigureAwait({continueOnCapturedContext});");
                 builder.DecreaseIndent();
             }
             else
@@ -651,6 +681,13 @@ internal abstract class CommandBuilderBase : BuilderBase
         string action,
         string? capturedDispatcherVar)
     {
+        if (builder.UsesPortableRelayCommands)
+        {
+            // On the thread the command started on: an await before it resumed there
+            builder.AppendLine($"{action};");
+            return;
+        }
+
         switch (builder.XamlPlatform)
         {
             case XamlPlatform.Wpf:
@@ -714,6 +751,13 @@ internal abstract class CommandBuilderBase : BuilderBase
         string action,
         string? capturedDispatcherVar)
     {
+        if (builder.UsesPortableRelayCommands)
+        {
+            // A synchronous command runs on the thread it started on
+            builder.AppendLine($"{action};");
+            return;
+        }
+
         switch (builder.XamlPlatform)
         {
             case XamlPlatform.Wpf:

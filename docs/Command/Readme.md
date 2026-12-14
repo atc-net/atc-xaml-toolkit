@@ -15,7 +15,7 @@
 | `RelayCommandAsync` | `async Task` work, no parameter, optional `CancellationToken` overload | `Func<Task> execute` or `Func<CancellationToken, Task> execute` |
 | `RelayCommandAsync<T>` | `async Task` work with a typed parameter | `Func<T, Task>` or `Func<T, CancellationToken, Task>` |
 
-All four are available on every platform package (WPF / WinUI / Avalonia); their public API is identical. WinUI's async variants additionally marshal `PropertyChanged(IsExecuting)` to the UI thread (see [Platform-specific implementation notes](AsyncCommandCancellation.md#platform-specific-implementation-notes)). When `CanExecute` is read again differs per platform: see [When `CanExecute` is re-read](#when-canexecute-is-re-read).
+All four are available on every platform package (WPF / WinUI / Avalonia); their public API is identical. WinUI's async variants additionally marshal `PropertyChanged(IsExecuting)` to the UI thread (see [Platform-specific implementation notes](AsyncCommandCancellation.md#platform-specific-implementation-notes)). When `CanExecute` is read again differs per platform: see [When `CanExecute` is re-read](#when-canexecute-is-re-read). A library without a platform package gets the portable versions of the four from the core package: see [View models in a library without a platform package](#view-models-in-a-library-without-a-platform-package).
 
 ### The command interfaces
 
@@ -117,6 +117,7 @@ A button calls `CanExecute` again only when the command raises `CanExecuteChange
 |---|---|
 | WPF | The commands hook `CommandManager.RequerySuggested`. WPF raises it after keyboard and mouse input and focus changes, and when code calls `CommandManager.InvalidateRequerySuggested()`. A value set from code (a timer, an `await` that completes, a message) is not re-read until the next input. |
 | WinUI, Avalonia | Only a call to `RaiseCanExecuteChanged()` on that command. |
+| The portable commands, on any platform | Only a call to `RaiseCanExecuteChanged()` on that command. See [View models in a library without a platform package](#view-models-in-a-library-without-a-platform-package). |
 
 On all three platforms an async command also raises it when it starts and when it ends, so its button is disabled while it runs.
 
@@ -152,6 +153,42 @@ On WPF, `RaiseCanExecuteChanged()` raises the `CanExecuteChanged` handlers of th
 `RaiseCanExecuteChanged()` can be called from any thread, on all three platforms. A call from another thread, such as a background callback, a `[NotifyCanExecuteChangedFor]` property set there, or the end of an async command awaited on a worker, is queued to the dispatcher of the thread the button subscribed on, normally the UI thread, and the button is updated there. On the UI thread itself, WinUI and Avalonia raise the event before the call returns; WPF raises it a moment later, at `Background` priority.
 
 Write the same calls for all three platforms. Code that works on WPF only because the next mouse click re-reads every command does not work on WinUI or Avalonia.
+
+## View models in a library without a platform package
+
+A view-model library shared by a WPF and an Avalonia application references `Atc.XamlToolkit` and no platform package:
+
+```text
+MyApp.ViewModels   net10.0, references Atc.XamlToolkit
+MyApp.Wpf          references MyApp.ViewModels and Atc.XamlToolkit.Wpf
+MyApp.Avalonia     references MyApp.ViewModels and Atc.XamlToolkit.Avalonia
+```
+
+The core package has its own four commands for it: `PortableRelayCommand`, `PortableRelayCommand<T>`, `PortableRelayCommandAsync` and `PortableRelayCommandAsync<T>`, with the same constructors as the platform commands. `[RelayCommand]` creates them there by itself. The properties stay typed as `IRelayCommand` and `IRelayCommandAsync`, so the WPF, WinUI or Avalonia view binds to them as to any command:
+
+```csharp
+// MyApp.ViewModels: no reference to a UI framework
+public partial class OrderViewModel : ViewModelBase
+{
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private string name = string.Empty;
+
+    [RelayCommand(CanExecute = nameof(CanSave), AutoSetIsBusy = true)]
+    private Task Save() => Task.Delay(500);
+
+    private bool CanSave() => Name.Length > 0;
+}
+```
+
+How they differ from the commands of a platform package:
+
+- `CanExecuteChanged` is raised on the `SynchronizationContext` of the thread that subscribed: at once on that thread, queued from another. WPF, WinUI and Avalonia each install one on the UI thread, so a button is updated on its own thread.
+- `CanExecute` is read again only when the command raises `CanExecuteChanged`: on `RaiseCanExecuteChanged()`, through `[NotifyCanExecuteChangedFor]`, and when an async command starts and ends. WPF's requery after input does not reach them.
+- `AutoSetIsBusy` sets `IsBusy` on the thread the command started on: the generated code awaits the method on the `SynchronizationContext` captured when the command started, the UI thread's for a command that a button started. A view model with an `IUiDispatcher` member sets it through that member, as on every platform.
+- On WinUI, `{x:Bind ViewModel.SaveCommand.IsExecuting, Mode=OneWay}` is not updated, as the library cannot know that `x:Bind` binds it. Bind `IsBusy` with `AutoSetIsBusy`, or use `{Binding}`.
+
+A project that references a platform package gets that package's commands, as before. The portable commands can also be created by hand in any project.
 
 ## Error handling
 

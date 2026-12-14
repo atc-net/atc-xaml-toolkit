@@ -24,11 +24,23 @@ internal static class RelayCommandToGenerateExtensions
             ? QualifiedNames.IRelayCommandAsync
             : QualifiedNames.IRelayCommand;
 
+    /// <summary>
+    /// Gets the class that implements the command: the <c>RelayCommand</c> types of the platform package, or the
+    /// portable ones of the core package when the compilation has no platform package.
+    /// </summary>
+    /// <param name="relayCommandToGenerate">The command.</param>
+    /// <param name="usesPortableRelayCommands">True when the compilation has no platform package.</param>
+    /// <returns>The fully qualified name of the class, without its type argument.</returns>
     public static string GetImplementationType(
-        this RelayCommandToGenerate relayCommandToGenerate)
-        => relayCommandToGenerate.UseTask
-            ? QualifiedNames.RelayCommandAsync
-            : QualifiedNames.RelayCommand;
+        this RelayCommandToGenerate relayCommandToGenerate,
+        bool usesPortableRelayCommands)
+        => (relayCommandToGenerate.UseTask, usesPortableRelayCommands) switch
+        {
+            (true, true) => QualifiedNames.PortableRelayCommandAsync,
+            (true, false) => QualifiedNames.RelayCommandAsync,
+            (false, true) => QualifiedNames.PortableRelayCommand,
+            (false, false) => QualifiedNames.RelayCommand,
+        };
 
     public static string GetCommandAsPropertyName(
         this RelayCommandToGenerate relayCommandToGenerate)

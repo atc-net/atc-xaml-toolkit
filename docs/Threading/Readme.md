@@ -129,7 +129,7 @@ In Avalonia headless tests, the `Application` is visible only to code that the h
 
 ## 🧩 Generated AutoSetIsBusy code
 
-`[RelayCommand(AutoSetIsBusy = true)]` sets `IsBusy` through the view model's `IUiDispatcher` when it has one. Without one, the generated code is the same as before: it uses the platform's dispatcher.
+`[RelayCommand(AutoSetIsBusy = true)]` sets `IsBusy` through the view model's `IUiDispatcher` when it has one. Without one, the generated code is the same as before: it uses the platform's dispatcher. In a library without a platform package, where the commands are the portable ones of the core package, it sets `IsBusy` on the thread the command started on instead: see [View models in a library without a platform package](../Command/Readme.md#view-models-in-a-library-without-a-platform-package).
 
 The generator looks for a member of type `IUiDispatcher`, of a type that implements it, or of a type parameter constrained to one (`where TDispatcher : IUiDispatcher`):
 

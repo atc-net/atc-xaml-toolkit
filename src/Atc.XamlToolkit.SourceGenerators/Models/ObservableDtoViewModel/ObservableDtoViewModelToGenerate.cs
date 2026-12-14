@@ -20,6 +20,13 @@ internal sealed record ObservableDtoViewModelToGenerate(
     : GenerateBase(NamespaceName, ClassName, ClassAccessModifier, IsStatic: false)
 {
     /// <summary>
+    /// Gets or sets a value indicating whether the commands are the portable ones of the core package
+    /// (<c>PortableRelayCommand</c> and the others), as the compilation has no platform package; their
+    /// generated code uses no platform type.
+    /// </summary>
+    public bool UsesPortableRelayCommands { get; init; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the DTO is a value type, which the view model
     /// holds in a field that is not readonly.
     /// </summary>

@@ -201,7 +201,8 @@ internal static class ViewModelGeneratorHelper
                 allComputedProperties);
         }
 
-        // Without a platform package there are no command types to generate (AtcXamlToolkit0026).
+        // Without any command types there are no commands to generate (AtcXamlToolkit0026); a project
+        // without a platform package gets the portable ones of the core package.
         if (context.SemanticModel.Compilation.LacksRelayCommandTypes())
         {
             allRelayCommands.Clear();
@@ -242,6 +243,7 @@ internal static class ViewModelGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             UiDispatcherMemberAccess = uiDispatcherMember.MemberAccess,
+            UsesPortableRelayCommands = context.SemanticModel.Compilation.UsesPortableRelayCommands(),
             RaiseWithCachedArgs = PropertyChangedRaiseInspector.UsesCachedArgs(classSymbol),
             ConflictingUiDispatcherMemberNames = uiDispatcherMember.ConflictingMemberNames,
             ClassLocation = uiDispatcherMember.ConflictingMemberNames.IsEmpty

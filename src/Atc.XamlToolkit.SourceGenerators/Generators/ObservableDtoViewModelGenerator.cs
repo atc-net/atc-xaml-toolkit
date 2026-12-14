@@ -51,6 +51,7 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         {
             XamlPlatform = viewModelToGenerate.XamlPlatform,
             RaiseWithCachedArgs = viewModelToGenerate.RaiseWithCachedArgs,
+            UsesPortableRelayCommands = viewModelToGenerate.UsesPortableRelayCommands,
         };
 
         builder.GenerateStart(viewModelToGenerate);

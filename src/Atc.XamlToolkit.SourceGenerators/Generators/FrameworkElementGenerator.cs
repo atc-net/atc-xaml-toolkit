@@ -61,6 +61,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         var frameworkElementBuilder = new FrameworkElementBuilder
         {
             XamlPlatform = frameworkElementToGenerate.XamlPlatform,
+            UsesPortableRelayCommands = frameworkElementToGenerate.UsesPortableRelayCommands,
         };
 
         frameworkElementBuilder.GenerateStart(frameworkElementToGenerate);

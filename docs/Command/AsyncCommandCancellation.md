@@ -746,7 +746,7 @@ The most powerful combination is using `SupportsCancellation` with `AutoSetIsBus
 **Key features when combining both:**
 
 - ✅ **Automatic IsBusy management** - Sets `IsBusy = true` during execution, `false` when complete
-- ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates; without an `Application` (unit tests, shutdown) `IsBusy` is set on the current thread
+- ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates; without an `Application` (unit tests, shutdown) `IsBusy` is set on the current thread. In a library without a platform package it is set on the thread the command started on: see [View models in a library without a platform package](Readme.md#view-models-in-a-library-without-a-platform-package)
 - ✅ **Cancel command generation** - Creates `{CommandName}CancelCommand` property
 - ✅ **Cancel method generation** - Creates `Cancel{CommandName}()` method
 - ✅ **Proper exception handling** - `OperationCanceledException` is caught and handled silently
@@ -1466,6 +1466,7 @@ public partial class MyViewModel : ViewModelBase
 - Source generator creates full properties (not expression-bodied) that wire up PropertyChanged subscriptions
 - When `IsExecuting` changes, the ViewModel raises PropertyChanged for the command property name
 - PropertyChanged events are marshaled to the UI thread using `DispatcherQueue.TryEnqueue()`
+- Not for commands generated in a view-model library without a platform package: it cannot know that its view uses `x:Bind`. Bind `IsBusy` there, or use `{Binding}`: see [View models in a library without a platform package](Readme.md#view-models-in-a-library-without-a-platform-package)
 
 This ensures consistent behavior across all XAML platforms while optimizing for each platform's binding system.
 
