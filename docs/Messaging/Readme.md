@@ -560,7 +560,7 @@ Messenger.Default.Register<NotificationMessageAction<List<Customer>>>(this, msg 
 
 ### Injecting a messenger
 
-`ViewModelBase` has a protected constructor that takes an `IMessenger`. The view model uses it through the protected `MessengerInstance` property. Without one, `MessengerInstance` is `Messenger.Default`.
+`ViewModelBase` has a protected constructor that takes an `IMessenger`. The view model uses it through the protected `MessengerInstance` property. Without one, `MessengerInstance` is `Messenger.Default`, read when the view model first uses it (see [Replacing `Messenger.Default`](#replacing-messengerdefault)).
 
 ```csharp
 using Atc.XamlToolkit.Messaging;
@@ -637,7 +637,7 @@ public sealed class OrderTests : IDisposable
 }
 ```
 
-A view model reads `Messenger.Default` when it is created, so override the default before you create it. `Messenger.Default` is shared by the whole process: do not run tests that replace it in parallel.
+A view model without a messenger of its own reads `Messenger.Default` when it first uses `MessengerInstance`, and keeps that messenger, so its `Cleanup()` unregisters it from the messenger it registered with. A view model that registers in its constructor uses the default as it is then, so override the default before you create it. `Messenger.Default` is shared by the whole process: do not run tests that replace it in parallel.
 
 When `Send` comes across a registration whose recipient was collected, the messenger removes such registrations. `RequestCleanup()` asks for that cleanup; `Cleanup()` runs it at once. `Register` and `UnRegister` ask for one too. With a `SynchronizationContext` (a UI thread) it is posted, and one cleanup serves every request made before it runs. Without one (a host, a test, a background thread) it runs inline, once the registrations and unregistrations since the last cleanup reach the number of recipients that cleanup kept, at least 64, so registering many recipients does not scan them all each time. An unregistered recipient gets no message while it waits to be removed.
 

@@ -387,7 +387,7 @@ public class InventoryViewModel : ViewModelBase
 }
 ```
 
-`ViewModelBase.Cleanup()` already calls `MessengerInstance.UnRegister(this)`. `MessengerInstance` is `Messenger.Default` unless you pass another messenger to the constructor. Call `Cleanup()` when the view model is no longer used.
+`ViewModelBase.Cleanup()` already calls `MessengerInstance.UnRegister(this)`. `MessengerInstance` is `Messenger.Default`, read when the view model first uses it, unless you pass another messenger to the constructor. Call `Cleanup()` when the view model is no longer used.
 
 ## Using Value Converters
 

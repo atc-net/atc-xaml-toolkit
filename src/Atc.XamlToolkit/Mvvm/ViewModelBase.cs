@@ -26,6 +26,7 @@ public abstract class ViewModelBase : ObservableValidator, IViewModelBase
     private bool isBusy;
     private bool isDirty;
     private bool isSelected;
+    private IMessenger? messenger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ViewModelBase"/> class.
@@ -40,7 +41,7 @@ public abstract class ViewModelBase : ObservableValidator, IViewModelBase
     /// </summary>
     /// <param name="messenger">The messenger.</param>
     protected ViewModelBase(IMessenger? messenger)
-        => MessengerInstance = messenger ?? Messenger.Default;
+        => this.messenger = messenger;
 
     /// <summary>
     /// Gets an identifier that is unique to this ViewModel instance.
@@ -137,10 +138,20 @@ public abstract class ViewModelBase : ObservableValidator, IViewModelBase
     /// Gets the messenger instance.
     /// </summary>
     /// <value>
-    /// The messenger instance.
+    /// The messenger given to the constructor or set when the view model is created; without one,
+    /// <see cref="Messenger.Default"/> as it is when the view model first uses its messenger.
     /// </value>
+    /// <remarks>
+    /// <see cref="Messenger.Default"/> is read once and kept: a view model created before
+    /// <see cref="Messenger.OverrideDefault"/> uses the new default, unless it used the old one
+    /// already; then <see cref="Cleanup"/> unregisters it from the messenger it registered with.
+    /// </remarks>
     [System.Text.Json.Serialization.JsonIgnore]
-    protected IMessenger MessengerInstance { get; init; }
+    protected IMessenger MessengerInstance
+    {
+        get => LazyInitializer.EnsureInitialized(ref messenger, static () => Messenger.Default);
+        init => messenger = value;
+    }
 
     /// <inheritdoc />
     public Task SetIsBusy(
