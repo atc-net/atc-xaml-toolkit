@@ -28,3 +28,26 @@ AtcXamlToolkit0018 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0019 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0020 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0021 | Usage | Warning | DiagnosticFactory
+
+## Release 4.3.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+AtcXamlToolkit0022 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0023 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0024 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0025 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0026 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0027 | Usage | Info | DiagnosticFactory
+AtcXamlToolkit0028 | Usage | Error | DiagnosticFactory
+AtcXamlToolkit0029 | Usage | Warning | DiagnosticFactory
+
+### Changed Rules
+
+Rule ID | New Category | New Severity | Old Category | Old Severity | Notes
+--------|--------------|--------------|--------------|--------------|-------
+AtcXamlToolkit0001 | Usage | Warning | Hint | Warning | DiagnosticFactory
+AtcXamlToolkit0008 | Usage | Error | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0009 | Usage | Error | Usage | Warning | DiagnosticFactory
