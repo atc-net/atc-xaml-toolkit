@@ -192,6 +192,69 @@ public sealed class ObservableValidatorTests
             .Equal([nameof(TestPersonValidator.FirstName), nameof(TestPersonValidator.FirstName)], "once when the errors appeared and once when they were cleared");
     }
 
+    // A binding listens for its own property's name: an empty name means the object's own (entity-level) errors,
+    // so WPF, WinUI and Avalonia keep showing a property's errors that go without an event naming it.
+    [Fact]
+    public void ClearAllErrors_RaisesErrorsChanged_ForEveryPropertyThatHadErrors()
+    {
+        var sut = new TestPersonValidator();
+        sut.RunValidateAllProperties();
+        sut.RunAddError("Email", "Email is taken");
+        var notifications = new List<string?>();
+        sut.ErrorsChanged += (_, e) => notifications.Add(e.PropertyName);
+
+        sut.RunClearAllErrors();
+
+        notifications.Should().Contain([nameof(TestPersonValidator.FirstName), "Email"]);
+        sut.HasErrors.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ValidateAllProperties_RaisesErrorsChanged_ForAPropertyWhoseErrorsWent()
+    {
+        var sut = new TestPersonValidator();
+        sut.RunValidateAllProperties();
+        sut.FirstName = "Alice"; // no validation on property change here
+        var notifications = new List<string?>();
+        sut.ErrorsChanged += (_, e) => notifications.Add(e.PropertyName);
+
+        sut.RunValidateAllProperties().Should().BeTrue();
+
+        notifications.Should().Contain(nameof(TestPersonValidator.FirstName));
+        sut.GetErrors(nameof(TestPersonValidator.FirstName)).Cast<string>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ValidateAllProperties_RaisesErrorsChanged_ForAnErrorNoRuleGives_WhenItDropsIt()
+    {
+        var sut = new TestPersonValidator();
+        sut.FirstName = "Alice";
+        sut.RunAddError("Email", "Email is taken");
+        var notifications = new List<string?>();
+        sut.ErrorsChanged += (_, e) => notifications.Add(e.PropertyName);
+
+        sut.RunValidateAllProperties().Should().BeTrue();
+
+        notifications.Should().Contain("Email");
+        sut.GetErrors("Email").Cast<string>().Should().BeEmpty();
+        sut.HasErrors.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ValidateAllProperties_RaisesNothingForAProperty_WhoseErrorsStayTheSame()
+    {
+        var sut = new TestPersonValidator();
+        sut.RunValidateAllProperties();
+        var notifications = new List<string?>();
+        sut.ErrorsChanged += (_, e) => notifications.Add(e.PropertyName);
+
+        sut.RunValidateAllProperties().Should().BeFalse();
+
+        notifications.Should().NotContain(nameof(TestPersonValidator.FirstName));
+        sut.GetErrors(nameof(TestPersonValidator.FirstName)).Cast<string>()
+            .Should().Equal("First name is required", "First name must be at least 2 characters");
+    }
+
     [Fact]
     public void ValidationMetadata_IsDiscoveredOncePerType_NotOncePerInstance()
     {
@@ -326,5 +389,10 @@ public sealed class ObservableValidatorTests
 
         public void RunClearAllErrors()
             => ClearAllErrors();
+
+        public void RunAddError(
+            string propertyName,
+            string error)
+            => AddError(propertyName, error);
     }
 }

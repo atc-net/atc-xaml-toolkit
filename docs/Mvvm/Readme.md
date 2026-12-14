@@ -1218,7 +1218,7 @@ public IEnumerable GetErrors(string? propertyName);  // Get errors for a propert
 
 ### OnErrorsChanged
 
-`OnErrorsChanged(string propertyName)` is called each time the errors of a property change. After `ValidateAllProperties()` and `ClearAllErrors()` it is called with `string.Empty`. It raises `ErrorsChanged`, and `PropertyChanged` for `HasErrors` when that value changes. It raises nothing for other properties.
+`OnErrorsChanged(string propertyName)` is called each time the errors of a property change. `ValidateAllProperties()` and `ClearAllErrors()` call it with the name of each property whose errors changed (an error that went included), then once with `string.Empty` for the object's errors as a whole: a binding asks a view model for its property's errors again only when the event names that property, as an empty name means the object's own errors. It raises `ErrorsChanged`, and `PropertyChanged` for `HasErrors` when that value changes. It raises nothing for other properties.
 
 Override it to refresh what depends on the errors:
 
