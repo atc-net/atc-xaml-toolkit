@@ -219,13 +219,18 @@ public sealed class XamlFileFormatter
         formatted = NormalizeLineBreaks(formatted, lineBreak);
         formatted = ApplyFinalNewline(formatted, original, settings.FinalNewline, lineBreak);
 
-        var difference = XamlContentGuard.FindDifference(original, formatted, settings.Options);
-        if (difference is not null)
+        // Text that comes back as it was has lost nothing, so the guard has nothing to check.
+        var isUnchanged = string.Equals(original, formatted, StringComparison.Ordinal);
+        if (!isUnchanged)
         {
-            return Error(filePath, original, $"Formatting was stopped by the content check: {difference}.", settings);
+            var difference = XamlContentGuard.FindDifference(original, formatted, settings.Options);
+            if (difference is not null)
+            {
+                return Error(filePath, original, $"Formatting was stopped by the content check: {difference}.", settings);
+            }
         }
 
-        var status = string.Equals(original, formatted, StringComparison.Ordinal)
+        var status = isUnchanged
             ? XamlFormatStatus.Unchanged
             : XamlFormatStatus.Changed;
 
@@ -243,6 +248,13 @@ public sealed class XamlFileFormatter
         List<string> warnings)
     {
         var formatted = service.StyleDocument(original);
+
+        // A document that is already formatted comes back as it was, line breaks aside: the parser reads every
+        // line break as "\n", so a second pass would give the same text again.
+        if (EqualsIgnoringLineBreaks(formatted, original))
+        {
+            return formatted;
+        }
 
         for (var pass = 2; pass <= MaxPasses; pass++)
         {
@@ -301,6 +313,38 @@ public sealed class XamlFileFormatter
         return string.Equals(lineBreak, "\n", StringComparison.Ordinal)
             ? normalized
             : normalized.ReplaceOrdinal("\n", lineBreak);
+    }
+
+    // "\r\n", "\r" and "\n" each count as one line break, and any line break equals any other.
+    private static bool EqualsIgnoringLineBreaks(
+        string first,
+        string second)
+    {
+        var i = 0;
+        var j = 0;
+
+        while (i < first.Length && j < second.Length)
+        {
+            var isFirstLineBreak = first[i] is '\r' or '\n';
+            var isSecondLineBreak = second[j] is '\r' or '\n';
+
+            if (isFirstLineBreak && isSecondLineBreak)
+            {
+                i += first[i] == '\r' && i + 1 < first.Length && first[i + 1] == '\n' ? 2 : 1;
+                j += second[j] == '\r' && j + 1 < second.Length && second[j + 1] == '\n' ? 2 : 1;
+                continue;
+            }
+
+            if (first[i] != second[j])
+            {
+                return false;
+            }
+
+            i++;
+            j++;
+        }
+
+        return i == first.Length && j == second.Length;
     }
 
     private static string ApplyFinalNewline(
