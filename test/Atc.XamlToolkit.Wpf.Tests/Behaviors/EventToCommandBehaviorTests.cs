@@ -117,6 +117,31 @@ public sealed class EventToCommandBehaviorTests
             Assert.Equal(1, executed);
         });
 
+    [Fact]
+    public void Xaml_CommandWrittenAsContent_SetsCommand()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            const string xaml =
+                """
+                <atc:EventToCommandBehavior
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:atc="clr-namespace:Atc.XamlToolkit.Behaviors;assembly=Atc.XamlToolkit.Wpf"
+                    EventName="Click">
+                    <Binding Path="SaveCommand" />
+                </atc:EventToCommandBehavior>
+                """;
+
+            // Act
+            var behavior = (Atc.XamlToolkit.Behaviors.EventToCommandBehavior)System.Windows.Markup.XamlReader.Parse(xaml);
+
+            // Assert
+            var binding = System.Windows.Data.BindingOperations.GetBinding(
+                behavior,
+                Atc.XamlToolkit.Behaviors.EventToCommandBehavior.CommandProperty);
+            Assert.Equal("SaveCommand", binding?.Path.Path);
+        });
+
     [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "The test verifies that a derived behavior works.")]
     private sealed class DerivedEventToCommandBehavior : Atc.XamlToolkit.Behaviors.EventToCommandBehavior;
 }
