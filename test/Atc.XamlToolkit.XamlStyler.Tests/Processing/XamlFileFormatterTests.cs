@@ -183,11 +183,10 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().BeNull();
     }
 
-    // The styler puts a comment, and an element that is not inline, on a line of its own; next to
-    // inline content without white space that adds a space that is shown.
+    // The styler puts a comment on a line of its own; next to inline content without white space that
+    // adds a space that is shown. (An element that is not inline stays where it is, as text does.)
     [Theory]
     [InlineData("<Run Text=\"x\" /><!-- c -->world")]
-    [InlineData("a<Run Text=\"x\" />b<Button />c")]
     public void FormatText_LineBreakAddedInInlineContent_ReturnsErrorAndNoText(
         string content)
     {
@@ -202,6 +201,25 @@ public sealed class XamlFileFormatterTests
         result.Status.Should().Be(XamlFormatStatus.Error);
         result.ErrorMessage.Should().Contain("inline content");
         result.FormattedText.Should().BeNull();
+    }
+
+    // Before, the styler put the Button on a line of its own and the content check stopped the file.
+    [Theory]
+    [InlineData("a<Run Text=\"x\" />b<Button />c")]
+    [InlineData("<Run Text=\"x\" /><Button /><Button />")]
+    public void FormatText_InlineContentWithAnElementThatIsNotInline_IsFormattedAndKeepsItsSpacing(
+        string content)
+    {
+        // Arrange
+        var formatter = new XamlFileFormatter();
+        var xaml = $"<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">{content}</TextBlock>";
+
+        // Act
+        var result = formatter.FormatText(xaml, new XamlStylerSettings(new XamlStylerOptions()));
+
+        // Assert
+        result.Status.Should().NotBe(XamlFormatStatus.Error, result.ErrorMessage);
+        result.FormattedText.Should().Contain(content);
     }
 
     [Fact]

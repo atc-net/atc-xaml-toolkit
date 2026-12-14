@@ -62,7 +62,9 @@ internal sealed class DocumentManipulationService
             HandleNode(rootElement, services);
         }
 
-        return xmlDeclaration + xDocument;
+        // Without formatting: an indented copy would add white space between elements that have no text
+        // between them, and in inline content (a TextBlock) that white space is shown.
+        return xmlDeclaration + xDocument.ToString(SaveOptions.DisableFormatting);
     }
 
     private static AttributeRemovalService GetRemoveDesignTimeReferencesService(
