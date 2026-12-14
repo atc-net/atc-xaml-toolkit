@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="Atc.XamlToolkit.WinUISample.SampleControls.Mvvm.DialogClosing.DialogClosingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="300"
+    d:DesignWidth="700"
+    mc:Ignorable="d">
+
+    <StackPanel Margin="10" Spacing="10">
+        <TextBlock
+            FontSize="18"
+            FontWeight="SemiBold"
+            Text="Closing a window from its view model" />
+        <TextBlock
+            Opacity="0.7"
+            Text="The window's view model derives from ViewModelDialogBase and calls RequestClose. WindowCloser.Attach in the window's code-behind closes the window. A WinUI window has no dialog result, so the result is read from the view model's DialogResult. 'OK in 2 seconds' asks from a background thread."
+            TextWrapping="Wrap" />
+        <Button Click="OnOpenDialogClick" Content="Open window" />
+        <TextBlock x:Name="ResultText" Text="No result yet." />
+    </StackPanel>
+
+</UserControl>

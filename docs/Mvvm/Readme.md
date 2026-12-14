@@ -27,7 +27,7 @@ The `Atc.XamlToolkit.Wpf`, `Atc.XamlToolkit.WinUI`, or `Atc.XamlToolkit.Avalonia
 | `ViewModelBase`                | A base class for ViewModels.                                                   |
 | `MainWindowViewModelBase`      | A base class for the main window ViewModel.                                    |
 | `ViewModelDialogBase`          | A base class for dialog ViewModels; `RequestClose` asks the window to close (`IRequestClose`). |
-| `WindowCloser` (WPF)           | An attached property that closes a window when its view model calls `RequestClose`. |
+| `WindowCloser`                 | Closes a window when its view model calls `RequestClose`: an attached property in WPF and Avalonia, `Attach` in WinUI code-behind. |
 | `ObservableValidator`          | A base class with `INotifyPropertyChanged` + `INotifyDataErrorInfo` (no UI-state members or messenger). |
 | `ObservableObject`             | A base class for observable objects implementing `INotifyPropertyChanged`.     |
 | `[INotifyPropertyChanged]`     | An attribute that adds INPC scaffolding to a class you can't make inherit from `ObservableObject`. |
@@ -531,14 +531,62 @@ In WPF, `WindowCloser.Source` closes the window for you. Bind it to the window's
 - The window stops listening when `Source` changes and when it closes, so a view model that outlives
   its window does not keep the window alive.
 
-### WinUI and Avalonia
+### Avalonia: `WindowCloser`
 
-There is no `WindowCloser` for WinUI and Avalonia yet. Listen to the event in the window's
-code-behind:
+In Avalonia, `WindowCloser.Source` closes the window too. Bind it to the window's view model:
+
+```xml
+<Window
+    x:Class="MyApp.EditCustomerWindow"
+    xmlns:mvvm="using:Atc.XamlToolkit.Mvvm"
+    x:DataType="local:EditCustomerViewModel"
+    mvvm:WindowCloser.Source="{Binding}">
+```
+
+- The window closes with the request's result, which `ShowDialog<bool?>()` returns (`ShowDialog<bool>()`
+  returns `false` for a request without a result). A window shown with `Show()` just closes.
+- The close always runs on the UI thread, after the work queued before it, also for a request from the
+  UI thread.
+- A request before the window is shown is carried out once the window has opened: a window closed
+  before it is shown cannot be shown any more.
+- A request from a `Closing` handler is carried out after that close, so `Closing` is not raised inside
+  itself. If a handler cancelled the close, the window closes on the request then, with the request's
+  result; if the close went ahead, the request is dropped, and a dialog returns the result of that close.
+- A request after the window closed is ignored.
+- A `Closing` handler that cancels every close must not request one too: the window would try to close
+  again and again.
+- The window stops listening when `Source` changes and when it closes.
+
+### WinUI: `WindowCloser.Attach`
+
+A WinUI `Window` is not a `DependencyObject`, so it cannot carry an attached property. Attach the closer in
+the window's code-behind, on the UI thread:
 
 ```csharp
-viewModel.CloseRequested += (_, _) => Close();
+public sealed partial class EditCustomerWindow : Window
+{
+    public EditCustomerWindow(EditCustomerViewModel viewModel)
+    {
+        ViewModel = viewModel;
+        InitializeComponent();
+        WindowCloser.Attach(this, viewModel);
+    }
+
+    public EditCustomerViewModel ViewModel { get; }
+}
 ```
+
+- A WinUI window has no dialog result: read the view model's `DialogResult` after the window closed.
+- The close runs on the window's `DispatcherQueue`, after the work queued before it, also for a request
+  from another thread.
+- A request before the window is activated for the first time is carried out once it is.
+- A request after the window closed is ignored.
+- The closer stops when the window closes, and when the `IDisposable` that `Attach` returns is disposed.
+- A `Closed` handler that keeps the window open (`args.Handled = true`) must run before the closer's, so
+  attach the closer after adding it; otherwise the closer has already stopped.
+
+The samples show a dialog closed from its view model on all three platforms
+(`SampleControls/Mvvm/DialogClosing`).
 
 ---
 

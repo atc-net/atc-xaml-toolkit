@@ -1,0 +1,32 @@
+<Window
+    x:Class="Atc.XamlToolkit.AvaloniaSample.SampleControls.Mvvm.DialogClosing.ConfirmDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogClosing="clr-namespace:Atc.XamlToolkit.AvaloniaSample.SampleControls.Mvvm.DialogClosing"
+    xmlns:mvvm="using:Atc.XamlToolkit.Mvvm"
+    Title="Confirm"
+    Width="420"
+    Height="160"
+    mvvm:WindowCloser.Source="{Binding}"
+    x:DataType="dialogClosing:ConfirmDialogViewModel"
+    WindowStartupLocation="CenterOwner">
+
+    <StackPanel Margin="16" Spacing="16">
+        <TextBlock Text="Save the changes?" TextWrapping="Wrap" />
+        <StackPanel
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button Command="{Binding CloseLaterAsyncCommand}" Content="OK in 2 seconds" />
+            <Button
+                Command="{Binding OkCommand}"
+                Content="OK"
+                IsDefault="True" />
+            <Button
+                Command="{Binding CancelCommand}"
+                Content="Cancel"
+                IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+
+</Window>
