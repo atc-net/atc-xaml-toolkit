@@ -4,6 +4,7 @@ namespace Atc.XamlToolkit.Wpf.Tests.ValueConverters;
 public sealed class XamlSchemaTests
 {
     private const string ValueConvertersSchema = "https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/value-converters";
+    private const string ToolkitSchema = "https://github.com/atc-net/atc-xaml-toolkit/tree/main/schemas/xaml-toolkit";
 
     [Fact]
     public void EveryXmlnsDefinition_NamesANamespaceWithPublicTypes()
@@ -45,6 +46,31 @@ public sealed class XamlSchemaTests
             var resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
 
             // Assert
+            Assert.IsType<BoolToInverseBoolValueConverter>(resources["Converter"]);
+        });
+    [Fact]
+    public void ToolkitSchema_ResolvesABehaviorWindowCloserAndAConverterInXaml()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            const string xaml =
+                $"""
+                 <ResourceDictionary
+                     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:atcToolkit="{ToolkitSchema}">
+                     <atcToolkit:EventToCommandBehavior x:Key="Behavior" EventName="Click" />
+                     <x:Static x:Key="CloserProperty" Member="atcToolkit:WindowCloser.SourceProperty" />
+                     <atcToolkit:BoolToInverseBoolValueConverter x:Key="Converter" />
+                 </ResourceDictionary>
+                 """;
+
+            // Act
+            var resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
+
+            // Assert
+            Assert.IsType<Atc.XamlToolkit.Behaviors.EventToCommandBehavior>(resources["Behavior"]);
+            Assert.Same(Atc.XamlToolkit.Mvvm.WindowCloser.SourceProperty, resources["CloserProperty"]);
             Assert.IsType<BoolToInverseBoolValueConverter>(resources["Converter"]);
         });
 }

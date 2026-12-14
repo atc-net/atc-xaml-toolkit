@@ -343,7 +343,7 @@ public abstract class MultiValueConverterBase<TInput, TOutput> : IMultiValueConv
 
 Each value must be a `TInput`; a `null` is passed on when `TInput` can hold `null`. Any other value throws `UnexpectedTypeException`.
 
-WPF and Avalonia have multi-value bindings. WinUI has no `MultiBinding` and no `IMultiValueConverter`, so on WinUI a multi-value converter can only be called from code.
+WPF and Avalonia have multi-value bindings. WinUI has no `MultiBinding` and no `IMultiValueConverter`, so on WinUI a multi-value converter can only be called from code. For `x:Bind`, `MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValueConverter` also have static `And` and `Or` functions (see [ValueConverters](../ValueConverters/Readme.md)); a converter of your own can offer the same.
 
 #### Usage Example (WPF)
 
