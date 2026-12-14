@@ -174,12 +174,26 @@ public abstract class ObservableValidator : ObservableObject, INotifyDataErrorIn
     /// This method iterates through all public properties and validates them using <see cref="ValidateProperty"/>.
     /// It also checks private backing fields for validation attributes (useful for source-generated properties).
     /// Uses cached metadata for optimal performance.
+    /// Errors that no attribute gives (added with <see cref="AddError"/>) are cleared.
+    /// <see cref="ErrorsChanged"/> is raised once for each property whose errors changed, an error that went included,
+    /// so a binding to that property follows; a property whose errors stay the same raises nothing.
+    /// It is then raised once with an empty name, for the object's errors as a whole.
     /// </remarks>
     protected bool ValidateAllProperties()
     {
         EnsureValidationCacheBuilt();
 
-        errors.Clear();
+        // A binding asks for its property's errors again only when an event names that property: an empty name
+        // means the object's own errors. So every error that goes is cleared by its name, never all at once.
+        var errorsNoRuleGives = errors.Keys
+            .Where(propertyName => !validationCache.ContainsKey(propertyName))
+            .ToList();
+
+        foreach (var propertyName in errorsNoRuleGives)
+        {
+            ClearErrors(propertyName);
+        }
+
         var isValid = true;
 
         // Use cached metadata instead of reflection
@@ -232,6 +246,10 @@ public abstract class ObservableValidator : ObservableObject, INotifyDataErrorIn
     /// <summary>
     /// Clears all validation errors for all properties.
     /// </summary>
+    /// <remarks>
+    /// <see cref="ErrorsChanged"/> is raised once for each property that had errors, so a binding to that property
+    /// follows, then once with an empty name, for the object's errors as a whole.
+    /// </remarks>
     protected void ClearAllErrors()
     {
         if (errors.Count <= 0)
@@ -239,7 +257,15 @@ public abstract class ObservableValidator : ObservableObject, INotifyDataErrorIn
             return;
         }
 
+        // A binding asks for its property's errors again only when an event names that property.
+        var propertyNames = errors.Keys.ToList();
         errors.Clear();
+
+        foreach (var propertyName in propertyNames.Where(x => x.Length > 0))
+        {
+            OnErrorsChanged(propertyName);
+        }
+
         OnErrorsChanged(string.Empty);
     }
 
