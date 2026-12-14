@@ -56,6 +56,12 @@ public sealed class XamlFileFormatter
     public XamlStylerSettingsResolver Resolver { get; }
 
     /// <summary>
+    /// Gets how long to wait before each new attempt to replace a file that another program has open. Tests give
+    /// a program that saves the file while the formatter waits more time than the default.
+    /// </summary>
+    internal IReadOnlyList<int> ReplaceRetryDelaysInMilliseconds { get; init; } = AtomicFileWriter.DefaultReplaceRetryDelaysInMilliseconds;
+
+    /// <summary>
     /// Formats XAML text.
     /// </summary>
     /// <param name="text">The XAML text.</param>
@@ -153,7 +159,7 @@ public sealed class XamlFileFormatter
             }
             : content.HasBom;
 
-    private static XamlFormatResult Write(
+    private XamlFormatResult Write(
         XamlFormatResult result,
         FileContent content,
         bool writeBom)
@@ -164,7 +170,7 @@ public sealed class XamlFileFormatter
 
         try
         {
-            if (!AtomicFileWriter.WriteIfUnchanged(result.FilePath!, result.FormattedText!, encoding, content.Bytes))
+            if (!AtomicFileWriter.WriteIfUnchanged(result.FilePath!, result.FormattedText!, encoding, content.Bytes, ReplaceRetryDelaysInMilliseconds))
             {
                 return Error(result.FilePath, content.Text, "The file was changed by another program while it was formatted, and was left as that program saved it. Format it again.", result.Settings);
             }

@@ -121,7 +121,12 @@ public sealed class XamlStylerService
 
         // Through a temporary file, so a failed write never leaves half a file; a file another program saved
         // while it was styled is left as that program saved it.
-        return Processing.AtomicFileWriter.WriteIfUnchanged(filePath, formattedContent, writeEncoding, bytesRead);
+        return Processing.AtomicFileWriter.WriteIfUnchanged(
+            filePath,
+            formattedContent,
+            writeEncoding,
+            bytesRead,
+            Processing.AtomicFileWriter.DefaultReplaceRetryDelaysInMilliseconds);
     }
 
     private void ApplyOptions(
