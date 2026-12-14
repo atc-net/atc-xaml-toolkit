@@ -34,6 +34,10 @@ internal sealed record ViewModelToGenerate(
     /// </summary>
     public DiagnosticLocation? ClassLocation { get; init; }
 
+    /// <summary>
+    /// Gets or sets what <c>[NotifyOnCultureChange]</c> asks for: the <c>ICultureChangeListener</c> implementation and
+    /// the properties to raise when the culture changes; null when the class has no such attribute.
+    /// </summary>
     public CultureChangeToGenerate? CultureChange { get; init; }
 
     /// <summary>
