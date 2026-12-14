@@ -58,8 +58,8 @@ public sealed class WeakFunc<T, TResult> : WeakFunc<TResult>, IExecuteWithObject
                 : default!;
         }
 
-        return Core.TryInvoke([parameter], out var result)
-            ? (TResult)result!
+        return Core.TryInvokeFunc<T?, TResult>(parameter, out var result)
+            ? result
             : default!;
     }
 

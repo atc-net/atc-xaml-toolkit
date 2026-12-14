@@ -138,35 +138,158 @@ internal sealed class WeakDelegateCore
     private ConditionalWeakTable<object, object>? ClosureTie { get; set; }
 
     /// <summary>
-    /// Calls the method of an instance delegate, when the delegate is alive and its target is not gone. An exception
-    /// from the method is thrown as it is, not wrapped in a <see cref="TargetInvocationException"/>.
+    /// Gets or sets the invoker made for the method of an instance delegate, with the method it was made for: a
+    /// derived weak delegate can set <see cref="Method"/>.
     /// </summary>
-    /// <param name="parameters">The arguments, or <see langword="null"/> for none.</param>
-    /// <param name="result">The method's return value, when it was called.</param>
-    /// <returns><see langword="true"/> when the method was called.</returns>
-    public bool TryInvoke(
-        object?[]? parameters,
-        out object? result)
-    {
-        var target = DelegateTarget;
-        var method = Method;
+    private InvokerEntry? Invoker { get; set; }
 
-        if (!IsAlive
-            || method is null
-            || (LiveReference is null && DelegateReference is null)
-            || target is null)
+    /// <summary>
+    /// Calls the method of an instance delegate without parameters and without a return value, when the delegate is
+    /// alive and its target is not gone. An exception from the method is thrown as it is, not wrapped in a
+    /// <see cref="TargetInvocationException"/>.
+    /// </summary>
+    /// <returns><see langword="true"/> when the method was called.</returns>
+    public bool TryInvokeAction()
+    {
+        if (!TryGetCall(out var target, out var method))
         {
-            result = null;
             return false;
         }
 
-        result = method.Invoke(
+        var entry = Invoker;
+        if (entry is null || !ReferenceEquals(entry.Method, method))
+        {
+            entry = new InvokerEntry(method, OpenInstanceInvokers.ForAction(method));
+            Invoker = entry;
+        }
+
+        if (entry.Invoke is Action<object> invoke)
+        {
+            invoke(target);
+        }
+        else
+        {
+            InvokeByReflection(method, target, parameters: null);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Calls the method of an instance delegate with one parameter and without a return value, when the delegate is
+    /// alive and its target is not gone. An exception from the method is thrown as it is.
+    /// </summary>
+    /// <typeparam name="T">The type of the parameter.</typeparam>
+    /// <param name="argument">The argument.</param>
+    /// <returns><see langword="true"/> when the method was called.</returns>
+    public bool TryInvokeAction<T>(T argument)
+    {
+        if (!TryGetCall(out var target, out var method))
+        {
+            return false;
+        }
+
+        var entry = Invoker;
+        if (entry is null || !ReferenceEquals(entry.Method, method))
+        {
+            entry = new InvokerEntry(method, OpenInstanceInvokers.ForAction<T>(method));
+            Invoker = entry;
+        }
+
+        if (entry.Invoke is Action<object, T> invoke)
+        {
+            invoke(target, argument);
+        }
+        else
+        {
+            InvokeByReflection(method, target, [argument]);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Calls the method of an instance delegate without parameters and with a return value, when the delegate is
+    /// alive and its target is not gone. An exception from the method is thrown as it is.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the return value.</typeparam>
+    /// <param name="result">The method's return value, when it was called; otherwise the default.</param>
+    /// <returns><see langword="true"/> when the method was called.</returns>
+    public bool TryInvokeFunc<TResult>(out TResult result)
+    {
+        if (!TryGetCall(out var target, out var method))
+        {
+            result = default!;
+            return false;
+        }
+
+        var entry = Invoker;
+        if (entry is null || !ReferenceEquals(entry.Method, method))
+        {
+            entry = new InvokerEntry(method, OpenInstanceInvokers.ForFunc<TResult>(method));
+            Invoker = entry;
+        }
+
+        result = entry.Invoke is Func<object, TResult> invoke
+            ? invoke(target)
+            : (TResult)InvokeByReflection(method, target, parameters: null)!;
+        return true;
+    }
+
+    /// <summary>
+    /// Calls the method of an instance delegate with one parameter and with a return value, when the delegate is
+    /// alive and its target is not gone. An exception from the method is thrown as it is.
+    /// </summary>
+    /// <typeparam name="T">The type of the parameter.</typeparam>
+    /// <typeparam name="TResult">The type of the return value.</typeparam>
+    /// <param name="argument">The argument.</param>
+    /// <param name="result">The method's return value, when it was called; otherwise the default.</param>
+    /// <returns><see langword="true"/> when the method was called.</returns>
+    public bool TryInvokeFunc<T, TResult>(
+        T argument,
+        out TResult result)
+    {
+        if (!TryGetCall(out var target, out var method))
+        {
+            result = default!;
+            return false;
+        }
+
+        var entry = Invoker;
+        if (entry is null || !ReferenceEquals(entry.Method, method))
+        {
+            entry = new InvokerEntry(method, OpenInstanceInvokers.ForFunc<T, TResult>(method));
+            Invoker = entry;
+        }
+
+        result = entry.Invoke is Func<object, T, TResult> invoke
+            ? invoke(target, argument)
+            : (TResult)InvokeByReflection(method, target, [argument])!;
+        return true;
+    }
+
+    private static object? InvokeByReflection(
+        MethodInfo method,
+        object target,
+        object?[]? parameters)
+        => method.Invoke(
             target,
             BindingFlags.DoNotWrapExceptions,
             binder: null,
             parameters,
             culture: null);
-        return true;
+
+    private bool TryGetCall(
+        [NotNullWhen(true)] out object? target,
+        [NotNullWhen(true)] out MethodInfo? method)
+    {
+        target = DelegateTarget;
+        method = Method;
+
+        return IsAlive
+            && method is not null
+            && (LiveReference is not null || DelegateReference is not null)
+            && target is not null;
     }
 
     /// <summary>
@@ -189,5 +312,14 @@ internal sealed class WeakDelegateCore
         LiveReference = null;
         Method = null;
         StaticDelegate = null;
+        Invoker = null;
     }
+
+    /// <summary>
+    /// An invoker and the method it was made for; <see cref="Invoke"/> is <see langword="null"/> when the method is
+    /// called through reflection.
+    /// </summary>
+    private sealed record InvokerEntry(
+        MethodInfo Method,
+        Delegate? Invoke);
 }

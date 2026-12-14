@@ -157,8 +157,8 @@ public class WeakFunc<TResult>
                 : default!;
         }
 
-        return Core.TryInvoke(parameters: null, out var result)
-            ? (TResult)result!
+        return Core.TryInvokeFunc<TResult>(out var result)
+            ? result
             : default!;
     }
 
