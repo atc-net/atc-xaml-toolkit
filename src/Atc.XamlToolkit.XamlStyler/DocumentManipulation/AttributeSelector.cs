@@ -1,6 +1,6 @@
 namespace Atc.XamlToolkit.XamlStyler.DocumentManipulation;
 
-public sealed class AttributeSelector : NameSelector
+internal sealed class AttributeSelector : NameSelector
 {
     private Wildcard? valueRegex;
     private string? value;

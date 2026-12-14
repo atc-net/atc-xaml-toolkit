@@ -4,7 +4,6 @@ namespace Atc.XamlToolkit.XamlStyler.DocumentProcessors;
 internal sealed class ElementDocumentProcessor : IDocumentProcessor
 {
     private readonly IXamlStylerOptions options;
-    private readonly XamlLanguageOptions xamlLanguageOptions;
     private readonly AttributeInfoFactory attributeInfoFactory;
     private readonly AttributeInfoFormatter attributeInfoFormatter;
     private readonly IndentService indentService;
@@ -18,13 +17,11 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
 
     public ElementDocumentProcessor(
         IXamlStylerOptions options,
-        XamlLanguageOptions xamlLanguageOptions,
         AttributeInfoFactory attributeInfoFactory,
         AttributeInfoFormatter attributeInfoFormatter,
         IndentService indentService)
     {
         this.options = options;
-        this.xamlLanguageOptions = xamlLanguageOptions;
         this.attributeInfoFactory = attributeInfoFactory;
         this.attributeInfoFormatter = attributeInfoFormatter;
         this.indentService = indentService;
@@ -212,7 +209,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
         {
             foreach (var attrInfo in list)
             {
-                output.Append(' ').Append(attributeInfoFormatter.ToSingleLineString(attrInfo, xamlLanguageOptions));
+                output.Append(' ').Append(attributeInfoFormatter.ToSingleLineString(attrInfo));
             }
 
             elementProcessContext.Current.IsMultlineStartTag = false;
@@ -248,7 +245,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
 
         foreach (var attrInfo in firstLineList)
         {
-            firstLine = $"{firstLine} {attributeInfoFormatter.ToSingleLineString(attrInfo, xamlLanguageOptions)}";
+            firstLine = $"{firstLine} {attributeInfoFormatter.ToSingleLineString(attrInfo)}";
         }
 
         if (firstLine.Length > 0)
@@ -276,7 +273,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
             }
             else
             {
-                var pendingAppend = attributeInfoFormatter.ToSingleLineString(attrInfo, xamlLanguageOptions);
+                var pendingAppend = attributeInfoFormatter.ToSingleLineString(attrInfo);
 
                 // xmlns declarations carry a temporary "[prefix]" marker that is removed from the final
                 // output, so it must not count towards the line length.

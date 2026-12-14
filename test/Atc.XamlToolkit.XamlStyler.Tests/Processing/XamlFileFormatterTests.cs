@@ -376,6 +376,21 @@ public sealed class XamlFileFormatterTests
     }
 
     [Fact]
+    public void FormatFile_PreserveEncoding_AddsNoBom()
+    {
+        // Arrange
+        using var temp = new TempDirectory().AsRepositoryRoot();
+        var path = temp.WriteBytes("MainWindow.xaml", Encoding.UTF8.GetBytes(UnformattedXaml));
+
+        // Act
+        var result = new XamlFileFormatter().FormatFile(path, write: true);
+
+        // Assert
+        result.Written.Should().BeTrue();
+        HasBom(File.ReadAllBytes(path)).Should().BeFalse();
+    }
+
+    [Fact]
     public void FormatFile_NotUtf8_ReturnsErrorAndDoesNotWrite()
     {
         // Arrange

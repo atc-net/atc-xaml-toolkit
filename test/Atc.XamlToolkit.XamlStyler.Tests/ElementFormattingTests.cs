@@ -100,7 +100,7 @@ public sealed class ElementFormattingTests
         var result = StyleWith(xaml);
 
         var expected = string.Join(
-            Environment.NewLine,
+            "\n",
             "<Root xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">",
             "    <TextBlock>",
             "        Hello <Run Text=\"x\" />",
@@ -118,7 +118,7 @@ public sealed class ElementFormattingTests
         var result = StyleWith(xaml);
 
         var expected = string.Join(
-            Environment.NewLine,
+            "\n",
             "<Root xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">",
             "    <TextBlock>",
             "        Hello<Run Text=\"x\" />world <Bold>big</Bold>.</TextBlock>",
@@ -135,7 +135,7 @@ public sealed class ElementFormattingTests
         var result = StyleWith(xaml);
 
         var expected = string.Join(
-            Environment.NewLine,
+            "\n",
             "<Root xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">",
             "    <TextBlock>",
             "        Hello <Run Text=\"x\" />",
@@ -257,9 +257,10 @@ public sealed class ElementFormattingTests
         XamlContentGuard.FindDifference(xaml, result, new XamlStylerOptions()).Should().BeNull("the content guard should accept the result");
     }
 
+    // The documents of these tests are written with "\n", and the result keeps the line break of the document.
     private static string ExpectedDocument(string lines)
         => string.Join(
-            Environment.NewLine,
+            "\n",
             new[] { "<Root xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">" }
                 .Concat(lines.Split('|'))
                 .Append("</Root>"));

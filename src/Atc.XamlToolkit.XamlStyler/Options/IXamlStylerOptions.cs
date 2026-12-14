@@ -93,7 +93,7 @@ public interface IXamlStylerOptions
     /// <summary>Gets or sets the number of spaces in comments.</summary>
     int CommentSpaces { get; set; }
 
-    /// <summary>Gets or sets the line ending style.</summary>
+    /// <summary>Gets or sets the line breaks of the formatted document; <see cref="LineEnding.Preserve"/> keeps the document's.</summary>
     LineEnding LineEnding { get; set; }
 
     /// <summary>Gets or sets a value indicating whether to suppress processing.</summary>

@@ -32,7 +32,7 @@ public sealed class XamlStylerConfigFileTests
         var path = temp.WriteText("Settings.XamlStyler", XamlStylerConfigFile.CreateJson(options));
 
         // Act
-        var loaded = new XamlStylerOptions(path);
+        var loaded = XamlStylerOptions.Parse(File.ReadAllText(path));
 
         // Assert
         loaded.IndentSize.Should().Be(2);

@@ -33,8 +33,4 @@
     <InternalsVisibleTo Include="Atc.XamlToolkit.XamlStyler.Tests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Include="Options\DefaultSettings.json" />
-  </ItemGroup>
-
 </Project>

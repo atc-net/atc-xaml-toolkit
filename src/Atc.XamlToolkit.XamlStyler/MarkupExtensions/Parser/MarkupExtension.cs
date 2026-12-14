@@ -3,7 +3,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// <summary>
 /// Represents a parsed XAML markup extension (e.g., {Binding Path=Name}).
 /// </summary>
-public sealed class MarkupExtension : Value
+internal sealed class MarkupExtension : Value
 {
     /// <summary>Gets the type name of the markup extension.</summary>
     public string TypeName { get; }

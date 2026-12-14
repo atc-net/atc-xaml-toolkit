@@ -1,11 +1,15 @@
 namespace Atc.XamlToolkit.XamlStyler.Options;
 
 /// <summary>
-/// Default implementation of <see cref="IXamlStylerOptions"/> with JSON configuration support.
+/// The formatting options: the settings of a <c>Settings.XamlStyler</c> file, plus <see cref="LineEnding"/>.
+/// A new instance has the defaults of the XAML Styler extension for Visual Studio.
 /// </summary>
+/// <remarks>
+/// <see cref="Processing.XamlStylerSettingsResolver"/> finds the options for a file. <see cref="Parse"/> reads the text of a
+/// <c>Settings.XamlStyler</c> file.
+/// </remarks>
 public sealed class XamlStylerOptions : IXamlStylerOptions
 {
-    private const string DefaultOptionsPath = "Atc.XamlToolkit.XamlStyler.Options.DefaultSettings.json";
     private const int FallbackIndentSize = 4;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -14,29 +18,6 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
     };
-
-    [ThreadStatic]
-    private static bool isDeserializing;
-
-    public XamlStylerOptions()
-    {
-        if (!isDeserializing)
-        {
-            InitializeFromDefaults();
-        }
-    }
-
-    public XamlStylerOptions(string? configPath)
-    {
-        if (!string.IsNullOrWhiteSpace(configPath)
-            && File.Exists(configPath)
-            && TryLoadConfiguration(File.ReadAllText(configPath)))
-        {
-            return;
-        }
-
-        InitializeFromDefaults();
-    }
 
     [JsonPropertyName("IndentSize")]
     public int IndentSize { get; set; } = FallbackIndentSize;
@@ -139,8 +120,13 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
     [JsonPropertyName("CommentPadding")]
     public int CommentSpaces { get; set; } = 2;
 
+    /// <summary>
+    /// Gets or sets the line breaks of the formatted document. <see cref="LineEnding.Preserve"/>, the default, keeps
+    /// the line break the document uses. Not part of <c>Settings.XamlStyler</c>: the resolver takes it from
+    /// <c>end_of_line</c> in <c>.editorconfig</c>.
+    /// </summary>
     [JsonIgnore]
-    public LineEnding LineEnding { get; set; } = LineEnding.Auto;
+    public LineEnding LineEnding { get; set; } = LineEnding.Preserve;
 
     [JsonPropertyName("SuppressProcessing")]
     public bool SuppressProcessing { get; set; }
@@ -151,70 +137,9 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
     /// <returns>A new <see cref="XamlStylerOptions"/> instance with the same settings.</returns>
     public XamlStylerOptions Clone()
     {
-        var json = JsonSerializer.Serialize(this, JsonOptions);
-        var clone = JsonSerializer.Deserialize<XamlStylerOptions>(json, JsonOptions) ?? new XamlStylerOptions();
-
-        // LineEnding is not part of the JSON configuration ([JsonIgnore]), so copy it explicitly.
-        clone.LineEnding = LineEnding;
+        var clone = (XamlStylerOptions)MemberwiseClone();
+        clone.AttributeOrderingRuleGroups = (string[])AttributeOrderingRuleGroups.Clone();
         return clone;
-    }
-
-    /// <summary>
-    /// Loads options from a JSON configuration file path.
-    /// Returns a new options instance with the loaded settings, falling back to defaults on failure.
-    /// </summary>
-    /// <param name="configPath">The path to the JSON configuration file.</param>
-    /// <returns>A new <see cref="XamlStylerOptions"/> instance.</returns>
-    public static XamlStylerOptions FromConfigFile(string configPath) =>
-        new XamlStylerOptions(configPath);
-
-    /// <summary>
-    /// Finds a Settings.XamlStyler file by walking up the directory hierarchy from the given path.
-    /// Returns null if no configuration file is found.
-    /// </summary>
-    /// <param name="startPath">The starting file or directory path.</param>
-    /// <returns>The path to the configuration file, or null if not found.</returns>
-    public static string? FindConfigFile(string startPath)
-    {
-        if (string.IsNullOrWhiteSpace(startPath))
-        {
-            return null;
-        }
-
-        // Resolve relative paths first; otherwise the walk ends at the first path segment
-        // and never reaches the working directory or its parents.
-        startPath = Path.GetFullPath(startPath);
-
-        var directory = File.Exists(startPath)
-            ? Path.GetDirectoryName(startPath)
-            : startPath;
-
-        while (!string.IsNullOrEmpty(directory))
-        {
-            var configPath = Path.Combine(directory, "Settings.XamlStyler");
-            if (File.Exists(configPath))
-            {
-                return configPath;
-            }
-
-            directory = Path.GetDirectoryName(directory);
-        }
-
-        return null;
-    }
-
-    private void InitializeFromDefaults()
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        using var stream = assembly.GetManifestResourceStream(DefaultOptionsPath);
-        if (stream is null)
-        {
-            return;
-        }
-
-        using var reader = new StreamReader(stream);
-        var json = reader.ReadToEnd();
-        TryLoadConfiguration(json);
     }
 
     /// <summary>
@@ -229,8 +154,7 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
     /// <c>XamlStylerSettings.ConfigFileWarnings</c>.
     /// </para>
     /// <para>
-    /// Unlike <see cref="XamlStylerOptions(string)"/>, which falls back to the defaults, this
-    /// throws when the text is not a valid configuration, so a tool can report the file.
+    /// Throws when the text is not a valid configuration, so a tool can report the file.
     /// </para>
     /// </remarks>
     /// <param name="json">The JSON text.</param>
@@ -243,10 +167,15 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
             throw new ArgumentNullException(nameof(json));
         }
 
-        var options = new XamlStylerOptions();
-        if (!options.ApplyConfiguration(json))
+        var options = JsonSerializer.Deserialize<XamlStylerOptions>(json, JsonOptions)
+            ?? throw new JsonException("The configuration is empty (null).");
+
+        SettingsFileKeys.ApplyOtherNames(json, options, JsonOptions);
+        ThrowIfNotUsable(options);
+
+        if (options.IndentSize <= 0)
         {
-            throw new JsonException("The configuration is empty (null).");
+            options.IndentSize = FallbackIndentSize;
         }
 
         return options;
@@ -293,74 +222,5 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         {
             throw new JsonException($"'{key}' is {Convert.ToInt64(value, CultureInfo.InvariantCulture)}, which is not one of the values {string.Join(", ", Enum.GetNames(typeof(TEnum)))}.");
         }
-    }
-
-    private bool TryLoadConfiguration(string json)
-    {
-        try
-        {
-            return ApplyConfiguration(json);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
-
-    [SuppressMessage("Critical Code Smell", "S2696:Instance members should not write to static fields", Justification = "Thread-static recursion guard for JSON deserialization.")]
-    private bool ApplyConfiguration(string json)
-    {
-        isDeserializing = true;
-        XamlStylerOptions? loaded;
-
-        try
-        {
-            loaded = JsonSerializer.Deserialize<XamlStylerOptions>(json, JsonOptions);
-        }
-        finally
-        {
-            isDeserializing = false;
-        }
-
-        if (loaded is null)
-        {
-            return false;
-        }
-
-        SettingsFileKeys.ApplyOtherNames(json, loaded, JsonOptions);
-        ThrowIfNotUsable(loaded);
-
-        IndentSize = loaded.IndentSize > 0 ? loaded.IndentSize : FallbackIndentSize;
-        IndentWithTabs = loaded.IndentWithTabs;
-        AttributesTolerance = loaded.AttributesTolerance;
-        KeepFirstAttributeOnSameLine = loaded.KeepFirstAttributeOnSameLine;
-        FirstLineAttributes = loaded.FirstLineAttributes;
-        MaxAttributeCharactersPerLine = loaded.MaxAttributeCharactersPerLine;
-        MaxAttributesPerLine = loaded.MaxAttributesPerLine;
-        NoNewLineElements = loaded.NoNewLineElements;
-        PutAttributeOrderRuleGroupsOnSeparateLines = loaded.PutAttributeOrderRuleGroupsOnSeparateLines;
-        AttributeIndentation = loaded.AttributeIndentation;
-        RemoveDesignTimeReferences = loaded.RemoveDesignTimeReferences;
-        AttributeIndentationStyle = loaded.AttributeIndentationStyle;
-        IgnoreDesignTimeReferencePrefix = loaded.IgnoreDesignTimeReferencePrefix;
-        EnableAttributeReordering = loaded.EnableAttributeReordering;
-        AttributeOrderingRuleGroups = loaded.AttributeOrderingRuleGroups;
-        OrderAttributesByName = loaded.OrderAttributesByName;
-        PutEndingBracketOnNewLine = loaded.PutEndingBracketOnNewLine;
-        RemoveEndingTagOfEmptyElement = loaded.RemoveEndingTagOfEmptyElement;
-        SpaceBeforeClosingSlash = loaded.SpaceBeforeClosingSlash;
-        RootElementLineBreakRule = loaded.RootElementLineBreakRule;
-        ReorderVSM = loaded.ReorderVSM;
-        ReorderGridChildren = loaded.ReorderGridChildren;
-        ReorderCanvasChildren = loaded.ReorderCanvasChildren;
-        ReorderSetters = loaded.ReorderSetters;
-        FormatMarkupExtension = loaded.FormatMarkupExtension;
-        NoNewLineMarkupExtensions = loaded.NoNewLineMarkupExtensions;
-        ThicknessStyle = loaded.ThicknessStyle;
-        ThicknessAttributes = loaded.ThicknessAttributes;
-        CommentSpaces = loaded.CommentSpaces;
-        SuppressProcessing = loaded.SuppressProcessing;
-
-        return true;
     }
 }

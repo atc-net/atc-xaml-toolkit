@@ -3,7 +3,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// <summary>
 /// A positional (unnamed) argument in a markup extension.
 /// </summary>
-public sealed class PositionalArgument : Argument
+internal sealed class PositionalArgument : Argument
 {
     /// <summary>Gets the argument value.</summary>
     public Value Value { get; }

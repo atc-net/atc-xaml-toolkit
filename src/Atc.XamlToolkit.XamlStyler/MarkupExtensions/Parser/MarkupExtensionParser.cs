@@ -5,7 +5,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// Hand-written recursive descent parser for XAML markup extensions.
 /// Replaces the Irony-based parser from the upstream Xavalon/XamlStyler project.
 /// </summary>
-public sealed class MarkupExtensionParser
+internal sealed class MarkupExtensionParser
 {
     /// <summary>
     /// Attempts to parse a markup extension string into a <see cref="MarkupExtension"/> graph.

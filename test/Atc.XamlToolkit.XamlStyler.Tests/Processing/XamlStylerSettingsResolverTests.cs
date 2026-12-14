@@ -50,6 +50,31 @@ public sealed class XamlStylerSettingsResolverTests
     }
 
     [Fact]
+    public void FindConfigFile_RelativePath_SearchesFromTheWorkingDirectory()
+    {
+        // Arrange: a settings file in the working directory, and a start folder below it given as a relative path
+        var workingDirectory = Directory.GetCurrentDirectory();
+        var relativeFolder = Guid.NewGuid().ToString();
+        var configPath = Path.Combine(workingDirectory, XamlStylerSettingsResolver.ConfigFileName);
+        Directory.CreateDirectory(Path.Combine(workingDirectory, relativeFolder));
+        File.WriteAllText(configPath, "{}");
+
+        try
+        {
+            // Act
+            var found = XamlStylerSettingsResolver.FindConfigFile(relativeFolder, searchToDriveRoot: false);
+
+            // Assert
+            found.Should().Be(configPath);
+        }
+        finally
+        {
+            File.Delete(configPath);
+            Directory.Delete(Path.Combine(workingDirectory, relativeFolder), recursive: true);
+        }
+    }
+
+    [Fact]
     public void FindSearchBoundary_ReturnsTheRepositoryRoot()
     {
         // Arrange
@@ -137,7 +162,7 @@ public sealed class XamlStylerSettingsResolverTests
         // Assert
         settings.ConfigFilePath.Should().BeNull();
         settings.Options.IndentSize.Should().Be(4);
-        settings.Options.LineEnding.Should().Be(LineEnding.Auto);
+        settings.Options.LineEnding.Should().Be(LineEnding.Preserve);
         settings.FinalNewline.Should().Be(FinalNewlineHandling.Preserve);
         settings.Encoding.Should().Be(XamlEncodingHandling.Preserve);
         settings.Sources["IndentSize"].Should().Be("default");

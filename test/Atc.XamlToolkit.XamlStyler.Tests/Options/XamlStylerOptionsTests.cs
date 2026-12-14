@@ -63,13 +63,13 @@ public sealed class XamlStylerOptionsTests
     }
 
     [Fact]
-    public void DefaultOptions_LineEnding_IsAuto()
+    public void DefaultOptions_LineEnding_IsPreserve()
     {
         // Arrange & Act
         var options = new XamlStylerOptions();
 
         // Assert
-        options.LineEnding.Should().Be(LineEnding.Auto);
+        options.LineEnding.Should().Be(LineEnding.Preserve);
     }
 
     [Fact]
@@ -89,62 +89,28 @@ public sealed class XamlStylerOptionsTests
     }
 
     [Fact]
-    public void FromConfigFile_InvalidPath_ReturnsDefaults()
-    {
-        // Arrange & Act
-        var options = XamlStylerOptions.FromConfigFile("/non/existent/path/config.json");
-
-        // Assert - should fall back to defaults
-        options.IndentSize.Should().Be(4);
-        options.AttributesTolerance.Should().Be(2);
-        options.EnableAttributeReordering.Should().BeTrue();
-    }
-
-    [Fact]
-    public void FindConfigFile_NoConfigExists_ReturnsNull()
+    public void Clone_CopiesTheRuleGroups_SoAChangeToTheCloneLeavesTheOriginal()
     {
         // Arrange
-        var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        Directory.CreateDirectory(tempDir);
+        var original = new XamlStylerOptions();
+        var firstGroup = original.AttributeOrderingRuleGroups[0];
 
-        try
-        {
-            // Act
-            var result = XamlStylerOptions.FindConfigFile(tempDir);
+        // Act
+        var clone = original.Clone();
+        clone.AttributeOrderingRuleGroups[0] = "Changed";
 
-            // Assert
-            result.Should().BeNull();
-        }
-        finally
-        {
-            Directory.Delete(tempDir, true);
-        }
+        // Assert
+        original.AttributeOrderingRuleGroups[0].Should().Be(firstGroup);
     }
 
     [Fact]
-    public void FindConfigFile_RelativePath_SearchesWorkingDirectoryAndAbove()
+    public void Parse_EmptyObject_GivesTheDefaults()
     {
-        // Arrange - a config file in the working directory and a relative start directory below it
-        var workingDirectory = Directory.GetCurrentDirectory();
-        var relativeDir = Guid.NewGuid().ToString();
-        var configPath = Path.Combine(workingDirectory, "Settings.XamlStyler");
-        Directory.CreateDirectory(Path.Combine(workingDirectory, relativeDir));
-        File.WriteAllText(configPath, "{}");
+        // Act
+        var parsed = XamlStylerOptions.Parse("{}");
 
-        try
-        {
-            // Act
-            var result = XamlStylerOptions.FindConfigFile(relativeDir);
-
-            // Assert
-            result.Should().NotBeNull();
-            Path.GetFullPath(result!).Should().Be(configPath);
-        }
-        finally
-        {
-            File.Delete(configPath);
-            Directory.Delete(Path.Combine(workingDirectory, relativeDir), true);
-        }
+        // Assert
+        XamlStylerConfigFile.CreateJson(parsed).Should().Be(XamlStylerConfigFile.CreateJson(new XamlStylerOptions()));
     }
 
     [Fact]

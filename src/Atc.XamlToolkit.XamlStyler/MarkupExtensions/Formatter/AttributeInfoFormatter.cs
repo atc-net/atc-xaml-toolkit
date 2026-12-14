@@ -2,6 +2,9 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Formatter;
 
 internal sealed class AttributeInfoFormatter
 {
+    // Empty, so every reserved character of an attribute value is escaped (null would escape none).
+    private static readonly HashSet<char> NoUnescapedCharacters = [];
+
     private readonly MarkupExtensionFormatter formatter;
     private readonly IndentService indentService;
 
@@ -38,13 +41,11 @@ internal sealed class AttributeInfoFormatter
         return buffer.ToString();
     }
 
-    public string ToSingleLineString(
-        AttributeInfo attrInfo,
-        XamlLanguageOptions xamlLanguageOptions)
+    public string ToSingleLineString(AttributeInfo attrInfo)
     {
         var valuePart = attrInfo.IsMarkupExtension
             ? EscapeQuotes(formatter.FormatSingleLine(attrInfo.MarkupExtension!))
-            : attrInfo.Value.ToXmlEncodedString(xamlLanguageOptions.UnescapedAttributeCharacters);
+            : attrInfo.Value.ToXmlEncodedString(NoUnescapedCharacters);
 
         return $"{attrInfo.Name}=\"{valuePart}\"";
     }

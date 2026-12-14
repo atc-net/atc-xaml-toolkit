@@ -289,13 +289,11 @@ Learn more about each generator:
 
 ### 🖌️ XAML Styling Engine
 
-- **XamlStylerService** - Full-featured XAML formatter and styler
+- **XamlFileFormatter** - Formats files for command-line tools, editors and agents: settings from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, and writes through a temporary file. A file keeps its line endings and byte order mark
+- **XamlStylerService** - Formats XAML text with the options given
   - 🔀 Attribute reordering with configurable rules
   - 📐 Indentation and element formatting
   - 🧩 Markup extension parsing (hand-written parser — zero external dependencies, no Irony)
-  - ⚙️ Per-project `Settings.XamlStyler` config file discovery
-  - 🔤 BOM-preserving file I/O
-- **XamlFileFormatter** - The engine for command-line tools and editors: settings from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, and writes through a temporary file
 - **Compliant** with [Xavalon/XamlStyler](https://github.com/Xavalon/XamlStyler) — drop-in compatible with existing `Settings.XamlStyler` configuration files
 - **Multi-target** — `netstandard2.0` + `net10.0` for broad compatibility
 
@@ -385,6 +383,7 @@ The source generators are not a package of their own: `Atc.XamlToolkit` carries 
 ### Get Started
 
 - **[Getting Started Guide](docs/GettingStarted.md)** - Complete walkthrough for beginners
+- **[Upgrading to version 5](docs/UpgradingToV5.md)** - Breaking changes and behaviour changes since version 4
 - **[Upgrading to version 4](docs/UpgradingToV4.md)** - Breaking changes and behaviour changes since version 3
 
 ### Core Concepts
@@ -551,35 +550,22 @@ On WinUI, `MultiBoolToBoolValueConverter` and `MultiBoolToVisibilityVisibleValue
 
 | Component | Description |
 |-----------|-------------|
-| `XamlStylerService` | Format XAML documents or files in-place |
-| `XamlStylerOptions` | Configure formatting rules; loads `Settings.XamlStyler` files |
-| `MarkupExtensionParser` | Hand-written parser for `{Binding}`, `{StaticResource}`, etc. |
 | `XamlFileFormatter` | Format a file or text with the settings that apply to it; returns `XamlFormatResult` (unchanged, changed or error with line and column) |
 | `XamlStylerSettingsResolver` | Settings for a file: nearest `Settings.XamlStyler` (up to the solution or repository folder), then `.editorconfig`, then defaults; tells where each value came from |
+| `XamlStylerService` | Format XAML text with the options given |
+| `XamlStylerOptions` | The formatting rules; `Parse` reads the text of a `Settings.XamlStyler` |
 | `EditorConfigResolver` | `.editorconfig` properties for a file |
 | `XamlContentGuard` | Detects a formatting result that lost or changed an element, attribute, text or comment, or a space shown between inline elements |
 | `XamlStylerConfigFile` | Writes a `Settings.XamlStyler` with the upstream key names |
-
-```csharp
-using Atc.XamlToolkit.XamlStyler;
-using Atc.XamlToolkit.XamlStyler.Options;
-
-// Format a XAML file in-place
-var options = new XamlStylerOptions();
-var service = new XamlStylerService(options);
-
-bool wasModified = service.StyleFile("Views/MainWindow.xaml");
-```
-
-For a tool that formats a whole repository, use `XamlFileFormatter` from `Atc.XamlToolkit.XamlStyler.Processing`:
 
 ```csharp
 using Atc.XamlToolkit.XamlStyler.Processing;
 
 var formatter = new XamlFileFormatter(new XamlStylerSettingsResolver());
 
-// write: false only reports; the file keeps its line endings and byte order mark unless .editorconfig says otherwise
-var result = formatter.FormatFile("Views/MainWindow.xaml", write: false);
+// Writes the file when it changes (write: false only reports). It keeps its line endings and byte order mark
+// unless .editorconfig says otherwise.
+var result = formatter.FormatFile("Views/MainWindow.xaml", write: true);
 
 if (result.Status == XamlFormatStatus.Error)
 {

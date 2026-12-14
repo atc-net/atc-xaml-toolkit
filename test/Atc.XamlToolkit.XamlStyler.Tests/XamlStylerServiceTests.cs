@@ -1,6 +1,6 @@
 namespace Atc.XamlToolkit.XamlStyler.Tests;
 
-public sealed class XamlStylerServiceTests : IDisposable
+public sealed class XamlStylerServiceTests
 {
     private const string UnformattedXaml = """
         <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Test" Height="450" Width="800">
@@ -9,22 +9,6 @@ public sealed class XamlStylerServiceTests : IDisposable
             </Grid>
         </Window>
         """;
-
-    private readonly string tempDir;
-
-    public XamlStylerServiceTests()
-    {
-        tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        Directory.CreateDirectory(tempDir);
-    }
-
-    public void Dispose()
-    {
-        if (Directory.Exists(tempDir))
-        {
-            Directory.Delete(tempDir, true);
-        }
-    }
 
     [Fact]
     public void StyleDocument_EmptyString_ThrowsXmlException()
@@ -84,82 +68,6 @@ public sealed class XamlStylerServiceTests : IDisposable
 
         // Assert
         result.Should().Be(UnformattedXaml);
-    }
-
-    [Fact]
-    public void StyleFile_NonExistentFile_ThrowsFileNotFoundException()
-    {
-        // Arrange
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-        var nonExistentPath = Path.Combine(tempDir, "does_not_exist.xaml");
-
-        // Act
-        var act = () => service.StyleFile(nonExistentPath);
-
-        // Assert
-        act.Should().Throw<FileNotFoundException>();
-    }
-
-    [Fact]
-    public void StyleFile_AlreadyFormatted_ReturnsFalse()
-    {
-        // Arrange
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-
-        // Pre-format the XAML and write to file
-        var formatted = service.StyleDocument(UnformattedXaml);
-        var filePath = CreateTempFile(
-            "formatted.xaml",
-            formatted);
-
-        // Act
-        var result = service.StyleFile(filePath);
-
-        // Assert
-        result.Should().BeFalse();
-    }
-
-    [Fact]
-    public void StyleFile_NeedsFormatting_ReturnsTrueAndModifiesFile()
-    {
-        // Arrange
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-        var filePath = CreateTempFile(
-            "unformatted.xaml",
-            UnformattedXaml);
-
-        // Act
-        var result = service.StyleFile(filePath);
-
-        // Assert
-        result.Should().BeTrue();
-
-        var fileContent = File.ReadAllText(filePath);
-        fileContent.Should().NotBe(UnformattedXaml);
-    }
-
-    // The file is written through a temporary file next to it, which replaces it.
-    [Fact]
-    public void StyleFile_NeedsFormatting_LeavesNoTemporaryFileBehind()
-    {
-        // Arrange
-        var service = new XamlStylerService(new XamlStylerOptions());
-        var filePath = CreateTempFile(
-            "unformatted.xaml",
-            UnformattedXaml);
-        var directory = Path.GetDirectoryName(filePath)!;
-        var filesBefore = Directory.GetFiles(directory).Length;
-
-        // Act
-        var result = service.StyleFile(filePath);
-
-        // Assert
-        result.Should().BeTrue();
-        Directory.GetFiles(directory).Should().HaveCount(filesBefore);
-        File.ReadAllText(filePath).Should().Be(service.StyleDocument(UnformattedXaml));
     }
 
     [Fact]
@@ -403,62 +311,6 @@ public sealed class XamlStylerServiceTests : IDisposable
     }
 
     [Fact]
-    public void StyleFile_NonBomFile_NoBomAdded()
-    {
-        // Arrange — write XAML file without BOM
-        var xaml = """
-            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Test" Height="450" Width="800">
-                <Grid />
-            </Window>
-            """;
-        var filePath = Path.Combine(tempDir, "no_bom.xaml");
-        File.WriteAllBytes(filePath, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(xaml));
-
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-
-        // Act
-        service.StyleFile(filePath);
-
-        // Assert — file must not start with BOM bytes (0xEF 0xBB 0xBF)
-        var bytes = File.ReadAllBytes(filePath);
-        bytes.Should().HaveCountGreaterThan(3);
-        var hasBom = bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        hasBom.Should().BeFalse("file was written without BOM and should stay without BOM");
-    }
-
-    [Fact]
-    public void StyleFile_BomFile_BomPreserved()
-    {
-        // Arrange — write XAML file with BOM
-        var xaml = """
-            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Test" Height="450" Width="800">
-                <Grid />
-            </Window>
-            """;
-        var filePath = Path.Combine(tempDir, "with_bom.xaml");
-        var encoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
-        var bom = encoding.GetPreamble();
-        var content = encoding.GetBytes(xaml);
-        var bytesWithBom = new byte[bom.Length + content.Length];
-        bom.CopyTo(bytesWithBom, 0);
-        content.CopyTo(bytesWithBom, bom.Length);
-        File.WriteAllBytes(filePath, bytesWithBom);
-
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-
-        // Act
-        service.StyleFile(filePath);
-
-        // Assert — file must still start with BOM bytes
-        var bytes = File.ReadAllBytes(filePath);
-        bytes.Should().HaveCountGreaterThan(3);
-        var hasBom = bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        hasBom.Should().BeTrue("file was written with BOM and should keep its BOM");
-    }
-
-    [Fact]
     public void StyleDocument_DoubleBraceTemplateTokens_Preserved()
     {
         // Arrange — real pattern from atc-wpf Theme.Template.xaml
@@ -488,90 +340,6 @@ public sealed class XamlStylerServiceTests : IDisposable
         // Assert — double-brace tokens must be preserved exactly
         result.Should().Contain("Opacity=\"{{AtcApps.Brushes.SystemControlHighlightAltListAccentHigh.Opacity}}\"");
         result.Should().Contain("Color=\"{{AtcApps.Colors.SemiTransparent}}\"");
-    }
-
-    [Fact]
-    public void StyleFile_ForceUtf8Bom_AddsBomToNonBomFile()
-    {
-        // Arrange — write XAML file without BOM
-        var xaml = """
-            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Test" Height="450" Width="800">
-                <Grid />
-            </Window>
-            """;
-        var filePath = Path.Combine(tempDir, "no_bom_force.xaml");
-        File.WriteAllBytes(filePath, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(xaml));
-
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-
-        // Act
-        service.StyleFile(filePath, forceUtf8Bom: true);
-
-        // Assert — file must now start with BOM bytes (0xEF 0xBB 0xBF)
-        var bytes = File.ReadAllBytes(filePath);
-        bytes.Should().HaveCountGreaterThan(3);
-        var hasBom = bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        hasBom.Should().BeTrue("forceUtf8Bom should add BOM to a non-BOM file");
-    }
-
-    [Fact]
-    public void StyleFile_ForceUtf8Bom_PreservesBomOnBomFile()
-    {
-        // Arrange — write XAML file with BOM
-        var xaml = """
-            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Test" Height="450" Width="800">
-                <Grid />
-            </Window>
-            """;
-        var filePath = Path.Combine(tempDir, "with_bom_force.xaml");
-        var encoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
-        var bom = encoding.GetPreamble();
-        var content = encoding.GetBytes(xaml);
-        var bytesWithBom = new byte[bom.Length + content.Length];
-        bom.CopyTo(bytesWithBom, 0);
-        content.CopyTo(bytesWithBom, bom.Length);
-        File.WriteAllBytes(filePath, bytesWithBom);
-
-        var options = new XamlStylerOptions();
-        var service = new XamlStylerService(options);
-
-        // Act
-        service.StyleFile(filePath, forceUtf8Bom: true);
-
-        // Assert — file must still start with BOM bytes
-        var bytes = File.ReadAllBytes(filePath);
-        bytes.Should().HaveCountGreaterThan(3);
-        var hasBom = bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        hasBom.Should().BeTrue("forceUtf8Bom should preserve BOM on a file that already had BOM");
-    }
-
-    private string CreateTempFile(
-        string name,
-        string content)
-    {
-        var path = Path.Combine(tempDir, name);
-        File.WriteAllText(path, content);
-        return path;
-    }
-
-    [Fact]
-    public void StyleFile_NonUtf8FileWithoutBom_ThrowsAndLeavesFileUntouched()
-    {
-        // Arrange — Latin-1 encoded file: 0xE6 ('æ') is not valid UTF-8
-        var xaml = "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Title=\"Blæk\" Height=\"450\" Width=\"800\"><Grid /></Window>";
-        var filePath = Path.Combine(tempDir, "latin1.xaml");
-        var originalBytes = System.Text.Encoding.Latin1.GetBytes(xaml);
-        File.WriteAllBytes(filePath, originalBytes);
-
-        var service = new XamlStylerService(new XamlStylerOptions());
-
-        // Act
-        var act = () => service.StyleFile(filePath);
-
-        // Assert — the file must not be rewritten with replacement characters
-        act.Should().Throw<System.Text.DecoderFallbackException>();
-        File.ReadAllBytes(filePath).Should().Equal(originalBytes);
     }
 
     [Theory]

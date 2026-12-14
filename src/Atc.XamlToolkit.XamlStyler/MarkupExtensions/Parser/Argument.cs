@@ -4,7 +4,7 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Parser;
 /// Base class for markup extension arguments.
 /// </summary>
 [SuppressMessage("Design", "S1694:An abstract class should have both abstract and concrete methods", Justification = "Serves as a marker base type with ToString override.")]
-public abstract class Argument
+internal abstract class Argument
 {
     /// <summary>
     /// Gets the string representation of this argument.

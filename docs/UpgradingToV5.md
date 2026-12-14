@@ -1,0 +1,85 @@
+# Upgrading to version 5
+
+Version 5 moves a few types to the namespace they belong in, makes fields of the command base classes private, and gives the XAML styler one way to format files and to load settings. Each change below says what to change in your code.
+
+## Breaking changes
+
+### Weak delegates are in `Atc.XamlToolkit`
+
+`WeakAction`, `WeakAction<T>`, `WeakFunc<TResult>`, `WeakFunc<T, TResult>`, `IExecuteWithObject` and `IExecuteWithObjectAndResult` were declared in the `System` namespace. They are now in `Atc.XamlToolkit`, so they no longer come into every file through implicit usings, and no future .NET type of the same name can clash with them.
+
+```csharp
+using Atc.XamlToolkit;
+
+var action = new WeakAction(this, OnSaved);
+```
+
+`WeakActionAndToken`, which only the messenger used, is internal.
+
+### `IErrorHandler` is in `Atc.XamlToolkit`
+
+`IErrorHandler` moved from `Atc.XamlToolkit.Command` to `Atc.XamlToolkit`: the UI dispatchers take one too, and code that only uses a dispatcher no longer needs the command namespace. `CommandErrorHandler` stays in `Atc.XamlToolkit.Command`.
+
+```csharp
+// Before
+using Atc.XamlToolkit.Command;
+
+public sealed class LoggingErrorHandler : IErrorHandler { ... }
+
+// After
+using Atc.XamlToolkit;
+
+public sealed class LoggingErrorHandler : IErrorHandler { ... }
+```
+
+### The command base classes have no protected fields
+
+`RelayCommandBase`, `RelayCommandBase<T>`, `RelayCommandAsyncBase` and `RelayCommandAsyncBase<T>` kept their state in protected fields (`waExecute`, `wfCanExecute`, `execute`, `executeWithCancellation`, `errorHandler`, `isExecuting`, `cancellationTokenSource`). They are private. A command that derives from a synchronous base and needs to know whether it has a `canExecute` asks the new `HasCanExecute`:
+
+```csharp
+// Before
+if (wfCanExecute is not null) { ... }
+
+// After
+if (HasCanExecute) { ... }
+```
+
+### XAML styler: files go through `XamlFileFormatter`
+
+`XamlStylerService.StyleFile` is removed. It formatted once, without checking that no content was lost. `XamlFileFormatter.FormatFile` does both, keeps the file's line endings and byte order mark unless `.editorconfig` sets them, and reports problems as a result instead of throwing:
+
+```csharp
+// Before
+var changed = new XamlStylerService(new XamlStylerOptions()).StyleFile(path);
+
+// After
+var result = new XamlFileFormatter().FormatFile(path, write: true);
+var changed = result.Written;
+```
+
+Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `.editorconfig`: `FormatFile` then writes a byte order mark.
+
+### XAML styler: one way to load settings
+
+`new XamlStylerOptions(path)` and `XamlStylerOptions.FromConfigFile(path)` fell back to the defaults, without a word, for a file that was missing or invalid. Both are removed, and so is `XamlStylerOptions.FindConfigFile`, which searched up to the drive root.
+
+| Before | Now |
+|--------|-----|
+| `new XamlStylerOptions(path)`, `XamlStylerOptions.FromConfigFile(path)` | `XamlStylerOptions.Parse(File.ReadAllText(path))`, which throws `JsonException` naming the key for an invalid file; or `XamlStylerSettingsResolver.Resolve(xamlPath)`, which also applies `.editorconfig` |
+| `XamlStylerOptions.FindConfigFile(startPath)` | `XamlStylerSettingsResolver.FindConfigFile(startPath, searchToDriveRoot: true)`; with `false`, the search stops at the solution or repository folder |
+
+### XAML styler: `LineEnding.Auto` is `LineEnding.Preserve`
+
+`LineEnding.Auto` meant the system's line break in `XamlStylerService` and the document's in `XamlFileFormatter`. It is renamed `Preserve` and means the document's line break in both. Its value is still `0`, the default.
+
+### XAML styler: internal types
+
+`XamlLanguageOptions` is removed (nothing used `UnescapedAttributeCharacters` or `IsFormatable`), and so is the second parameter of the `XamlStylerService` constructor. `NameSelector`, `AttributeSelector`, `MarkupExtensionParser` and the parser's `Argument`, `NamedArgument`, `PositionalArgument`, `Value`, `LiteralValue` and `MarkupExtension` are internal.
+
+## Behaviour changes
+
+### XAML styler
+
+| What | Before | Now |
+|------|--------|-----|
+| Line breaks of `XamlStylerService.StyleDocument` with the default `LineEnding` | `Environment.NewLine`, so an LF document came back with CRLF on Windows | The line break of the document |
