@@ -42,11 +42,11 @@ public class CustomerViewModel : ViewModelBase
 }
 ```
 
-Generated commands (the `[RelayCommand]` attribute) **don't** currently take an `IErrorHandler` argument from the attribute itself — wire them through a manual `RelayCommandAsync` if you need per-command error routing, or set up a view-model-wide handler (see *Patterns* below).
+Generated commands (the `[RelayCommand]` attribute) take no `IErrorHandler` from the attribute. Their exceptions go to `CommandErrorHandler.Default` (see [A default for the whole application](#a-default-for-the-whole-application)); for per-command error routing, create the `RelayCommandAsync` yourself.
 
 ## Async-only — and that's deliberate
 
-The `try/catch (Exception ex) when (errorHandler is not null)` block lives in `RelayCommandAsyncBase.Execute(object?)` (and `RelayCommandAsyncBase<T>.Execute(object?)`), the `ICommand` method that a button calls — **only async commands route exceptions through `HandleError`**. `ExecuteAsync` has no catch (see [`ExecuteAsync` never calls the handler](#executeasync-never-calls-the-handler)). Synchronous `RelayCommand` / `RelayCommand<T>` take no handler and let exceptions propagate to the caller. For a button that is the UI thread, so the exception reaches the app's unhandled-exception event.
+The `try/catch (Exception ex) when ((errorHandler ?? CommandErrorHandler.Default) is { } handler)` block lives in `RelayCommandAsyncBase.Execute(object?)` (and `RelayCommandAsyncBase<T>.Execute(object?)`), the `ICommand` method that a button calls — **only async commands route exceptions through `HandleError`**. `ExecuteAsync` has no catch (see [`ExecuteAsync` never calls the handler](#executeasync-never-calls-the-handler)). Synchronous `RelayCommand` / `RelayCommand<T>` take no handler and let exceptions propagate to the caller. For a button that is the UI thread, so the exception reaches the app's unhandled-exception event.
 
 Why the asymmetry?
 
@@ -88,11 +88,11 @@ ParseCommand = new RelayCommandAsync<int>(
 // → errorHandler.HandleError(FormatException) is called.
 ```
 
-Without an error handler, the conversion failure becomes a no-op (the command silently doesn't run). With one, you get the diagnostic.
+Without an error handler and without `CommandErrorHandler.Default`, the conversion failure becomes a no-op (the command silently doesn't run). With one, you get the diagnostic.
 
 ### Without a handler, the exception escapes
 
-The `when (errorHandler is not null)` filter means: when there's no handler, the catch doesn't engage. The exception leaves `Execute`, which is `async void`, and is raised on the caller's synchronization context. For a button that is the UI thread's unhandled-exception event; if nothing handles it there, the process ends. A parameter that cannot be converted is the exception: without a handler, the command does nothing.
+The `when` filter takes the command's handler, else `CommandErrorHandler.Default`. When there is neither, the catch doesn't engage. The exception leaves `Execute`, which is `async void`, and is raised on the caller's synchronization context. For a button that is the UI thread's unhandled-exception event; if nothing handles it there, the process ends. A parameter that cannot be converted is the exception: without a handler, the command does nothing.
 
 ### `ExecuteAsync` never calls the handler
 
@@ -155,24 +155,19 @@ public partial class CustomerViewModel : ViewModelBase
 }
 ```
 
-### Static / process-wide handler
+### A default for the whole application
 
-For small apps and prototypes, a static singleton works:
+`CommandErrorHandler.Default` receives the exceptions of every async command that was given no handler, which includes the commands `[RelayCommand]` generates. Set it once, when the application starts, for example to the logger-backed handler above:
 
 ```csharp
-public sealed class GlobalErrorHandler : IErrorHandler
-{
-    public static GlobalErrorHandler Instance { get; } = new();
-
-    public void HandleError(Exception ex)
-        => Debug.WriteLine($"[Async error] {ex}");
-}
-
-// usage
-SaveCommand = new RelayCommandAsync(SaveAsync, errorHandler: GlobalErrorHandler.Instance);
+// App startup, after the host is built
+CommandErrorHandler.Default = new LogErrorHandler(host.Services.GetRequiredService<ILogger<LogErrorHandler>>());
 ```
 
-Acceptable for sample apps and tests; in production, prefer DI so the handler is mockable.
+- A command reads it when an exception has to be handled, so commands created before it was set use it too.
+- A command's own handler comes first: the default is not called for it.
+- It is the same for the whole process. Tests that set it must not run in parallel with other command tests, and should set it back to `null`.
+- It is for async commands only. A UI dispatcher reports the exceptions of `Post` to the handler given to its constructor.
 
 ## What not to do
 
