@@ -161,7 +161,7 @@ public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         if (SelectAllOnFocus && AssociatedObject is TextBox textBox)
         {
             // Use Dispatcher to ensure SelectAll happens after all focus events are processed
-            _ = Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+            Avalonia.Threading.Dispatcher.UIThread.Post(
                 () => textBox.SelectAll(),
                 Avalonia.Threading.DispatcherPriority.Input);
         }
@@ -198,8 +198,9 @@ public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         // Capture the element: the behavior can be detached before the deferred callback runs
         var target = AssociatedObject;
 
-        // Use InvokeAsync to ensure focus is set after the current operation completes
-        _ = Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+        // Posted, so focus is set after the current operation completes. As with BeginInvoke on WPF and
+        // TryEnqueue on WinUI, an exception in it surfaces on the UI thread instead of in a task nobody observes.
+        Avalonia.Threading.Dispatcher.UIThread.Post(
             () =>
             {
                 // The request is dropped when the behavior was detached (or moved) in the meantime
