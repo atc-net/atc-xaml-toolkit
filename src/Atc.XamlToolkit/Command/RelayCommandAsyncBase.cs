@@ -161,9 +161,9 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
         {
             // Cancellation is expected and not an error - just complete silently
         }
-        catch (Exception ex) when (errorHandler is not null)
+        catch (Exception ex) when ((errorHandler ?? CommandErrorHandler.Default) is { } handler)
         {
-            errorHandler.HandleError(ex);
+            handler.HandleError(ex);
         }
     }
 

@@ -199,9 +199,9 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
         {
             val = CommandParameterConverter.Convert<T>(parameter);
         }
-        catch (Exception ex) when (errorHandler is not null)
+        catch (Exception ex) when ((errorHandler ?? CommandErrorHandler.Default) is { } handler)
         {
-            errorHandler.HandleError(ex);
+            handler.HandleError(ex);
             return;
         }
         catch (InvalidCastException)
@@ -236,9 +236,9 @@ public abstract class RelayCommandAsyncBase<T> : IRelayCommandAsync<T>, INotifyP
         {
             // Cancellation is expected and not an error - just complete silently
         }
-        catch (Exception ex) when (errorHandler is not null)
+        catch (Exception ex) when ((errorHandler ?? CommandErrorHandler.Default) is { } handler)
         {
-            errorHandler.HandleError(ex);
+            handler.HandleError(ex);
         }
     }
 

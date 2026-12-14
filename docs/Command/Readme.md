@@ -155,7 +155,7 @@ Write the same calls for all three platforms. Code that works on WPF only becaus
 
 ## Error handling
 
-The two async commands, `RelayCommandAsync` and `RelayCommandAsync<T>`, accept an optional `IErrorHandler errorHandler`. The sync commands take none:
+The two async commands, `RelayCommandAsync` and `RelayCommandAsync<T>`, accept an optional `IErrorHandler errorHandler`; one without it uses `CommandErrorHandler.Default` when that is set, as the commands `[RelayCommand]` generates do. The sync commands take none:
 
 ```csharp
 public class LogErrorHandler : IErrorHandler

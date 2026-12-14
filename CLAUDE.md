@@ -143,7 +143,7 @@ The toolkit is built around the MVVM pattern with the following core components:
    - Synchronous: `RelayCommand`, `RelayCommand<T>`
    - Asynchronous: `RelayCommandAsync`, `RelayCommandAsync<T>` (with cancellation token support)
    - Base classes in core package, platform-specific implementations in platform packages
-   - IErrorHandler interface for centralized error handling
+   - IErrorHandler interface for centralized error handling; `CommandErrorHandler.Default` for the async commands given none (the generated ones)
 
 4. **Messaging** - Pub/sub messaging system for decoupled communication:
    - Messenger (singleton or instance)
