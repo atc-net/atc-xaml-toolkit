@@ -1,26 +1,26 @@
 namespace Atc.XamlToolkit.XamlStyler.Services;
 
-internal sealed class XmlEscapingService
+internal static class XmlEscapingService
 {
-    private readonly Regex htmlReservedCharRegex = new(@"&(?<entity>[\d\D][^;]{1,7});", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
-    private readonly Regex htmlReservedCharRestoreRegex = new(@"__amp__(?<entity>[\d\D][^;]{1,7})__scln__", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
-    private readonly Regex xmlnsAliasesBypassRegex = new(@"xmlns(?<colonprefix>:(?<prefix>[\w.\-]+))\s*=\s*(?<quote>[""'])(?<ns>[^""']+)\k<quote>", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
-    private readonly Regex xmlnsAliasesBypassRestoreRegex = new(@"xmlns:(?<prefix>[\w.\-]+)\s*=\s*""\[(\k<prefix>)\](?<ns>[^""]+)""", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
-    private readonly Regex xmlnsAliasesBypassMarkRegex = new(@"xmlns:(?<prefix>[\w.\-]+)\s*=\s*""\[\k<prefix>\]", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
-    private readonly Regex lineBreakRegex = new(@"\r\n|\n|\r", RegexOptions.Compiled, TimeSpan.FromSeconds(5));
+    private static readonly Regex HtmlReservedCharRegex = new(@"&(?<entity>[\d\D][^;]{1,7});", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private static readonly Regex HtmlReservedCharRestoreRegex = new(@"__amp__(?<entity>[\d\D][^;]{1,7})__scln__", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private static readonly Regex XmlnsAliasesBypassRegex = new(@"xmlns(?<colonprefix>:(?<prefix>[\w.\-]+))\s*=\s*(?<quote>[""'])(?<ns>[^""']+)\k<quote>", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private static readonly Regex XmlnsAliasesBypassRestoreRegex = new(@"xmlns:(?<prefix>[\w.\-]+)\s*=\s*""\[(\k<prefix>)\](?<ns>[^""]+)""", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private static readonly Regex XmlnsAliasesBypassMarkRegex = new(@"xmlns:(?<prefix>[\w.\-]+)\s*=\s*""\[\k<prefix>\]", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5));
+    private static readonly Regex LineBreakRegex = new(@"\r\n|\n|\r", RegexOptions.Compiled, TimeSpan.FromSeconds(5));
 
-    public string EscapeDocument(string source)
+    public static string EscapeDocument(string source)
     {
-        source = htmlReservedCharRegex.Replace(source, @"__amp__${entity}__scln__");
+        source = HtmlReservedCharRegex.Replace(source, @"__amp__${entity}__scln__");
         var original = source;
-        source = xmlnsAliasesBypassRegex.Replace(source, match => SelectiveXmlReplacer(original, match));
+        source = XmlnsAliasesBypassRegex.Replace(source, match => SelectiveXmlReplacer(original, match));
         return source;
     }
 
-    public string UnescapeDocument(string source)
+    public static string UnescapeDocument(string source)
     {
-        source = htmlReservedCharRestoreRegex.Replace(source, @"&${entity};");
-        source = xmlnsAliasesBypassRestoreRegex.Replace(source, @"xmlns:${prefix}=""${ns}""");
+        source = HtmlReservedCharRestoreRegex.Replace(source, @"&${entity};");
+        source = XmlnsAliasesBypassRestoreRegex.Replace(source, @"xmlns:${prefix}=""${ns}""");
         return source;
     }
 
@@ -31,7 +31,7 @@ internal sealed class XmlEscapingService
     /// <param name="exception">The error in parsing the escaped document.</param>
     /// <param name="escapedDocument">The escaped document.</param>
     /// <returns>The error for the source.</returns>
-    public XmlException ToSourceException(
+    public static XmlException ToSourceException(
         XmlException exception,
         string escapedDocument)
     {
@@ -52,7 +52,7 @@ internal sealed class XmlEscapingService
             message = message.Substring(0, message.Length - positionSuffix.Length).TrimEnd();
         }
 
-        var lines = lineBreakRegex.Split(escapedDocument);
+        var lines = LineBreakRegex.Split(escapedDocument);
         if (linePosition > 0 && lineNumber <= lines.Length)
         {
             var line = lines[lineNumber - 1];
@@ -64,12 +64,12 @@ internal sealed class XmlEscapingService
 
     // '&' became __amp__ (6 more characters) and ';' became __scln__ (7 more) in each entity
     // reference; each xmlns:prefix value got [prefix] at its start.
-    private int CountAddedCharacters(string escapedText)
+    private static int CountAddedCharacters(string escapedText)
     {
         var added = (CountOccurrences(escapedText, "__amp__") * 6) +
                     (CountOccurrences(escapedText, "__scln__") * 7);
 
-        foreach (Match match in xmlnsAliasesBypassMarkRegex.Matches(escapedText))
+        foreach (Match match in XmlnsAliasesBypassMarkRegex.Matches(escapedText))
         {
             added += match.Groups["prefix"].Length + 2;
         }
@@ -93,8 +93,8 @@ internal sealed class XmlEscapingService
         return count;
     }
 
-    internal string RestoreXmlnsAliasesBypass(string source) =>
-        xmlnsAliasesBypassRestoreRegex.Replace(source, @"xmlns:${prefix}=""${ns}""");
+    internal static string RestoreXmlnsAliasesBypass(string source) =>
+        XmlnsAliasesBypassRestoreRegex.Replace(source, @"xmlns:${prefix}=""${ns}""");
 
     // True when the position is inside a comment or inside the quotes of an attribute
     // value. Text there that looks like an xmlns declaration is not one.
@@ -137,7 +137,7 @@ internal sealed class XmlEscapingService
         return openQuote != '\0';
     }
 
-    private string SelectiveXmlReplacer(
+    private static string SelectiveXmlReplacer(
         string source,
         Match match)
     {
@@ -154,6 +154,6 @@ internal sealed class XmlEscapingService
             return match.Captures[0].Value;
         }
 
-        return xmlnsAliasesBypassRegex.Replace(match.Value, @"xmlns${colonprefix}=""[${prefix}]${ns}""");
+        return XmlnsAliasesBypassRegex.Replace(match.Value, @"xmlns${colonprefix}=""[${prefix}]${ns}""");
     }
 }

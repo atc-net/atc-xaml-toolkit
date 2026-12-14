@@ -8,7 +8,6 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
     private readonly AttributeInfoFactory attributeInfoFactory;
     private readonly AttributeInfoFormatter attributeInfoFormatter;
     private readonly IndentService indentService;
-    private readonly XmlEscapingService xmlEscapingService;
     private readonly IList<string> noNewLineElementsList;
     private readonly IList<string> firstLineAttributes;
     private readonly string[] inlineCollections = ["TextBlock", "RichTextBlock", "Paragraph", "Run", "Span", "Bold", "Italic", "Underline", "Hyperlink", "InlineUIContainer", "AnchoredBlock"];
@@ -19,10 +18,8 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
         XamlLanguageOptions xamlLanguageOptions,
         AttributeInfoFactory attributeInfoFactory,
         AttributeInfoFormatter attributeInfoFormatter,
-        IndentService indentService,
-        XmlEscapingService xmlEscapingService)
+        IndentService indentService)
     {
-        this.xmlEscapingService = xmlEscapingService;
         this.options = options;
         this.xamlLanguageOptions = xamlLanguageOptions;
         this.attributeInfoFactory = attributeInfoFactory;
@@ -266,7 +263,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
 
                 // xmlns declarations carry a temporary "[prefix]" marker that is removed from the final
                 // output, so it must not count towards the line length.
-                var pendingBypassLength = pendingAppend.Length - xmlEscapingService.RestoreXmlnsAliasesBypass(pendingAppend).Length;
+                var pendingBypassLength = pendingAppend.Length - XmlEscapingService.RestoreXmlnsAliasesBypass(pendingAppend).Length;
 
                 var isAttributeCharLengthExceeded = attributeCountInCurrentLineBuffer > 0
                     && options.MaxAttributeCharactersPerLine > 0

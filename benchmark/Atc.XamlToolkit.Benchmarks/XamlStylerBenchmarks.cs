@@ -38,4 +38,9 @@ public class XamlStylerBenchmarks
     [Benchmark]
     public string StyleAnUnformattedDocument()
         => service.StyleDocument(unformatted);
+
+    // What a settings object of its own costs: XamlFileFormatter makes a service per settings it has not seen.
+    [Benchmark]
+    public string CreateAServiceAndStyleASmallDocument()
+        => new XamlStylerService(new XamlStylerOptions()).StyleDocument("<Grid><TextBlock Text=\"a\" Grid.Row=\"1\" Margin=\"4\" /></Grid>");
 }
