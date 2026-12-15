@@ -373,6 +373,8 @@ dotnet add package Atc.XamlToolkit.Avalonia
         xmlns:behaviors="using:Atc.XamlToolkit.Behaviors">
 ```
 
+As on WPF and WinUI, the behavior does not make an element focusable: a `Border` or a panel needs `Focusable="True"`. An element with `KeyboardNavigation.IsTabStop="False"` can still be focused by the behavior, and stays out of the tab order.
+
 #### Avalonia Example 1: Initial Focus
 
 ```xml
@@ -688,7 +690,7 @@ public partial class SearchViewModel : ViewModelBase
 
 **Problem:** Setting `IsFocused = true` doesn't focus the element
 
-**Solution:** Ensure the element is visible and enabled:
+**Solution:** Ensure the element is visible and enabled, and focusable: a `Border` or a panel needs `Focusable="True"`:
 
 ```xml
 <!-- ❌ Won't work if collapsed -->

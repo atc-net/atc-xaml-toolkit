@@ -91,6 +91,13 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 
 ## Behaviour changes
 
+### Avalonia behaviors
+
+| What | Before | Now |
+|------|--------|-----|
+| `FocusBehavior` on an element that is not focusable, or not a tab stop | Set `Focusable` and `KeyboardNavigation.IsTabStop` to `true`, and left them so | Changes neither, as on WPF and WinUI. Set `Focusable="True"` on a `Border` or a panel that should take focus |
+| `FocusBehavior` with `HasInitialFocus` | Focused when the element was attached to the visual tree | Focuses when the element is loaded (`Loaded`, `IsLoaded`), as on WPF and WinUI |
+
 ### XAML styler
 
 | What | Before | Now |
