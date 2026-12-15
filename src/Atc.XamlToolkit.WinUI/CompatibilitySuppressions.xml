@@ -43,4 +43,11 @@
     <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Microsoft.UI.Dispatching.DispatcherQueueExtensions.InvokeIfRequired(Microsoft.UI.Dispatching.DispatcherQueue,System.Action,Microsoft.UI.Dispatching.DispatcherQueuePriority)</Target>
+    <Left>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Left>
+    <Right>lib/net10.0-windows10.0.19041/Atc.XamlToolkit.WinUI.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

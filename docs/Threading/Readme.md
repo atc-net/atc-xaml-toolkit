@@ -175,7 +175,7 @@ The classes are in the namespace of the dispatcher type, so the `using` for the 
 
 | Method | Returns | From another thread |
 |--------|---------|---------------------|
-| `InvokeIfRequired(action, priority)` | `void` | WPF and Avalonia: waits until the action ran (`Invoke`). WinUI: queues the action and returns at once, without waiting |
+| `InvokeIfRequired(action, priority)` | `void`; WinUI: `bool` | WPF and Avalonia: waits until the action ran (`Invoke`). WinUI: queues the action and returns at once, without waiting; `false` when the queue refused it |
 | `InvokeAsyncIfRequired(action, priority)` | `Task` | Queues the action; the task completes when it ran |
 | `BeginInvokeIfRequired(action, priority)` | `Task` | Queues the action; the task completes when it ran |
 
@@ -188,7 +188,7 @@ The priority is used only when the action is queued:
 Platform differences:
 
 - **WPF `BeginInvokeIfRequired`:** an exception thrown by the action is carried by the task; it does not reach the dispatcher's unhandled-exception handling. When the dispatcher shuts down before the action runs, the task is canceled. On the UI thread, an exception of the action is thrown to the caller.
-- **WinUI:** when the queue no longer accepts work (it is shutting down), `InvokeIfRequired` drops the action silently, and `InvokeAsyncIfRequired` and `BeginInvokeIfRequired` return a canceled task. A caller off the UI thread that awaits the task goes on on the thread pool, unless it has a synchronization context of its own.
+- **WinUI:** when the queue no longer accepts work (it is shutting down), `InvokeIfRequired` does not run the action and returns `false`, as `DispatcherQueue.TryEnqueue` does, and `InvokeAsyncIfRequired` and `BeginInvokeIfRequired` return a canceled task. A caller off the UI thread that awaits the task goes on on the thread pool, unless it has a synchronization context of its own.
 - **Avalonia:** `BeginInvokeIfRequired` does the same as `InvokeAsyncIfRequired`; Avalonia has no separate `BeginInvoke`.
 
 Unlike `IUiDispatcher`, the extensions need a dispatcher to be called on. A unit test often has none: on WPF, `Application.Current` is `null` there. That is one more reason to give a view model an `IUiDispatcher`.
