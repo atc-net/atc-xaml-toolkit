@@ -617,6 +617,44 @@ public abstract class GeneratorTestBase
         return (diagnostics, errors);
     }
 
+    /// <summary>
+    /// Runs the three generators on the input (see <see cref="CreateCompilation"/>), then the analyzers and
+    /// suppressors given on the compilation they return, as a build does, and returns the warnings in the input files,
+    /// the suppressed ones included (<see cref="Diagnostic.IsSuppressed"/>), and every analyzer exception (AD0001).
+    /// </summary>
+    /// <param name="analyzers">The analyzers and suppressors.</param>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The warnings.</returns>
+    internal static async Task<IReadOnlyList<Diagnostic>> GetInputWarningsAfterGeneratorsAsync(
+        ImmutableArray<DiagnosticAnalyzer> analyzers,
+        params string[] inputCodes)
+    {
+        var inputCompilation = CreateCompilation(inputCodes);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            new ViewModelGenerator(),
+            new FrameworkElementGenerator(),
+            new ObservableDtoViewModelGenerator());
+        driver.RunGeneratorsAndUpdateCompilation(inputCompilation, out var outputCompilation, out _);
+
+        var options = new CompilationWithAnalyzersOptions(
+            new AnalyzerOptions([]),
+            onAnalyzerException: null,
+            concurrentAnalysis: false,
+            logAnalyzerExecutionTime: false,
+            reportSuppressedDiagnostics: true);
+        var diagnostics = await outputCompilation
+            .WithAnalyzers(analyzers, options)
+            .GetAllDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        var inputTrees = inputCompilation.SyntaxTrees.ToHashSet();
+        return diagnostics
+            .Where(x => x.Id == "AD0001" ||
+                        (x.Severity == DiagnosticSeverity.Warning &&
+                         x.Location.SourceTree is { } syntaxTree &&
+                         inputTrees.Contains(syntaxTree)))
+            .ToList();
+    }
+
     private static IReadOnlyList<string> GetEveryWarning<T>(
         Compilation inputCompilation)
         where T : IIncrementalGenerator, new()
