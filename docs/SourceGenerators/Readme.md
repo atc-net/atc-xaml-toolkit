@@ -82,7 +82,7 @@ The generated files write every type they use with `global::` and its namespace 
 
 ## Diagnostics
 
-The generator surfaces these diagnostics at compile time so common misuses are caught up front instead of silently producing nothing.
+The generators surface these diagnostics at compile time so common misuses are caught up front instead of silently producing nothing. `AtcXamlToolkit0033` comes from an analyzer in the same assembly, as it is about code the generators do not read: every method that writes a field.
 
 All are warnings except four errors and one info message. `AtcXamlToolkit0008` is an error because reading a property in the cycle overflows the stack, `AtcXamlToolkit0009` and `AtcXamlToolkit0028` because the generated code cannot compile then, and `AtcXamlToolkit0031` because the partial property it is about has no implementation, so the project does not compile. `AtcXamlToolkit0027` is an info message. Each diagnostic links to this table, and points at the code it is about: the field, the attribute, the method or the class. Suppress one there with `#pragma warning disable AtcXamlToolkit####` or `[SuppressMessage]`, or for the whole project with `dotnet_diagnostic.AtcXamlToolkit####.severity` in `.editorconfig`.
 
@@ -120,6 +120,7 @@ All are warnings except four errors and one info message. `AtcXamlToolkit0008` i
 | `AtcXamlToolkit0030` | Warning | `[ObservableProperty]`, `[DependencyProperty]` or `[StyledProperty]` is on a property the generator cannot implement: one that is not `partial`, whose implementation is written in the class, that is `static`, an indexer, returns a reference, lacks a `get` accessor, or whose set accessor is `init`; for `[ObservableProperty]` also one without a `set` accessor. Nothing is generated for it. The message gives the reason. | Declare it `public partial T Name { get; set; }` (any accessibility, `private set` for a property only the class changes; a dependency or styled property may also be get-only) without bodies, or use an attributed field. |
 | `AtcXamlToolkit0031` | Error | `[ObservableProperty]` is on a partial property in a file compiled with a C# version before 14. The implementation keeps the value in the backing field of the `field` keyword, which C# 14 introduced, so none is generated and the partial property has no implementation. | Set `LangVersion` to 14 or later (the default of .NET 10), or use an `[ObservableProperty]` field. |
 | `AtcXamlToolkit0032` | Warning | `[NotifyPropertyChangedFor]`, `[NotifyCanExecuteChangedFor]` or `[NotifyDataErrorInfo]` is on a field or property without `[ObservableProperty]`. Only the setter generated for an `[ObservableProperty]` member reads them, so nothing is raised, refreshed or validated. Reported at the attribute, instead of checking its arguments (`0005`, `0006`, `0009`). On a `[DependencyProperty]`, `[StyledProperty]` or `[AttachedProperty]` member the message says to react to the change in a `PropertyChangedCallback` or with `GeneratePartialHooks` instead, as `[ObservableProperty]` beside those is `0013`. | Add `[ObservableProperty]` to the member, or remove the attribute; on a dependency, styled or attached property, use its change callback or partial hooks. |
+| `AtcXamlToolkit0033` | Warning | Code writes the field of an `[ObservableProperty]`: assigns it (`=`, `+=`, `??=`, a deconstruction), increments or decrements it, or passes it as a `ref` or `out` argument, or does any of these to a field or property of it when it is a struct (`margin.Left = 4`, `position.X++`), which changes the field in place. A method called on a struct field (`rect.Offset(1, 1)`) is not reported, as whether it changes the struct is not known, and neither is a member of a class field, which is another object. That skips the generated setter, so `PropertyChanged` is not raised and no callback, partial hook, `IsDirty`, broadcast or validation runs. A constructor (not a lambda or local function in it) writing its own object's field, and an object initializer, are not reported: nothing sees the object yet. Reading the field is not reported, nor generated code, nor a field the generator makes no property for. | Set the generated property instead. Where skipping the setter is intended, suppress the warning there (`#pragma warning disable AtcXamlToolkit0033`). |
 
 The package also reports one warning from its build targets, not from the generator: `AtcXamlToolkitCfg0001`, when the C# compiler is older than the one the generators are built against. It names both versions. See [Requirements](../GettingStarted.md#requirements).
 
@@ -143,24 +144,19 @@ The ID range is exclusive to this toolkit. There is no shared registry to consul
 
 ### How to add a new diagnostic
 
-The existing pipelines in `ViewModelGenerator.cs` are the template. The pattern is:
+1. Add a `DiagnosticDescriptor` to `DiagnosticFactory.cs` with the next free ID and a `Create<NewName>` factory method, and a row to `AnalyzerReleases.Unshipped.md` (release tracking, `RS2000`–`RS2008`, fails the build without it).
+2. Detect it where the facts are:
+   - **In an inspector**, when the check needs what the generator works out anyway (an option it ignores, a name clash). The model carries a `DiagnosticLocation`, and an output of its own, combined with the compilation, reports it, so the code generation output stays cached.
+   - **In a pipeline that only reports**, in `ViewModelDiagnosticHelper` or `FrameworkElementDiagnosticHelper`, when the check is about the declarations that carry an attribute. Build it with `GeneratorPipelineHelper` (`ForDeclarationsWithAttributes`, `ForApplicationsOfAttributes`); each registers a `ForAttributeWithMetadataName` that binds its candidates on every edit, so widen an existing pipeline rather than add one.
+   - **In an analyzer**, under `Analyzers/`, when the check is about code the generators do not read, such as the uses of a member in any method (`AtcXamlToolkit0033`). An analyzer runs on the compilation with the generated files in it, so it calls `ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None)` and can see the members the generators add.
+3. Document it in the table above with severity, when it fires, and how to fix it.
+4. Add tests that assert by `Id`: `RunGenerator<T>` for the generators, `RunAnalyzerAfterGeneratorsAsync<TAnalyzer>` for an analyzer, which runs the generators first, as a build does.
 
-1. Add a `DiagnosticDescriptor` to `DiagnosticFactory.cs` with the new ID and a `Create<NewName>` factory method.
-2. Add a `SyntaxProvider` pipeline in `ViewModelGenerator.Initialize` consisting of a `predicate` (cheap syntax-shape filter — keep this purely syntactic, no semantic-model use) and a `transform` (semantic check that returns the diagnostic, or a list of them, or null).
-3. Register the pipeline output via `context.RegisterSourceOutput(...)` and call `spc.ReportDiagnostic(...)` per emitted diagnostic.
-4. Document it in the table above with severity, when-it-fires, and how-to-fix.
-5. Add positive + negative tests in `ViewModelGeneratorTests.cs` that assert by `d.Id == "AtcXamlToolkit####"`.
+### Code fixes
 
-### Code-fix providers (deferred)
+No code-fix provider (the IDE light bulb that *applies* a fix) ships yet; every message names the fix in plain language. A code-fix provider references `Microsoft.CodeAnalysis.Workspaces`, which a generator or analyzer assembly must not (`RS1038`), so fixers will come in an assembly of their own, beside `Atc.XamlToolkit.SourceGenerators` in the package. The first candidates are the analyzer's `AtcXamlToolkit0033` (set the property instead of the field) and turning an `[ObservableProperty]` field into a partial property.
 
-Code-fix providers (the IDE light-bulb that *applies* a fix when a diagnostic fires) are deferred until there's user demand. The blocker isn't engineering — it's testing infrastructure: the standard `Microsoft.CodeAnalysis.CSharp.CodeFix.Testing.CSharpCodeFixVerifier<TAnalyzer, TCodeFix>` expects a `DiagnosticAnalyzer` as the first type parameter, not a source generator. Source-generator-emitted diagnostics flow through a different pipeline.
-
-Two paths around this once we want the feature:
-
-1. Ship a parallel `DiagnosticAnalyzer` that re-detects all 21 conditions, just to plug into the standard verifier. Real cost: every detection pipeline lives in two places.
-2. Build a custom test harness on top of the existing `RunGenerator` infrastructure that feeds diagnostics into the code-fix engine manually.
-
-Either is workable. Neither is justified by the build-time-warning UX we already ship — every existing diagnostic message names the fix in plain language.
+A fixer for a generator's diagnostic is harder to test: the standard `CSharpCodeFixVerifier<TAnalyzer, TCodeFix>` takes a `DiagnosticAnalyzer`, not a generator, so it needs a test harness that feeds the generator's diagnostics to the fixer, or the check moved into an analyzer.
 
 ## Cross-references
 

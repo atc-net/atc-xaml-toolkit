@@ -377,7 +377,7 @@ public partial class MainViewModel : ViewModelBase
 | [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.Avalonia.svg?label=Atc.XamlToolkit.Avalonia&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.Avalonia)         | RelayCommand, MainWindowViewModelBase for Avalonia              | Atc.XamlToolkit, Avalonia, Xaml.Behaviors.Interactivity            |
 | [![NuGet Version](https://img.shields.io/nuget/v/Atc.XamlToolkit.XamlStyler.svg?label=Atc.XamlToolkit.XamlStyler&logo=nuget&style=for-the-badge)](https://www.nuget.org/packages/Atc.XamlToolkit.XamlStyler) | XAML styling and formatting engine                              | None on net10.0; System.Text.Json and Microsoft.Bcl.Memory on netstandard2.0 |
 
-The source generators are not a package of their own: `Atc.XamlToolkit` carries them as an analyzer, so every platform package brings them along.
+The source generators are not a package of their own: `Atc.XamlToolkit` carries them as an analyzer, so every platform package brings them along. The same assembly holds an analyzer that warns when code writes the field of an `[ObservableProperty]` instead of setting its property (`AtcXamlToolkit0033`).
 
 ## 📚 Documentation
 

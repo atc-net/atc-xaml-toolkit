@@ -528,6 +528,24 @@ internal static class DiagnosticFactory
         return Diagnostic.Create(NotifyAttributeWithoutObservablePropertyDescriptor, location, attributeName, memberName, reason);
     }
 
+    // The analyzer lists it as a supported diagnostic.
+    internal static readonly DiagnosticDescriptor ObservablePropertyFieldWrittenDescriptor =
+        new(
+            id: "AtcXamlToolkit0033",
+            title: "The field of an [ObservableProperty] is written directly",
+            messageFormat: "Writing the field '{0}' skips the setter of the [ObservableProperty] '{1}': PropertyChanged is not raised, and no change callback, IsDirty, broadcast or validation runs. Set '{1}' instead.",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "The setter the generator writes for an [ObservableProperty] field raises PropertyChanged and runs the change callbacks, the partial hooks, IsDirty, BroadcastOnChange and the validation of the property. Assigning the field, incrementing it, or passing it by ref or out skips all of that, so a binding keeps showing the old value. A constructor and an object initializer may write the field, as no binding or subscriber sees the object yet. Set the property instead, or suppress the warning where skipping the setter is intended.");
+
+    public static Diagnostic CreateObservablePropertyFieldWritten(
+        string fieldName,
+        string propertyName,
+        Location location)
+        => Diagnostic.Create(ObservablePropertyFieldWrittenDescriptor, location, fieldName, propertyName);
+
     public static Diagnostic CreateFieldNotPrivate(
         string fieldName,
         string attributeName,
