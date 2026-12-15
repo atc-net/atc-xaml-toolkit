@@ -432,7 +432,8 @@ internal static class ViewModelGeneratorHelper
     /// The name of the command generated from a <c>[RelayCommand]</c> method: the explicit name when it has one,
     /// else the method's name, with an upper-case first letter, without a <c>Handler</c> suffix and with a
     /// <c>Command</c> suffix, and with an <c>X</c> added when that is the method's own name. A name that is empty or
-    /// only white space is no name. <c>RelayCommandInspector</c> and the diagnostics both use it.
+    /// only white space is no name, and one that gives no C# identifier is not used (<c>AtcXamlToolkit0036</c>).
+    /// <c>RelayCommandInspector</c> and the diagnostics both use it.
     /// </summary>
     /// <param name="methodName">The method's name.</param>
     /// <param name="explicitName">The attribute's <c>Name</c> argument, or <see langword="null"/>.</param>
@@ -440,9 +441,25 @@ internal static class ViewModelGeneratorHelper
     public static string GetCommandName(
         string methodName,
         string? explicitName)
+        => IsUsableCommandName(explicitName)
+            ? ToCommandName(methodName, explicitName!)
+            : ToCommandName(methodName, methodName);
+
+    /// <summary>
+    /// Tells whether a <c>[RelayCommand]</c> name gives a command name that is a C# identifier, such as not
+    /// <c>"Save item"</c> or <c>"2Save"</c>. A name that is empty or only white space is no name, and not usable.
+    /// </summary>
+    /// <param name="explicitName">The attribute's <c>Name</c> argument, or <see langword="null"/>.</param>
+    /// <returns>True when the command is named after it.</returns>
+    public static bool IsUsableCommandName(string? explicitName)
+        => !string.IsNullOrWhiteSpace(explicitName) &&
+           SyntaxFacts.IsValidIdentifier(ToCommandName(methodName: string.Empty, explicitName!));
+
+    private static string ToCommandName(
+        string methodName,
+        string name)
     {
-        var commandName = (string.IsNullOrWhiteSpace(explicitName) ? methodName : explicitName!)
-            .EnsureFirstCharacterToUpper();
+        var commandName = name.EnsureFirstCharacterToUpper();
 
         if (commandName.EndsWith(NameConstants.Handler, StringComparison.Ordinal))
         {

@@ -719,6 +719,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     return Task.CompletedTask;
                 }
+
+                public bool CanSave(string value) => true;
             }
             """;
 
@@ -1598,6 +1600,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     await Task.Delay(20_000).ConfigureAwait(false);
                 }
+
+                public bool CanSave() => true;
             }
             """;
 
@@ -1647,6 +1651,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     await Task.Delay(20_000).ConfigureAwait(false);
                 }
+
+                public bool CanSave() => true;
             }
             """;
 
@@ -1792,6 +1798,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     await Task.Delay(20_000).ConfigureAwait(false);
                 }
+
+                public bool CanSave(string value) => true;
             }
             """;
 
@@ -1841,6 +1849,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     await Task.Delay(20_000).ConfigureAwait(false);
                 }
+
+                public bool CanSave(string value) => true;
             }
             """;
 
@@ -2986,6 +2996,8 @@ public sealed partial class ViewModelGeneratorTests
                 {
                     return Task.CompletedTask;
                 }
+
+                public bool CanSave() => true;
             }
             """;
 

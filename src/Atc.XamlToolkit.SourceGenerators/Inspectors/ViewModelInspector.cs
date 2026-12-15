@@ -22,6 +22,7 @@ internal static class ViewModelInspector
 
         var duplicateCommands = new List<DuplicateCommandToReport>();
         var relayCommandsToGenerate = RelayCommandInspector.Inspect(
+            compilation,
             viewModelClassSymbol,
             memberSymbols,
             duplicateCommands);

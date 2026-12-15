@@ -154,6 +154,8 @@ These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` o
 | `AllowConcurrentExecutions = true` | No equivalent: an async command cannot be executed while it runs |
 | `FlowExceptionsToTaskScheduler = true` | No equivalent. An exception goes to the command's `IErrorHandler`, and from a generated command to `CommandErrorHandler.Default`; with neither, it escapes `Execute`, as by default in CommunityToolkit.Mvvm (see [Error handling](Command/ErrorHandling.md)) |
 | `[property: SomeAttribute]` on the method | No equivalent |
+| Error `MVVMTK0009` or `MVVMTK0011` for a `CanExecute` that names no usable member | Error `AtcXamlToolkit0034` at the argument, and the command is generated without it. `AtcXamlToolkit0035` reports `ParameterValue(s)` that do not fit the method, `AtcXamlToolkit0036` a name that gives no identifier or that the class declares |
+| Warning `MVVMTK0039` for an `async void` method | Warning `AtcXamlToolkit0037` |
 | `RelayCommand`, `RelayCommand<T>` | `RelayCommand`, `RelayCommand<T>` |
 | `AsyncRelayCommand`, `AsyncRelayCommand<T>` | `RelayCommandAsync`, `RelayCommandAsync<T>` |
 | `IRelayCommand`, `IRelayCommand<T>` | `IRelayCommand`, `IRelayCommand<T>` |

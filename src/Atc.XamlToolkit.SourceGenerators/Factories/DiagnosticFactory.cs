@@ -546,6 +546,76 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(ObservablePropertyFieldWrittenDescriptor, location, fieldName, propertyName);
 
+    private static readonly DiagnosticDescriptor CanExecuteNotUsableDescriptor =
+        new(
+            id: "AtcXamlToolkit0034",
+            title: "The CanExecute of a [RelayCommand] cannot be used",
+            messageFormat: "CanExecute '{0}' of the command '{1}' cannot be used: {2}. The command is generated without it, so it can always execute.",
+            category: "Usage",
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "CanExecute names what the command asks whether it can execute: a property or field of type bool, or a method that returns bool and takes what the command passes, which is the command's parameter, its ParameterValue(s), or nothing. The generated code could not compile with a name of anything else, so the command is generated without CanExecute. A member another source generator adds is not seen.");
+
+    public static Diagnostic CreateCanExecuteNotUsable(
+        string canExecuteName,
+        string commandName,
+        string reason,
+        Location location)
+        => Diagnostic.Create(CanExecuteNotUsableDescriptor, location, canExecuteName, commandName, reason);
+
+    private static readonly DiagnosticDescriptor ParameterValuesNotUsableDescriptor =
+        new(
+            id: "AtcXamlToolkit0035",
+            title: "The ParameterValue(s) of a [RelayCommand] do not fit its method",
+            messageFormat: "{0} of the command '{1}' cannot be passed to the method: {2}. The command is generated without it, as a command that takes the method's parameters.",
+            category: "Usage",
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "A command with ParameterValue or ParameterValues calls its method with the values, in order, and then with the cancellation token when the method takes one. Each parameter without a default value needs a value, and each value must convert to the type of its parameter as the generated code writes it: a constant as its literal, so (byte)1 is the int 1. The generated code could not compile otherwise, so the command is generated as if the values were not given.");
+
+    public static Diagnostic CreateParameterValuesNotUsable(
+        string argumentName,
+        string commandName,
+        string reason,
+        Location location)
+        => Diagnostic.Create(ParameterValuesNotUsableDescriptor, location, argumentName, commandName, reason);
+
+    private static readonly DiagnosticDescriptor CommandNameNotUsableDescriptor =
+        new(
+            id: "AtcXamlToolkit0036",
+            title: "The name of a [RelayCommand] cannot be used",
+            messageFormat: "The command '{0}' of the method '{1}' cannot be generated as named: {2}",
+            category: "Usage",
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "The name given to [RelayCommand] must give a C# identifier, else the command is named after the method. The members a command generates, the command itself and with SupportsCancellation its cancel command and cancel method, must not have the names of members the class declares: then no command is generated, or one without cancellation.");
+
+    public static Diagnostic CreateCommandNameNotUsable(
+        string commandName,
+        string methodName,
+        string reason,
+        Location location)
+        => Diagnostic.Create(CommandNameNotUsableDescriptor, location, commandName, methodName, reason);
+
+    private static readonly DiagnosticDescriptor AsyncVoidRelayCommandDescriptor =
+        new(
+            id: "AtcXamlToolkit0037",
+            title: "The [RelayCommand] method is async void",
+            messageFormat: "Method '{0}' is async void, so its command cannot await it: the command does not see its exceptions and can execute again while it runs. Return Task instead.",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "The command of an async void method is a synchronous command, which is done when the method reaches its first await. An exception after that goes to the SynchronizationContext, where it ends the application unless an unhandled-exception handler catches it; IsExecuting is not set; and the command can execute again while the method runs. A method that returns Task gets an asynchronous command, which awaits it, gives its exceptions to an IErrorHandler, and can set IsBusy and be cancelled.");
+
+    public static Diagnostic CreateAsyncVoidRelayCommand(
+        string methodName,
+        Location location)
+        => Diagnostic.Create(AsyncVoidRelayCommandDescriptor, location, methodName);
+
     public static Diagnostic CreateFieldNotPrivate(
         string fieldName,
         string attributeName,

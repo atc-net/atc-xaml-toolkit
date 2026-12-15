@@ -143,14 +143,14 @@ internal abstract class CommandBuilderBase : BuilderBase
         {
             var interfaceType = cmd.GetInterfaceType();
             var generic = cmd.GetGenericArgAsString();
-            var fieldName = cmd.GetCommandAsFieldName();
+            var fieldName = cmd.GetFieldName();
 
             builder.AppendLine($"private {interfaceType}{generic}? {fieldName};");
 
             // Also generate backing field for cancel command if supports cancellation
             if (cmd.SupportsCancellation && cmd.UseTask)
             {
-                var cancelFieldName = RelayCommandToGenerateExtensions.ToCancelCommandName(cmd.GetCommandAsFieldName());
+                var cancelFieldName = cmd.GetCancelFieldName();
                 builder.AppendLine($"private {QualifiedNames.IRelayCommand}? {cancelFieldName};");
             }
         }
@@ -167,7 +167,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             var implementationType = cmd.GetImplementationType(builder.UsesPortableRelayCommands);
             var generic = cmd.GetGenericArgAsString();
             var propName = cmd.GetCommandAsPropertyName();
-            var fieldName = cmd.GetCommandAsFieldName();
+            var fieldName = cmd.GetFieldName();
             var execExpr = BuildExecuteExpression(cmd);
             var canExecExpr = BuildCanExecuteExpression(cmd);
             var hasCan = canExecExpr is not null;
@@ -293,7 +293,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             {
                 builder.AppendLine();
                 var cancelCommandPropName = RelayCommandToGenerateExtensions.ToCancelCommandName(propName);
-                var cancelCommandFieldName = RelayCommandToGenerateExtensions.ToCancelCommandName(fieldName);
+                var cancelCommandFieldName = cmd.GetCancelFieldName();
                 var cancelMethodName = cmd.GetCancelMethodName();
 
                 if (cmd.GenerateDocumentation)
@@ -1147,10 +1147,13 @@ internal abstract class CommandBuilderBase : BuilderBase
             switch (filteredParameterTypes.Length)
             {
                 case 1:
-                    // A method group cannot be negated - wrap it in a lambda.
+                    // A method group cannot be negated, nor convert when the method's parameter is of
+                    // another type than the command's - wrap it in a lambda.
                     expr = cmd.InvertCanExecute
                         ? $"x => !{cmd.CanExecuteName}(x)"
-                        : cmd.CanExecuteName;
+                        : cmd.CanExecuteUsesLambda
+                            ? $"x => {cmd.CanExecuteName}(x)"
+                            : cmd.CanExecuteName;
                     break;
                 case > 1:
                 {
@@ -1165,7 +1168,9 @@ internal abstract class CommandBuilderBase : BuilderBase
                 default:
                     expr = cmd.InvertCanExecute
                         ? $"() => !{cmd.CanExecuteName}()"
-                        : cmd.CanExecuteName;
+                        : cmd.CanExecuteUsesLambda
+                            ? $"() => {cmd.CanExecuteName}()"
+                            : cmd.CanExecuteName;
                     break;
             }
         }

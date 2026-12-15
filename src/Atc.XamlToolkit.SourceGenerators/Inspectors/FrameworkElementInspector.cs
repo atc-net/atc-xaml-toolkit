@@ -42,7 +42,11 @@ internal static class FrameworkElementInspector
 
         cancellationToken.ThrowIfCancellationRequested();
         var duplicateCommands = new List<DuplicateCommandToReport>();
-        var relayCommandsToGenerate = RelayCommandInspector.Inspect(classSymbol, memberSymbols, duplicateCommands);
+        var relayCommandsToGenerate = RelayCommandInspector.Inspect(
+            compilation,
+            classSymbol,
+            memberSymbols,
+            duplicateCommands);
 
         return new FrameworkElementInspectorResult(
             classSymbol.IsStatic,
