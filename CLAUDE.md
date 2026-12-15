@@ -386,5 +386,6 @@ Comprehensive documentation is in the `./docs/` folder:
 - Source generator documentation in `docs/SourceGenerators/`
 - Value converters documentation in `docs/ValueConverters/`
 - XAML styling engine documentation in `docs/XamlStyler/`
+- `docs/MigratingFromCommunityToolkitMvvm.md`: CommunityToolkit.Mvvm 8.4.2 mapped to the toolkit; its code blocks were compiled against both packages, so check a change to a name it maps (a command naming rule, an attribute option) against it
 
 Refer to these when implementing new features or fixing bugs.
