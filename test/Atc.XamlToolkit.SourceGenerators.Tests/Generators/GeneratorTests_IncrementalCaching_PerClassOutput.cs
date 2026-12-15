@@ -123,6 +123,9 @@ public sealed class GeneratorTests_IncrementalCaching_PerClassOutput : Generator
             {
                 [DependencyProperty]
                 private int size;
+
+                [DependencyProperty]
+                public partial bool IsOpen { get; private set; }
             }
             """;
 

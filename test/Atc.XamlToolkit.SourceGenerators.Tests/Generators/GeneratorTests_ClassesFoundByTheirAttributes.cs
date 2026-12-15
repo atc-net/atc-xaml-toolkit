@@ -165,6 +165,7 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
     [InlineData("[INotifyPropertyChanged] public class Item { }")]
     [InlineData("public class Person { public string Name { get; set; } = string.Empty; } [ObservableDtoViewModel(typeof(Person))] public class Item : ViewModelBase { }")]
     [InlineData("public class Item : global::Avalonia.Controls.UserControl { [StyledProperty] private int count; }")]
+    [InlineData("public class Item : global::Avalonia.Controls.UserControl { [StyledProperty] public partial int Count { get; set; } }")]
     [InlineData("[StyledProperty<int>(\"Count\")] public class Item : global::Avalonia.Controls.UserControl { }")]
     [InlineData("public class Item : global::Avalonia.Controls.UserControl { [AttachedProperty] private int count; }")]
     [InlineData("[AttachedProperty<int>(\"Count\")] public class Item : global::Avalonia.Controls.UserControl { }")]
@@ -183,6 +184,7 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
     // The attributes of WPF only, in the WPF compilation.
     [Theory]
     [InlineData("public class Item { [DependencyProperty] private int count; }")]
+    [InlineData("public class Item { [DependencyProperty] public partial int Count { get; set; } }")]
     [InlineData("[DependencyProperty<int>(\"Count\")] public class Item { }")]
     [InlineData("public class Item { [AttachedProperty] private int count; }")]
     [InlineData("[AttachedProperty<int>(\"Count\")] public class Item { }")]

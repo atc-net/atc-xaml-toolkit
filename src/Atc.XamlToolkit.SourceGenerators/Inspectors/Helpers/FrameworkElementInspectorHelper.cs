@@ -155,34 +155,97 @@ internal static class FrameworkElementInspectorHelper
         IFieldSymbol fieldSymbol,
         AttributeData propertyAttribute)
         where T : BaseFrameworkElementPropertyToGenerate
+        => InspectMemberAttribute<T>(compilation, xamlPlatform, classSymbol, fieldSymbol, fieldSymbol.Type, partialDeclaration: null, propertyAttribute);
+
+    /// <summary>
+    /// Gets a partial property of the class that the generator implements, with its declaration and its attribute:
+    /// one the class declares itself (a property template carries fields only), that the generator can implement, and
+    /// that carries one of the attributes.
+    /// </summary>
+    /// <param name="memberSymbol">A member of the class, or of a property template it uses.</param>
+    /// <param name="classSymbol">The class.</param>
+    /// <param name="primaryAttributeName">The attribute's class name, such as <c>DependencyPropertyAttribute</c>.</param>
+    /// <param name="secondaryAttributeName">The attribute's name without the suffix, such as <c>DependencyProperty</c>.</param>
+    /// <returns>The property, its declaration and its attribute, or <c>null</c> for any other member.</returns>
+    public static (IPropertySymbol Property, PropertyDeclarationSyntax Declaration, AttributeData Attribute)? GetImplementedPartialProperty(
+        ISymbol memberSymbol,
+        INamedTypeSymbol classSymbol,
+        string primaryAttributeName,
+        string secondaryAttributeName)
+    {
+        if (memberSymbol is not IPropertySymbol propertySymbol ||
+            !SymbolEqualityComparer.Default.Equals(propertySymbol.ContainingType, classSymbol) ||
+            !propertySymbol.IsImplementableWithoutBackingField() ||
+            propertySymbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not PropertyDeclarationSyntax declaration)
+        {
+            return null;
+        }
+
+        var propertyAttribute = propertySymbol
+            .GetAttributes()
+            .FirstOrDefault(x =>
+                x.GetToolkitAttributeName() == primaryAttributeName ||
+                x.GetToolkitAttributeName() == secondaryAttributeName);
+
+        return propertyAttribute is null
+            ? null
+            : (propertySymbol, declaration, propertyAttribute);
+    }
+
+    /// <summary>
+    /// Reads <c>[DependencyProperty]</c> or <c>[StyledProperty]</c> on a partial property, whose implementation the
+    /// generator writes. The declaration gives the name, the modifiers and the accessors.
+    /// </summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <param name="xamlPlatform">The platform.</param>
+    /// <param name="classSymbol">The class that declares the property.</param>
+    /// <param name="propertySymbol">The partial property's definition.</param>
+    /// <param name="declaration">The declaration of the partial property.</param>
+    /// <param name="propertyAttribute">The attribute.</param>
+    /// <returns>The property to generate.</returns>
+    public static DependencyPropertyToGenerate InspectPartialPropertyAttribute(
+        Compilation compilation,
+        XamlPlatform xamlPlatform,
+        INamedTypeSymbol classSymbol,
+        IPropertySymbol propertySymbol,
+        PropertyDeclarationSyntax declaration,
+        AttributeData propertyAttribute)
+        => InspectMemberAttribute<DependencyPropertyToGenerate>(compilation, xamlPlatform, classSymbol, propertySymbol, propertySymbol.Type, declaration, propertyAttribute);
+
+    private static T InspectMemberAttribute<T>(
+        Compilation compilation,
+        XamlPlatform xamlPlatform,
+        INamedTypeSymbol classSymbol,
+        ISymbol memberSymbol,
+        ITypeSymbol memberType,
+        PropertyDeclarationSyntax? partialDeclaration,
+        AttributeData propertyAttribute)
+        where T : BaseFrameworkElementPropertyToGenerate
     {
         var options = FrameworkElementPropertyOptions.Read(propertyAttribute);
 
         var ownerType = classSymbol.Name + classSymbol.GetTypeParameterList();
 
-        var propertyName = fieldSymbol.Name;
-
-        if (propertyName.StartsWith("_", StringComparison.Ordinal))
-        {
-            propertyName = propertyName.Substring(1);
-        }
-
-        propertyName = propertyName.EnsureFirstCharacterToUpper();
-
-        // PropertyName names the property independently of the field.
-        var statedPropertyName = options.PropertyName;
+        // PropertyName names the property independently of the field. A partial property has the name it is
+        // declared with.
+        var propertyName = partialDeclaration is null
+            ? GetPropertyNameOfField(memberSymbol.Name)
+            : memberSymbol.Name;
+        var statedPropertyName = partialDeclaration is null ? options.PropertyName : null;
         var isPropertyNameUsable = statedPropertyName is null || IsUsableIdentifier(statedPropertyName);
         if (statedPropertyName is not null && isPropertyNameUsable)
         {
             propertyName = statedPropertyName;
         }
 
-        var type = fieldSymbol
-            .Type
-            .ToGeneratedCodeTypeName();
-        var qualifiedType = GetQualifiedTypeName(fieldSymbol.Type, type);
+        var type = memberType.ToGeneratedCodeTypeName();
+        var qualifiedType = GetQualifiedTypeName(memberType, type);
 
-        var useNewKeyword = classSymbol.HasBaseTypeThePropertyName(propertyName);
+        // The identifier field hides one of a base class. A partial property states 'new' itself, so only its
+        // identifier field is looked at here.
+        var useNewKeyword = partialDeclaration is null
+            ? classSymbol.HasBaseTypeThePropertyName(propertyName)
+            : HasAccessibleBaseTypeMember(classSymbol, propertyName + "Property");
 
         object? defaultValue = null;
 
@@ -232,7 +295,7 @@ internal static class FrameworkElementInspectorHelper
 
         defaultValue = UseTypeDefaultWhereNullIsInvalid(
             defaultValue,
-            fieldSymbol.Type,
+            memberType,
             qualifiedType,
             propertyChangedCallback ?? coerceValueCallback ?? validateValueCallback ?? flags ?? defaultUpdateSourceTrigger ?? isAnimationProhibited?.ToString());
 
@@ -241,7 +304,7 @@ internal static class FrameworkElementInspectorHelper
             ownerType,
             propertyName,
             qualifiedType,
-            fieldSymbol.IsReadOnly,
+            memberSymbol is IFieldSymbol { IsReadOnly: true } or IPropertySymbol { SetMethod: null },
             useNewKeyword,
             defaultValue,
             propertyChangedCallback,
@@ -254,7 +317,7 @@ internal static class FrameworkElementInspectorHelper
             description,
             generateDocumentation);
 
-        propertyToGenerate = propertyToGenerate with { IsNullableValueType = fieldSymbol.Type.IsNullableValueTypeOrUnknown() };
+        propertyToGenerate = propertyToGenerate with { IsNullableValueType = memberType.IsNullableValueTypeOrUnknown() };
 
         if (!isPropertyNameUsable)
         {
@@ -274,7 +337,12 @@ internal static class FrameworkElementInspectorHelper
         ApplyAvaloniaRegistrationOptions(ref propertyToGenerate, options, xamlPlatform);
         ApplyAddOwner(ref propertyToGenerate, options, xamlPlatform);
         ApplyReadOnlyKey(ref propertyToGenerate, options, xamlPlatform);
-        DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, options);
+
+        if (partialDeclaration is null)
+        {
+            DropSetterModifierThatIsNotMoreRestrictive(ref propertyToGenerate, options);
+        }
+
         DropMetadataOverrideForOwnerThatIsNotADependencyObject(ref propertyToGenerate, classSymbol);
         NoteDependencyPropertyWithMetadataInAStaticClass(ref propertyToGenerate, xamlPlatform);
         propertyToGenerate = propertyToGenerate with
@@ -284,9 +352,14 @@ internal static class FrameworkElementInspectorHelper
             PropertyKeyAccessModifier = classSymbol.NarrowAccessModifier(propertyToGenerate.PropertyKeyAccessModifier),
         };
 
+        if (partialDeclaration is not null)
+        {
+            ApplyPartialPropertyDeclaration(ref propertyToGenerate, options, compilation, classSymbol, (IPropertySymbol)memberSymbol, partialDeclaration);
+        }
+
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
-        fieldSymbol.Type.AddRequiredNamespacesTo(requiredNamespaces);
-        var usingDirectives = AddImportsForCopiedText(compilation, propertyAttribute, classSymbol, fieldSymbol.ContainingType, options, copiedDefaultValue, requiredNamespaces);
+        memberType.AddRequiredNamespacesTo(requiredNamespaces);
+        var usingDirectives = AddImportsForCopiedText(compilation, propertyAttribute, classSymbol, memberSymbol.ContainingType, options, copiedDefaultValue, requiredNamespaces);
         propertyToGenerate = propertyToGenerate with
         {
             RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
@@ -294,11 +367,105 @@ internal static class FrameworkElementInspectorHelper
             DiagnosticLocation = propertyToGenerate.IgnoredOptions.IsEmpty ? null : DiagnosticLocation.From(propertyAttribute),
         };
 
-        var documentationComments = fieldSymbol.ExtractDocumentationComments();
+        // A partial property keeps its own comments; they are read only to document the identifier field.
+        var documentationComments = memberSymbol switch
+        {
+            IFieldSymbol fieldSymbol => fieldSymbol.ExtractDocumentationComments(),
+            IPropertySymbol propertySymbol => propertySymbol.ExtractPropertyDocumentationComments(),
+            _ => null,
+        };
         propertyToGenerate = propertyToGenerate with { DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []) };
 
         return (T)propertyToGenerate;
     }
+
+    private static string GetPropertyNameOfField(string fieldName)
+        => (fieldName.StartsWith("_", StringComparison.Ordinal) ? fieldName.Substring(1) : fieldName).EnsureFirstCharacterToUpper();
+
+    private static bool HasAccessibleBaseTypeMember(
+        INamedTypeSymbol classSymbol,
+        string memberName)
+    {
+        for (var baseType = classSymbol.BaseType; baseType is not null; baseType = baseType.BaseType)
+        {
+            if (baseType.GetMembers(memberName).Any(static x => x.DeclaredAccessibility != Accessibility.Private))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The declaration of a partial property says what PropertyName, AccessModifier, SetterAccessModifier and
+    // GenerateClrAccessors say for a field, so those options are ignored. The identifier field takes the property's
+    // accessibility, and the implementation repeats the declaration's modifiers, as the compiler requires.
+    private static void ApplyPartialPropertyDeclaration(
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        FrameworkElementPropertyOptions options,
+        Compilation compilation,
+        INamedTypeSymbol classSymbol,
+        IPropertySymbol propertySymbol,
+        PropertyDeclarationSyntax declaration)
+    {
+        if (options.PropertyName is not null)
+        {
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.PropertyName, "a partial property has the name it is declared with");
+        }
+
+        if (options.IsAccessModifierSet)
+        {
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.AccessModifier, "a partial property has the accessibility it is declared with, which its identifier field takes too");
+        }
+
+        if (options.IsSetterAccessModifierSet)
+        {
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.SetterAccessModifier, "a partial property declares the accessibility of its accessors");
+        }
+
+        if (!options.GenerateClrAccessors)
+        {
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.GenerateClrAccessors, "a partial property is declared, so its implementation is always generated");
+        }
+
+        var setterModifiers = declaration.GetAccessorModifiers(SyntaxKind.SetAccessorDeclaration);
+
+        // A field's read-only property gets a private setter; a partial property's setter is as declared, and one as
+        // accessible as the property lets any code that reads it set it through the key.
+        if (propertyToGenerate.UsesPropertyKey &&
+            propertySymbol is { SetMethod: not null, DeclaredAccessibility: not Accessibility.Private } &&
+            setterModifiers.Length == 0)
+        {
+            AddIgnoredOption(ref propertyToGenerate, NameConstants.IsReadOnly, $"the set accessor is as accessible as the property and writes through the key, so any code that can read '{propertySymbol.Name}' can set it too; only bindings and styles are kept out. Declare 'private set', or another accessibility narrower than the property's, or leave the set accessor out");
+        }
+
+        propertyToGenerate = propertyToGenerate with
+        {
+            AccessModifier = classSymbol.NarrowAccessModifier(GetAccessModifier(propertySymbol.DeclaredAccessibility)),
+            GenerateClrAccessors = true,
+            PartialPropertyModifiers = declaration.GetModifiersWithoutPartial(),
+            GetterAccessModifier = declaration.GetAccessorModifiers(SyntaxKind.GetAccessorDeclaration),
+            SetterAccessModifier = setterModifiers,
+
+            // Read at the type: a #nullable directive may stand between the attributes and the type.
+            NullableAnnotationsDisabled = !compilation
+                .GetSemanticModel(declaration.SyntaxTree)
+                .GetNullableContext(declaration.Type.SpanStart)
+                .AnnotationsEnabled(),
+        };
+    }
+
+    // The C# modifier of an accessibility; empty for public, as the options give it.
+    private static string GetAccessModifier(Accessibility accessibility)
+        => accessibility switch
+        {
+            Accessibility.Private => "private",
+            Accessibility.ProtectedAndInternal => "private protected",
+            Accessibility.Protected => "protected",
+            Accessibility.Internal => "internal",
+            Accessibility.ProtectedOrInternal => "protected internal",
+            _ => string.Empty,
+        };
 
     // The default value and the callbacks are copied as written, so they may need the usings of the attribute's file.
     private static EquatableArray<string> AddImportsForCopiedText(

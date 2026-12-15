@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>deppartial</Title>
+      <Shortcut>deppartial</Shortcut>
+      <Description>Atc.XamlToolkit: DependencyProperty implementation of a partial property (WPF / WinUI).</Description>
+      <Author>Atc.XamlToolkit</Author>
+      <SnippetTypes>
+        <SnippetType>Expansion</SnippetType>
+      </SnippetTypes>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>type</ID>
+          <ToolTip>Property type</ToolTip>
+          <Default>string</Default>
+        </Literal>
+        <Literal>
+          <ID>name</ID>
+          <ToolTip>PascalCase property name</ToolTip>
+          <Default>Title</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="csharp"><![CDATA[[DependencyProperty]
+public partial $type$ $name$ { get; set; }$end$]]></Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

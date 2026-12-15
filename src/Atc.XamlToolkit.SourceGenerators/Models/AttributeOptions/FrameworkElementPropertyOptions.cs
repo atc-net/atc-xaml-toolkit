@@ -91,6 +91,9 @@ internal sealed record FrameworkElementPropertyOptions
     /// <summary>Gets <c>AccessModifier</c> as a C# modifier; empty for public and when not set.</summary>
     public string AccessModifier { get; init; } = string.Empty;
 
+    /// <summary>Gets a value indicating whether <c>AccessModifier</c> is set: public reads as empty too.</summary>
+    public bool IsAccessModifierSet { get; init; }
+
     /// <summary>Gets <c>SetterAccessModifier</c> as a C# modifier; empty for public and when not set.</summary>
     public string SetterAccessModifier { get; init; } = string.Empty;
 
@@ -159,6 +162,7 @@ internal sealed record FrameworkElementPropertyOptions
             GenerateClrAccessors = arguments.GetBool(NameConstants.GenerateClrAccessors) != false,
             IsReadOnly = arguments.GetBool(NameConstants.IsReadOnly) == true,
             AccessModifier = arguments.GetAccessModifier(NameConstants.AccessModifier),
+            IsAccessModifierSet = arguments.GetEnumMemberName(NameConstants.AccessModifier) is not null,
             SetterAccessModifier = arguments.GetAccessModifier(NameConstants.SetterAccessModifier),
             IsSetterAccessModifierSet = arguments.GetEnumMemberName(NameConstants.SetterAccessModifier) is not null,
             PropertyKeyAccessModifier = arguments.GetAccessModifier(NameConstants.PropertyKeyAccessModifier),

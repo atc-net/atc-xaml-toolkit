@@ -39,7 +39,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
             static (spc, model, compilation) => ReportProblems(spc, model, compilation));
 
         FrameworkElementGeneratorHelper.RegisterRoutedEventOnNonWpfDiagnostic(context);
-        FrameworkElementDiagnosticHelper.RegisterFieldDiagnostics(context);
+        FrameworkElementDiagnosticHelper.RegisterMemberDiagnostics(context);
         FrameworkElementDiagnosticHelper.RegisterDefaultValueDiagnostics(context);
         FrameworkElementDiagnosticHelper.RegisterPropertyTemplateDiagnostics(context);
         FrameworkElementGeneratorHelper.RegisterMissingPartialDiagnostic(context);

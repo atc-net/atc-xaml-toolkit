@@ -33,12 +33,22 @@ public sealed partial class ShadowedNamesControl : global::System.Windows.Contro
     [DependencyProperty(MetadataType = DependencyPropertyMetadataType.FrameworkPropertyMetadata, DefaultValue = 1)]
     private int step;
 
+    // Partial properties: the generator writes their implementations.
+    [DependencyProperty(DefaultValue = "Untitled")]
+    public partial string Caption { get; set; }
+
+    [DependencyProperty(IsReadOnly = true)]
+    public partial bool IsEdited { get; private set; }
+
     [AttachedProperty]
     private static bool isHighlighted;
 
     [RelayCommand]
     private void Reset()
-        => Level = 0;
+    {
+        Level = 0;
+        IsEdited = false;
+    }
 
     private static void OnLevelChanged(
         global::System.Windows.DependencyObject d,

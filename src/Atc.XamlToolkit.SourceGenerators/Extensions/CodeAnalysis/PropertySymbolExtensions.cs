@@ -83,6 +83,18 @@ internal static class PropertySymbolExtensions
         };
 
     /// <summary>
+    /// Tells whether the generator can write the implementation of a partial property whose value is kept elsewhere,
+    /// such as in a dependency property: the defining declaration of an instance property, with no implementation of the
+    /// user's, that is not an indexer, returns no reference, and has a <c>get</c> accessor and no <c>init</c> accessor.
+    /// </summary>
+    /// <param name="propertySymbol">The property.</param>
+    /// <returns><see langword="true"/> when the generator can implement the property.</returns>
+    public static bool IsImplementableWithoutBackingField(
+        this IPropertySymbol propertySymbol)
+        => propertySymbol is { IsPartialDefinition: true, PartialImplementationPart: null, IsStatic: false, IsIndexer: false, RefKind: RefKind.None, GetMethod: not null } &&
+           propertySymbol.SetMethod is not { IsInitOnly: true };
+
+    /// <summary>
     /// Gets the declaration of a partial property, when it is written in C# 14 or later: the implementation the
     /// generator writes keeps the value in the <c>field</c> keyword's backing field.
     /// </summary>

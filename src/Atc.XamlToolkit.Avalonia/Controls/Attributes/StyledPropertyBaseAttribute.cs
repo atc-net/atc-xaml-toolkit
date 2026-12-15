@@ -5,7 +5,7 @@ namespace Atc.XamlToolkit.Controls.Attributes;
 /// as on the WPF and WinUI attributes; options the Avalonia registration has no counterpart
 /// for (such as <c>Flags</c> and <c>DefaultUpdateSourceTrigger</c>) are not offered.
 /// </summary>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Class, Inherited = false)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Class, Inherited = false)]
 public abstract class StyledPropertyBaseAttribute : Attribute
 {
     /// <summary>
@@ -72,6 +72,8 @@ public abstract class StyledPropertyBaseAttribute : Attribute
     /// <c>Set{Name}</c> method of an attached property. The default is
     /// <see cref="PropertyAccessModifier.Public"/>. This only restricts the C# setter: the
     /// property is still an ordinary, writable property to XAML and to <c>SetValue</c>.
+    /// On a partial property it has no effect: the declaration gives the accessibility of its
+    /// accessors.
     /// </summary>
     public PropertyAccessModifier SetterAccessModifier { get; set; }
 
@@ -80,6 +82,8 @@ public abstract class StyledPropertyBaseAttribute : Attribute
     /// field and the CLR property, or the <c>Get{Name}</c> / <c>Set{Name}</c> methods of an
     /// attached property. The default is <see cref="PropertyAccessModifier.Public"/>.
     /// <see cref="SetterAccessModifier"/> can restrict the setter further.
+    /// On a partial property it has no effect: the identifier field takes the accessibility
+    /// the property is declared with.
     /// </summary>
     public PropertyAccessModifier AccessModifier { get; set; }
 
@@ -88,6 +92,7 @@ public abstract class StyledPropertyBaseAttribute : Attribute
     /// <c>Set{Name}</c> methods of an attached property, are generated. Set it to
     /// <c>false</c> to generate only the property identifier field, for a property that is
     /// read and written with <c>GetValue</c> / <c>SetValue</c>. The default is <c>true</c>.
+    /// A partial property is always implemented, so <c>false</c> has no effect on it.
     /// </summary>
     public bool GenerateClrAccessors { get; set; } = true;
 

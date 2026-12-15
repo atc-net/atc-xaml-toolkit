@@ -8,7 +8,7 @@ In WPF and WinUI 3, **dependency properties** are a specialized type of property
 
 > **Note:** `[DependencyProperty]` and `[StyledProperty]` are picked up in any `partial` class, whatever it is called. (Earlier versions required a base class of `UserControl`, `DependencyObject` or `FrameworkElement`, or a class name ending with "Attach", "Behavior" or "Helper".) The generated CLR property calls `GetValue` / `SetValue`, so the class has to derive from `DependencyObject` (on Avalonia: `AvaloniaObject`) for the generated code to compile.
 
-> **Note:** A class that is not `partial` gets no generated code and is reported as `AtcXamlToolkit0002`. An attributed field must be `private` and start with a lower-case letter or an underscore (`isRunning`, `_isRunning`); a field that is not `private`, or that starts with an upper-case letter, is skipped without a diagnostic.
+> **Note:** A class that is not `partial` gets no generated code and is reported as `AtcXamlToolkit0002`. An attributed field must be `private` and start with a lower-case letter or an underscore (`isRunning`, `_isRunning`); a field that is not `private`, or that starts with an upper-case letter, is skipped and reported as `AtcXamlToolkit0003` / `AtcXamlToolkit0004`. An attributed property must be a partial property the generator can implement (see [Partial properties](#-partial-properties)).
 
 ---
 
@@ -16,7 +16,7 @@ In WPF and WinUI 3, **dependency properties** are a specialized type of property
 
 ### ✨ Creating a Simple UserControl
 
-You can now define dependency properties in two ways: via a constructor-based attribute or by annotating a backing field. Both approaches trigger the source generator to create the required registration code and property wrappers.
+You can define dependency properties in three ways: via a constructor-based attribute, by annotating a backing field, or by annotating a partial property. Each of them triggers the source generator to create the required registration code and property wrappers.
 
 #### Defined by Constructor
 
@@ -52,10 +52,28 @@ public partial class TestView : UserControl
 
 This field-level approach further reduces redundancy by eliminating the need to explicitly specify the property name and type.
 
+#### Defined by a Partial Property
+
+Or you declare the property itself, as the rest of the code sees it, and the generator writes its implementation (see [Partial properties](#-partial-properties)):
+
+```csharp
+public partial class TestView : UserControl
+{
+    public TestView()
+    {
+        InitializeComponent();
+    }
+
+    [DependencyProperty]
+    public partial bool IsRunning { get; set; }
+}
+```
+
 ### 🔍 What's Happening Here?
 
 - The `constructor-based` declaration tells the generator to create a dependency property named `IsRunning` of type `bool`.
 - The field-level declaration allows the generator to infer the property details from the field itself (e.g., `isRunning` becomes `IsRunning`).
+- The partial property declares the name, the type and the accessibility itself; the generator writes the implementation.
 - In both cases, the generator creates:
   - A static `DependencyProperty` field (e.g., `IsRunningProperty`).
   - A CLR property that wraps `GetValue`/`SetValue`.
@@ -80,6 +98,78 @@ This field-level approach further reduces redundancy by eliminating the need to 
 ```
 
 This setup allows the UI to dynamically update when the IsRunning property changes.
+
+---
+
+## 🧱 Partial properties
+
+`[DependencyProperty]` (WPF, WinUI 3) and `[StyledProperty]` (Avalonia) also go on a partial property. You declare the property as the rest of the code sees it, and the generator writes the `{Name}Property` field and the implementation, which reads and writes the dependency property:
+
+```csharp
+public partial class MyControl : UserControl
+{
+    [DependencyProperty(DefaultValue = "Hello")]
+    public partial string Text { get; set; }
+
+    [DependencyProperty]
+    internal partial bool IsOpen { get; private set; }
+}
+```
+
+Generated (WPF):
+
+```csharp
+public static readonly global::System.Windows.DependencyProperty TextProperty = global::System.Windows.DependencyProperty.Register(
+    nameof(Text),
+    typeof(string),
+    typeof(MyControl),
+    new global::System.Windows.PropertyMetadata(defaultValue: "Hello"));
+
+public partial string Text
+{
+    get => (string)GetValue(TextProperty);
+    set => SetValue(TextProperty, value);
+}
+
+internal static readonly global::System.Windows.DependencyProperty IsOpenProperty = global::System.Windows.DependencyProperty.Register(
+    nameof(IsOpen),
+    typeof(bool),
+    typeof(MyControl),
+    new global::System.Windows.PropertyMetadata(defaultValue: global::Atc.XamlToolkit.BooleanBoxes.FalseBox));
+
+internal partial bool IsOpen
+{
+    get => (bool)GetValue(IsOpenProperty);
+    private set => SetValue(IsOpenProperty, global::Atc.XamlToolkit.BooleanBoxes.Box(value));
+}
+```
+
+On Avalonia, `[StyledProperty] public partial string Text { get; set; }` gives a `StyledProperty<string> TextProperty` registered with `AvaloniaProperty.Register<MyControl, string>`, and `get => (string)GetValue(TextProperty)!;`.
+
+The declaration says what a field needs options for:
+
+| With a field | With a partial property |
+|---|---|
+| `PropertyName = "State"` | The name of the property |
+| `AccessModifier = PropertyAccessModifier.Internal` | `internal partial ...`; the `{Name}Property` field gets the same accessibility |
+| `SetterAccessModifier = PropertyAccessModifier.Private` | `{ get; private set; }`; also `private get`, and every accessibility |
+| `GenerateClrAccessors = false` | Not available: a declared property is always implemented |
+| The property is `public` unless `AccessModifier` says otherwise | Any accessibility, and `virtual`, `override`, `sealed`, `new` or `required` |
+| XML doc comments copied from the field | The property's own doc comments, where you wrote them |
+
+`PropertyName`, `AccessModifier`, `SetterAccessModifier` and `GenerateClrAccessors = false` have no effect on a partial property, and are reported as `AtcXamlToolkit0013` there. The other options work as on a field: `DefaultValue`, `DefaultValueExpression`, the callbacks, `GeneratePartialHooks`, `GenerateCoerceHook`, `Flags` and the other WPF metadata options, `IsReadOnly`, `AddOwnerOf`, the Avalonia registration options, `Category`, `Description` and `GenerateDocumentation`.
+
+- **Get-only.** `{ get; }` gives a property without a setter; the class sets the value with `SetValue`. With `IsReadOnly = true` (WPF) it is a read-only dependency property, set through `SetValue({Name}PropertyKey, ...)`. With `{ get; private set; }` and `IsReadOnly = true`, the private setter writes through the key. A `set` accessor as accessible as the property (`public partial int Total { get; set; }`) would let any code that reads the property set it through the key, so with `IsReadOnly = true` it is reported as `AtcXamlToolkit0013`.
+- **No initializer.** The property system keeps the value, so the implementation has no field an initializer could set, and the compiler refuses one (`CS8050`). Set `DefaultValue` or `DefaultValueExpression` instead; an initializer is reported as `AtcXamlToolkit0013` to say so.
+- **`new`.** A base class that has a `{Name}Property` of its own gets it hidden with `new` on the generated field, as for a field.
+- **Docs.** The doc comments of the declaration stay where they are. With them, or with `GenerateDocumentation`, the `{Name}Property` field gets the "Identifies the ... dependency property." summary; `GenerateDocumentation` also gives a property without doc comments the default summary.
+- **Names.** A partial property left out would have no implementation and would not compile, so it comes before every other member: a field, an attribute on the class, an attached property or a field of a property template that would generate one of its names is left out instead, and reported as `AtcXamlToolkit0019`.
+- **Not with `[ObservableProperty]`.** A dependency property notifies its changes through the property system. `[ObservableProperty]` beside `[DependencyProperty]` or `[StyledProperty]`, on a partial property or on a field, has no effect and is reported as `AtcXamlToolkit0013`.
+- **Not in a property template.** A template gives the classes that use it its attributed fields only; a partial property there is reported as `AtcXamlToolkit0020`.
+
+What the generator can implement: a partial instance property with a `get` accessor, and a `set` accessor unless nothing but the property system sets it, without bodies. A property that is not `partial`, already has its implementation, is `static`, is an indexer, returns a reference, has no `get` accessor or has an `init` accessor gets nothing and is reported as `AtcXamlToolkit0030`, with the reason. Partial properties need C# 13 or later; unlike `[ObservableProperty]`, the implementation does not use the `field` keyword.
+
+Both forms can be used in the same class: a field is shorter, a partial property shows the property where it is declared, so Go to Definition, a search for its name and the attributes that act on the property all find it there.
 
 ---
 
@@ -155,7 +245,7 @@ The property is named after the field, with the first letter in upper case (`pri
 private DataGridFilterState stateValue;
 ```
 
-This generates `StateProperty` and `public DataGridFilterState State`. The option exists on `[DependencyProperty]`, `[StyledProperty]` and `[AttachedProperty]` on fields, on all three platforms. A value that is not a valid identifier is ignored.
+This generates `StateProperty` and `public DataGridFilterState State`. The option exists on `[DependencyProperty]`, `[StyledProperty]` and `[AttachedProperty]` on fields, on all three platforms. A value that is not a valid identifier is ignored. A partial property has the name it is declared with.
 
 ## 🔒 Non-public setters
 

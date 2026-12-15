@@ -6,25 +6,29 @@ namespace Atc.XamlToolkit.SourceGenerators.Generators.Helpers;
 internal static class FrameworkElementDiagnosticHelper
 {
     /// <summary>
-    /// Registers the report of the attributed fields the generator cannot take: not private,
-    /// not camelCase, or, for a routed event, not a RoutedEvent or named with its suffix.
-    /// Each field is reported once, also in a property template that many classes use.
+    /// Registers the report of the attributed members the generator cannot take as written: a field that is not
+    /// private or not camelCase, a routed event field that is not a RoutedEvent or is named with its suffix, a partial
+    /// property it cannot implement, and the initializer of a partial property. Each member is reported once, also in
+    /// a property template that many classes use. One pipeline for fields and properties, so the attributes are looked
+    /// for once on every edit.
     /// </summary>
     /// <param name="context">The initialization context.</param>
-    public static void RegisterFieldDiagnostics(
+    public static void RegisterMemberDiagnostics(
         IncrementalGeneratorInitializationContext context)
     {
-        var fieldProblems = context
+        var memberProblems = context
             .ForDeclarationsWithAttributes(
                 AttributeMetadataNames.FrameworkElementField,
-                getDeclaration: DeclarationOf.Field,
-                transform: static (declaration, cancellationToken) => GetFieldProblems(declaration, cancellationToken))
+                getDeclaration: DeclarationOf.FieldOrProperty,
+                transform: static (declaration, cancellationToken) => declaration.Node is FieldDeclarationSyntax
+                    ? GetFieldProblems(declaration, cancellationToken)
+                    : GetPropertyProblems(declaration, cancellationToken))
             .Where(static problems => problems.Count > 0)
-            .WithTrackingName("FrameworkElementGenerator.FieldProblems")
+            .WithTrackingName("FrameworkElementGenerator.MemberProblems")
             .Combine(context.CompilationProvider);
 
         context.RegisterSourceOutput(
-            fieldProblems,
+            memberProblems,
             static (spc, pair) =>
             {
                 var (problems, compilation) = pair;
@@ -208,6 +212,14 @@ internal static class FrameworkElementDiagnosticHelper
                             NameConstants.TemplatePartField,
                             $"a template gives the classes that use it its property and routed event fields only. Put the field '{member.Name}' in the classes.");
                         break;
+                    case (IPropertySymbol, NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute or NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute):
+                        AddProblem(
+                            problems,
+                            templateSymbol,
+                            attribute,
+                            WithoutAttributeSuffix(attribute.GetToolkitAttributeName()!),
+                            $"a template gives the classes that use it its attributed fields only, and the template itself gets no code. Make the property '{member.Name}' a private field, or declare it in the classes.");
+                        break;
                 }
             }
         }
@@ -252,7 +264,7 @@ internal static class FrameworkElementDiagnosticHelper
     }
 
     // The type argument of an attribute on the class, such as [StyledProperty<uint>("Count")],
-    // or else the type of the field the attribute is on.
+    // or else the type of the field or partial property the attribute is on.
     private static (ITypeSymbol PropertyType, string MemberName)? GetPropertyTypeAndMemberName(
         AttributeSyntax attribute,
         INamedTypeSymbol attributeClass,
@@ -273,6 +285,12 @@ internal static class FrameworkElementDiagnosticHelper
             semanticModel.GetTypeInfo(fieldDeclaration.Declaration.Type, cancellationToken).Type is { } fieldType)
         {
             return (fieldType, fieldDeclaration.Declaration.Variables[0].Identifier.ValueText);
+        }
+
+        if (attribute.Parent?.Parent is PropertyDeclarationSyntax propertyDeclaration &&
+            semanticModel.GetTypeInfo(propertyDeclaration.Type, cancellationToken).Type is { } propertyType)
+        {
+            return (propertyType, propertyDeclaration.Identifier.ValueText);
         }
 
         return null;
@@ -306,12 +324,12 @@ internal static class FrameworkElementDiagnosticHelper
     }
 
     // The rules are the ones the inspectors skip a field by.
-    private static EquatableArray<FieldProblemToReport> GetFieldProblems(
+    private static EquatableArray<MemberProblemToReport> GetFieldProblems(
         DeclarationContext context,
         CancellationToken cancellationToken)
     {
         var fieldDeclaration = (FieldDeclarationSyntax)context.Node;
-        var problems = new List<FieldProblemToReport>();
+        var problems = new List<MemberProblemToReport>();
 
         foreach (var variable in fieldDeclaration.Declaration.Variables)
         {
@@ -326,12 +344,12 @@ internal static class FrameworkElementDiagnosticHelper
 
             if (fieldSymbol.DeclaredAccessibility != Accessibility.Private)
             {
-                problems.Add(new FieldProblemToReport(FieldProblem.NotPrivate, fieldSymbol.Name, attributeName, className, location));
+                problems.Add(new MemberProblemToReport(MemberProblem.NotPrivate, fieldSymbol.Name, attributeName, className, Reason: null, location));
             }
 
             if (char.IsUpper(fieldSymbol.Name[0]))
             {
-                problems.Add(new FieldProblemToReport(FieldProblem.NotCamelCase, fieldSymbol.Name, attributeName, className, location));
+                problems.Add(new MemberProblemToReport(MemberProblem.NotCamelCase, fieldSymbol.Name, attributeName, className, Reason: null, location));
             }
 
             if (attributeName != NameConstants.RoutedEvent)
@@ -341,23 +359,90 @@ internal static class FrameworkElementDiagnosticHelper
 
             if (fieldSymbol.Name.EndsWith(NameConstants.Event, StringComparison.Ordinal))
             {
-                problems.Add(new FieldProblemToReport(FieldProblem.RoutedEventNameEndsWithEvent, fieldSymbol.Name, attributeName, className, location));
+                problems.Add(new MemberProblemToReport(MemberProblem.RoutedEventNameEndsWithEvent, fieldSymbol.Name, attributeName, className, Reason: null, location));
             }
 
             if (!fieldSymbol.Type.ToString().Contains(NameConstants.RoutedEvent))
             {
-                problems.Add(new FieldProblemToReport(FieldProblem.NotARoutedEvent, fieldSymbol.Name, attributeName, className, location));
+                problems.Add(new MemberProblemToReport(MemberProblem.NotARoutedEvent, fieldSymbol.Name, attributeName, className, Reason: null, location));
             }
         }
 
-        return new EquatableArray<FieldProblemToReport>(problems.ToArray());
+        return new EquatableArray<MemberProblemToReport>(problems.ToArray());
+    }
+
+    // A [DependencyProperty] or [StyledProperty] property the generator cannot implement (AtcXamlToolkit0030), or the
+    // initializer of one it implements (AtcXamlToolkit0013). The compiler refuses [AttachedProperty] and
+    // [RoutedEvent] on a property.
+    private static EquatableArray<MemberProblemToReport> GetPropertyProblems(
+        DeclarationContext context,
+        CancellationToken cancellationToken)
+    {
+        var declaration = (BasePropertyDeclarationSyntax)context.Node;
+        if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not IPropertySymbol propertySymbol ||
+            GetFieldAttributeName(propertySymbol) is not { } attributeName ||
+            attributeName is not (NameConstants.DependencyProperty or NameConstants.StyledProperty))
+        {
+            return EquatableArray<MemberProblemToReport>.Empty;
+        }
+
+        var className = propertySymbol.ContainingType.Name;
+
+        if (GetNotImplementableReason(propertySymbol, attributeName) is { } reason)
+        {
+            var location = declaration is IndexerDeclarationSyntax indexerDeclaration
+                ? indexerDeclaration.ThisKeyword.GetLocation()
+                : ((PropertyDeclarationSyntax)declaration).Identifier.GetLocation();
+
+            return new EquatableArray<MemberProblemToReport>(
+            [
+                new MemberProblemToReport(MemberProblem.PartialPropertyNotImplementable, propertySymbol.Name, attributeName, className, reason, DiagnosticLocation.From(location)),
+            ]);
+        }
+
+        if (declaration is PropertyDeclarationSyntax { Initializer: { } initializer })
+        {
+            return new EquatableArray<MemberProblemToReport>(
+            [
+                new MemberProblemToReport(MemberProblem.PartialPropertyInitializer, propertySymbol.Name, attributeName, className, Reason: null, DiagnosticLocation.From(initializer.GetLocation())),
+            ]);
+        }
+
+        return EquatableArray<MemberProblemToReport>.Empty;
+    }
+
+    // Why the generator cannot write the implementation of a dependency or styled property; null for a partial
+    // property it can implement.
+    private static string? GetNotImplementableReason(
+        IPropertySymbol propertySymbol,
+        string attributeName)
+    {
+        if (propertySymbol.IsImplementableWithoutBackingField())
+        {
+            return null;
+        }
+
+        var kind = attributeName == NameConstants.StyledProperty
+            ? "styled"
+            : "dependency";
+
+        return propertySymbol switch
+        {
+            { IsIndexer: true } => "it is an indexer",
+            { IsPartialDefinition: false, PartialDefinitionPart: null } => "it is not partial. Declare it 'partial', with no bodies, and the generator writes its implementation",
+            { PartialImplementationPart: not null } or { PartialDefinitionPart: not null } => "its implementation is written in the class. Remove the implementation: the generator writes it",
+            { IsStatic: true } => $"it is static, and a {kind} property belongs to an instance. For a value set on other objects, put [AttachedProperty] on a private static field",
+            { RefKind: not RefKind.None } => "it returns a reference",
+            { GetMethod: null } => "it has no get accessor",
+            _ => $"its set accessor is 'init', but bindings and styles change a {kind} property at any time. Use 'set', or 'private set' for a property that only the class sets",
+        };
     }
 
     // The toolkit attribute a property or a routed event is generated from, without the
     // Attribute suffix; null for none, or for an attribute of another library.
-    private static string? GetFieldAttributeName(IFieldSymbol fieldSymbol)
+    private static string? GetFieldAttributeName(ISymbol memberSymbol)
     {
-        foreach (var attribute in fieldSymbol.GetAttributes())
+        foreach (var attribute in memberSymbol.GetAttributes())
         {
             switch (attribute.GetToolkitAttributeName())
             {
@@ -376,32 +461,43 @@ internal static class FrameworkElementDiagnosticHelper
     }
 
     private static Diagnostic CreateDiagnostic(
-        FieldProblemToReport problem,
+        MemberProblemToReport problem,
         Compilation compilation)
     {
         var location = problem.Location?.ToLocation(compilation);
 
         return problem.Problem switch
         {
-            FieldProblem.NotPrivate => DiagnosticFactory.CreateFieldNotPrivate(
-                problem.FieldName,
+            MemberProblem.NotPrivate => DiagnosticFactory.CreateFieldNotPrivate(
+                problem.MemberName,
                 problem.AttributeName,
                 location),
-            FieldProblem.NotCamelCase => DiagnosticFactory.CreateFieldNameNotCamelCase(
-                problem.FieldName,
+            MemberProblem.NotCamelCase => DiagnosticFactory.CreateFieldNameNotCamelCase(
+                problem.MemberName,
                 problem.AttributeName,
                 location),
-            FieldProblem.RoutedEventNameEndsWithEvent => DiagnosticFactory.CreateIgnoredOption(
+            MemberProblem.RoutedEventNameEndsWithEvent => DiagnosticFactory.CreateIgnoredOption(
                 $"[{NameConstants.RoutedEvent}]",
-                problem.FieldName,
+                problem.MemberName,
                 problem.ClassName,
-                $"a field whose name ends with '{NameConstants.Event}' is left out, because the generated field adds it. Rename the field to '{problem.FieldName.Substring(0, problem.FieldName.Length - NameConstants.Event.Length)}'.",
+                $"a field whose name ends with '{NameConstants.Event}' is left out, because the generated field adds it. Rename the field to '{problem.MemberName.Substring(0, problem.MemberName.Length - NameConstants.Event.Length)}'.",
                 location),
+            MemberProblem.NotARoutedEvent => DiagnosticFactory.CreateIgnoredOption(
+                $"[{NameConstants.RoutedEvent}]",
+                problem.MemberName,
+                problem.ClassName,
+                $"the field is left out, because it is not a RoutedEvent. Declare it as 'private static readonly RoutedEvent {problem.MemberName};'.",
+                location),
+            MemberProblem.PartialPropertyNotImplementable => DiagnosticFactory.CreatePartialPropertyNotImplementable(
+                problem.MemberName,
+                problem.AttributeName,
+                problem.Reason ?? string.Empty,
+                location ?? Location.None),
             _ => DiagnosticFactory.CreateIgnoredOption(
-                $"[{NameConstants.RoutedEvent}]",
-                problem.FieldName,
+                "initializer",
+                problem.MemberName,
                 problem.ClassName,
-                $"the field is left out, because it is not a RoutedEvent. Declare it as 'private static readonly RoutedEvent {problem.FieldName};'.",
+                $"the property system keeps the value of a {(problem.AttributeName == NameConstants.StyledProperty ? "styled" : "dependency")} property, so the implementation has no field for an initializer to set, and the compiler refuses it (CS8050). Remove the initializer, and set {NameConstants.DefaultValue} on [{problem.AttributeName}] instead.",
                 location),
         };
     }

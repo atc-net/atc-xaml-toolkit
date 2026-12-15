@@ -388,6 +388,32 @@ internal static class ViewModelGeneratorHelper
     }
 
     /// <summary>
+    /// Gets the framework-element property attribute on a field or property, without the Attribute suffix:
+    /// <c>DependencyProperty</c>, <c>StyledProperty</c> or <c>AttachedProperty</c>. FrameworkElementGenerator
+    /// generates such a member, so ViewModelGenerator leaves out an <c>[ObservableProperty]</c> beside it.
+    /// </summary>
+    /// <param name="memberSymbol">The field or property symbol to inspect.</param>
+    /// <returns>The attribute name, or <c>null</c> when the member carries none of them.</returns>
+    public static string? GetFrameworkElementPropertyAttributeName(
+        ISymbol memberSymbol)
+    {
+        foreach (var attribute in memberSymbol.GetAttributes())
+        {
+            switch (attribute.GetToolkitAttributeName())
+            {
+                case NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute:
+                    return NameConstants.DependencyProperty;
+                case NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute:
+                    return NameConstants.StyledProperty;
+                case NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute:
+                    return NameConstants.AttachedProperty;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// The name of the property generated from an <c>[ObservableProperty]</c> field: the explicit name when it has
     /// one, else the field's name, without its prefix and with an upper-case first letter. A name that is empty or
     /// only white space is no name. <c>ObservablePropertyInspector</c> and the diagnostics both use it.

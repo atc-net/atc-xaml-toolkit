@@ -470,22 +470,23 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(ObservablePropertyWithoutNotificationDescriptor, location, memberName, className);
 
-    private static readonly DiagnosticDescriptor ObservablePropertyNotImplementableDescriptor =
+    private static readonly DiagnosticDescriptor PartialPropertyNotImplementableDescriptor =
         new(
             id: "AtcXamlToolkit0030",
-            title: "[ObservableProperty] on a property the generator cannot implement",
-            messageFormat: "Property '{0}' is decorated with [ObservableProperty], but no implementation is generated for it: {1}",
+            title: "The attribute is on a property the generator cannot implement",
+            messageFormat: "Property '{0}' is decorated with [{1}], but no implementation is generated for it: {2}",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "On a property, [ObservableProperty] asks the generator to write the implementation of a partial property: an instance property declared 'partial', with a get and a set accessor and no bodies, that is not an indexer and does not return a reference. The generator skips any other property, which then raises no PropertyChanged.");
+            description: "On a property, [ObservableProperty], [DependencyProperty] and [StyledProperty] ask the generator to write the implementation of a partial property: an instance property declared 'partial', with no bodies, that is not an indexer and does not return a reference. [ObservableProperty] needs a get and a set accessor; a dependency or styled property needs a get accessor, and a set accessor unless nothing but the property system sets it. The generator skips any other property.");
 
-    public static Diagnostic CreateObservablePropertyNotImplementable(
+    public static Diagnostic CreatePartialPropertyNotImplementable(
         string propertyName,
+        string attributeName,
         string reason,
         Location location)
-        => Diagnostic.Create(ObservablePropertyNotImplementableDescriptor, location, propertyName, reason);
+        => Diagnostic.Create(PartialPropertyNotImplementableDescriptor, location, propertyName, attributeName, reason);
 
     private static readonly DiagnosticDescriptor ObservablePartialPropertyNeedsCSharp14Descriptor =
         new(
@@ -507,18 +508,25 @@ internal static class DiagnosticFactory
         new(
             id: "AtcXamlToolkit0032",
             title: "The attribute needs [ObservableProperty] on the same member",
-            messageFormat: "[{0}] on '{1}' has no effect: only the setter generated for an [ObservableProperty] field or partial property reads it. Add [ObservableProperty] to '{1}', or remove [{0}].",
+            messageFormat: "[{0}] on '{1}' has no effect: {2}",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "[NotifyPropertyChangedFor], [NotifyCanExecuteChangedFor] and [NotifyDataErrorInfo] add to the setter the generator writes for an [ObservableProperty] member. On a field or property without [ObservableProperty] there is no such setter, so nothing is raised, refreshed or validated.");
+            description: "[NotifyPropertyChangedFor], [NotifyCanExecuteChangedFor] and [NotifyDataErrorInfo] add to the setter the generator writes for an [ObservableProperty] member. On a field or property without [ObservableProperty] there is no such setter, so nothing is raised, refreshed or validated. On a dependency, styled or attached property, react to the change in its PropertyChangedCallback or partial hooks instead.");
 
     public static Diagnostic CreateNotifyAttributeWithoutObservableProperty(
         string attributeName,
         string memberName,
+        string? frameworkElementAttributeName,
         Location location)
-        => Diagnostic.Create(NotifyAttributeWithoutObservablePropertyDescriptor, location, attributeName, memberName);
+    {
+        var reason = frameworkElementAttributeName is null
+            ? $"only the setter generated for an [ObservableProperty] field or partial property reads it. Add [ObservableProperty] to '{memberName}', or remove [{attributeName}]."
+            : $"only the setter generated for an [ObservableProperty] field or partial property reads it, and [{frameworkElementAttributeName}] makes '{memberName}' a property the property system sets. React to the change in a PropertyChangedCallback or with GeneratePartialHooks, and remove [{attributeName}].";
+
+        return Diagnostic.Create(NotifyAttributeWithoutObservablePropertyDescriptor, location, attributeName, memberName, reason);
+    }
 
     public static Diagnostic CreateFieldNotPrivate(
         string fieldName,

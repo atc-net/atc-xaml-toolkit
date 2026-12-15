@@ -30,11 +30,11 @@ internal static class RoutedEventInspector
             duplicates);
     }
 
-    private static List<(IFieldSymbol Field, RoutedEventToGenerate Member)> GetCandidates(
+    private static List<(ISymbol Symbol, RoutedEventToGenerate Member)> GetCandidates(
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols)
     {
-        var candidates = new List<(IFieldSymbol Field, RoutedEventToGenerate Member)>();
+        var candidates = new List<(ISymbol Symbol, RoutedEventToGenerate Member)>();
 
         foreach (var memberSymbol in memberSymbols)
         {
@@ -83,7 +83,7 @@ internal static class RoutedEventInspector
                 fieldPropertyAttribute,
                 found);
 
-            candidates.AddRange(found.Select(x => (fieldSymbol, x)));
+            candidates.AddRange(found.Select(x => ((ISymbol)fieldSymbol, x)));
         }
 
         return candidates;
