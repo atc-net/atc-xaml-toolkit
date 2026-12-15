@@ -31,6 +31,13 @@ internal sealed record FrameworkElementToGenerate(
     public bool HasOwnStaticConstructor { get; init; }
 
     /// <summary>
+    /// Gets or sets the names that contain <c>PropertyChangedSubscription</c> among the members of the
+    /// class and those of its base classes it can use. On Avalonia a static field keeps the
+    /// subscription of a changed handler; it gets a name none of them has.
+    /// </summary>
+    public EquatableArray<string> TakenSubscriptionFieldNames { get; init; } = EquatableArray<string>.Empty;
+
+    /// <summary>
     /// Gets or sets the fields marked with <c>[TemplatePartField]</c>.
     /// </summary>
     public EquatableArray<TemplatePartToGenerate> TemplatePartsToGenerate { get; init; } = EquatableArray<TemplatePartToGenerate>.Empty;

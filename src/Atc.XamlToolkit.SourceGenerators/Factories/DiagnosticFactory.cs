@@ -175,7 +175,8 @@ internal static class DiagnosticFactory
         category: "Usage",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        helpLinkUri: HelpLinkUri);
+        helpLinkUri: HelpLinkUri,
+        description: "A [RelayCommand] generates a command property, such as SaveCommand. With SupportsCancellation it also generates a cancel command, SaveCancelCommand, and a method that cancels, CancelSave. When a [RelayCommand] generates a name that one before it in the class generates already, it is left out; the name is the one in the message.");
 
     public static Diagnostic CreateDuplicateRelayCommandName(
         string commandName,

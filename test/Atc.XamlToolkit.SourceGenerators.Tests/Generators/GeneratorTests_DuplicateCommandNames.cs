@@ -70,4 +70,67 @@ public sealed class GeneratorTests_DuplicateCommandNames : GeneratorTestBase
         CountOf(generated, "void CancelFetch(").Should().Be(1);
         CountOf(generated, "FetchCommand.Dispose();").Should().Be(1);
     }
+
+    [Theory]
+    [InlineData("public partial class TestViewModel : ViewModelBase")]
+    [InlineData("public partial class MyControl : global::Avalonia.Controls.UserControl")]
+    [InlineData("public class PersonDto { public string Name { get; set; } = \"\"; }\r\n\r\n[ObservableDtoViewModel(typeof(PersonDto))]\r\npublic partial class PersonViewModel : ViewModelBase")]
+    public void ACommandNamedLikeTheCancelCommandOfOneBeforeIt_IsLeftOutAndReported(
+        string classDeclaration)
+    {
+        // Arrange - Save generates SaveCommand, SaveCancelCommand and CancelSave; SaveCancel generates SaveCancelCommand
+        var inputCode = AvaloniaHead + classDeclaration +
+            """
+
+            {
+                [RelayCommand(SupportsCancellation = true)]
+                public async System.Threading.Tasks.Task Save(System.Threading.CancellationToken cancellationToken)
+                    => await System.Threading.Tasks.Task.Delay(1, cancellationToken);
+
+                [RelayCommand]
+                public void SaveCancel() { }
+            }
+            """;
+
+        // Act
+        var diagnostic = GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode)
+            .Single(x => x.Id == DuplicateCommandNameDiagnosticId);
+        var generated = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
+
+        // Assert
+        AssertCompilesWithAllGenerators(inputCode);
+
+        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().Contain("'SaveCancelCommand'");
+        diagnostic.Location.SourceSpan.Start.Should().Be(inputCode.IndexOf("RelayCommand]\r\n    public void SaveCancel", StringComparison.Ordinal));
+        generated.Should().Contain("CancelSave(").And.NotContain("RelayCommand(SaveCancel)");
+    }
+
+    [Fact]
+    public void ACancellableCommandWhoseCancelCommandIsTakenByOneBeforeIt_IsLeftOutAndReported()
+    {
+        // Arrange
+        var inputCode = AvaloniaHead +
+            """
+            public partial class TestViewModel : ViewModelBase
+            {
+                [RelayCommand]
+                public void SaveCancel() { }
+
+                [RelayCommand(SupportsCancellation = true)]
+                public async System.Threading.Tasks.Task Save(System.Threading.CancellationToken cancellationToken)
+                    => await System.Threading.Tasks.Task.Delay(1, cancellationToken);
+            }
+            """;
+
+        // Act
+        var diagnostic = GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode)
+            .Single(x => x.Id == DuplicateCommandNameDiagnosticId);
+        var generated = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
+
+        // Assert
+        AssertCompilesWithAllGenerators(inputCode);
+
+        diagnostic.Location.SourceSpan.Start.Should().Be(inputCode.IndexOf("RelayCommand(SupportsCancellation = true)]", StringComparison.Ordinal));
+        generated.Should().Contain("RelayCommand(SaveCancel)").And.NotContain("CancelSave(");
+    }
 }
