@@ -30,22 +30,25 @@ protected override void OnStartup(StartupEventArgs e)
     BindingErrorTraceListener.BindingErrorOccurred += (_, args) =>
         logger.LogWarning("Binding error: {Message}", args.Message);
 
-    // Modern apps should turn the modal MessageBox UX off and rely on the event.
-    BindingErrorTraceListener.StartTrace(
-        SourceLevels.Error,
-        TraceOptions.None,
-        showMessageBoxOnError: false);
+    BindingErrorTraceListener.StartTrace();
 }
 ```
 
-The overload without `showMessageBoxOnError` still works for backward compatibility. Both of its parameters are optional, so it can be called with no arguments:
+`StartTrace` has two optional parameters, the level (`SourceLevels.Error`) and the trace options (`TraceOptions.None`), so it can be called with no arguments. It shows no dialog: each error goes to `BindingErrorOccurred` only, as on WinUI and Avalonia.
+
+To see each error in a modal `MessageBox` while debugging, ask for it:
 
 ```csharp
-// Default — emits both the event AND a modal MessageBox per error.
-BindingErrorTraceListener.StartTrace();
+if (Debugger.IsAttached)
+{
+    BindingErrorTraceListener.StartTrace(
+        SourceLevels.Error,
+        TraceOptions.None,
+        showMessageBoxOnError: true);
+}
 ```
 
-The `ShowMessageBoxOnError` static property can also be flipped at runtime if you want to toggle the dialog UX based on a feature flag.
+The `ShowMessageBoxOnError` static property, `false` by default, can also be flipped at runtime, for example from a feature flag. Never turn it on in production: a modal dialog per binding error blocks the UI.
 
 To write binding errors to a file instead, for a UI test to read, use [`BindingErrorTrace`](https://github.com/atc-net/atc-wpf/blob/main/src/Atc.Wpf/Diagnostics/BindingErrorTrace_Readme.md) in Atc.Wpf.
 

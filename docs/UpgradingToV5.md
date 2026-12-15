@@ -91,6 +91,12 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 
 ## Behaviour changes
 
+### WPF: `BindingErrorTraceListener`
+
+| What | Before | Now |
+|------|--------|-----|
+| `BindingErrorTraceListener.StartTrace()` and `ShowMessageBoxOnError` | `ShowMessageBoxOnError` was `true`, so each binding error also opened a modal `MessageBox` | `false`: each error goes to `BindingErrorOccurred` only, as on WinUI and Avalonia. For a dialog per error while debugging, call `StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: true)` |
+
 ### WinUI and Avalonia behaviors
 
 | What | Before | Now |

@@ -2,14 +2,13 @@ namespace Atc.XamlToolkit.Diagnostics;
 
 /// <summary>
 /// Listens to WPF data-binding errors via <see cref="PresentationTraceSources.DataBindingSource"/>
-/// and forwards each error message to the <see cref="BindingErrorOccurred"/> event. Optionally
-/// surfaces each error as a modal <see cref="MessageBox"/> for ad-hoc debugging.
+/// and forwards each error message to the <see cref="BindingErrorOccurred"/> event. On request it also
+/// shows each error in a modal <see cref="MessageBox"/>, for ad-hoc debugging.
 /// </summary>
 /// <remarks>
 /// Subscribe to <see cref="BindingErrorOccurred"/> to log binding errors to a sink of your
-/// choice (logger, file, telemetry). Keep <see cref="ShowMessageBoxOnError"/> off in production —
-/// a modal dialog per binding error blocks the UI. The default is <c>true</c> for backward
-/// compatibility with earlier toolkit versions.
+/// choice (logger, file, telemetry). <see cref="ShowMessageBoxOnError"/> is off by default, as a modal
+/// dialog per binding error blocks the UI; the WinUI and Avalonia listeners have no dialog at all.
 /// To write binding errors to a file instead, for a UI test to read, use <c>BindingErrorTrace</c> in Atc.Wpf.
 /// </remarks>
 public sealed class BindingErrorTraceListener : DefaultTraceListener
@@ -36,10 +35,10 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
 
     /// <summary>
     /// Gets or sets a value indicating whether to display a modal <see cref="MessageBox"/>
-    /// for each binding error. Defaults to <c>true</c> for backward compatibility;
-    /// set to <c>false</c> in production and rely on <see cref="BindingErrorOccurred"/> instead.
+    /// for each binding error, besides raising <see cref="BindingErrorOccurred"/>. Defaults to <see langword="false"/>;
+    /// set it to <see langword="true"/> while debugging, never in production.
     /// </summary>
-    public static bool ShowMessageBoxOnError { get; set; } = true;
+    public static bool ShowMessageBoxOnError { get; set; }
 
     /// <summary>
     /// Starts the trace. The first start remembers the level of
@@ -68,7 +67,7 @@ public sealed class BindingErrorTraceListener : DefaultTraceListener
     }
 
     /// <summary>
-    /// Starts the trace with explicit MessageBox UX control.
+    /// Starts the trace, and sets <see cref="ShowMessageBoxOnError"/>.
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="options">The options.</param>

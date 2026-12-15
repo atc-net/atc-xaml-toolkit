@@ -35,7 +35,8 @@ public partial class App
 
         if (Debugger.IsAttached)
         {
-            BindingErrorTraceListener.StartTrace();
+            // A modal dialog per binding error, while debugging only
+            BindingErrorTraceListener.StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: true);
         }
     }
 

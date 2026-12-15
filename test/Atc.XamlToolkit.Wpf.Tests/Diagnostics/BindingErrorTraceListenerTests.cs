@@ -25,6 +25,18 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
     }
 
     [Fact]
+    public void ShowMessageBoxOnError_IsOffByDefault()
+    {
+        // Every test puts the value it found back, so it is still the default here
+
+        // Act
+        var showMessageBoxOnError = BindingErrorTraceListener.ShowMessageBoxOnError;
+
+        // Assert
+        Assert.False(showMessageBoxOnError);
+    }
+
+    [Fact]
     public void CloseTrace_RestoresTheLevelTheSwitchHadBeforeTheFirstStart()
     {
         // Arrange
