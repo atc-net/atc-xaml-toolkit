@@ -20,17 +20,17 @@ internal static class DuplicateMemberHelper
     /// <returns>What the fields kept generate, in the order of the members.</returns>
     public static List<T> KeepFirstOfEachName<T>(
         INamedTypeSymbol classSymbol,
-        IReadOnlyList<(IFieldSymbol Field, T Member)> candidates,
+        IReadOnlyList<(ISymbol Symbol, T Member)> candidates,
         Func<T, string> getName,
         string renameAdvice,
         ICollection<DuplicateMemberToReport> duplicates)
     {
         var indexes = Enumerable.Range(0, candidates.Count).ToList();
         var ownFirst = indexes
-            .Where(i => IsOwn(classSymbol, candidates[i].Field))
-            .Concat(indexes.Where(i => !IsOwn(classSymbol, candidates[i].Field)));
+            .Where(i => IsOwn(classSymbol, candidates[i].Symbol))
+            .Concat(indexes.Where(i => !IsOwn(classSymbol, candidates[i].Symbol)));
 
-        var winners = new Dictionary<string, IFieldSymbol>(StringComparer.Ordinal);
+        var winners = new Dictionary<string, ISymbol>(StringComparer.Ordinal);
         var kept = new HashSet<int>();
 
         foreach (var index in ownFirst)
@@ -64,15 +64,19 @@ internal static class DuplicateMemberHelper
     /// <param name="getName">Gets the name a field generates.</param>
     /// <param name="namesOfTheClass">The names of the properties the attributes on the class declare.</param>
     /// <param name="duplicates">Receives the fields that are left out.</param>
+    /// <param name="winnerText">What generates the names, for the message.</param>
+    /// <param name="renameAdvice">What to do, for the message.</param>
     /// <returns>The fields kept, in their order.</returns>
-    public static List<(IFieldSymbol Field, T Member)> LeaveOutNamesOfTheClass<T>(
+    public static List<(ISymbol Symbol, T Member)> LeaveOutNamesOfTheClass<T>(
         INamedTypeSymbol classSymbol,
-        IReadOnlyList<(IFieldSymbol Field, T Member)> candidates,
+        IReadOnlyList<(ISymbol Symbol, T Member)> candidates,
         Func<T, string> getName,
         ISet<string> namesOfTheClass,
-        ICollection<DuplicateMemberToReport> duplicates)
+        ICollection<DuplicateMemberToReport> duplicates,
+        string winnerText = "an attribute on the class",
+        string renameAdvice = "Remove the field, or the attribute.")
     {
-        var kept = new List<(IFieldSymbol Field, T Member)>();
+        var kept = new List<(ISymbol Symbol, T Member)>();
 
         foreach (var candidate in candidates)
         {
@@ -86,9 +90,9 @@ internal static class DuplicateMemberHelper
             duplicates.Add(CreateDuplicate(
                 classSymbol,
                 name,
-                candidate.Field,
-                "an attribute on the class",
-                "Remove the field, or the attribute."));
+                candidate.Symbol,
+                winnerText,
+                renameAdvice));
         }
 
         return kept;
@@ -107,15 +111,15 @@ internal static class DuplicateMemberHelper
     /// <param name="renameAdvice">How to give the field another name.</param>
     /// <param name="duplicates">Receives the fields that are left out.</param>
     /// <returns>The fields kept, in their order.</returns>
-    public static List<(IFieldSymbol Field, T Member)> LeaveOutNamesOfEarlierKinds<T>(
+    public static List<(ISymbol Symbol, T Member)> LeaveOutNamesOfEarlierKinds<T>(
         INamedTypeSymbol classSymbol,
-        IReadOnlyList<(IFieldSymbol Field, T Member)> candidates,
+        IReadOnlyList<(ISymbol Symbol, T Member)> candidates,
         Func<T, string> getName,
         Func<string, (string Name, string Owner)?> findClash,
         string renameAdvice,
         ICollection<DuplicateMemberToReport> duplicates)
     {
-        var kept = new List<(IFieldSymbol Field, T Member)>();
+        var kept = new List<(ISymbol Symbol, T Member)>();
 
         foreach (var candidate in candidates)
         {
@@ -129,7 +133,7 @@ internal static class DuplicateMemberHelper
             duplicates.Add(CreateDuplicate(
                 classSymbol,
                 clash.Name,
-                candidate.Field,
+                candidate.Symbol,
                 clash.Owner,
                 renameAdvice,
                 memberName));
@@ -140,7 +144,7 @@ internal static class DuplicateMemberHelper
 
     private static bool IsOwn(
         INamedTypeSymbol classSymbol,
-        IFieldSymbol field)
+        ISymbol field)
         => SymbolEqualityComparer.Default.Equals(field.ContainingType, classSymbol);
 
     // The name reported is the one generated twice; a template's member is left out by the name
@@ -148,7 +152,7 @@ internal static class DuplicateMemberHelper
     private static DuplicateMemberToReport CreateDuplicate(
         INamedTypeSymbol classSymbol,
         string name,
-        IFieldSymbol field,
+        ISymbol field,
         string winnerText,
         string renameAdvice,
         string? memberName = null)
@@ -170,10 +174,13 @@ internal static class DuplicateMemberHelper
 
     private static string Describe(
         INamedTypeSymbol classSymbol,
-        IFieldSymbol field)
-        => IsOwn(classSymbol, field)
-            ? $"the field '{field.Name}'"
-            : $"the field '{field.Name}' of the template '{field.ContainingType.Name}'";
+        ISymbol member)
+        => IsOwn(classSymbol, member)
+            ? $"the {DescribeKind(member)} '{member.Name}'"
+            : $"the {DescribeKind(member)} '{member.Name}' of the template '{member.ContainingType.Name}'";
+
+    private static string DescribeKind(ISymbol member)
+        => member is IPropertySymbol ? "partial property" : "field";
 
     // The [UseDependencyPropertyTemplate] attribute that names the template. When it is
     // listed twice, the second time is the one whose members are left out.

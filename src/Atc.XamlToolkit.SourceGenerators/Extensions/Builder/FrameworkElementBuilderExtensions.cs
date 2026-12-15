@@ -1154,6 +1154,10 @@ internal static class FrameworkElementBuilderExtensions
                     : $"=> element?.SetValue({p.Name}Property, value);");
             builder.DecreaseIndent();
         }
+        else if (p.PartialPropertyModifiers is { } partialPropertyModifiers)
+        {
+            GeneratePartialClrDependencyProperty(builder, p, partialPropertyModifiers, xamlPlatform);
+        }
         else
         {
             builder.AppendDocumentation(p.DocumentationComments, p.GenerateDocumentation, $"Gets or sets the {p.Name}.");
@@ -1198,6 +1202,67 @@ internal static class FrameworkElementBuilderExtensions
 
             builder.DecreaseIndent();
             builder.AppendLine("}");
+        }
+    }
+
+    // The implementation of a partial property. The declaration keeps its own documentation and attributes, so only
+    // a default summary is added, when it is asked for and the declaration has none; an implementation's comments
+    // would replace the declaration's. The modifiers and accessor modifiers are repeated as declared, as the compiler
+    // requires.
+    private static void GeneratePartialClrDependencyProperty(
+        FrameworkElementBuilder builder,
+        DependencyPropertyToGenerate p,
+        string partialPropertyModifiers,
+        XamlPlatform xamlPlatform)
+    {
+        builder.AppendDocumentation(
+            EquatableArray<string>.Empty,
+            p.GenerateDocumentation && p.DocumentationComments.IsEmpty,
+            $"Gets or sets the {p.Name}.");
+
+        if (!string.IsNullOrEmpty(p.Category))
+        {
+            builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
+        }
+
+        if (!string.IsNullOrEmpty(p.Description))
+        {
+            builder.AppendLine($"[{QualifiedNames.Description}(\"{p.Description}\")]");
+        }
+
+        if (p.NullableAnnotationsDisabled)
+        {
+            builder.AppendLine("#nullable disable");
+        }
+
+        builder.AppendLine($"{partialPropertyModifiers}partial {p.Type} {p.Name}");
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+
+        var getter = p.GetterAccessModifier.Length == 0 ? "get" : $"{p.GetterAccessModifier} get";
+
+        // For Avalonia with non-nullable reference/value types, add null-forgiving operator
+        builder.AppendLine(
+            xamlPlatform == XamlPlatform.Avalonia && !p.Type.EndsWith("?", StringComparison.Ordinal)
+                ? $"{getter} => ({p.Type})GetValue({p.Name}Property)!;"
+                : $"{getter} => ({p.Type})GetValue({p.Name}Property);");
+
+        if (!p.IsReadOnly)
+        {
+            var setter = p.SetterAccessModifier.Length == 0 ? "set" : $"{p.SetterAccessModifier} set";
+
+            builder.AppendLine(
+                IsBoxedAsBoolean(p, xamlPlatform)
+                    ? $"{setter} => SetValue({p.WritablePropertyIdentifier}, {QualifiedNames.BooleanBoxes}.Box(value));"
+                    : $"{setter} => SetValue({p.WritablePropertyIdentifier}, value);");
+        }
+
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+
+        if (p.NullableAnnotationsDisabled)
+        {
+            builder.AppendLine("#nullable enable");
         }
     }
 

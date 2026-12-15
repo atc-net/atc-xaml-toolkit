@@ -185,6 +185,25 @@ internal abstract record BaseFrameworkElementPropertyToGenerate(
     public string SetterAccessModifier { get; init; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the modifiers of the partial property the generator implements, as declared and without
+    /// <c>partial</c>, each followed by a space, such as <c>"public new "</c>; <c>null</c> for a property
+    /// generated from a field or from an attribute on the class.
+    /// </summary>
+    public string? PartialPropertyModifiers { get; init; }
+
+    /// <summary>
+    /// Gets or sets the C# modifier of the getter of a partial property as declared, e.g. <c>private</c>;
+    /// empty when it has none.
+    /// </summary>
+    public string GetterAccessModifier { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a partial property is declared where nullable annotations are
+    /// disabled, so its implementation is generated in a <c>#nullable disable</c> region.
+    /// </summary>
+    public bool NullableAnnotationsDisabled { get; init; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the type is a <c>Nullable&lt;T&gt;</c> value type,
     /// a type where a trailing '?' is only a nullability annotation, or unknown (<c>null</c>).
     /// </summary>

@@ -15,9 +15,14 @@ internal static class DependencyPropertyInspector<T>
     {
         duplicates ??= new List<DuplicateMemberToReport>();
 
-        var properties = InspectFromClass(compilation, xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates, findClash);
+        // A partial property is declared, so it has to be implemented: an attribute on the class or a field that
+        // would generate the same name is left out instead.
+        var partialProperties = InspectFromPartialProperties(compilation, xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName);
+        var partialPropertyNames = new HashSet<string>(partialProperties.Select(x => x.Member.Name), StringComparer.Ordinal);
 
-        // A field named like a property of an attribute on the class is left out.
+        var properties = InspectFromClass(compilation, xamlPlatform, classSymbol, primaryAttributeName, secondaryAttributeName, duplicates, findClash, partialPropertyNames);
+
+        // A field named like a property of an attribute on the class, or like a partial property, is left out.
         var fields = DuplicateMemberHelper.LeaveOutNamesOfTheClass(
             classSymbol,
             InspectFromFields(compilation, xamlPlatform, classSymbol, memberSymbols, primaryAttributeName, secondaryAttributeName),
@@ -25,6 +30,17 @@ internal static class DependencyPropertyInspector<T>
             new HashSet<string>(properties.Select(x => x.Name), StringComparer.Ordinal),
             duplicates);
 
+        fields = DuplicateMemberHelper.LeaveOutNamesOfTheClass(
+            classSymbol,
+            fields,
+            x => x.Name,
+            partialPropertyNames,
+            duplicates,
+            "a partial property of that name",
+            "Remove the field, or the partial property.");
+
+        // A partial property is never left out for a member of an earlier kind: FrameworkElementInspector leaves the
+        // other member out instead.
         if (findClash is not null)
         {
             fields = DuplicateMemberHelper.LeaveOutNamesOfEarlierKinds(
@@ -36,6 +52,7 @@ internal static class DependencyPropertyInspector<T>
                 duplicates);
         }
 
+        properties.AddRange(partialProperties.Select(x => x.Member));
         properties.AddRange(
             DuplicateMemberHelper.KeepFirstOfEachName(
                 classSymbol,
@@ -54,7 +71,8 @@ internal static class DependencyPropertyInspector<T>
         string primaryAttributeName,
         string secondaryAttributeName,
         ICollection<DuplicateMemberToReport> duplicates,
-        Func<string, (string Name, string Owner)?>? findClash)
+        Func<string, (string Name, string Owner)?>? findClash,
+        ISet<string> partialPropertyNames)
     {
         var properties = new List<T>();
 
@@ -75,6 +93,15 @@ internal static class DependencyPropertyInspector<T>
 
             foreach (var property in inspected)
             {
+                if (partialPropertyNames.Contains(property.Name))
+                {
+                    duplicates.Add(new DuplicateMemberToReport(
+                        property.Name,
+                        $"the attribute is left out, because the partial property '{property.Name}' is declared in the class. Remove one of them.",
+                        DiagnosticLocation.From(propertyAttribute)));
+                    continue;
+                }
+
                 if (properties.Exists(x => x.Name == property.Name))
                 {
                     duplicates.Add(new DuplicateMemberToReport(
@@ -100,7 +127,9 @@ internal static class DependencyPropertyInspector<T>
         return properties;
     }
 
-    private static List<(IFieldSymbol Field, T Member)> InspectFromFields(
+    // The partial properties the class declares. A property template carries fields only, and an attached property has
+    // accessor methods instead of a property.
+    private static List<(ISymbol Symbol, T Member)> InspectFromPartialProperties(
         Compilation compilation,
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
@@ -108,7 +137,44 @@ internal static class DependencyPropertyInspector<T>
         string primaryAttributeName,
         string secondaryAttributeName)
     {
-        var properties = new List<(IFieldSymbol Field, T Member)>();
+        var properties = new List<(ISymbol Symbol, T Member)>();
+
+        if (typeof(T) != typeof(DependencyPropertyToGenerate))
+        {
+            return properties;
+        }
+
+        foreach (var memberSymbol in memberSymbols)
+        {
+            if (FrameworkElementInspectorHelper.GetImplementedPartialProperty(memberSymbol, classSymbol, primaryAttributeName, secondaryAttributeName)
+                is not var (propertySymbol, declaration, propertyAttribute))
+            {
+                continue;
+            }
+
+            var propertyToGenerate = FrameworkElementInspectorHelper.InspectPartialPropertyAttribute(
+                compilation,
+                xamlPlatform,
+                classSymbol,
+                propertySymbol,
+                declaration,
+                propertyAttribute);
+
+            properties.Add((propertySymbol, (T)(object)propertyToGenerate));
+        }
+
+        return properties;
+    }
+
+    private static List<(ISymbol Symbol, T Member)> InspectFromFields(
+        Compilation compilation,
+        XamlPlatform xamlPlatform,
+        INamedTypeSymbol classSymbol,
+        ImmutableArray<ISymbol> memberSymbols,
+        string primaryAttributeName,
+        string secondaryAttributeName)
+    {
+        var properties = new List<(ISymbol Symbol, T Member)>();
 
         foreach (var memberSymbol in memberSymbols)
         {

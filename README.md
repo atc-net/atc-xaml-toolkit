@@ -261,8 +261,8 @@ Eliminate boilerplate with powerful code generation:
   - Selective generation with `IgnorePropertyNames` and `IgnoreMethodNames`
   - Automatic validation attribute copying with `EnableValidationOnPropertyChanged` and `EnableValidationOnInit`
   - Support for `[ComputedProperty]` with automatic dependency tracking
-- **[DependencyProperty]** (WPF & WinUI 3) - Auto-generate dependency properties
-- **[StyledProperty]** (Avalonia) - Auto-generate styled properties
+- **[DependencyProperty]** (WPF & WinUI 3) - Auto-generate dependency properties, from a private field, an attribute on the class, or as the implementation of a partial property
+- **[StyledProperty]** (Avalonia) - Auto-generate styled properties, in the same three forms
 - **[AttachedProperty]** (WPF, WinUI 3 & Avalonia) - Auto-generate attached properties
 - **[RoutedEvent]** (WPF only) - Auto-generate routed events
 - **[DefaultStyleKey]** (WPF & Avalonia) - Auto-generate the default style key override of a custom control
@@ -426,7 +426,7 @@ For more details, see the [MVVM](docs/Mvvm/Readme.md) section.
 
 ### IDE snippets
 
-Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual Studio so the boilerplate types itself — `obsprop` → `[ObservableProperty]` field, `obspartial` → `[ObservableProperty]` partial property, `relaycmd` → sync `[RelayCommand]`, `relaycmdcancel` → cancellable async command, `depprop` / `attprop` / `styledprop` for framework-element properties, plus a handful of others.
+Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual Studio so the boilerplate types itself — `obsprop` → `[ObservableProperty]` field, `obspartial` → `[ObservableProperty]` partial property, `relaycmd` → sync `[RelayCommand]`, `relaycmdcancel` → cancellable async command, `depprop` / `attprop` / `styledprop` for framework-element properties (`deppartial` / `styledpartial` for partial properties), plus a handful of others.
 
 ## 🎯 Complete Feature List
 
@@ -486,8 +486,8 @@ All commands support:
 | `[INotifyPropertyChanged]` | WPF, WinUI, Avalonia | Add `PropertyChanged` and its helpers to a class that does not derive from `ObservableObject` |
 | `[ComputedProperty]` | WPF, WinUI, Avalonia | Auto-detect dependencies for computed properties and generate automatic property change notifications |
 | `[RelayCommand]` | WPF, WinUI, Avalonia | Auto-generate command properties |
-| `[DependencyProperty]` | WPF, WinUI | Auto-generate dependency properties |
-| `[StyledProperty]` | Avalonia | Auto-generate styled properties (Avalonia's equivalent to DependencyProperty) |
+| `[DependencyProperty]` | WPF, WinUI | Auto-generate dependency properties, also as the implementation of a partial property |
+| `[StyledProperty]` | Avalonia | Auto-generate styled properties (Avalonia's equivalent to DependencyProperty), also as the implementation of a partial property |
 | `[AttachedProperty]` | WPF, WinUI, Avalonia | Auto-generate attached properties |
 | `[RoutedEvent]` | WPF only | Auto-generate routed events (WPF's EventManager pattern not available in WinUI/Avalonia) |
 | `[DefaultStyleKey]` | WPF, Avalonia | Auto-generate the default style key override of a custom control |

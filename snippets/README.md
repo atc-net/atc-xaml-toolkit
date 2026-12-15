@@ -16,10 +16,12 @@ Code snippets for the toolkit's source-generator attributes — `[ObservableProp
 | `relaycmdcancel`  | Async `[RelayCommand]` with cancellation + IsBusy     |
 | `relaycmdcanexec` | `[RelayCommand]` + matching `Can…` predicate          |
 | `depprop`         | Field-level `[DependencyProperty]` (WPF / WinUI)      |
+| `deppartial`      | `[DependencyProperty]` partial property (WPF / WinUI) |
 | `deppropclass`    | Class-level `[DependencyProperty<T>]`                 |
 | `attprop`         | Field-level `[AttachedProperty]`                      |
 | `attpropclass`    | Class-level `[AttachedProperty<T>]`                   |
 | `styledprop`      | Avalonia `[StyledProperty]` field                     |
+| `styledpartial`   | Avalonia `[StyledProperty]` partial property          |
 | `routedevt`       | WPF `[RoutedEvent]` (WPF only)                        |
 | `inotpc`          | `[INotifyPropertyChanged]` partial class              |
 | `dtoview`         | `[ObservableDtoViewModel]` partial class              |

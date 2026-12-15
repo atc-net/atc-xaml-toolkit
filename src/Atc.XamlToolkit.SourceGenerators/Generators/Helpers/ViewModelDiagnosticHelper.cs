@@ -301,9 +301,7 @@ internal static class ViewModelDiagnosticHelper
                 AttributeMetadataNames.Only(AttributeMetadataNames.ObservableProperty),
                 getDeclaration: DeclarationOf.FieldOrProperty,
                 transform: static (declaration, cancellationToken) => ToEquatableArray(
-                    declaration.Node is FieldDeclarationSyntax
-                        ? GetObservablePropertyFieldDiagnostics(declaration, cancellationToken)
-                        : GetObservablePropertyPropertyDiagnostics(declaration, cancellationToken)))
+                    GetObservablePropertyMemberDiagnostics(declaration, cancellationToken)))
             .Where(static diagnostics => !diagnostics.IsEmpty)
             .WithTrackingName("ViewModelGenerator.ObservablePropertyMemberDiagnostics");
 
@@ -880,6 +878,7 @@ internal static class ViewModelDiagnosticHelper
 
     private static List<Diagnostic>? GetObservablePropertyFieldDiagnostics(
         DeclarationContext context,
+        IFieldSymbol? fieldSymbol,
         CancellationToken cancellationToken)
     {
         var fieldDeclaration = (FieldDeclarationSyntax)context.Node;
@@ -930,7 +929,7 @@ internal static class ViewModelDiagnosticHelper
             }
         }
 
-        if (GetFieldSymbol(context, fieldDeclaration) is { } fieldSymbol &&
+        if (fieldSymbol is not null &&
             GetIgnoredOptionDiagnostics(context, fieldSymbol) is { } ignoredOptionDiagnostics)
         {
             diagnostics ??= [];
@@ -946,21 +945,17 @@ internal static class ViewModelDiagnosticHelper
     // effect, among them the ones a partial property declares itself.
     private static List<Diagnostic>? GetObservablePropertyPropertyDiagnostics(
         DeclarationContext context,
+        IPropertySymbol propertySymbol,
         CancellationToken cancellationToken)
     {
         var declaration = (BasePropertyDeclarationSyntax)context.Node;
-        if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not IPropertySymbol propertySymbol)
-        {
-            return null;
-        }
-
         var location = declaration is IndexerDeclarationSyntax indexerDeclaration
             ? indexerDeclaration.ThisKeyword.GetLocation()
             : ((PropertyDeclarationSyntax)declaration).Identifier.GetLocation();
 
         if (GetNotImplementableReason(propertySymbol) is { } reason)
         {
-            return [DiagnosticFactory.CreateObservablePropertyNotImplementable(propertySymbol.Name, reason, location)];
+            return [DiagnosticFactory.CreatePartialPropertyNotImplementable(propertySymbol.Name, NameConstants.ObservableProperty, reason, location)];
         }
 
         if (propertySymbol.GetDeclarationThatCanUseFieldKeyword() is null)
@@ -985,6 +980,61 @@ internal static class ViewModelDiagnosticHelper
         }
 
         return diagnostics;
+    }
+
+    // [ObservableProperty] on a field or property: beside a framework-element property attribute it is reported alone,
+    // else a field and a property have checks of their own. The member is bound once, here.
+    private static List<Diagnostic>? GetObservablePropertyMemberDiagnostics(
+        DeclarationContext context,
+        CancellationToken cancellationToken)
+    {
+        var memberSymbol = context.Node is FieldDeclarationSyntax fieldDeclaration
+            ? GetFieldSymbol(context, fieldDeclaration)
+            : context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken);
+
+        if (memberSymbol is not null &&
+            GetObservablePropertyBesideFrameworkElementProperty(memberSymbol, cancellationToken) is { } besideDiagnostic)
+        {
+            return [besideDiagnostic];
+        }
+
+        return memberSymbol switch
+        {
+            IPropertySymbol propertySymbol => GetObservablePropertyPropertyDiagnostics(context, propertySymbol, cancellationToken),
+            _ when context.Node is FieldDeclarationSyntax => GetObservablePropertyFieldDiagnostics(context, memberSymbol as IFieldSymbol, cancellationToken),
+            _ => null,
+        };
+    }
+
+    // [ObservableProperty] beside [DependencyProperty], [StyledProperty] or [AttachedProperty] (AtcXamlToolkit0013):
+    // FrameworkElementGenerator generates the member, and the property system notifies its changes. It is the only
+    // diagnostic of the member here; FrameworkElementDiagnosticHelper reports what that generator leaves out.
+    private static Diagnostic? GetObservablePropertyBesideFrameworkElementProperty(
+        ISymbol memberSymbol,
+        CancellationToken cancellationToken)
+    {
+        if (ViewModelGeneratorHelper.GetFrameworkElementPropertyAttributeName(memberSymbol) is not { } attributeName)
+        {
+            return null;
+        }
+
+        var observablePropertyAttribute = memberSymbol
+            .GetAttributes()
+            .FirstOrDefault(static x => x.IsAttribute(AttributeMetadataNames.ObservableProperty));
+
+        var kind = attributeName switch
+        {
+            NameConstants.StyledProperty => "a styled property",
+            NameConstants.AttachedProperty => "an attached property",
+            _ => "a dependency property",
+        };
+
+        return DiagnosticFactory.CreateIgnoredOption(
+            $"[{NameConstants.ObservableProperty}]",
+            memberSymbol.Name,
+            memberSymbol.ContainingType.Name,
+            $"[{attributeName}] makes it {kind}, which the property system notifies the changes of. Remove [{NameConstants.ObservableProperty}].",
+            observablePropertyAttribute?.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ?? memberSymbol.Locations[0]);
     }
 
     // Why the generator cannot write the implementation of a property; null for a partial property it can implement.
@@ -1173,6 +1223,7 @@ internal static class ViewModelDiagnosticHelper
                     diagnostics.Add(DiagnosticFactory.CreateNotifyAttributeWithoutObservableProperty(
                         notifyAttribute.Name,
                         memberSymbol.Name,
+                        ViewModelGeneratorHelper.GetFrameworkElementPropertyAttributeName(memberSymbol),
                         attributeSyntax.GetLocation()));
                     continue;
                 }
@@ -1721,6 +1772,7 @@ internal static class ViewModelDiagnosticHelper
                 diagnostics.Add(DiagnosticFactory.CreateNotifyAttributeWithoutObservableProperty(
                     "NotifyDataErrorInfo",
                     memberSymbol.Name,
+                    ViewModelGeneratorHelper.GetFrameworkElementPropertyAttributeName(memberSymbol),
                     attributeSyntax.GetLocation()));
                 continue;
             }

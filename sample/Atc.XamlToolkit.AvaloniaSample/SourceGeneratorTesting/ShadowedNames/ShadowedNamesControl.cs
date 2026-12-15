@@ -22,12 +22,22 @@ public sealed partial class ShadowedNamesControl : global::Avalonia.Controls.Use
     [StyledProperty(DefaultValue = "Consolas")]
     private global::Avalonia.Media.FontFamily? codeFont;
 
+    // Partial properties: the generator writes their implementations.
+    [StyledProperty(DefaultValue = "Untitled")]
+    public partial string Caption { get; set; }
+
+    [StyledProperty]
+    public partial bool IsEdited { get; private set; }
+
     [AttachedProperty]
     private static bool isHighlighted;
 
     [RelayCommand]
     private void Reset()
-        => Level = 0;
+    {
+        Level = 0;
+        IsEdited = false;
+    }
 
     private static void OnLevelChanged(
         global::Avalonia.AvaloniaObject d,

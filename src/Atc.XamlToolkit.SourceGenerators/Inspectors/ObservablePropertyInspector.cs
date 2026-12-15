@@ -30,7 +30,10 @@ internal static class ObservablePropertyInspector
                     is NameConstants.ObservablePropertyAttribute
                     or NameConstants.ObservableProperty);
 
-            if (observablePropertyAttribute is null)
+            // FrameworkElementGenerator generates a member that is also a dependency, styled or attached property;
+            // ViewModelDiagnosticHelper reports the [ObservableProperty] beside it.
+            if (observablePropertyAttribute is null ||
+                ViewModelGeneratorHelper.GetFrameworkElementPropertyAttributeName(memberSymbol) is not null)
             {
                 continue;
             }

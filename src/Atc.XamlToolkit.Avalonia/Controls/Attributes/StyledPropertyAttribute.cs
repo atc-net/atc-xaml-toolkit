@@ -1,8 +1,11 @@
 namespace Atc.XamlToolkit.Controls.Attributes;
 
 /// <summary>
-/// Marks a private field to be transformed into a public Avalonia styled property.
-/// The property name is inferred from the field name by removing common prefixes and capitalizing.
+/// Generates an Avalonia styled property. On a private field: the property identifier field and a
+/// CLR property named after the field, without a leading underscore and with its first letter in
+/// upper case. On a partial property: the property identifier field and the implementation of the
+/// property, which reads and writes the styled property; the property keeps the name, modifiers
+/// and accessor accessibility it is declared with.
 /// </summary>
 /// <example>
 /// <code>
@@ -14,14 +17,20 @@ namespace Atc.XamlToolkit.Controls.Attributes;
 /// public static readonly StyledProperty&lt;string&gt; NameProperty = ...
 /// public string Name { get; set; }
 /// </code>
+/// Or, on a partial property:
+/// <code>
+/// [StyledProperty(DefaultValue = "Hello")]
+/// public partial string Text { get; set; }
+/// </code>
 /// </example>
-[AttributeUsage(AttributeTargets.Field, Inherited = false)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = false)]
 public sealed class StyledPropertyAttribute : StyledPropertyBaseAttribute
 {
     /// <summary>
     /// Gets or sets the name of the generated property. By default it is the name of the
     /// field with its first letter in upper case. State it when the field cannot have that
     /// name, for example because the class has locals or parameters of the same name.
+    /// It has no effect on a partial property, which has the name it is declared with.
     /// </summary>
     public string? PropertyName { get; set; }
 

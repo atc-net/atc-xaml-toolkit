@@ -551,6 +551,69 @@ public abstract class GeneratorTestBase
     }
 
     /// <summary>
+    /// Runs one generator in the compilation of the platform the input selects (see <see cref="CreateCompilation"/>)
+    /// and returns every warning and error of the result, the generator's own included, followed by the generated
+    /// sources when there is one. The WPF and WinUI types are not referenced, so such an input declares the ones the
+    /// generated code uses.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The warnings and errors, empty when there is none.</returns>
+    internal static IReadOnlyList<string> GetEveryWarning<T>(
+        params string[] inputCodes)
+        where T : IIncrementalGenerator, new()
+        => GetEveryWarning<T>(CreateCompilation(inputCodes));
+
+    /// <summary>
+    /// Like <see cref="GetEveryWarning{T}(string[])"/>, with every file of the compilation, the generated ones
+    /// included, parsed as the C# version given.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="languageVersion">The C# version.</param>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The warnings and errors, empty when there is none.</returns>
+    internal static IReadOnlyList<string> GetEveryWarningWithLanguageVersion<T>(
+        LanguageVersion languageVersion,
+        params string[] inputCodes)
+        where T : IIncrementalGenerator, new()
+    {
+        var compilation = CreateCompilation(inputCodes);
+        var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(languageVersion);
+        var syntaxTrees = compilation.SyntaxTrees
+            .Select(x => x.WithRootAndOptions(x.GetRoot(), parseOptions))
+            .ToList();
+
+        return GetEveryWarning<T>(compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(syntaxTrees));
+    }
+
+    private static IReadOnlyList<string> GetEveryWarning<T>(
+        Compilation inputCompilation)
+        where T : IIncrementalGenerator, new()
+    {
+        // The generated files are parsed as the input is, as in a project: a compilation has one language version.
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [new T().AsSourceGenerator()],
+            parseOptions: inputCompilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions);
+        driver = driver.RunGeneratorsAndUpdateCompilation(inputCompilation, out var outputCompilation, out var diagnostics);
+
+        var problems = diagnostics
+            .Concat(outputCompilation.GetDiagnostics())
+            .Where(x => x.Severity >= DiagnosticSeverity.Warning)
+            .Select(x => $"{x.Severity} {x.Id} {x.GetMessage(System.Globalization.CultureInfo.InvariantCulture)} @ {x.Location.GetLineSpan()}")
+            .ToList();
+
+        if (problems.Count > 0)
+        {
+            problems.AddRange(
+                driver.GetRunResult().Results
+                    .SelectMany(x => x.GeneratedSources)
+                    .Select(x => $"{Environment.NewLine}----- {x.HintName}{Environment.NewLine}{x.SourceText}"));
+        }
+
+        return problems;
+    }
+
+    /// <summary>
     /// Runs all three generators for a library that references the core package only, as
     /// <see cref="CompileWithAllGeneratorsForCoreOnlyConsumer"/>, and returns the generated source texts.
     /// </summary>

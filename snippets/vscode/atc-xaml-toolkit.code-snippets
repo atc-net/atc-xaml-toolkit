@@ -115,6 +115,15 @@
       "private ${1:string} ${2:title}${3: = ${4:string.Empty}};"
     ]
   },
+  "DependencyProperty (partial property)": {
+    "scope": "csharp",
+    "prefix": "deppartial",
+    "description": "Atc.XamlToolkit: DependencyProperty implementation of a partial property (WPF / WinUI).",
+    "body": [
+      "[DependencyProperty]",
+      "public partial ${1:string} ${2:Title} { get; ${3:set;} }"
+    ]
+  },
   "DependencyProperty (class)": {
     "scope": "csharp",
     "prefix": "deppropclass",
@@ -147,6 +156,15 @@
     "body": [
       "[StyledProperty]",
       "private ${1:string} ${2:title}${3: = ${4:string.Empty}};"
+    ]
+  },
+  "StyledProperty (Avalonia, partial property)": {
+    "scope": "csharp",
+    "prefix": "styledpartial",
+    "description": "Atc.XamlToolkit: Avalonia StyledProperty implementation of a partial property.",
+    "body": [
+      "[StyledProperty]",
+      "public partial ${1:string} ${2:Title} { get; ${3:set;} }"
     ]
   },
   "RoutedEvent (WPF)": {

@@ -42,12 +42,22 @@ public sealed partial class ShadowedNamesControl : global::Microsoft.UI.Xaml.Con
     [DependencyProperty]
     private global::Windows.UI.Text.FontStretch stretch;
 
+    // Partial properties: the generator writes their implementations.
+    [DependencyProperty(DefaultValue = "Untitled")]
+    public partial string Caption { get; set; }
+
+    [DependencyProperty]
+    public partial bool IsEdited { get; private set; }
+
     [AttachedProperty]
     private static bool isHighlighted;
 
     [RelayCommand]
     private void Reset()
-        => Level = 0;
+    {
+        Level = 0;
+        IsEdited = false;
+    }
 
     private static void OnLevelChanged(
         global::Microsoft.UI.Xaml.DependencyObject d,
