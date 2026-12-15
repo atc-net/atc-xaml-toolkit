@@ -33,6 +33,8 @@ public partial class TestViewModel : ViewModelBase
 
 - `ObservablePropertyAttribute` automatically generates the `Name` and `Greeting` properties, including `INotifyPropertyChanged` support.
 - `RelayCommand` generates a `SayHelloCommand` from the `SayHello` method, which can be bound to a button in the UI.
+- The properties can also be declared as C# 14 partial properties, `[ObservableProperty] public partial string Name { get; set; } = string.Empty;`, and the generator writes their implementation (see [Partial properties](#-partial-properties)).
+- Set the property (`Greeting = ...`), not the field: writing the field skips the change notification, and is reported as `AtcXamlToolkit0033`.
 
 ### 🖥️ XAML Binding Example
 
@@ -142,6 +144,8 @@ public partial string Name
 }
 ```
 
+> 📝 `NameChangedArgs` is a `PropertyChangedEventArgs` the generated code keeps in a `private static readonly` field of the class, one per name it raises, so a raise looks nothing up. The other examples on this page show the raise as `RaisePropertyChanged(nameof(Name))` to keep them readable. A class that declares its own `RaisePropertyChanged(string)`, or has a base class that does, keeps the by-name call. See [Raising `PropertyChanged`](../Mvvm/Readme.md#-raising-propertychanged).
+
 The declaration says what a field needs options for:
 
 | With a field | With a partial property |
@@ -242,7 +246,7 @@ public partial class PersonViewModel
 }
 ```
 
-> 📝 The examples show the raise as `RaisePropertyChanged(nameof(...))` to keep them readable. The generated code raises with a `PropertyChangedEventArgs` per name that it keeps in a `private static readonly` field of the class (`OnPropertyChanged(FullNameChangedArgs)`), so a raise looks nothing up. A class that declares its own `RaisePropertyChanged(string)`, or has a base class that does, keeps the by-name call. See [Raising `PropertyChanged`](../Mvvm/Readme.md#-raising-propertychanged).
+> 📝 As on the rest of this page, the raise is shown as `RaisePropertyChanged(nameof(...))`; the generated code raises with a cached `PropertyChangedEventArgs` (`OnPropertyChanged(FullNameChangedArgs)`), see [Partial properties](#-partial-properties).
 
 **Benefits of ComputedProperty:**
 
@@ -429,9 +433,21 @@ var vm = new CustomerViewModel();
 
 `IsRequired` composes freely with the other `[ObservableProperty]` options (callbacks, partial hooks, broadcasting, etc.) — they sit in different parts of the generated output.
 
+A partial property is declared `required` instead (`public required partial string FirstName { get; set; }`); `IsRequired` on a partial property has no effect and is reported as `AtcXamlToolkit0013`.
+
 ### 🔒 Non-public setters
 
-By default the generated property has a public setter. Use `SetterAccessModifier` for a property that others may read but only the class, or the assembly, may change:
+By default the generated property has a public setter. For a property that others may read but only the class, or the assembly, may change, give the setter another accessibility. A partial property declares it (see [Partial properties](#-partial-properties)):
+
+```csharp
+public partial class DeviceInfo : ObservableObject
+{
+    [ObservableProperty]
+    public partial string Name { get; internal set; } = string.Empty;
+}
+```
+
+On a field, set `SetterAccessModifier`:
 
 ```csharp
 public partial class DeviceInfo : ObservableObject
@@ -441,7 +457,7 @@ public partial class DeviceInfo : ObservableObject
 }
 ```
 
-Generated:
+Generated for the field:
 
 ```csharp
 public string Name
@@ -460,7 +476,9 @@ public string Name
 }
 ```
 
-`PropertyAccessModifier` (namespace `Atc.XamlToolkit`) has the values `Public` (default), `Internal`, `Protected`, `ProtectedInternal`, `PrivateProtected` and `Private`. Change notification works the same whoever calls the setter. The option also applies to `[ObservableProperty]` fields in an `[ObservableDtoViewModel]` class.
+The partial property gets the same setter, with `field` for `name`.
+
+`PropertyAccessModifier` (namespace `Atc.XamlToolkit`) has the values `Public` (default), `Internal`, `Protected`, `ProtectedInternal`, `PrivateProtected` and `Private`. Change notification works the same whoever calls the setter. The option also applies to `[ObservableProperty]` fields in an `[ObservableDtoViewModel]` class. On a partial property it has no effect, as the declaration gives the accessibility, and is reported as `AtcXamlToolkit0013`.
 
 ### 🪝 Partial-method hooks
 
@@ -512,7 +530,7 @@ The setter fires partial-method calls **first**, then the string-named callbacks
 
 ### 📝 XML Documentation Comments Support
 
-The source generator automatically preserves XML documentation comments (like `<summary>` and `<remarks>`) from your backing fields and copies them to the generated properties. This ensures your generated code maintains the same documentation as your source code.
+The source generator automatically preserves XML documentation comments (like `<summary>` and `<remarks>`) from your backing fields and copies them to the generated properties. This ensures your generated code maintains the same documentation as your source code. A partial property needs nothing copied: its doc comments are on its declaration, which the compiler joins with the generated implementation.
 
 **Example with documentation comments:**
 
@@ -582,7 +600,7 @@ public partial class PersonViewModel
 
 ### 📚 XML documentation generation
 
-When the backing field already carries XML doc comments, those are propagated to the generated property automatically (see the section above). For fields **without** any docs, you can opt into a default summary by setting `GenerateDocumentation = true`:
+When the backing field already carries XML doc comments, those are propagated to the generated property automatically (see the section above). For a field or partial property **without** any docs, you can opt into a default summary by setting `GenerateDocumentation = true`:
 
 ```csharp
 [ObservableProperty(GenerateDocumentation = true)]
@@ -604,9 +622,9 @@ public string FirstName
 
 **Notes:**
 
-- Off by default to preserve byte-identical generated output for existing consumers — turning it on globally would break the toolkit's own snapshot tests, so the per-attribute opt-in is the supported escape hatch today.
-- When the field has its own XML doc comments, those win — `GenerateDocumentation` is a *fallback*, not a replacement.
-- The default summary uses the **property** name (`PropertyName` argument or PascalCase-of-field), not the backing field name.
+- Off by default: turn it on per attribute, or for the whole assembly (below).
+- When the field or partial property has its own XML doc comments, those win — `GenerateDocumentation` is a *fallback*, not a replacement.
+- The default summary uses the **property** name (the partial property's name, or for a field the `PropertyName` argument or PascalCase-of-field), not the backing field name.
 
 **Project-level default.** To flip the default for an entire assembly, add `[assembly: GenerateDocumentationDefault]` (anywhere in the project — `AssemblyInfo.cs` is conventional but not required):
 
