@@ -12,6 +12,10 @@ public static class DispatcherQueueExtensions
     /// <param name="dispatcherQueue">The dispatcher queue to use for invoking the action.</param>
     /// <param name="action">The action to be executed.</param>
     /// <param name="priority">The priority at which the action is invoked, if required. The default is <see cref="DispatcherQueuePriority.Normal"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when the action ran, or was queued to run on the dispatcher queue thread;
+    /// <see langword="false"/> when the queue no longer accepts work (it is shutting down), so the action will never run.
+    /// </returns>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="dispatcherQueue"/> or <paramref name="action"/> is null.</exception>
     /// <remarks>
     /// <b>Semantic difference vs WPF/Avalonia:</b> WinUI 3's <see cref="DispatcherQueue"/> has no synchronous-wait
@@ -20,12 +24,13 @@ public static class DispatcherQueueExtensions
     /// without waiting for the action to run. WPF's and Avalonia's <c>InvokeIfRequired</c> block until the action
     /// completes. If you need WinUI to wait, use <see cref="InvokeAsyncIfRequired"/> and <c>await</c> the result.
     /// <para>
-    /// If the dispatcher queue no longer accepts work (it is shutting down), the action is dropped
-    /// silently. <see cref="InvokeAsyncIfRequired"/> and <see cref="BeginInvokeIfRequired"/> report
-    /// that case by returning a canceled task.
+    /// If the dispatcher queue no longer accepts work (it is shutting down), the action is not run and
+    /// <see langword="false"/> is returned, as <see cref="DispatcherQueue.TryEnqueue(DispatcherQueuePriority, DispatcherQueueHandler)"/>
+    /// does. <see cref="InvokeAsyncIfRequired"/> and <see cref="BeginInvokeIfRequired"/> report that case by
+    /// returning a canceled task.
     /// </para>
     /// </remarks>
-    public static void InvokeIfRequired(
+    public static bool InvokeIfRequired(
         this DispatcherQueue dispatcherQueue,
         Action action,
         DispatcherQueuePriority priority = DispatcherQueuePriority.Normal)
@@ -36,11 +41,10 @@ public static class DispatcherQueueExtensions
         if (dispatcherQueue.HasThreadAccess)
         {
             action();
+            return true;
         }
-        else
-        {
-            dispatcherQueue.TryEnqueue(priority, () => action());
-        }
+
+        return dispatcherQueue.TryEnqueue(priority, () => action());
     }
 
     /// <summary>

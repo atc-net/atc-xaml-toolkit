@@ -6,7 +6,7 @@ public sealed class DispatcherQueueExtensionsTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     [Fact]
-    public void InvokeIfRequired_OnTheUiThread_RunsBeforeReturning()
+    public void InvokeIfRequired_OnTheUiThread_RunsBeforeReturningAndReturnsTrue()
     {
         // Arrange
         using var ui = new DispatcherQueueThread();
@@ -15,16 +15,17 @@ public sealed class DispatcherQueueExtensionsTests
         var ranBeforeReturning = ui.Run(() =>
         {
             var ran = false;
-            ui.Queue.InvokeIfRequired(() => { ran = true; });
-            return ran;
+            var result = ui.Queue.InvokeIfRequired(() => { ran = true; });
+            return (ran, result);
         });
 
         // Assert
-        Assert.True(ranBeforeReturning);
+        Assert.True(ranBeforeReturning.ran);
+        Assert.True(ranBeforeReturning.result);
     }
 
     [Fact(Timeout = TestTimeout)]
-    public async Task InvokeIfRequired_FromAnotherThread_ReturnsWithoutWaitingAndRunsOnTheUiThread()
+    public async Task InvokeIfRequired_FromAnotherThread_ReturnsTrueWithoutWaitingAndRunsOnTheUiThread()
     {
         // Arrange
         using var ui = new DispatcherQueueThread();
@@ -32,18 +33,19 @@ public sealed class DispatcherQueueExtensionsTests
         var ranOn = new TaskCompletionSource<Thread>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Act
-        ui.Queue.InvokeIfRequired(() => ranOn.SetResult(Thread.CurrentThread));
+        var queued = ui.Queue.InvokeIfRequired(() => ranOn.SetResult(Thread.CurrentThread));
         var ranBeforeReturning = ranOn.Task.IsCompleted;
         gate.Set();
         var thread = await ranOn.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.True(queued);
         Assert.False(ranBeforeReturning);
         Assert.Same(ui.Thread, thread);
     }
 
     [Fact(Timeout = TestTimeout)]
-    public async Task InvokeIfRequired_AfterTheQueueShutDown_DropsTheActionWithoutThrowing()
+    public async Task InvokeIfRequired_AfterTheQueueShutDown_ReturnsFalseAndDoesNotRunTheAction()
     {
         // Arrange
         using var ui = new DispatcherQueueThread();
@@ -51,15 +53,16 @@ public sealed class DispatcherQueueExtensionsTests
         var ran = false;
 
         // Act
-        await Task.Run(
+        var queued = await Task.Run(
             () =>
             {
                 Assert.False(ui.Queue.HasThreadAccess);
-                ui.Queue.InvokeIfRequired(() => { ran = true; });
+                return ui.Queue.InvokeIfRequired(() => { ran = true; });
             },
             TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.False(queued);
         Assert.False(ran);
     }
 

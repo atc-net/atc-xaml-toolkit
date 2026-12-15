@@ -44,6 +44,19 @@ if (wfCanExecute is not null) { ... }
 if (HasCanExecute) { ... }
 ```
 
+### WinUI: `InvokeIfRequired` returns `bool`
+
+From another thread, the WinUI `DispatcherQueue.InvokeIfRequired` queues the action and returns at once. When the queue no longer accepts work (it is shutting down), it dropped the action without a word. It now returns `false` in that case, and `true` when the action ran or was queued, as `DispatcherQueue.TryEnqueue` does.
+
+Code that calls it as a statement compiles unchanged, but has to be compiled again: the method returned `void` before. To notice a dropped action:
+
+```csharp
+if (!dispatcherQueue.InvokeIfRequired(() => Status = "Done"))
+{
+    // The window is closing; the action will not run.
+}
+```
+
 ### XAML styler: files go through `XamlFileFormatter`
 
 `XamlStylerService.StyleFile` is removed. It formatted once, without checking that no content was lost. `XamlFileFormatter.FormatFile` does both, keeps the file's line endings and byte order mark unless `.editorconfig` sets them, and reports problems as a result instead of throwing:
