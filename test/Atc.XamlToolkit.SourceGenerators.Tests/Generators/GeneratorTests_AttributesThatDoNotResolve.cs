@@ -1,16 +1,17 @@
 namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 
 /// <summary>
-/// An attribute that does not resolve, as in the IDE while a using directive is missing, generates the same code
-/// as when it resolves. The inputs write each attribute with a placeholder: the attribute name alone (resolves),
-/// or behind a namespace that does not exist (does not resolve; the generators match attributes by simple name).
+/// An attribute that does not resolve, as in the IDE while a using directive is missing, generates nothing and reports
+/// nothing: the generators find a class by the full name of the attribute (<c>ForAttributeWithMetadataName</c>). The
+/// inputs write each attribute with a placeholder: the attribute name alone (resolves, and generates code), or behind
+/// a namespace that does not exist (does not resolve).
 /// </summary>
 public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBase
 {
     private const string Placeholder = "@";
 
     [Fact]
-    public void ViewModel_GeneratesTheSameCodeAsWithResolvedAttributes()
+    public void ViewModel_GeneratesNothing()
     {
         const string inputCode =
             """
@@ -62,11 +63,11 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<ViewModelGenerator>(inputCode);
+        AssertGeneratesNothing<ViewModelGenerator>(inputCode);
     }
 
     [Fact]
-    public void DependencyProperty_Wpf_GeneratesTheSameCodeAsWithResolvedAttributes()
+    public void DependencyProperty_Wpf_GeneratesNothing()
     {
         const string inputCode =
             """
@@ -105,11 +106,11 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+        AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
     }
 
     [Fact]
-    public void AttachedProperty_Wpf_GeneratesTheSameCodeAsWithResolvedAttributes()
+    public void AttachedProperty_Wpf_GeneratesNothing()
     {
         const string inputCode =
             """
@@ -122,13 +123,13 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+        AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
     }
 
     // A type in an attribute that does not resolve is copied as written, so the handler type is written with
     // the name the generated code gives it.
     [Fact]
-    public void RoutedEvent_Wpf_GeneratesTheSameCodeAsWithResolvedAttributes()
+    public void RoutedEvent_Wpf_GeneratesNothing()
     {
         const string inputCode =
             """
@@ -153,11 +154,11 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+        AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
     }
 
     [Fact]
-    public void StyledProperty_Avalonia_GeneratesTheSameCodeAsWithResolvedAttributes()
+    public void StyledProperty_Avalonia_GeneratesNothing()
     {
         const string inputCode =
             """
@@ -187,11 +188,11 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
+        AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
     }
 
     [Fact]
-    public void StyledAndAttachedProperty_AvaloniaRegistrationOptions_GenerateTheSameCodeAsWithResolvedAttributes()
+    public void StyledAndAttachedProperty_AvaloniaRegistrationOptions_GenerateNothing()
     {
         const string inputCode =
             """
@@ -233,19 +234,11 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<FrameworkElementGenerator>(inputCode);
-
-        var (code, _) = Generate<FrameworkElementGenerator>(inputCode.Replace(Placeholder, "Missing.", StringComparison.Ordinal));
-        Assert.Contains("inherits: true,", code, StringComparison.Ordinal);
-        Assert.Contains("defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay,", code, StringComparison.Ordinal);
-        Assert.Contains("enableDataValidation: true);", code, StringComparison.Ordinal);
-        Assert.Contains("defaultBindingMode: global::Avalonia.Data.BindingMode.OneWayToSource);", code, StringComparison.Ordinal);
-        Assert.Contains("Host host)", code, StringComparison.Ordinal);
-        Assert.Contains("ThrowIfNull(host)", code, StringComparison.Ordinal);
+        AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
     }
 
     [Fact]
-    public void ObservableDtoViewModel_GeneratesTheSameCodeAsWithResolvedAttributes()
+    public void ObservableDtoViewModel_GeneratesNothing()
     {
         const string inputCode =
             """
@@ -270,11 +263,11 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<ObservableDtoViewModelGenerator>(inputCode);
+        AssertGeneratesNothing<ObservableDtoViewModelGenerator>(inputCode);
     }
 
     [Fact]
-    public void ObservableDtoViewModel_UseIsDirtyWithoutViewModelBase_ReportsTheSameDiagnostic()
+    public void ObservableDtoViewModel_UseIsDirtyWithoutViewModelBase_ReportsNothing()
     {
         const string inputCode =
             """
@@ -291,21 +284,81 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
             }
             """;
 
-        AssertSameCodeAsWithResolvedAttributes<ObservableDtoViewModelGenerator>(inputCode, "AtcXamlToolkit0013");
+        AssertGeneratesNothing<ObservableDtoViewModelGenerator>(inputCode);
     }
 
-    private static void AssertSameCodeAsWithResolvedAttributes<TGenerator>(
-        string inputCode,
-        params string[] expectedDiagnosticIds)
+    // The class is found by the attribute that resolves; the one beside it that does not resolve
+    // generates nothing there either.
+    [Fact]
+    public void ViewModel_AttributeThatDoesNotResolve_BesideOneThatDoes_GeneratesNothing()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            public partial class PersonViewModel : ViewModelBase
+            {
+                [ObservableProperty]
+                private string name = string.Empty;
+
+                [Missing.ObservableProperty]
+                private int age;
+
+                [Missing.RelayCommand]
+                private void Save()
+                {
+                }
+            }
+            """;
+
+        var (code, diagnosticIds) = Generate<ViewModelGenerator>(inputCode);
+
+        code.Should().Contain("public string Name");
+        code.Should().NotContain(" Age");
+        code.Should().NotContain("SaveCommand");
+        diagnosticIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void StyledProperty_AttributeThatDoesNotResolve_BesideOneThatDoes_GeneratesNothing()
+    {
+        const string inputCode =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaProperty { }
+
+                public class AvaloniaObject { }
+            }
+
+            namespace TestNamespace
+            {
+                public partial class MyControl : Avalonia.AvaloniaObject
+                {
+                    [StyledProperty]
+                    private int count;
+
+                    [Missing.StyledProperty]
+                    private int size;
+                }
+            }
+            """;
+
+        var (code, _) = Generate<FrameworkElementGenerator>(inputCode);
+
+        code.Should().Contain("CountProperty");
+        code.Should().NotContain("SizeProperty");
+    }
+
+    private static void AssertGeneratesNothing<TGenerator>(string inputCode)
         where TGenerator : IIncrementalGenerator, new()
     {
         var resolved = Generate<TGenerator>(inputCode.Replace(Placeholder, string.Empty, StringComparison.Ordinal));
         var unresolved = Generate<TGenerator>(inputCode.Replace(Placeholder, "Missing.", StringComparison.Ordinal));
 
         Assert.NotEmpty(resolved.Code);
-        Assert.Equal(expectedDiagnosticIds, resolved.DiagnosticIds);
-        Assert.Equal(resolved.Code, unresolved.Code);
-        Assert.Equal(resolved.DiagnosticIds, unresolved.DiagnosticIds);
+        Assert.Empty(unresolved.Code);
+        Assert.Empty(unresolved.DiagnosticIds);
     }
 
     private static (string Code, IReadOnlyList<string> DiagnosticIds) Generate<TGenerator>(

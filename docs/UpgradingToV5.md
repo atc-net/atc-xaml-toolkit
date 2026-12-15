@@ -103,6 +103,8 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | What | Before | Now |
 |------|--------|-----|
 | `[RelayCommand]` in a library that references `Atc.XamlToolkit` and no platform package | Generated no command, and reported `AtcXamlToolkit0026` | Generates `PortableRelayCommand`, `PortableRelayCommand<T>`, `PortableRelayCommandAsync` or `PortableRelayCommandAsync<T>`. `AtcXamlToolkit0026` is reported only when neither kind of command type exists |
+| An attribute that does not resolve (a missing `using`, a namespace that does not exist) | Was found by its name, and generated the same code as the attribute that resolves | Generates nothing and reports nothing, also next to an attribute that resolves; the compiler's CS0246 says what is wrong. `[RoutedEvent]` on WinUI and Avalonia is still reported as `AtcXamlToolkit0010` |
+| An attribute used through a `global using` alias declared in another file | Was not found: the class got no generated code and no warning | Is found, as an alias of the same file is |
 
 ### Value converters
 

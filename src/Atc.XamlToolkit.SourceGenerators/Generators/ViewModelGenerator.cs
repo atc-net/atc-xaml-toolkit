@@ -21,9 +21,11 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         ////        }
         ////#endif
 
+        // A class is found by its [ObservableProperty], [RelayCommand] or [NotifyOnCultureChange]; a class without
+        // one, such as the code-behind of a view, never reaches the transform.
         var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
-            predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
-            transform: static (context, cancellationToken) => ViewModelGeneratorHelper.GetSemanticTarget(context, cancellationToken),
+            AttributeMetadataNames.ViewModel,
+            transform: static (classSymbol, compilation, cancellationToken) => ViewModelGeneratorHelper.GetSemanticTarget(classSymbol, compilation, cancellationToken),
             targetTrackingName: "ViewModelGenerator.SemanticTarget",
             deduplicatedTrackingName: "ViewModelGenerator.Deduplicated",
             getHintName: static vm => vm.HintNameOrDefault,
@@ -44,8 +46,8 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         // as its own INPC source without inheriting from ObservableObject. Compatible with
         // [ObservableProperty] on the same class.
         var inpcTargets = context.SyntaxProvider.CreateOnePerClass(
-            predicate: static (syntaxNode, _) => ViewModelGeneratorHelper.IsINotifyPropertyChangedTarget(syntaxNode),
-            transform: static (context, cancellationToken) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(context, cancellationToken),
+            AttributeMetadataNames.INotifyPropertyChangedClass,
+            transform: static (classSymbol, _, cancellationToken) => ViewModelGeneratorHelper.GetINotifyPropertyChangedTarget(classSymbol, cancellationToken),
             targetTrackingName: "ViewModelGenerator.INotifyPropertyChangedTarget",
             deduplicatedTrackingName: "ViewModelGenerator.INotifyPropertyChangedDeduplicated",
             getHintName: static target => target.HintNameOrDefault,

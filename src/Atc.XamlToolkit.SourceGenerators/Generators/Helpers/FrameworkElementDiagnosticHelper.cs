@@ -14,10 +14,11 @@ internal static class FrameworkElementDiagnosticHelper
     public static void RegisterFieldDiagnostics(
         IncrementalGeneratorInitializationContext context)
     {
-        var fieldProblems = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => IsFieldCandidate(syntaxNode),
-                transform: static (ctx, cancellationToken) => GetFieldProblems(ctx, cancellationToken))
+        var fieldProblems = context
+            .ForDeclarationsWithAttributes(
+                AttributeMetadataNames.FrameworkElementField,
+                getDeclaration: DeclarationOf.Field,
+                transform: static (declaration, cancellationToken) => GetFieldProblems(declaration, cancellationToken))
             .Where(static problems => problems.Count > 0)
             .WithTrackingName("FrameworkElementGenerator.FieldProblems")
             .Combine(context.CompilationProvider);
@@ -51,10 +52,11 @@ internal static class FrameworkElementDiagnosticHelper
     public static void RegisterDefaultValueDiagnostics(
         IncrementalGeneratorInitializationContext context)
     {
-        var defaultValueProblems = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => IsDefaultValueCandidate(syntaxNode),
-                transform: static (ctx, cancellationToken) => GetDefaultValueProblem(ctx, cancellationToken))
+        var defaultValueProblems = context
+            .ForApplicationsOfAttributes(
+                AttributeMetadataNames.FrameworkElementProperty,
+                isWanted: static attribute => GetDefaultValueArgument(attribute) is not null,
+                transform: static (application, cancellationToken) => GetDefaultValueProblem(application, cancellationToken))
             .Where(static problem => problem is not null)
             .WithTrackingName("FrameworkElementGenerator.DefaultValueProblems")
             .Combine(context.CompilationProvider);
@@ -84,10 +86,11 @@ internal static class FrameworkElementDiagnosticHelper
     public static void RegisterPropertyTemplateDiagnostics(
         IncrementalGeneratorInitializationContext context)
     {
-        var templateProblems = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) => IsPropertyTemplateCandidate(syntaxNode),
-                transform: static (ctx, cancellationToken) => GetPropertyTemplateProblems(ctx, cancellationToken))
+        var templateProblems = context
+            .ForDeclarationsWithAttributes(
+                AttributeMetadataNames.Only(AttributeMetadataNames.DependencyPropertyTemplate),
+                getDeclaration: DeclarationOf.Class,
+                transform: static (declaration, cancellationToken) => GetPropertyTemplateProblems(declaration, cancellationToken))
             .Where(static problems => problems.Count > 0)
             .WithTrackingName("FrameworkElementGenerator.PropertyTemplateProblems")
             .Combine(context.CompilationProvider);
@@ -110,18 +113,8 @@ internal static class FrameworkElementDiagnosticHelper
             });
     }
 
-    // The declaration that carries [DependencyPropertyTemplate], so a template declared in
-    // parts is looked at once.
-    private static bool IsPropertyTemplateCandidate(SyntaxNode syntaxNode)
-        => syntaxNode is ClassDeclarationSyntax { AttributeLists.Count: > 0 } classDeclaration &&
-           classDeclaration.AttributeLists
-               .SelectMany(x => x.Attributes)
-               .Any(x => x.GetSimpleAttributeName()
-                   is NameConstants.DependencyPropertyTemplate
-                   or NameConstants.DependencyPropertyTemplateAttribute);
-
     private static EquatableArray<TemplateProblemToReport> GetPropertyTemplateProblems(
-        GeneratorSyntaxContext context,
+        DeclarationContext context,
         CancellationToken cancellationToken)
     {
         var classDeclaration = (ClassDeclarationSyntax)context.Node;
@@ -225,20 +218,6 @@ internal static class FrameworkElementDiagnosticHelper
             ? attributeClassName.Substring(0, attributeClassName.Length - NameConstants.Attribute.Length)
             : attributeClassName;
 
-    private static bool IsDefaultValueCandidate(SyntaxNode syntaxNode)
-    {
-        if (syntaxNode is not AttributeSyntax { ArgumentList.Arguments.Count: > 0 } attribute ||
-            attribute.GetSimpleAttributeName()
-                is not (NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute
-                or NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute
-                or NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute))
-        {
-            return false;
-        }
-
-        return GetDefaultValueArgument(attribute) is not null;
-    }
-
     private static AttributeArgumentSyntax? GetDefaultValueArgument(
         AttributeSyntax attribute)
         => attribute.ArgumentList?.Arguments.FirstOrDefault(
@@ -247,7 +226,7 @@ internal static class FrameworkElementDiagnosticHelper
     // Only a constant name can be missing: a number or any other text is the generator's
     // business elsewhere.
     private static DefaultValueProblemToReport? GetDefaultValueProblem(
-        GeneratorSyntaxContext context,
+        DeclarationContext context,
         CancellationToken cancellationToken)
     {
         var attribute = (AttributeSyntax)context.Node;
@@ -326,34 +305,9 @@ internal static class FrameworkElementDiagnosticHelper
         };
     }
 
-    private static bool IsFieldCandidate(SyntaxNode syntaxNode)
-    {
-        if (syntaxNode is not FieldDeclarationSyntax { AttributeLists.Count: > 0 } fieldDeclaration)
-        {
-            return false;
-        }
-
-        foreach (var attributeList in fieldDeclaration.AttributeLists)
-        {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                if (attribute.GetSimpleAttributeName()
-                    is NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute
-                    or NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute
-                    or NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute
-                    or NameConstants.RoutedEvent or NameConstants.RoutedEventAttribute)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     // The rules are the ones the inspectors skip a field by.
     private static EquatableArray<FieldProblemToReport> GetFieldProblems(
-        GeneratorSyntaxContext context,
+        DeclarationContext context,
         CancellationToken cancellationToken)
     {
         var fieldDeclaration = (FieldDeclarationSyntax)context.Node;

@@ -2,7 +2,9 @@ namespace Atc.XamlToolkit.Benchmarks;
 
 /// <summary>
 /// The <see cref="ViewModelGenerator"/> on a compilation of view models: a first run, and a run after an edit
-/// to one file, as an IDE makes on every keystroke.
+/// to one file, as an IDE makes on every keystroke. Next to the view models, the compilation can hold partial
+/// classes with a base class and no toolkit attribute, as the code-behind of views; the generator has nothing
+/// to do for them.
 /// </summary>
 [MemoryDiagnoser]
 public class ViewModelGeneratorBenchmarks
@@ -16,12 +18,18 @@ public class ViewModelGeneratorBenchmarks
     [Params(200)]
     public int ClassCount { get; set; }
 
+    [Params(0, 1000)]
+    public int OtherClassCount { get; set; }
+
     [GlobalSetup]
     public void Setup()
     {
         var syntaxTrees = Enumerable
             .Range(0, ClassCount)
             .Select(i => CSharpSyntaxTree.ParseText(CreateViewModel(i, "Name"), ParseOptions))
+            .Concat(Enumerable
+                .Range(0, OtherClassCount)
+                .Select(i => CSharpSyntaxTree.ParseText(CreateOtherClass(i), ParseOptions)))
             .ToList();
 
         compilation = CSharpCompilation.Create(
@@ -76,6 +84,19 @@ public class ViewModelGeneratorBenchmarks
             .Select(x => (MetadataReference)MetadataReference.CreateFromFile(x))
             .ToList();
     }
+
+    private static string CreateOtherClass(int index)
+        => $$"""
+            namespace Benchmark.Views;
+
+            public partial class View{{index.ToString(CultureInfo.InvariantCulture)}} : System.Collections.ObjectModel.Collection<string>
+            {
+                public View{{index.ToString(CultureInfo.InvariantCulture)}}()
+                {
+                    Add("Item");
+                }
+            }
+            """;
 
     private static string CreateViewModel(
         int index,

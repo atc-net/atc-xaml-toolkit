@@ -107,4 +107,27 @@ public sealed partial class FrameworkElementGeneratorTests
             ["AtcXamlToolkit0010", "AtcXamlToolkit0010"],
             generatorResult);
     }
+
+    // The other pipelines find an attribute by its full name, so one that does not resolve is not
+    // seen. This one finds [RoutedEvent] by the name it is written with: in an Avalonia project the
+    // attribute does not exist, and that is what the warning explains next to the compiler's error.
+    [Fact]
+    public void RoutedEvent_AvaloniaConsumerWithoutTheAttribute_IsStillReportedAsWpfOnly()
+    {
+        const string inputCode = "namespace Contoso.App;\r\n\r\npublic partial class MyControl : global::Avalonia.Controls.UserControl { [RoutedEvent] private static readonly object tap = new(); }";
+
+        var ids = GetGeneratorDiagnosticIdsForAvaloniaConsumer(inputCode);
+
+        ids.Should().Contain("AtcXamlToolkit0010");
+    }
+
+    [Fact]
+    public void RoutedEvent_AttributeOfAnotherLibrary_OnAvalonia_IsNotReported()
+    {
+        const string inputCode = "namespace Other\r\n{\r\n    [System.AttributeUsage(System.AttributeTargets.Field)] public sealed class RoutedEventAttribute : System.Attribute { }\r\n}\r\n\r\nnamespace Contoso.App\r\n{\r\n    public partial class MyControl : global::Avalonia.Controls.UserControl { [Other.RoutedEvent] private static readonly object tap = new(); }\r\n}";
+
+        var ids = GetGeneratorDiagnosticIdsForAvaloniaConsumer(inputCode);
+
+        ids.Should().NotContain("AtcXamlToolkit0010");
+    }
 }

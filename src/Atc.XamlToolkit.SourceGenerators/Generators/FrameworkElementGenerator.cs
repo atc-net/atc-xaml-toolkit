@@ -19,9 +19,10 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         ////         }
         //// #endif
 
+        // A class is found by a framework-element attribute, or a [RelayCommand], on it or a member.
         var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
-            predicate: static (syntaxNode, _) => FrameworkElementGeneratorHelper.IsSyntaxTarget(syntaxNode),
-            transform: static (context, cancellationToken) => FrameworkElementGeneratorHelper.GetSemanticTarget(context, cancellationToken),
+            AttributeMetadataNames.FrameworkElement,
+            transform: static (classSymbol, compilation, cancellationToken) => FrameworkElementGeneratorHelper.GetSemanticTarget(classSymbol, compilation, cancellationToken),
             targetTrackingName: "FrameworkElementGenerator.SemanticTarget",
             deduplicatedTrackingName: "FrameworkElementGenerator.Deduplicated",
             getHintName: static vm => vm.HintNameOrDefault,

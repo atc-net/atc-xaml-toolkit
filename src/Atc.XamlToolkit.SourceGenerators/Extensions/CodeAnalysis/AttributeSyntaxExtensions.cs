@@ -8,12 +8,13 @@ internal static class AttributeSyntaxExtensions
     /// <c>[Ns.Foo]</c> resolves to <c>"Foo"</c>. An alias declared by a <c>using</c> directive
     /// of the same file resolves to the name of the type it stands for: with
     /// <c>using Bar = Ns.FooAttribute;</c>, <c>[Bar]</c> resolves to <c>"FooAttribute"</c>.
-    /// Used by every syntax-only predicate in the source generators to match attribute names
-    /// without dragging in the SemanticModel.
+    /// Used where an attribute is found by the name it is written with, because it need not
+    /// resolve: <c>[RoutedEvent]</c> on WinUI and Avalonia. Every other attribute is found by its
+    /// full name, with <c>ForAttributeWithMetadataName</c>.
     /// </summary>
     /// <remarks>
-    /// A <c>global using</c> alias declared in another file is not seen: the predicates only
-    /// read the file of the attribute.
+    /// A <c>global using</c> alias declared in another file is not seen: only the file of the
+    /// attribute is read.
     /// </remarks>
     /// <param name="attribute">The attribute syntax to inspect.</param>
     /// <returns>The bare identifier (e.g., <c>"ObservableProperty"</c>).</returns>
