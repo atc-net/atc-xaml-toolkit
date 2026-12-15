@@ -1,9 +1,11 @@
 namespace Atc.XamlToolkit.XamlStyler.Tests.Processing;
 
 /// <summary>
-/// Formats every XAML file of the repository's sample applications with the default settings.
-/// A command line tool rewrites whole repositories, so it needs real files that format without
-/// errors, pass the content guard and stay unchanged when formatted a second time.
+/// Formats every XAML file of the repository's sample applications, with the default settings and with the
+/// settings a command line run over the repository resolves for the file (its <c>Settings.XamlStyler</c> and
+/// <c>.editorconfig</c>). A command line tool rewrites whole repositories, and its check mode reports a file
+/// that would change, so it needs real files that format without errors, pass the content guard and stay
+/// unchanged when formatted a second time.
 /// </summary>
 public sealed class SampleCorpusTests
 {
@@ -46,6 +48,50 @@ public sealed class SampleCorpusTests
         // Assert
         first.Status.Should().NotBe(XamlFormatStatus.Error, first.ErrorMessage);
         second.Status.Should().Be(XamlFormatStatus.Unchanged);
+    }
+
+    [Theory]
+    [MemberData(nameof(SampleFiles))]
+    public void SampleFile_WithTheRepositorySettings_FormatsSafelyAndIsStableOnTheSecondRun(
+        string relativePath)
+    {
+        // Arrange
+        var sampleFolder = FindSampleFolder()!;
+        var path = Path.Combine(sampleFolder, relativePath);
+        var formatter = new XamlFileFormatter();
+        var settings = formatter.Resolver.Resolve(path);
+        var original = File.ReadAllText(path);
+
+        // Act
+        var first = formatter.FormatText(original, settings);
+        var second = formatter.FormatText(first.FormattedText ?? string.Empty, settings);
+
+        // Assert
+        settings.ConfigFilePath.Should().Be(Path.Combine(Path.GetDirectoryName(sampleFolder)!, XamlStylerSettingsResolver.ConfigFileName));
+        settings.ConfigFileError.Should().BeNull();
+        settings.ConfigFileWarnings.Should().BeEmpty();
+        first.Status.Should().NotBe(XamlFormatStatus.Error, first.ErrorMessage);
+        second.Status.Should().Be(XamlFormatStatus.Unchanged);
+    }
+
+    // What a check run over the repository reports: the samples are formatted with the repository's settings, so a
+    // check of a formatted repository reports no file, also for its encoding and line endings. A sample that
+    // fails here is formatted with the XAML Styler extension or the formatter, with the repository's settings.
+    [Theory]
+    [MemberData(nameof(SampleFiles))]
+    public void SampleFile_CheckedWithTheRepositorySettings_IsUnchanged(
+        string relativePath)
+    {
+        // Arrange
+        var path = Path.Combine(FindSampleFolder()!, relativePath);
+        var formatter = new XamlFileFormatter();
+
+        // Act
+        var result = formatter.FormatFile(path, write: false);
+
+        // Assert
+        result.Status.Should().Be(XamlFormatStatus.Unchanged, result.ErrorMessage);
+        result.Written.Should().BeFalse();
     }
 
     private static bool IsXamlFile(string file)

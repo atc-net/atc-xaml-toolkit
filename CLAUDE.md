@@ -97,6 +97,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - `XamlStylerService` - formats XAML text with the options given (`LineEnding.Preserve` keeps the text's line break); files go through `XamlFileFormatter`. The defaults are the `XamlStylerOptions` property initializers, and `XamlStylerOptions.Parse` reads a `Settings.XamlStyler`
   - `Processing/` - `XamlFileFormatter` and `XamlStylerSettingsResolver`: settings per file from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, writes through a temporary file and leaves a file another program saved meanwhile (`Error`); used by the atc-auto-formatter CLI. `Options/SettingsFileKeys` knows the keys of a `Settings.XamlStyler` (setting names, the C# names that differ, the keys only the Visual Studio extension uses): a key that is no setting, or a C# name, is a note in `XamlStylerSettings.ConfigFileWarnings`, not an error
   - Test input under `test/Atc.XamlToolkit.XamlStyler.Tests/TestData` is left unformatted on purpose; exclude it when formatting the repository
+  - The sample XAML is formatted with the repository's `Settings.XamlStyler`: `SampleCorpusTests` checks each sample file as a check run would (`FormatFile(path, write: false)` is `Unchanged`), so a new or changed sample view is formatted with those settings
 
 ### Test Projects (`./test/`)
 
