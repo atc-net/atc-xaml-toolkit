@@ -97,6 +97,15 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 |------|--------|-----|
 | `BindingErrorTraceListener.StartTrace()` and `ShowMessageBoxOnError` | `ShowMessageBoxOnError` was `true`, so each binding error also opened a modal `MessageBox` | `false`: each error goes to `BindingErrorOccurred` only, as on WinUI and Avalonia. For a dialog per error while debugging, call `StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: true)` |
 
+### `AnimationBehavior`
+
+| What | Before | Now |
+|------|--------|-----|
+| A slide or scale animation on an element with a `RenderTransform` of its own | A transform of the type the animation needs was animated in place (on WPF one from a `Style` is frozen, and the animation threw `InvalidOperationException`); any other transform was replaced | `RenderTransform` becomes a `TransformGroup` of the behavior's scale, the element's own transform and the behavior's translation. The element's own transform is kept and never changed |
+| A slide and a scale on the same element | Each replaced the other's transform | They share one group, so both show |
+| `RenderTransformOrigin` | A scale animation set it to the centre | Not changed. On WPF and WinUI the scale is about the centre of the element; on Avalonia about `RenderTransformOrigin`, the centre unless it is set |
+| Code that reads `RenderTransform` as a `TranslateTransform` or `ScaleTransform` after an animation | Got the animated transform | Gets the `TransformGroup`: the behavior's `ScaleTransform` is its first child, its `TranslateTransform` its last |
+
 ### WinUI and Avalonia behaviors
 
 | What | Before | Now |

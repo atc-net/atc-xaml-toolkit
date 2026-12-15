@@ -4,10 +4,25 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that provides simple animations for UI elements in WPF applications.
 /// Supports fade, slide, and scale animations triggered by property changes.
 /// </summary>
+/// <remarks>
+/// The slide and scale animations keep the element's own <see cref="UIElement.RenderTransform"/>. The element's
+/// RenderTransform becomes a <see cref="System.Windows.Media.TransformGroup"/> of the animations' scale, the element's
+/// own transform and the animations' translation, which every AnimationBehavior on the element shares, so a slide and a
+/// scale on the same element both show. The scale is about the centre of the element;
+/// <see cref="UIElement.RenderTransformOrigin"/> is not changed.
+/// </remarks>
 public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
 {
     private static readonly System.Windows.Media.Animation.CubicEase EaseInCubic = CreateFrozenCubicEase(System.Windows.Media.Animation.EasingMode.EaseIn);
     private static readonly System.Windows.Media.Animation.CubicEase EaseOutCubic = CreateFrozenCubicEase(System.Windows.Media.Animation.EasingMode.EaseOut);
+
+    // The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
+    // which every AnimationBehavior on it shares.
+    private static readonly DependencyProperty AnimationTransformsProperty = DependencyProperty.RegisterAttached(
+        nameof(AnimationTransforms),
+        typeof(object),
+        typeof(AnimationBehavior),
+        new PropertyMetadata(defaultValue: null));
 
     /// <summary>
     /// Dependency property for the animation trigger.
@@ -198,12 +213,7 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
         double fromX,
         double fromY)
     {
-        if (AssociatedObject.RenderTransform is not System.Windows.Media.TranslateTransform)
-        {
-            AssociatedObject.RenderTransform = new System.Windows.Media.TranslateTransform();
-        }
-
-        var transform = (System.Windows.Media.TranslateTransform)AssociatedObject.RenderTransform;
+        var transform = GetTransforms(AssociatedObject).Translate;
 
         if (System.Math.Abs(fromX) > 0.01)
         {
@@ -235,13 +245,8 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
         double from,
         double to)
     {
-        if (AssociatedObject.RenderTransform is not System.Windows.Media.ScaleTransform)
-        {
-            AssociatedObject.RenderTransform = new System.Windows.Media.ScaleTransform();
-            AssociatedObject.RenderTransformOrigin = new Point(0.5, 0.5);
-        }
-
-        var transform = (System.Windows.Media.ScaleTransform)AssociatedObject.RenderTransform;
+        var transform = GetTransforms(AssociatedObject).Scale;
+        CentreScale(AssociatedObject, transform);
 
         var animationX = new System.Windows.Media.Animation.DoubleAnimation
         {
@@ -263,11 +268,84 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
         transform.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, animationY);
     }
 
+    // The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
+    // animations' translation, in that order: the element grows from its centre, and a slide moves it as a whole.
+    // The group is reused while it is the RenderTransform; when something else has taken its place, a new group takes
+    // that transform in. The element's own transform is only referenced, never changed: one from a Style is frozen.
+    private static AnimationTransforms GetTransforms(FrameworkElement element)
+    {
+        var current = element.GetValue(AnimationTransformsProperty) as AnimationTransforms;
+        if (current is not null &&
+            ReferenceEquals(element.RenderTransform, current.Group))
+        {
+            return current;
+        }
+
+        if (current is null)
+        {
+            // Keeps the scale centred when the size changes, also after an animation that played before the first layout
+            element.SizeChanged += OnElementSizeChanged;
+        }
+
+        var ownTransform = element.RenderTransform;
+        var transforms = new AnimationTransforms();
+        element.RenderTransform = transforms.Group;
+
+        // Transform.Identity, the default, is no transform of the element's own
+        if (ownTransform is not null &&
+            !ReferenceEquals(ownTransform, System.Windows.Media.Transform.Identity))
+        {
+            transforms.Group.Children.Insert(1, ownTransform);
+        }
+
+        element.SetValue(AnimationTransformsProperty, transforms);
+        CentreScale(element, transforms.Scale);
+        return transforms;
+    }
+
+    private static void OnElementSizeChanged(
+        object sender,
+        SizeChangedEventArgs e)
+    {
+        if (sender is FrameworkElement element &&
+            element.GetValue(AnimationTransformsProperty) is AnimationTransforms transforms)
+        {
+            CentreScale(element, transforms.Scale);
+        }
+    }
+
+    // The scale is about the centre of the element, wherever RenderTransformOrigin puts the origin of its transforms.
+    private static void CentreScale(
+        FrameworkElement element,
+        System.Windows.Media.ScaleTransform scale)
+    {
+        var origin = element.RenderTransformOrigin;
+        var size = element.RenderSize;
+        scale.CenterX = size.Width * (0.5 - origin.X);
+        scale.CenterY = size.Height * (0.5 - origin.Y);
+    }
+
     private static System.Windows.Media.Animation.CubicEase CreateFrozenCubicEase(
         System.Windows.Media.Animation.EasingMode mode)
     {
         var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = mode };
         ease.Freeze();
         return ease;
+    }
+
+    // The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    private sealed class AnimationTransforms
+    {
+        public AnimationTransforms()
+        {
+            Group.Children.Add(Scale);
+            Group.Children.Add(Translate);
+        }
+
+        public System.Windows.Media.TransformGroup Group { get; } = new();
+
+        public System.Windows.Media.ScaleTransform Scale { get; } = new();
+
+        public System.Windows.Media.TranslateTransform Translate { get; } = new();
     }
 }
