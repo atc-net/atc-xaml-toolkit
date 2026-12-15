@@ -4,6 +4,12 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that manages focus for UI elements in Avalonia applications.
 /// Allows declarative focus control through XAML properties.
 /// </summary>
+/// <remarks>
+/// As on WPF and WinUI, the behavior does not change <see cref="InputElement.Focusable"/> or
+/// <see cref="KeyboardNavigation.IsTabStopProperty"/>: an element that is not focusable (a <see cref="Border"/>
+/// or a panel, unless <c>Focusable="True"</c> is set) does not take focus. An element that is no tab stop can still
+/// be focused, and stays out of the tab order.
+/// </remarks>
 [SuppressMessage("", "MA0015:The expression does not match a parameter", Justification = "OK")]
 public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 {
@@ -83,13 +89,13 @@ public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         // Use AddHandler to ensure we receive events even if marked as handled
         AssociatedObject.AddHandler(InputElement.GotFocusEvent, OnGotFocus, handledEventsToo: true);
         AssociatedObject.AddHandler(InputElement.LostFocusEvent, OnLostFocus, handledEventsToo: true);
-        AssociatedObject.AttachedToVisualTree += OnAttachedToVisualTree;
+        AssociatedObject.Loaded += OnLoaded;
 
         // Listen to the behavior's own property changes to respond to binding updates
         this.PropertyChanged += OnBehaviorPropertyChanged;
 
-        // Check if already attached to visual tree
-        if (AssociatedObject.Parent is not null && HasInitialFocus)
+        // Loaded already ran when the behavior is attached to an element on screen
+        if (AssociatedObject.IsLoaded && HasInitialFocus)
         {
             SetFocus();
         }
@@ -102,7 +108,7 @@ public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         {
             AssociatedObject.RemoveHandler(InputElement.GotFocusEvent, OnGotFocus);
             AssociatedObject.RemoveHandler(InputElement.LostFocusEvent, OnLostFocus);
-            AssociatedObject.AttachedToVisualTree -= OnAttachedToVisualTree;
+            AssociatedObject.Loaded -= OnLoaded;
         }
 
         this.PropertyChanged -= OnBehaviorPropertyChanged;
@@ -140,9 +146,9 @@ public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         }
     }
 
-    private void OnAttachedToVisualTree(
+    private void OnLoaded(
         object? sender,
-        EventArgs e)
+        Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (HasInitialFocus)
         {
@@ -181,18 +187,6 @@ public class FocusBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         if (AssociatedObject is null)
         {
             return;
-        }
-
-        // Ensure the control is focusable
-        if (!AssociatedObject.Focusable)
-        {
-            AssociatedObject.Focusable = true;
-        }
-
-        // Try setting KeyboardNavigation.IsTabStop to ensure it's reachable
-        if (!KeyboardNavigation.GetIsTabStop(AssociatedObject))
-        {
-            KeyboardNavigation.SetIsTabStop(AssociatedObject, value: true);
         }
 
         // Capture the element: the behavior can be detached before the deferred callback runs

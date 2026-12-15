@@ -202,6 +202,130 @@ public sealed class FocusBehaviorTests
             }
         });
 
+    [Fact]
+    public void HasInitialFocus_AttachedBeforeTheElementIsShown_FocusesItWhenLoaded()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var other = new global::Avalonia.Controls.TextBox();
+            var textBox = new global::Avalonia.Controls.TextBox();
+            var panel = new global::Avalonia.Controls.StackPanel();
+            panel.Children.Add(other);
+            panel.Children.Add(textBox);
+
+            var behavior = new Atc.XamlToolkit.Behaviors.FocusBehavior { HasInitialFocus = true };
+            behavior.Attach(textBox);
+
+            // Act
+            var window = HeadlessRunner.ShowInWindow(panel);
+
+            try
+            {
+                // Assert
+                Assert.True(textBox.IsFocused);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public void HasInitialFocus_AttachedToAnElementOnScreen_FocusesIt()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var other = new global::Avalonia.Controls.TextBox();
+            var textBox = new global::Avalonia.Controls.TextBox();
+            var panel = new global::Avalonia.Controls.StackPanel();
+            panel.Children.Add(other);
+            panel.Children.Add(textBox);
+
+            var window = HeadlessRunner.ShowInWindow(panel);
+
+            try
+            {
+                other.Focus();
+                Assert.True(textBox.IsLoaded);
+
+                // Act
+                var behavior = new Atc.XamlToolkit.Behaviors.FocusBehavior { HasInitialFocus = true };
+                behavior.Attach(textBox);
+                HeadlessRunner.PumpDispatcher();
+
+                // Assert
+                Assert.True(textBox.IsFocused);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public void FocusTrigger_OnAnElementThatIsNotFocusable_LeavesItNotFocusable()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var border = new global::Avalonia.Controls.Border { Width = 50, Height = 20 };
+            Assert.False(border.Focusable);
+
+            var behavior = new Atc.XamlToolkit.Behaviors.FocusBehavior();
+            behavior.Attach(border);
+
+            var window = HeadlessRunner.ShowInWindow(border);
+
+            try
+            {
+                // Act
+                behavior.FocusTrigger = new object();
+                HeadlessRunner.PumpDispatcher();
+
+                // Assert - as on WPF and WinUI, the element is not made focusable
+                Assert.False(border.Focusable);
+                Assert.False(border.IsFocused);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public void FocusTrigger_OnAnElementThatIsNoTabStop_FocusesItAndLeavesItOutOfTheTabOrder()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var other = new global::Avalonia.Controls.TextBox();
+            var textBox = new global::Avalonia.Controls.TextBox();
+            global::Avalonia.Input.KeyboardNavigation.SetIsTabStop(textBox, value: false);
+            var panel = new global::Avalonia.Controls.StackPanel();
+            panel.Children.Add(other);
+            panel.Children.Add(textBox);
+
+            var behavior = new Atc.XamlToolkit.Behaviors.FocusBehavior();
+            behavior.Attach(textBox);
+
+            var window = HeadlessRunner.ShowInWindow(panel);
+
+            try
+            {
+                other.Focus();
+
+                // Act
+                behavior.FocusTrigger = new object();
+                HeadlessRunner.PumpDispatcher();
+
+                // Assert
+                Assert.True(textBox.IsFocused);
+                Assert.False(global::Avalonia.Input.KeyboardNavigation.GetIsTabStop(textBox));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
     // A TextBox only handles a click with its template, and the headless test application has no
     // theme, so the window brings one. A control looks up its theme when it joins the tree, so the
     // theme is added before the content.
