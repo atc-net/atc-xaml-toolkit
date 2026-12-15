@@ -482,7 +482,10 @@ internal static class ViewModelDiagnosticHelper
     }
 
     // A list has reference equality, which would make the pipeline re-run its output on every
-    // compilation change. Diagnostic itself compares by descriptor, message and location.
+    // compilation change. Diagnostic itself compares by descriptor, message and location, and the
+    // location of a file that was not edited stays equal. These pipelines only report, so they keep
+    // Diagnostic: a record without a location would need the compilation to make one in the output,
+    // and combining with it runs the output on every edit.
     private static EquatableArray<Diagnostic> ToEquatableArray(
         List<Diagnostic>? diagnostics)
         => diagnostics is null
