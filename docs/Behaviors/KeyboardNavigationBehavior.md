@@ -815,43 +815,38 @@ public partial class ViewModel : ViewModelBase
 </Border>
 ```
 
-### Key Events Bubbling
+### A Child Control Does Not Get a Key
 
-**Problem:** Parent controls also handle key events
+**Problem:** A `TextBox` inside the element no longer moves its caret with the arrow keys
 
-**Solution:** Mark events as handled in your commands:
+**Solution:** The behavior sees a key before the children of its element (see [Key Event Routing](#key-event-routing)). When the command for the key can execute, the behavior runs it and marks the key as handled, so the child does not get it. Return `false` from the command's `CanExecute` while the child should have the key, or put the behavior on an element that does not contain the child:
 
 ```csharp
-[RelayCommand]
-private void NavigateUp(object parameter)
-{
-    if (parameter is KeyEventArgs e)
-    {
-        // Handle navigation
-        CurrentRow--;
-        
-        // Mark event as handled to prevent bubbling
-        e.Handled = true;
-    }
-}
+[RelayCommand(CanExecute = nameof(CanNavigateLeft))]
+private void NavigateLeft()
+    => CurrentColumn--;
+
+// Leave the Left key to the TextBox while it is being edited
+private bool CanNavigateLeft()
+    => !IsEditing;
 ```
 
-## Key Event Routing per Platform
+## Key Event Routing
 
-The behavior listens for a different key event on each platform, so the same XAML can behave differently when a child control (for example a `TextBox`) also handles the key:
+The behavior listens in the tunnelling phase on all three platforms, so the same XAML behaves the same way when a child control (for example a `TextBox`) also handles the key:
 
-| Platform | Event | When the behavior sees the key |
-|---|---|---|
-| WPF | `PreviewKeyDown` (tunnelling) | Before child controls. A child cannot stop the behavior from seeing the key. |
-| WinUI | `KeyDown` (bubbling), also for handled events | After child controls, and also when a child has marked the key as handled. |
-| Avalonia | `KeyDown` (bubbling) | After child controls, and only when no child has marked the key as handled. |
+| Platform | Event |
+|---|---|
+| WPF | `PreviewKeyDown` |
+| WinUI | `PreviewKeyDown` |
+| Avalonia | `KeyDown` in the tunnelling phase (`AddHandler(InputElement.KeyDownEvent, ..., RoutingStrategies.Tunnel)`) |
 
-Setting `e.Handled = true` in a command (as shown above) marks the key as handled for the rest of its route on all three platforms.
+The behavior sees a key before the children of its element. A key whose command can execute is run and marked as handled, so a child does not get it. A key without a command, or whose command cannot execute, goes on to the child as usual. An element above the behavior's element that marks the key as handled in its own tunnelling handler stops the behavior from seeing it.
 
 ## Performance Considerations
 
 - **Lightweight behavior** - Minimal overhead on UI thread
-- **Event handling** - Listens for the key event on the associated element; when in the route it sees the key differs per platform (see below)
+- **Event handling** - Listens for the key in the tunnelling phase on the associated element (see [Key Event Routing](#key-event-routing))
 - **Command execution** - Only executes when CanExecute returns true
 - **Works with virtualization** - Compatible with virtualized controls
 

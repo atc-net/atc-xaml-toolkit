@@ -4,6 +4,11 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that enables custom keyboard navigation for UI elements in WinUI applications.
 /// Supports arrow keys, Enter, Escape, and Tab navigation with customizable commands.
 /// </summary>
+/// <remarks>
+/// The behavior sees a key before the children of its element do: it listens in the tunnelling phase
+/// (<see cref="UIElement.PreviewKeyDown"/>), on WPF, WinUI and Avalonia alike. A command that can execute takes the key, so a child such as a
+/// <c>TextBox</c> does not get it; a key without a command, or whose command cannot execute, goes on to the child.
+/// </remarks>
 public class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
 {
     /// <summary>
@@ -77,8 +82,6 @@ public class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<
         typeof(bool),
         typeof(KeyboardNavigationBehavior),
         new PropertyMetadata(BooleanBoxes.TrueBox));
-
-    private KeyEventHandler? keyDownHandler;
 
     /// <summary>
     /// Gets or sets the command to execute when the Up arrow key is pressed.
@@ -159,10 +162,7 @@ public class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<
 
         if (AssociatedObject is not null)
         {
-            // Use AddHandler with handledEventsToo to capture keyboard events even from non-focusable elements
-            // RemoveHandler only removes the delegate instance that was added, so it is kept in a field
-            keyDownHandler = new KeyEventHandler(OnKeyDown);
-            AssociatedObject.AddHandler(UIElement.KeyDownEvent, keyDownHandler, handledEventsToo: true);
+            AssociatedObject.PreviewKeyDown += OnPreviewKeyDown;
             AssociatedObject.Loaded += OnLoaded;
             AssociatedObject.GotFocus += OnGotFocus;
         }
@@ -173,12 +173,7 @@ public class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<
     {
         if (AssociatedObject is not null)
         {
-            if (keyDownHandler is not null)
-            {
-                AssociatedObject.RemoveHandler(UIElement.KeyDownEvent, keyDownHandler);
-                keyDownHandler = null;
-            }
-
+            AssociatedObject.PreviewKeyDown -= OnPreviewKeyDown;
             AssociatedObject.Loaded -= OnLoaded;
             AssociatedObject.GotFocus -= OnGotFocus;
         }
@@ -209,7 +204,7 @@ public class KeyboardNavigationBehavior : Microsoft.Xaml.Interactivity.Behavior<
         }
     }
 
-    private void OnKeyDown(
+    private void OnPreviewKeyDown(
         object sender,
         KeyRoutedEventArgs e)
     {

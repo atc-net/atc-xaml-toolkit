@@ -197,6 +197,38 @@ public sealed class KeyboardNavigationBehaviorTests(XamlUiThread ui)
         Assert.Single(command.Parameters);
     }
 
+    [Fact]
+    public async Task KeyWithACommand_InAChildThatHandlesKeys_RunsTheCommandBeforeTheChildGetsTheKey()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var command = new RecordingCommand();
+        var child = await ShowKeyHandlingChildInBehaviorPanelAsync(host, behavior => behavior.LeftCommand = command);
+
+        // Act
+        await host.PressKeyAsync(VirtualKey.Left);
+
+        // Assert - the behavior listens in the tunnelling phase, as on WPF and Avalonia, so it takes the key
+        Assert.Single(command.Parameters);
+        Assert.Empty(child.Keys);
+    }
+
+    [Fact]
+    public async Task KeyWithoutACommand_InAChildThatHandlesKeys_GoesOnToTheChild()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var command = new RecordingCommand();
+        var child = await ShowKeyHandlingChildInBehaviorPanelAsync(host, behavior => behavior.LeftCommand = command);
+
+        // Act
+        await host.PressKeyAsync(VirtualKey.Right);
+
+        // Assert
+        Assert.Empty(command.Parameters);
+        Assert.Equal([VirtualKey.Right], child.Keys);
+    }
+
     private static (StackPanel Panel, Button Button, ContentControl Target) CreateButtonAndTarget(
         XamlWindowHost host)
         => host.Run(() =>
@@ -232,5 +264,40 @@ public sealed class KeyboardNavigationBehaviorTests(XamlUiThread ui)
         host.Run(() => target.Focus(FocusState.Programmatic));
         Assert.True(await host.WaitUntilAsync(() => target.FocusState != FocusState.Unfocused));
         return (target, handled);
+    }
+
+    // Shows a focused child that handles every key, as a TextBox does with the arrow keys, in a panel
+    // that has the behavior. A TextBox itself needs the control resources, which the test application lacks.
+    private static async Task<KeyHandlingControl> ShowKeyHandlingChildInBehaviorPanelAsync(
+        XamlWindowHost host,
+        Action<KeyboardNavigationBehavior> configure)
+    {
+        var (panel, child) = host.Run(() =>
+        {
+            var child = new KeyHandlingControl { Content = "Child", IsTabStop = true };
+            var panel = new StackPanel();
+            panel.Children.Add(child);
+
+            var behavior = new KeyboardNavigationBehavior();
+            configure(behavior);
+            behavior.Attach(panel);
+            return (panel, child);
+        });
+
+        await host.ShowAsync(panel);
+        host.Run(() => child.Focus(FocusState.Programmatic));
+        Assert.True(await host.WaitUntilAsync(() => child.FocusState != FocusState.Unfocused));
+        return child;
+    }
+
+    private sealed partial class KeyHandlingControl : ContentControl
+    {
+        public List<VirtualKey> Keys { get; } = [];
+
+        protected override void OnKeyDown(KeyRoutedEventArgs e)
+        {
+            Keys.Add(e.Key);
+            e.Handled = true;
+        }
     }
 }

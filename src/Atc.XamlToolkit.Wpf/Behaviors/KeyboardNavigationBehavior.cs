@@ -4,6 +4,11 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that enables custom keyboard navigation for UI elements in WPF applications.
 /// Supports arrow keys, Enter, Escape, and Tab navigation with customizable commands.
 /// </summary>
+/// <remarks>
+/// The behavior sees a key before the children of its element do: it listens in the tunnelling phase
+/// (<see cref="UIElement.PreviewKeyDown"/>), on WPF, WinUI and Avalonia alike. A command that can execute takes the key, so a child such as a
+/// <c>TextBox</c> does not get it; a key without a command, or whose command cannot execute, goes on to the child.
+/// </remarks>
 public class KeyboardNavigationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElement>
 {
     /// <summary>
