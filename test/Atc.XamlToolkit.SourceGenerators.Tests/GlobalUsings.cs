@@ -2,6 +2,7 @@ global using System.Collections.Immutable;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Reflection;
 
+global using Atc.XamlToolkit.SourceGenerators.Analyzers;
 global using Atc.XamlToolkit.SourceGenerators.Builders;
 global using Atc.XamlToolkit.SourceGenerators.Collections;
 global using Atc.XamlToolkit.SourceGenerators.Extensions;
@@ -17,3 +18,4 @@ global using Atc.XUnit;
 
 global using Microsoft.CodeAnalysis;
 global using Microsoft.CodeAnalysis.CSharp;
+global using Microsoft.CodeAnalysis.Diagnostics;

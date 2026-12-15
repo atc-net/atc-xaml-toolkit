@@ -586,6 +586,37 @@ public abstract class GeneratorTestBase
         return GetEveryWarning<T>(compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(syntaxTrees));
     }
 
+    /// <summary>
+    /// Runs the three generators on the input, in the compilation of the platform the input selects (see
+    /// <see cref="CreateCompilation"/>), then the analyzer on the compilation they return, as a build does: the
+    /// analyzer sees the generated files too.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer type.</typeparam>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The analyzer's diagnostics, and the compile errors of the compilation it ran on.</returns>
+    internal static async Task<(ImmutableArray<Diagnostic> Diagnostics, IReadOnlyList<string> Errors)> RunAnalyzerAfterGeneratorsAsync<TAnalyzer>(
+        params string[] inputCodes)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            new ViewModelGenerator(),
+            new FrameworkElementGenerator(),
+            new ObservableDtoViewModelGenerator());
+        driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(inputCodes), out var outputCompilation, out _);
+
+        var errors = outputCompilation
+            .GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(x => x.Severity == DiagnosticSeverity.Error)
+            .Select(x => $"{x.Id} {x.GetMessage(System.Globalization.CultureInfo.InvariantCulture)} @ {x.Location.GetLineSpan()}")
+            .ToList();
+
+        var diagnostics = await outputCompilation
+            .WithAnalyzers([new TAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        return (diagnostics, errors);
+    }
+
     private static IReadOnlyList<string> GetEveryWarning<T>(
         Compilation inputCompilation)
         where T : IIncrementalGenerator, new()

@@ -8,3 +8,4 @@ Rule ID | Category | Severity | Notes
 AtcXamlToolkit0030 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0031 | Usage | Error | DiagnosticFactory
 AtcXamlToolkit0032 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0033 | Usage | Warning | ObservablePropertyFieldWriteAnalyzer

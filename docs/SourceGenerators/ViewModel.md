@@ -64,6 +64,7 @@ The `ObservableProperty` attribute automatically generates properties from priva
 
 - **The class must be able to raise `PropertyChanged`.** The generated setter calls `RaisePropertyChanged`, so the `partial` class has to derive from `ObservableObject` or `ViewModelBase`, or carry `[INotifyPropertyChanged]`, itself or on a base class. In a class that does neither, for example one that implements `INotifyPropertyChanged` by hand, no property is generated and the field or partial property is reported as `AtcXamlToolkit0014`.
 - **The generated setter always has an equality guard.** It starts with `if (field == value) { return; }`, so setting a property to the value it already has does nothing: no `PropertyChanged`, no callbacks, no `IsDirty`. A hand-written setter that raises `PropertyChanged` on every assignment behaves differently and cannot be converted one to one.
+- **Set the property, not the field.** Writing the field of an `[ObservableProperty]` (`name = value;`, `count++`, `ref count`, or `margin.Left = 4` on a struct field) skips the generated setter: no `PropertyChanged`, no callbacks, no `IsDirty`, no broadcast, no validation, so a binding keeps the old value. Outside a constructor or an object initializer, where nothing sees the object yet, a write is reported as `AtcXamlToolkit0033`. Reading the field is fine, and a partial property has no field to write.
 
 **ObservableProperty options:**
 
