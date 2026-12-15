@@ -8,6 +8,7 @@ namespace Atc.XamlToolkit.SourceGenerators.Models.AttributeOptions;
 /// <param name="CanExecute">The member named by <c>CanExecute</c>; <c>null</c> when not set, <c>null</c> or only white space.</param>
 /// <param name="InvertCanExecute">Whether <c>InvertCanExecute</c> is <c>true</c>.</param>
 /// <param name="ParameterValues">The values the command passes to the method, as C# expressions.</param>
+/// <param name="ParameterValuesAreCopiedAsWritten">Whether the values are copied as written, as they do not bind, so what they convert to is not known.</param>
 /// <param name="ExecuteOnBackgroundThread">Whether <c>ExecuteOnBackgroundThread</c> is <c>true</c>.</param>
 /// <param name="AutoSetIsBusy">Whether <c>AutoSetIsBusy</c> is <c>true</c>.</param>
 /// <param name="SupportsCancellation">Whether <c>SupportsCancellation</c> is <c>true</c>.</param>
@@ -17,6 +18,7 @@ internal sealed record RelayCommandOptions(
     string? CanExecute,
     bool InvertCanExecute,
     IReadOnlyList<string> ParameterValues,
+    bool ParameterValuesAreCopiedAsWritten,
     bool ExecuteOnBackgroundThread,
     bool AutoSetIsBusy,
     bool SupportsCancellation,
@@ -31,12 +33,14 @@ internal sealed record RelayCommandOptions(
     {
         var arguments = AttributeArguments.Of(attribute);
         var canExecute = arguments.GetString(NameConstants.CanExecute);
+        var (parameterValues, parameterValuesAreCopiedAsWritten) = ReadParameterValues(arguments);
 
         return new RelayCommandOptions(
             arguments.GetConstructorString(),
             string.IsNullOrWhiteSpace(canExecute) ? null : canExecute!.ExtractInnerContent(),
             arguments.GetBool(NameConstants.InvertCanExecute) == true,
-            ReadParameterValues(arguments),
+            parameterValues,
+            parameterValuesAreCopiedAsWritten,
             arguments.GetBool(NameConstants.ExecuteOnBackgroundThread) == true,
             arguments.GetBool(NameConstants.AutoSetIsBusy) == true,
             arguments.GetBool(NameConstants.SupportsCancellation) == true,
@@ -47,18 +51,18 @@ internal sealed record RelayCommandOptions(
     // quoted string, true or false, an enum value with global:: and its type's namespace). A value that does
     // not resolve, as while its name is typed, is copied as written; then the compiler has no typed array
     // either, so every element is copied as written. A null array has no values.
-    private static IReadOnlyList<string> ReadParameterValues(
+    private static (IReadOnlyList<string> Values, bool AreCopiedAsWritten) ReadParameterValues(
         AttributeArguments arguments)
     {
         if (arguments.TryGetConstant(NameConstants.ParameterValue, out var parameterValue) &&
             parameterValue.Kind != TypedConstantKind.Array)
         {
-            return [parameterValue.ToQualifiedCSharpString()];
+            return ([parameterValue.ToQualifiedCSharpString()], false);
         }
 
         if (arguments.FindExpression(NameConstants.ParameterValue) is { } parameterValueExpression)
         {
-            return [parameterValueExpression.ToString()];
+            return ([parameterValueExpression.ToString()], true);
         }
 
         if (arguments.TryGetConstant(NameConstants.ParameterValues, out var parameterValues) &&
@@ -66,16 +70,16 @@ internal sealed record RelayCommandOptions(
             (parameterValues.IsNull || parameterValues.Values.All(x => x.Kind is not (TypedConstantKind.Error or TypedConstantKind.Array))))
         {
             return parameterValues.IsNull
-                ? []
-                : parameterValues.Values
+                ? ([], false)
+                : (parameterValues.Values
                     .Select(x => x.ToQualifiedCSharpString())
-                    .ToList();
+                    .ToList(), false);
         }
 
         return arguments.FindExpression(NameConstants.ParameterValues) is { } parameterValuesExpression
-            ? AttributeArguments.GetElementExpressions(parameterValuesExpression)
+            ? (AttributeArguments.GetElementExpressions(parameterValuesExpression)
                 .Select(x => x.ToString())
-                .ToList()
-            : [];
+                .ToList(), true)
+            : ([], false);
     }
 }

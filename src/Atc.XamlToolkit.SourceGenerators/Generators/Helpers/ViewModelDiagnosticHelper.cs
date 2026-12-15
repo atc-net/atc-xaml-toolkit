@@ -549,8 +549,13 @@ internal static class ViewModelDiagnosticHelper
             ? GetTokenNeverCancelledDiagnostics(methodSymbol, relayCommandAttributes)
             : GetIgnoredSupportsCancellationDiagnostics(context, methodSymbol, relayCommandAttributes);
 
-        var diagnostics = (supportsCancellationDiagnostics ?? [])
-            .Concat(GetIgnoredCanExecuteDiagnostics(context, methodSymbol, relayCommandAttributes) ?? [])
+        List<Diagnostic> asyncVoidDiagnostics = methodSymbol is { IsAsync: true, ReturnsVoid: true }
+            ? [DiagnosticFactory.CreateAsyncVoidRelayCommand(methodSymbol.Name, methodDeclaration.Identifier.GetLocation())]
+            : [];
+
+        var diagnostics = asyncVoidDiagnostics
+            .Concat(supportsCancellationDiagnostics ?? [])
+            .Concat(GetRelayCommandArgumentDiagnostics(context, methodSymbol, relayCommandAttributes) ?? [])
             .Concat(GetIgnoredAutoSetIsBusyDiagnostics(context, methodSymbol, relayCommandAttributes) ?? [])
             .ToList();
 
@@ -590,46 +595,118 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
-    // CanExecute that names only members of base classes the class cannot use: the location is
-    // the argument. The same check makes RelayCommandInspector leave it out.
-    private static List<Diagnostic>? GetIgnoredCanExecuteDiagnostics(
+    // The arguments of each [RelayCommand] that RelayCommandArgumentsInspector, and so RelayCommandInspector, leaves
+    // out, at the argument: the name (AtcXamlToolkit0036), the values (AtcXamlToolkit0035) and CanExecute
+    // (AtcXamlToolkit0034, or AtcXamlToolkit0013 when it names only base members the class cannot use). Also a name
+    // the class declares (AtcXamlToolkit0036, at the name or else the attribute), and a CanExecute or
+    // InvertCanExecute with no effect (AtcXamlToolkit0013).
+    private static List<Diagnostic>? GetRelayCommandArgumentDiagnostics(
         DeclarationContext context,
         IMethodSymbol methodSymbol,
         List<AttributeData> relayCommandAttributes)
     {
-        List<Diagnostic>? diagnostics = null;
+        var diagnostics = new List<Diagnostic>();
         var classSymbol = methodSymbol.ContainingType;
+        var memberSymbols = classSymbol.GetMembers();
 
         foreach (var attribute in relayCommandAttributes)
         {
-            if (attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList })
+            if (attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax attributeSyntax)
             {
                 continue;
             }
 
-            foreach (var argument in argumentList.Arguments)
-            {
-                if (argument.NameEquals?.Name.Identifier.Text != NameConstants.CanExecute ||
-                    context.SemanticModel.GetConstantValue(argument.Expression) is not { HasValue: true, Value: string name } ||
-                    string.IsNullOrWhiteSpace(name) ||
-                    !RelayCommandInspector.NamesOnlyMembersTheClassCannotUse(classSymbol, classSymbol.GetMembers(), name))
-                {
-                    continue;
-                }
+            var options = RelayCommandOptions.Read(attribute);
+            var arguments = RelayCommandArgumentsInspector.Inspect(
+                context.SemanticModel.Compilation,
+                classSymbol,
+                memberSymbols,
+                methodSymbol,
+                attribute,
+                options);
 
-                diagnostics ??= [];
-                diagnostics.Add(
-                    DiagnosticFactory.CreateIgnoredOption(
-                        NameConstants.CanExecute,
-                        methodSymbol.Name,
-                        classSymbol.Name,
-                        $"'{name}' is declared only in a base class, where '{classSymbol.Name}' cannot use it",
-                        argument.GetLocation()));
+            var nameLocation = FindRelayCommandArgument(attributeSyntax, name: null)?.GetLocation() ?? attributeSyntax.GetLocation();
+
+            if (arguments.CommandNameProblem is { } commandNameProblem)
+            {
+                diagnostics.Add(DiagnosticFactory.CreateCommandNameNotUsable(options.CommandName!, methodSymbol.Name, commandNameProblem, nameLocation));
             }
+
+            var supportsCancellation = options.SupportsCancellation && RelayCommandInspector.ReturnsTask(methodSymbol);
+            if (RelayCommandInspector.GetDeclaredNameReason(classSymbol, arguments.CommandName, supportsCancellation, out _) is { } declaredNameReason)
+            {
+                diagnostics.Add(DiagnosticFactory.CreateCommandNameNotUsable(arguments.CommandName, methodSymbol.Name, declaredNameReason, nameLocation));
+            }
+
+            if (arguments.ParameterValuesProblem is { } parameterValuesProblem &&
+                (FindRelayCommandArgument(attributeSyntax, NameConstants.ParameterValue) ?? FindRelayCommandArgument(attributeSyntax, NameConstants.ParameterValues)) is { } valuesArgument)
+            {
+                diagnostics.Add(DiagnosticFactory.CreateParameterValuesNotUsable(valuesArgument.NameEquals!.Name.Identifier.ValueText, arguments.CommandName, parameterValuesProblem, valuesArgument.GetLocation()));
+            }
+
+            diagnostics.AddRange(GetCanExecuteDiagnostics(methodSymbol, attribute, attributeSyntax, options, arguments));
         }
 
-        return diagnostics;
+        return diagnostics.Count > 0
+            ? diagnostics
+            : null;
     }
+
+    private static IEnumerable<Diagnostic> GetCanExecuteDiagnostics(
+        IMethodSymbol methodSymbol,
+        AttributeData attribute,
+        AttributeSyntax attributeSyntax,
+        RelayCommandOptions options,
+        RelayCommandArguments arguments)
+    {
+        var classSymbol = methodSymbol.ContainingType;
+        var canExecuteLocation = FindRelayCommandArgument(attributeSyntax, NameConstants.CanExecute)?.GetLocation() ?? attributeSyntax.GetLocation();
+
+        if (arguments.CanExecuteIsInaccessible)
+        {
+            yield return DiagnosticFactory.CreateIgnoredOption(
+                NameConstants.CanExecute,
+                methodSymbol.Name,
+                classSymbol.Name,
+                $"'{options.CanExecute}' is declared only in a base class, where '{classSymbol.Name}' cannot use it",
+                canExecuteLocation);
+        }
+
+        if (arguments.CanExecuteProblem is { } canExecuteProblem)
+        {
+            yield return DiagnosticFactory.CreateCanExecuteNotUsable(options.CanExecute!, arguments.CommandName, canExecuteProblem, canExecuteLocation);
+        }
+
+        if (AttributeArguments.Of(attribute).GetString(NameConstants.CanExecute) is { } canExecuteText &&
+            string.IsNullOrWhiteSpace(canExecuteText))
+        {
+            yield return DiagnosticFactory.CreateIgnoredOption(
+                NameConstants.CanExecute,
+                methodSymbol.Name,
+                classSymbol.Name,
+                "it is empty, so it names no member",
+                canExecuteLocation);
+        }
+
+        if (options is { InvertCanExecute: true, CanExecute: null } &&
+            FindRelayCommandArgument(attributeSyntax, NameConstants.InvertCanExecute) is { } invertArgument)
+        {
+            yield return DiagnosticFactory.CreateIgnoredOption(
+                NameConstants.InvertCanExecute,
+                methodSymbol.Name,
+                classSymbol.Name,
+                "no CanExecute is given, so there is nothing to invert",
+                invertArgument.GetLocation());
+        }
+    }
+
+    // The named argument of an attribute; with no name, the first argument without one, the constructor's.
+    private static AttributeArgumentSyntax? FindRelayCommandArgument(
+        AttributeSyntax attributeSyntax,
+        string? name)
+        => attributeSyntax.ArgumentList?.Arguments.FirstOrDefault(x => name is null
+            ? x.NameEquals is null
+            : x.NameEquals?.Name.Identifier.ValueText == name);
 
     // SupportsCancellation = true on a method that returns no Task: the location is the argument.
     private static List<Diagnostic>? GetIgnoredSupportsCancellationDiagnostics(

@@ -1175,6 +1175,8 @@ public sealed partial class ViewModelGeneratorTests
                 public void Save()
                 {
                 }
+
+                public bool CanSave() => true;
             }
             """;
 
@@ -1218,6 +1220,8 @@ public sealed partial class ViewModelGeneratorTests
                 public void Save(CancellationToken cancellationToken)
                 {
                 }
+
+                public bool CanSave() => true;
             }
             """;
 
@@ -1303,6 +1307,8 @@ public sealed partial class ViewModelGeneratorTests
                 public void Save(string val)
                 {
                 }
+
+                public bool CanSave(string value) => true;
             }
             """;
 
@@ -1945,6 +1951,8 @@ public sealed partial class ViewModelGeneratorTests
                 public void Save()
                 {
                 }
+
+                public bool CanSave() => true;
             }
             """;
 

@@ -33,6 +33,23 @@ internal sealed record RelayCommandToGenerate(
     public bool CanExecuteTakesNoParameters { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the CanExecute method is called in a lambda, as no overload has exactly the
+    /// command's parameter types and returns <c>bool</c>, so the method group would not convert.
+    /// </summary>
+    public bool CanExecuteUsesLambda { get; init; }
+
+    /// <summary>
+    /// Gets the name of the command's backing field: the command name in camel case, with a number when the class
+    /// has a member of that name.
+    /// </summary>
+    public string? FieldName { get; init; }
+
+    /// <summary>
+    /// Gets the name of the backing field of the cancel command; null without one.
+    /// </summary>
+    public string? CancelFieldName { get; init; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the method of a command that is not asynchronous
     /// returns a value. The command then calls it from a lambda, because a method group that
     /// returns a value does not convert to the command's <c>Action</c>.
