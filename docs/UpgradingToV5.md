@@ -1,6 +1,6 @@
 # Upgrading to version 5
 
-Version 5 moves a few types to the namespace they belong in, makes fields of the command base classes private, and gives the XAML styler one way to format files and to load settings. Each change below says what to change in your code.
+Version 5 moves a few types to the namespace they belong in, makes fields of the command base classes private, and gives the XAML styler one way to format files and to load settings. Each breaking change below says what to change in your code. The behaviour changes after them keep your code compiling (one adds a nullable warning), but an application can notice them.
 
 ## Breaking changes
 
@@ -91,11 +91,37 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 
 ## Behaviour changes
 
-### WPF: `BindingErrorTraceListener`
+### Validation and messaging
 
 | What | Before | Now |
 |------|--------|-----|
-| `BindingErrorTraceListener.StartTrace()` and `ShowMessageBoxOnError` | `ShowMessageBoxOnError` was `true`, so each binding error also opened a modal `MessageBox` | `false`: each error goes to `BindingErrorOccurred` only, as on WinUI and Avalonia. For a dialog per error while debugging, call `StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: true)` |
+| `ClearAllErrors()` and `ValidateAllProperties()` | Raised `ErrorsChanged` once, with an empty property name. A binding asks again only for the property an event names, so WPF kept showing errors that were gone | Raise `ErrorsChanged` for each property whose errors changed, then once with an empty name as before. A property whose errors stay the same raises nothing |
+| `ViewModelBase` created without a messenger | Took `Messenger.Default` in its constructor, so a view model created before `Messenger.OverrideDefault` kept sending to the old messenger | Reads `Messenger.Default` the first time it uses its messenger, and keeps it. A messenger given to the constructor or set with `init` is used as before |
+
+### Source generators
+
+| What | Before | Now |
+|------|--------|-----|
+| `[RelayCommand]` in a library that references `Atc.XamlToolkit` and no platform package | Generated no command, and reported `AtcXamlToolkit0026` | Generates `PortableRelayCommand`, `PortableRelayCommand<T>`, `PortableRelayCommandAsync` or `PortableRelayCommandAsync<T>`. `AtcXamlToolkit0026` is reported only when neither kind of command type exists |
+
+### Value converters
+
+| What | Before | Now |
+|------|--------|-----|
+| `Convert` of `BoolToInverseBoolValueConverter`, `BoolToVisibilityCollapsedValueConverter`, `BoolToVisibilityVisibleValueConverter`, `BoolToWidthValueConverter`, the four `StringNullOrEmptyTo...ValueConverter`, `ToLowerValueConverter` and `ToUpperValueConverter`, given `null` or a value of another type | Threw `UnexpectedTypeException`. WPF does not catch an exception from a converter, so a binding to a property that was null for a moment could end the application | Returns the unset value (`DependencyProperty.UnsetValue`, on Avalonia `AvaloniaProperty.UnsetValue`), so the binding shows its `FallbackValue`. On WinUI, `x:Bind` casts the result, so a bad value there gives `InvalidCastException` |
+| `ConvertBack` of the same converters and of both `NullToVisibility...ValueConverter`, given such a value | Threw `UnexpectedTypeException` | Leaves the source unchanged: returns `DependencyProperty.UnsetValue`, on Avalonia `BindingOperations.DoNothing` |
+
+`ValueConverterBase` still throws from its `IValueConverter` methods. Its protected `TryConvert` and `TryConvertBack` are what return the unset value.
+
+### Behaviors
+
+| What | Before | Now |
+|------|--------|-----|
+| Avalonia `FocusBehavior` on an element that is not focusable, or not a tab stop | Set `Focusable` and `KeyboardNavigation.IsTabStop` to `true`, and left them so | Changes neither, as on WPF and WinUI. Set `Focusable="True"` on a `Border` or a panel that should take focus |
+| Avalonia `FocusBehavior` with `HasInitialFocus` | Focused when the element was attached to the visual tree | Focuses when the element is loaded (`Loaded`, `IsLoaded`), as on WPF and WinUI |
+| Avalonia `FocusBehavior`: an exception in the deferred focus or select-all | Ended in a task nobody observed | Surfaces on the UI thread, as on WPF and WinUI |
+| WinUI and Avalonia `KeyboardNavigationBehavior`: a key whose command can execute, pressed in a child such as a `TextBox` | The child got the key first. On WinUI the behavior then ran the command too, on Avalonia only when the child left the key unhandled | The behavior sees the key first (tunnelling, as on WPF), runs the command and marks the key as handled, so the child does not get it. Return `false` from `CanExecute` to leave a key to the child |
+| WPF `EventToCommandBehavior.Command` | `ICommand` | `ICommand?`, as on WinUI and Avalonia: it is `null` until it is bound. Code that reads it gets a nullable warning |
 
 ### `AnimationBehavior`
 
@@ -105,17 +131,28 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | A slide and a scale on the same element | Each replaced the other's transform | They share one group, so both show |
 | `RenderTransformOrigin` | A scale animation set it to the centre | Not changed. On WPF and WinUI the scale is about the centre of the element; on Avalonia about `RenderTransformOrigin`, the centre unless it is set |
 | Code that reads `RenderTransform` as a `TranslateTransform` or `ScaleTransform` after an animation | Got the animated transform | Gets the `TransformGroup`: the behavior's `ScaleTransform` is its first child, its `TranslateTransform` its last |
+| `FadeOut` on WPF and WinUI | Started at opacity 1, so a fade-out that interrupted a fade-in jumped to full opacity first | Starts at the opacity the element has, as on Avalonia |
+| Fades on Avalonia | Linear | Eased, as on WPF and WinUI: a fade-in eases out, a fade-out eases in (cubic) |
+| A new animation on Avalonia while one plays | The one playing went on under the new one | The new one stops the one playing of the same kind (fade, slide or scale), as on WPF. Animations of the other kinds go on |
 
-### WinUI and Avalonia behaviors
+### Main window view models
 
 | What | Before | Now |
 |------|--------|-----|
-| `FocusBehavior` on an element that is not focusable, or not a tab stop | Set `Focusable` and `KeyboardNavigation.IsTabStop` to `true`, and left them so | Changes neither, as on WPF and WinUI. Set `Focusable="True"` on a `Border` or a panel that should take focus |
-| `FocusBehavior` with `HasInitialFocus` | Focused when the element was attached to the visual tree | Focuses when the element is loaded (`Loaded`, `IsLoaded`), as on WPF and WinUI |
-| `KeyboardNavigationBehavior`: a key whose command can execute, pressed in a child such as a `TextBox` | The child got the key first. On WinUI the behavior then ran the command too, on Avalonia only when the child left the key unhandled | The behavior sees the key first (tunnelling, as on WPF), runs the command and marks the key as handled, so the child does not get it. Return `false` from `CanExecute` to leave a key to the child |
+| WPF `MainWindowViewModelBase` when the window is loaded | Maximized the window when its declared `Width` or `Height` was at least that of the primary screen, so a window without a declared size, or one that fills the work area, was not maximized | Maximizes it when its actual width or height is at least the work area's, as on WinUI and Avalonia |
+| WinUI `MainWindowViewModelBase.ApplicationExitCode` | Not used: `Application.Exit()` takes no exit code | Set as `Environment.ExitCode` before the application exits |
+
+### WPF: `BindingErrorTraceListener`
+
+| What | Before | Now |
+|------|--------|-----|
+| `BindingErrorTraceListener.StartTrace()` and `ShowMessageBoxOnError` | `ShowMessageBoxOnError` was `true`, so each binding error also opened a modal `MessageBox` | `false`: each error goes to `BindingErrorOccurred` only, as on WinUI and Avalonia. For a dialog per error while debugging, call `StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: true)` |
 
 ### XAML styler
 
 | What | Before | Now |
 |------|--------|-----|
 | Line breaks of `XamlStylerService.StyleDocument` with the default `LineEnding` | `Environment.NewLine`, so an LF document came back with CRLF on Windows | The line break of the document |
+| An element that is not inline, such as a `Button`, right after text in a `TextBlock` or `Paragraph` | Put on a line of its own, which adds a space that shows | Stays on its line, after the text |
+| `Figure`, `Floater` and `TimeSpan` | `Figure` and `Floater` were formatted as blocks, and `TimeSpan` as inline, because its name ends with `Span` | `Figure` and `Floater` are inline, `TimeSpan` is not |
+| A `Settings.XamlStyler` that names a setting by its C# name, for the four settings whose C# name differs from the key | The setting was ignored | It is read, with a note in `XamlStylerSettings.ConfigFileWarnings`. When the file also has the key, the key wins. A key that is no setting is a note there too |
