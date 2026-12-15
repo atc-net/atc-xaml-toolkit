@@ -5,7 +5,7 @@
 ## The interface
 
 ```csharp
-namespace Atc.XamlToolkit.Command;
+namespace Atc.XamlToolkit;
 
 public interface IErrorHandler
 {

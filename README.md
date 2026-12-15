@@ -384,6 +384,7 @@ The source generators are not a package of their own: `Atc.XamlToolkit` carries 
 ### Get Started
 
 - **[Getting Started Guide](docs/GettingStarted.md)** - Complete walkthrough for beginners
+- **[Migrating from CommunityToolkit.Mvvm](docs/MigratingFromCommunityToolkitMvvm.md)** - The types and attributes mapped, what has no equivalent, and using both in one project
 - **[Upgrading to version 5](docs/UpgradingToV5.md)** - Breaking changes and behaviour changes since version 4
 - **[Upgrading to version 4](docs/UpgradingToV4.md)** - Breaking changes and behaviour changes since version 3
 
