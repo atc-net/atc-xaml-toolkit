@@ -366,16 +366,15 @@ internal static class ViewModelGeneratorHelper
     }
 
     /// <summary>
-    /// Returns true when the field carries an <c>[ObservableProperty]</c> attribute. Shared by
+    /// Returns true when the field or property carries an <c>[ObservableProperty]</c> attribute. Shared by
     /// the main semantic flow and several diagnostic pipelines that need to know which fields
-    /// will produce a generated property.
+    /// will produce a generated property, and which partial properties a generated implementation.
     /// </summary>
-    /// <param name="fieldSymbol">The field symbol to inspect.</param>
-    /// <returns>True when the field carries an <c>[ObservableProperty]</c> attribute.</returns>
-    public static bool FieldHasObservablePropertyAttribute(
-        IFieldSymbol fieldSymbol)
+    /// <param name="memberSymbol">The field or property symbol to inspect.</param>
+    /// <returns>True when the member carries an <c>[ObservableProperty]</c> attribute.</returns>
+    public static bool HasObservablePropertyAttribute(ISymbol memberSymbol)
     {
-        foreach (var attribute in fieldSymbol.GetAttributes())
+        foreach (var attribute in memberSymbol.GetAttributes())
         {
             if (attribute.GetToolkitAttributeName()
                 is NameConstants.ObservableProperty

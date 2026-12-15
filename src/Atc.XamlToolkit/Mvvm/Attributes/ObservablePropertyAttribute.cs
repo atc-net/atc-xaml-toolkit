@@ -3,10 +3,34 @@
 namespace Atc.XamlToolkit.Mvvm;
 
 /// <summary>
-/// Specifies a property in the ViewModel that should be generated for a field.
-/// The class need to inherits from <see cref="IViewModelBase"/>.
+/// Makes an observable property: the source generator writes a property that raises
+/// <c>PropertyChanged</c> when its value changes, with every option of the attribute.
+/// The class must be partial and able to raise <c>PropertyChanged</c>: it derives from
+/// <c>ObservableObject</c> or <c>ViewModelBase</c>, or carries <see cref="INotifyPropertyChangedAttribute"/>.
 /// </summary>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
+/// <remarks>
+/// <para>
+/// On a partial property, the generator writes its implementation, which keeps the value in the
+/// property's own backing field (the C# 14 <c>field</c> keyword). The property keeps its name,
+/// its modifiers, the accessibility of each accessor and its initializer as written:
+/// <code language="csharp">
+/// [ObservableProperty]
+/// public partial string Name { get; set; } = string.Empty;
+///
+/// [ObservableProperty]
+/// public partial int Count { get; private set; }
+/// </code>
+/// </para>
+/// <para>
+/// On a private field, the generator writes a public property named after the field, without its
+/// <c>_</c> or <c>m_</c> prefix and with an upper-case first letter:
+/// <code language="csharp">
+/// [ObservableProperty]
+/// private string name = string.Empty; // public string Name { get; set; }
+/// </code>
+/// </para>
+/// </remarks>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false)]
 public sealed class ObservablePropertyAttribute : Attribute
 {
     /// <summary>
@@ -26,7 +50,8 @@ public sealed class ObservablePropertyAttribute : Attribute
     }
 
     /// <summary>
-    /// Gets the name of property to generate.
+    /// Gets the name of property to generate. A partial property keeps its own name, and the
+    /// option has no effect on it.
     /// </summary>
     public string? PropertyName { get; }
 
@@ -129,6 +154,10 @@ public sealed class ObservablePropertyAttribute : Attribute
     /// var vm = new CustomerViewModel(); // CS9035 — required member 'FirstName' must be set.
     /// </code>
     /// </para>
+    /// <para>
+    /// A partial property is required when it is declared with the <c>required</c> modifier; the
+    /// option has no effect on it.
+    /// </para>
     /// </remarks>
     public bool IsRequired { get; set; }
 
@@ -170,7 +199,9 @@ public sealed class ObservablePropertyAttribute : Attribute
     /// <summary>
     /// Gets or sets the accessibility of the generated property's setter. The default is
     /// <see cref="PropertyAccessModifier.Public"/>. Use it for a property that others may
-    /// read but only the class (or the assembly) may change.
+    /// read but only the class (or the assembly) may change. A partial property has the
+    /// accessibility written on its <c>set</c> accessor, such as <c>{ get; private set; }</c>, and
+    /// the option has no effect on it.
     /// </summary>
     public PropertyAccessModifier SetterAccessModifier { get; set; }
 

@@ -244,7 +244,7 @@ See the [UI Dispatcher documentation](docs/Threading/Readme.md)
 
 Eliminate boilerplate with powerful code generation:
 
-- **[ObservableProperty]** - Auto-generate properties with change notification
+- **[ObservableProperty]** - Auto-generate properties with change notification, from a private field or as the implementation of a C# 14 partial property
   - **[NotifyPropertyChangedFor]** - Also raise `PropertyChanged` for other properties
   - **[NotifyCanExecuteChangedFor]** - Call `RaiseCanExecuteChanged()` on commands when the property changes
   - **[NotifyDataErrorInfo]** - Validate the property in its setter
@@ -344,8 +344,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string userName = string.Empty;
 
+    // Or a C# 14 partial property: the generator writes its implementation
     [ObservableProperty]
-    private bool isLoading;
+    public partial bool IsLoading { get; private set; }
 
     [RelayCommand]
     private async Task LoadDataAsync()
@@ -425,7 +426,7 @@ For more details, see the [MVVM](docs/Mvvm/Readme.md) section.
 
 ### IDE snippets
 
-Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual Studio so the boilerplate types itself — `obsprop` → `[ObservableProperty]` field, `relaycmd` → sync `[RelayCommand]`, `relaycmdcancel` → cancellable async command, `depprop` / `attprop` / `styledprop` for framework-element properties, plus a handful of others.
+Drop the snippets in [`snippets/`](snippets/README.md) into VS Code or Visual Studio so the boilerplate types itself — `obsprop` → `[ObservableProperty]` field, `obspartial` → `[ObservableProperty]` partial property, `relaycmd` → sync `[RelayCommand]`, `relaycmdcancel` → cancellable async command, `depprop` / `attprop` / `styledprop` for framework-element properties, plus a handful of others.
 
 ## 🎯 Complete Feature List
 
@@ -477,7 +478,7 @@ All commands support:
 
 | Generator | Platform | Description |
 |-----------|----------|-------------|
-| `[ObservableProperty]` | WPF, WinUI, Avalonia | Auto-generate observable properties |
+| `[ObservableProperty]` | WPF, WinUI, Avalonia | Auto-generate observable properties from private fields, or implement partial properties (C# 14) |
 | `[NotifyPropertyChangedFor]` | WPF, WinUI, Avalonia | Raise `PropertyChanged` for other properties when an `[ObservableProperty]` changes |
 | `[NotifyCanExecuteChangedFor]` | WPF, WinUI, Avalonia | Call `RaiseCanExecuteChanged()` on commands when an `[ObservableProperty]` changes |
 | `[NotifyDataErrorInfo]` | WPF, WinUI, Avalonia | Validate an `[ObservableProperty]` in its setter |

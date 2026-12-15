@@ -2,10 +2,10 @@
 namespace Atc.XamlToolkit.Mvvm;
 
 /// <summary>
-/// Indicates that when the property generated for the decorated field changes,
-/// notifications should also be raised for the specified dependent properties.
+/// Indicates that when the observable property changes (an <see cref="ObservablePropertyAttribute"/>
+/// field or partial property), notifications should also be raised for the specified dependent properties.
 /// </summary>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = true)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 public sealed class NotifyPropertyChangedForAttribute : Attribute
 {
     /// <summary>

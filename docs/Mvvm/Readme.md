@@ -167,7 +167,7 @@ The generated `RaisePropertyChanged` shares the process-wide [`PropertyChangedEv
 
 ### Combining with `[ObservableProperty]`
 
-`[INotifyPropertyChanged]` is fully compatible with `[ObservableProperty]` on fields — you can opt a class into INPC and still use the field-to-property generator without any inheritance:
+`[INotifyPropertyChanged]` is fully compatible with `[ObservableProperty]` on fields and partial properties — you can opt a class into INPC and still use the property generator without any inheritance:
 
 ```csharp
 using Atc.XamlToolkit.Mvvm;

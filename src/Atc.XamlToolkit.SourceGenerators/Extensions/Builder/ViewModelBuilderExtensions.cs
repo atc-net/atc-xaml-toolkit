@@ -106,8 +106,9 @@ internal static class ViewModelBuilderExtensions
     }
 
     /// <summary>
-    /// Appends the property for an [ObservableProperty] field, with every option of the field.
-    /// The DTO view model builder appends its own [ObservableProperty] fields with it too.
+    /// Appends the property for an [ObservableProperty] field, or the implementation of an
+    /// [ObservableProperty] partial property, with every option of the attribute.
+    /// The DTO view model builder appends its own [ObservableProperty] members with it too.
     /// </summary>
     /// <param name="builder">The builder to append to.</param>
     /// <param name="p">The property to generate.</param>
@@ -143,11 +144,28 @@ internal static class ViewModelBuilderExtensions
             }
         }
 
-        var requiredModifier = p.IsRequired ? "required " : string.Empty;
-        builder.AppendLine($"public {requiredModifier}{p.Type} {p.Name}");
+        // The implementation of a partial property repeats the declaration's modifiers, as the
+        // compiler requires; its value is kept in the property's own backing field ('field').
+        if (p.NullableAnnotationsDisabled)
+        {
+            builder.AppendLine("#nullable disable");
+        }
+
+        if (p.PartialPropertyModifiers is { } partialPropertyModifiers)
+        {
+            builder.AppendLine($"{partialPropertyModifiers}partial {p.Type} {p.Name}");
+        }
+        else
+        {
+            var requiredModifier = p.IsRequired ? "required " : string.Empty;
+            builder.AppendLine($"public {requiredModifier}{p.Type} {p.Name}");
+        }
+
         builder.AppendLine("{");
         builder.IncreaseIndent();
-        builder.AppendLine($"get => {p.BackingFieldName};");
+        builder.AppendLine(p.GetterAccessModifier.Length == 0
+            ? $"get => {p.BackingFieldName};"
+            : $"{p.GetterAccessModifier} get => {p.BackingFieldName};");
 
         if (p.IsReadOnly)
         {
@@ -211,7 +229,8 @@ internal static class ViewModelBuilderExtensions
         }
 
         // Only the property's own setter may name an [Obsolete] or [Experimental] member without a diagnostic.
-        var isRestricted = p.CustomAttributes.Any(x => x.Contains("Obsolete") || x.Contains("Experimental"));
+        var isRestricted = p.RaisesByName ||
+                           p.CustomAttributes.Any(x => x.Contains("Obsolete") || x.Contains("Experimental"));
 
         builder.AppendPropertyChangedRaise(
             nameofName,
@@ -253,6 +272,12 @@ internal static class ViewModelBuilderExtensions
         builder.AppendLine("}");
         builder.DecreaseIndent();
         builder.AppendLine("}");
+
+        // The generated file is '#nullable enable' outside the region.
+        if (p.NullableAnnotationsDisabled)
+        {
+            builder.AppendLine("#nullable enable");
+        }
     }
 
     private static void GenerateCallbackInlineCode(

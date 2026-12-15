@@ -60,24 +60,24 @@ This setup allows the UI to dynamically update when the Name property changes.
 
 ## 📌 Attributes for Property Source Generation
 
-The `ObservableProperty` attribute automatically generates properties from private fields, including `INotifyPropertyChanged` support.
+The `ObservableProperty` attribute automatically generates properties from private fields, or implements partial properties (see [Partial properties](#-partial-properties)), including `INotifyPropertyChanged` support.
 
-- **The class must be able to raise `PropertyChanged`.** The generated setter calls `RaisePropertyChanged`, so the `partial` class has to derive from `ObservableObject` or `ViewModelBase`, or carry `[INotifyPropertyChanged]`, itself or on a base class. In a class that does neither, for example one that implements `INotifyPropertyChanged` by hand, no property is generated and the field is reported as `AtcXamlToolkit0014`.
+- **The class must be able to raise `PropertyChanged`.** The generated setter calls `RaisePropertyChanged`, so the `partial` class has to derive from `ObservableObject` or `ViewModelBase`, or carry `[INotifyPropertyChanged]`, itself or on a base class. In a class that does neither, for example one that implements `INotifyPropertyChanged` by hand, no property is generated and the field or partial property is reported as `AtcXamlToolkit0014`.
 - **The generated setter always has an equality guard.** It starts with `if (field == value) { return; }`, so setting a property to the value it already has does nothing: no `PropertyChanged`, no callbacks, no `IsDirty`. A hand-written setter that raises `PropertyChanged` on every assignment behaves differently and cannot be converted one to one.
 
 **ObservableProperty options:**
 
-- `PropertyName` for customization.
+- `PropertyName` for customization (a field only: a partial property has the name it is declared with).
 - `DependentPropertyNames` for 1 to many other properties to be notified.
 - `DependentCommandNames` for 1 to many other commands to be notified.
 - `BeforeChangedCallback` is executed before the property value changes.
 - `AfterChangedCallback` is executed after the property value changes.
 - `BroadcastOnChange` broadcasts a `PropertyChangedMessage<T>` via the messenger when the property changes. It calls `Broadcast(nameof(Property), oldValue, value)`, a method of `ViewModelBase`: in a class without a `Broadcast` method it can call (its own, or a base class's that is not private, taking a `string` name and two values of the property's type, `object` or a type parameter) the option has no effect and is reported as `AtcXamlToolkit0013`.
 - `UseIsDirty` automatically sets `IsDirty = true` when the property changes.
-- `SetterAccessModifier` gives the generated setter another accessibility than `public` (see [Non-public setters](#-non-public-setters)).
-- `IsRequired` emits the C# 11+ `required` modifier on the generated property — forces callers to set it via an object initializer (see [Required properties](#-required-properties)).
+- `SetterAccessModifier` gives the generated setter another accessibility than `public` (see [Non-public setters](#-non-public-setters)). A field only: a partial property declares its accessors.
+- `IsRequired` emits the C# 11+ `required` modifier on the generated property — forces callers to set it via an object initializer (see [Required properties](#-required-properties)). A field only: a partial property is declared `required`.
 - `GeneratePartialHooks` emits `partial void On{PropertyName}Changing/Changed({Type} value)` declarations and calls — a compile-time-safe alternative to the string-named callbacks (see [Partial-method hooks](#-partial-method-hooks)).
-- `GenerateDocumentation` emits a default `/// <summary>Gets or sets the {PropertyName}.</summary>` block above the generated property when the backing field has no XML doc comments of its own (see [XML documentation generation](#-xml-documentation-generation)).
+- `GenerateDocumentation` emits a default `/// <summary>Gets or sets the {PropertyName}.</summary>` block above the generated property when the field or partial property has no XML doc comments of its own (see [XML documentation generation](#-xml-documentation-generation)).
 
 ### 🛠 Quick Start: Using `ObservableProperty`
 
@@ -97,7 +97,69 @@ private string name;
 // Generates a property named "MyName" and notifies ApplyCommand and SaveCommand
 [ObservableProperty(nameof(MyName), DependentCommandNames = [nameof(ApplyCommand), nameof(SaveCommand)])]
 private string name;
+
+// Implements the partial property "Name" (C# 14, see Partial properties below)
+[ObservableProperty]
+public partial string Name { get; set; } = string.Empty;
 ```
+
+### 🧩 Partial properties
+
+`[ObservableProperty]` also goes on a C# 14 partial property. You declare the property as it should look to the rest of the code, and the generator writes its implementation, which keeps the value in the property's own backing field (the `field` keyword):
+
+```csharp
+public partial class CustomerViewModel : ViewModelBase
+{
+    [ObservableProperty]
+    [Required]
+    public partial string Name { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Total))]
+    public partial int Count { get; private set; }
+
+    public int Total => Count * 2;
+}
+```
+
+Generated for `Name`:
+
+```csharp
+public partial string Name
+{
+    get => field;
+    set
+    {
+        if (field == value)
+        {
+            return;
+        }
+
+        field = value;
+        OnPropertyChanged(NameChangedArgs);
+    }
+}
+```
+
+The declaration says what a field needs options for:
+
+| With a field | With a partial property |
+|---|---|
+| `[ObservableProperty("Total")]` (`PropertyName`) | The name of the property |
+| `SetterAccessModifier = PropertyAccessModifier.Private` | `{ get; private set; }`; also `private get`, and every accessibility |
+| `IsRequired = true` | `public required partial ...` |
+| The property is always `public` | Any accessibility, and `virtual`, `override`, `sealed` or `new` |
+| A field initializer | A property initializer |
+| Attributes and XML doc comments copied from the field | The property's own attributes and doc comments: nothing is copied |
+
+`PropertyName`, `SetterAccessModifier` and `IsRequired` have no effect on a partial property, and are reported as `AtcXamlToolkit0013` there. The other options (`DependentPropertyNames`, `DependentCommandNames`, the callbacks, `BroadcastOnChange`, `UseIsDirty`, `GeneratePartialHooks`, `GenerateDocumentation`) and `[NotifyPropertyChangedFor]`, `[NotifyCanExecuteChangedFor]`, `[NotifyDataErrorInfo]` and `[NotifyOnCultureChange]` work as on a field. So does a `[ComputedProperty]` that reads the property, and a `[RelayCommand]` whose `CanExecute` names it.
+
+What the generator can implement:
+
+- **C# 14.** `field` is a C# 14 keyword, the default of a .NET 10 project. In a file compiled with an earlier `LangVersion`, the property gets no implementation and is reported as `AtcXamlToolkit0031`, an error.
+- **A partial instance property with a `get` and a `set` accessor, without bodies.** A property that is not `partial`, already has its implementation, is `static`, is an indexer, returns a reference, has only one accessor or an `init` accessor gets nothing and is reported as `AtcXamlToolkit0030`, with the reason. A property that only the class changes has a `private set`.
+
+Both forms can be used in the same class, and neither is going away: a field is shorter, a partial property shows the property where it is declared, so Go to Definition, a search for its name and the attributes that act on the property (validation, serialization, `[Obsolete]`) all find it there.
 
 ### 🔔 Notifying Other Properties
 
@@ -661,7 +723,7 @@ The generated setter sets `IsDirty` right after the field, before it raises `Pro
 
 ### ✅ Inline Validation with `[NotifyDataErrorInfo]`
 
-`[NotifyDataErrorInfo]` is a **field-level companion attribute** for `[ObservableProperty]`. When present, the generator emits a call to `ValidateProperty(value, nameof(PropertyName))` inside the setter, **right after the field assignment and before `RaisePropertyChanged` fires**. The result: any listener that reacts to the property-changed event sees `HasErrors` already updated.
+`[NotifyDataErrorInfo]` is a **companion attribute** for `[ObservableProperty]`, on the same field or partial property; on a member without `[ObservableProperty]` it has no effect and is reported as `AtcXamlToolkit0032`, as are `[NotifyPropertyChangedFor]` and `[NotifyCanExecuteChangedFor]` there. When present, the generator emits a call to `ValidateProperty(value, nameof(PropertyName))` inside the setter, **right after the field assignment and before `RaisePropertyChanged` fires**. The result: any listener that reacts to the property-changed event sees `HasErrors` already updated.
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -712,6 +774,7 @@ public string FirstName
 | On | What is raised |
 |----|----------------|
 | An `[ObservableProperty]` field | The generated property (its `PropertyName` when set) |
+| An `[ObservableProperty]` partial property | That property |
 | A property declared in the class (a getter, or a `[ComputedProperty]`) | That property |
 | The class | Nothing more: the class follows the culture, so its `OnCultureChanged()` runs |
 

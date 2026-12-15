@@ -19,7 +19,7 @@ internal static class ViewModelDiagnosticHelper
         IncrementalGeneratorInitializationContext context)
     {
         RegisterMissingPartialDiagnostic(context);
-        RegisterObservablePropertyFieldDiagnostics(context);
+        RegisterObservablePropertyMemberDiagnostics(context);
         RegisterNotifyPropertyChangedForDiagnostics(context);
         RegisterNotifyCanExecuteChangedForDiagnostics(context);
         RegisterComputedPropertyDiagnostics(context);
@@ -81,7 +81,7 @@ internal static class ViewModelDiagnosticHelper
         foreach (var variable in fieldDeclaration.Declaration.Variables)
         {
             if (context.SemanticModel.GetDeclaredSymbol(variable, cancellationToken) is not IFieldSymbol fieldSymbol ||
-                ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol))
+                ViewModelGeneratorHelper.HasObservablePropertyAttribute(fieldSymbol))
             {
                 continue;
             }
@@ -213,7 +213,7 @@ internal static class ViewModelDiagnosticHelper
 
         return symbol switch
         {
-            IFieldSymbol field when !ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(field)
+            IFieldSymbol field when !ViewModelGeneratorHelper.HasObservablePropertyAttribute(field)
                 => "it is a field without [ObservableProperty]",
             IPropertySymbol { IsIndexer: true }
                 => "it is an indexer",
@@ -289,22 +289,26 @@ internal static class ViewModelDiagnosticHelper
             });
     }
 
-    private static void RegisterObservablePropertyFieldDiagnostics(
+    private static void RegisterObservablePropertyMemberDiagnostics(
         IncrementalGeneratorInitializationContext context)
     {
-        // [ObservableProperty] field-level validation — surface diagnostics for fields the
-        // generator currently skips silently (non-private, PascalCase). Catches a class of
-        // footguns where the user expects a property but the generator emits nothing.
-        var invalidObservablePropertyFields = context
+        // [ObservableProperty] on a member the generator skips: a field that is not private or is
+        // PascalCase, a property it cannot implement, a member of a class that cannot raise
+        // PropertyChanged, or an option with no effect. One pipeline for fields and properties, so
+        // the attribute is looked for once on every edit.
+        var invalidObservablePropertyMembers = context
             .ForDeclarationsWithAttributes(
                 AttributeMetadataNames.Only(AttributeMetadataNames.ObservableProperty),
-                getDeclaration: DeclarationOf.Field,
-                transform: static (declaration, cancellationToken) => ToEquatableArray(GetObservablePropertyFieldDiagnostics(declaration, cancellationToken)))
+                getDeclaration: DeclarationOf.FieldOrProperty,
+                transform: static (declaration, cancellationToken) => ToEquatableArray(
+                    declaration.Node is FieldDeclarationSyntax
+                        ? GetObservablePropertyFieldDiagnostics(declaration, cancellationToken)
+                        : GetObservablePropertyPropertyDiagnostics(declaration, cancellationToken)))
             .Where(static diagnostics => !diagnostics.IsEmpty)
-            .WithTrackingName("ViewModelGenerator.ObservablePropertyFieldDiagnostics");
+            .WithTrackingName("ViewModelGenerator.ObservablePropertyMemberDiagnostics");
 
         context.RegisterSourceOutput(
-            invalidObservablePropertyFields,
+            invalidObservablePropertyMembers,
             static (spc, diagnostics) => ReportAll(spc, diagnostics));
     }
 
@@ -666,13 +670,13 @@ internal static class ViewModelDiagnosticHelper
     // PropertyChanged but has no Broadcast method, the generator leaves the call out.
     private static List<Diagnostic>? GetIgnoredBroadcastOnChangeDiagnostics(
         DeclarationContext context,
-        FieldDeclarationSyntax fieldDeclaration)
+        ISymbol memberSymbol)
     {
-        if (GetFieldSymbol(context, fieldDeclaration) is not { ContainingType: { TypeKind: TypeKind.Class } classSymbol } fieldSymbol ||
-            GetObservablePropertyAttributesNaming(fieldSymbol, NameConstants.BroadcastOnChange) is not { Count: > 0 } observablePropertyAttributes ||
+        if (memberSymbol.ContainingType is not { TypeKind: TypeKind.Class } classSymbol ||
+            GetObservablePropertyAttributesNaming(memberSymbol, NameConstants.BroadcastOnChange) is not { Count: > 0 } observablePropertyAttributes ||
             !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
             !ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol) ||
-            classSymbol.CanBroadcast(fieldSymbol.Type))
+            classSymbol.CanBroadcast(GetMemberType(memberSymbol)))
         {
             return null;
         }
@@ -681,17 +685,17 @@ internal static class ViewModelDiagnosticHelper
             context,
             observablePropertyAttributes,
             NameConstants.BroadcastOnChange,
-            fieldSymbol,
+            memberSymbol,
             "the class has no Broadcast method that takes the property's name, old value and new value: it does not inherit ViewModelBase");
     }
 
     // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
     private static List<Diagnostic>? GetIgnoredUseIsDirtyDiagnostics(
         DeclarationContext context,
-        FieldDeclarationSyntax fieldDeclaration)
+        ISymbol memberSymbol)
     {
-        if (GetFieldSymbol(context, fieldDeclaration) is not { ContainingType: { TypeKind: TypeKind.Class } classSymbol } fieldSymbol ||
-            GetObservablePropertyAttributesNaming(fieldSymbol, NameConstants.UseIsDirty) is not { Count: > 0 } observablePropertyAttributes ||
+        if (memberSymbol.ContainingType is not { TypeKind: TypeKind.Class } classSymbol ||
+            GetObservablePropertyAttributesNaming(memberSymbol, NameConstants.UseIsDirty) is not { Count: > 0 } observablePropertyAttributes ||
             !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax().HasPartialClassDeclaration()) ||
             !ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol) ||
             classSymbol.CheckBaseClasses().HasViewModelBase)
@@ -703,7 +707,7 @@ internal static class ViewModelDiagnosticHelper
             context,
             observablePropertyAttributes,
             NameConstants.UseIsDirty,
-            fieldSymbol,
+            memberSymbol,
             ObservableDtoViewModelInspectorHelper.IsDirtyNotSupportedReason);
     }
 
@@ -714,15 +718,36 @@ internal static class ViewModelDiagnosticHelper
             ? context.SemanticModel.GetDeclaredSymbol(variable) as IFieldSymbol
             : null;
 
-    // The field's [ObservableProperty] attributes that name the option, as written; null for none. Most name none,
-    // and then neither the class is looked at nor anything allocated: this runs for each field on every edit.
+    // The field (its first variable: the attributes are on each) or the property a member declaration declares, when it
+    // has attributes; for the checks of the attributes that go with [ObservableProperty]. A member without attributes is
+    // not bound.
+    private static ISymbol? GetAttributedFieldOrProperty(
+        DeclarationContext context,
+        MemberDeclarationSyntax member,
+        CancellationToken cancellationToken)
+        => member switch
+        {
+            FieldDeclarationSyntax { AttributeLists.Count: > 0, Declaration.Variables: { Count: > 0 } variables }
+                => context.SemanticModel.GetDeclaredSymbol(variables[0], cancellationToken),
+            PropertyDeclarationSyntax { AttributeLists.Count: > 0 } propertyDeclaration
+                => context.SemanticModel.GetDeclaredSymbol(propertyDeclaration, cancellationToken),
+            _ => null,
+        };
+
+    private static ITypeSymbol GetMemberType(ISymbol memberSymbol)
+        => memberSymbol is IPropertySymbol propertySymbol
+            ? propertySymbol.Type
+            : ((IFieldSymbol)memberSymbol).Type;
+
+    // The member's [ObservableProperty] attributes that name the option, as written; null for none. Most name none,
+    // and then neither the class is looked at nor anything allocated: this runs for each member on every edit.
     private static List<AttributeData>? GetObservablePropertyAttributesNaming(
-        IFieldSymbol fieldSymbol,
+        ISymbol memberSymbol,
         string option)
     {
         List<AttributeData>? attributes = null;
 
-        foreach (var attribute in fieldSymbol.GetAttributes())
+        foreach (var attribute in memberSymbol.GetAttributes())
         {
             if (attribute.ApplicationSyntaxReference?.GetSyntax() is AttributeSyntax { ArgumentList: { } argumentList } &&
                 NamesOption(argumentList, option) &&
@@ -895,7 +920,7 @@ internal static class ViewModelDiagnosticHelper
                     variable.Identifier.GetLocation()));
             }
 
-            if (GetClassThatCannotRaisePropertyChanged(context, variable, cancellationToken) is { } className)
+            if (GetClassThatCannotRaisePropertyChanged(context.SemanticModel.GetDeclaredSymbol(variable, cancellationToken), cancellationToken) is { } className)
             {
                 diagnostics ??= [];
                 diagnostics.Add(DiagnosticFactory.CreateObservablePropertyWithoutNotification(
@@ -905,7 +930,8 @@ internal static class ViewModelDiagnosticHelper
             }
         }
 
-        if (GetIgnoredOptionDiagnostics(context, fieldDeclaration) is { } ignoredOptionDiagnostics)
+        if (GetFieldSymbol(context, fieldDeclaration) is { } fieldSymbol &&
+            GetIgnoredOptionDiagnostics(context, fieldSymbol) is { } ignoredOptionDiagnostics)
         {
             diagnostics ??= [];
             diagnostics.AddRange(ignoredOptionDiagnostics);
@@ -914,13 +940,131 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
+    // [ObservableProperty] on a property: AtcXamlToolkit0030 for a property the generator cannot implement and
+    // AtcXamlToolkit0031 for a partial property in a file before C# 14, which get nothing more; then, as for a field,
+    // AtcXamlToolkit0014 for a class that cannot raise PropertyChanged and AtcXamlToolkit0013 for an option with no
+    // effect, among them the ones a partial property declares itself.
+    private static List<Diagnostic>? GetObservablePropertyPropertyDiagnostics(
+        DeclarationContext context,
+        CancellationToken cancellationToken)
+    {
+        var declaration = (BasePropertyDeclarationSyntax)context.Node;
+        if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not IPropertySymbol propertySymbol)
+        {
+            return null;
+        }
+
+        var location = declaration is IndexerDeclarationSyntax indexerDeclaration
+            ? indexerDeclaration.ThisKeyword.GetLocation()
+            : ((PropertyDeclarationSyntax)declaration).Identifier.GetLocation();
+
+        if (GetNotImplementableReason(propertySymbol) is { } reason)
+        {
+            return [DiagnosticFactory.CreateObservablePropertyNotImplementable(propertySymbol.Name, reason, location)];
+        }
+
+        if (propertySymbol.GetDeclarationThatCanUseFieldKeyword() is null)
+        {
+            return [DiagnosticFactory.CreateObservablePartialPropertyNeedsCSharp14(propertySymbol.Name, location)];
+        }
+
+        List<Diagnostic>? diagnostics = GetClassThatCannotRaisePropertyChanged(propertySymbol, cancellationToken) is { } className
+            ? [DiagnosticFactory.CreateObservablePropertyWithoutNotification(propertySymbol.Name, className, location)]
+            : null;
+
+        if (GetIgnoredOptionDiagnostics(context, propertySymbol) is { } ignoredOptionDiagnostics)
+        {
+            diagnostics ??= [];
+            diagnostics.AddRange(ignoredOptionDiagnostics);
+        }
+
+        if (GetIgnoredPartialPropertyOptionDiagnostics(context, propertySymbol) is { } ignoredPartialPropertyOptionDiagnostics)
+        {
+            diagnostics ??= [];
+            diagnostics.AddRange(ignoredPartialPropertyOptionDiagnostics);
+        }
+
+        return diagnostics;
+    }
+
+    // Why the generator cannot write the implementation of a property; null for a partial property it can implement.
+    private static string? GetNotImplementableReason(
+        IPropertySymbol propertySymbol)
+    {
+        if (propertySymbol.IsImplementablePartialDefinition())
+        {
+            return null;
+        }
+
+        return propertySymbol switch
+        {
+            { IsIndexer: true } => "it is an indexer",
+            { IsPartialDefinition: false, PartialDefinitionPart: null } => "it is not partial. Declare it 'partial', with a get and a set accessor and no bodies, and the generator writes its implementation",
+            { PartialImplementationPart: not null } or { PartialDefinitionPart: not null } => "its implementation is written in the class. Remove the implementation: the generator writes it",
+            { IsStatic: true } => "it is static, and an observable property belongs to an instance",
+            { RefKind: not RefKind.None } => "it returns a reference",
+            { GetMethod: null } => "it has no get accessor",
+            { SetMethod: null } => "it has no set accessor. Use 'private set' for a property that only the class changes",
+            _ => "its set accessor is 'init', so the value does not change after the object is created",
+        };
+    }
+
+    // PropertyName, SetterAccessModifier and IsRequired = true on a partial property (AtcXamlToolkit0013): its
+    // declaration gives it its name, the accessibility of its setter and the 'required' modifier.
+    private static List<Diagnostic>? GetIgnoredPartialPropertyOptionDiagnostics(
+        DeclarationContext context,
+        IPropertySymbol propertySymbol)
+    {
+        List<Diagnostic>? diagnostics = null;
+
+        foreach (var attribute in propertySymbol.GetAttributes())
+        {
+            if (attribute.ApplicationSyntaxReference?.GetSyntax() is not AttributeSyntax { ArgumentList: { } argumentList } ||
+                !attribute.IsAttribute(AttributeMetadataNames.ObservableProperty))
+            {
+                continue;
+            }
+
+            foreach (var argument in argumentList.Arguments)
+            {
+                if (GetIgnoredPartialPropertyOption(context, argument) is not { } ignoredOption)
+                {
+                    continue;
+                }
+
+                diagnostics ??= [];
+                diagnostics.Add(
+                    DiagnosticFactory.CreateIgnoredOption(
+                        ignoredOption.Option,
+                        propertySymbol.Name,
+                        propertySymbol.ContainingType.Name,
+                        ignoredOption.Reason,
+                        argument.GetLocation()));
+            }
+        }
+
+        return diagnostics;
+    }
+
+    private static (string Option, string Reason)? GetIgnoredPartialPropertyOption(
+        DeclarationContext context,
+        AttributeArgumentSyntax argument)
+        => argument.NameEquals?.Name.Identifier.Text switch
+        {
+            null => (NameConstants.PropertyName, "a partial property keeps the name it is declared with"),
+            NameConstants.SetterAccessModifier => (NameConstants.SetterAccessModifier, "the setter of a partial property has the accessibility written on its set accessor, such as 'private set'"),
+            NameConstants.IsRequired when context.SemanticModel.GetConstantValue(argument.Expression) is { HasValue: true, Value: true }
+                => (NameConstants.IsRequired, "a partial property is required when it is declared with the 'required' modifier"),
+            _ => null,
+        };
+
     // BroadcastOnChange and UseIsDirty set to true where they have no effect; null for none, the usual case.
     private static List<Diagnostic>? GetIgnoredOptionDiagnostics(
         DeclarationContext context,
-        FieldDeclarationSyntax fieldDeclaration)
+        ISymbol memberSymbol)
     {
-        var broadcastOnChangeDiagnostics = GetIgnoredBroadcastOnChangeDiagnostics(context, fieldDeclaration);
-        var useIsDirtyDiagnostics = GetIgnoredUseIsDirtyDiagnostics(context, fieldDeclaration);
+        var broadcastOnChangeDiagnostics = GetIgnoredBroadcastOnChangeDiagnostics(context, memberSymbol);
+        var useIsDirtyDiagnostics = GetIgnoredUseIsDirtyDiagnostics(context, memberSymbol);
 
         if (broadcastOnChangeDiagnostics is null)
         {
@@ -935,15 +1079,14 @@ internal static class ViewModelDiagnosticHelper
         return broadcastOnChangeDiagnostics;
     }
 
-    // The name of the field's class when it is partial (a class that is not is reported on
+    // The name of the member's class when it is partial (a class that is not is reported on
     // its own) but has neither a toolkit base class nor [INotifyPropertyChanged] on itself or
     // a base class, so the generator emits nothing for it.
     private static string? GetClassThatCannotRaisePropertyChanged(
-        DeclarationContext context,
-        VariableDeclaratorSyntax variable,
+        ISymbol? memberSymbol,
         CancellationToken cancellationToken)
     {
-        if (context.SemanticModel.GetDeclaredSymbol(variable, cancellationToken) is not IFieldSymbol { ContainingType: { TypeKind: TypeKind.Class } classSymbol } ||
+        if (memberSymbol is not { ContainingType: { TypeKind: TypeKind.Class } classSymbol } ||
             !classSymbol.DeclaringSyntaxReferences.Any(x => x.GetSyntax(cancellationToken).HasPartialClassDeclaration()) ||
             ViewModelGeneratorHelper.CanRaisePropertyChanged(classSymbol))
         {
@@ -960,7 +1103,7 @@ internal static class ViewModelDiagnosticHelper
             context,
             HasPropertyNamed,
             CollectKnownPropertyNames,
-            AttributeMetadataNames.NotifyPropertyChangedFor,
+            new NotifyAttribute(AttributeMetadataNames.NotifyPropertyChangedFor, "NotifyPropertyChangedFor"),
             DiagnosticFactory.CreateNotifyPropertyChangedForNonExistentTarget,
             cancellationToken);
 
@@ -972,22 +1115,29 @@ internal static class ViewModelDiagnosticHelper
             static (classSymbol, name) => name.EndsWith(NameConstants.Command, StringComparison.Ordinal) &&
                                           HasPropertyNamed(classSymbol, name),
             CollectKnownCommandNames,
-            AttributeMetadataNames.NotifyCanExecuteChangedFor,
+            new NotifyAttribute(AttributeMetadataNames.NotifyCanExecuteChangedFor, "NotifyCanExecuteChangedFor"),
             DiagnosticFactory.CreateNotifyCanExecuteChangedForNonExistentTarget,
             cancellationToken);
+
+    // The metadata name of a [NotifyXxxFor] attribute, and its name as written without the suffix.
+    private readonly record struct NotifyAttribute(
+        string MetadataName,
+        string Name);
 
     /// <summary>
     /// Shared core for the <c>[NotifyPropertyChangedFor("X")]</c> and
     /// <c>[NotifyCanExecuteChangedFor("X")]</c> diagnostic transforms — they have identical
-    /// shape (build a known-name set, walk fields, validate per-argument string references)
-    /// and only differ in the attribute name, the known-name source, and the diagnostic factory.
+    /// shape (build a known-name set, walk fields and properties, validate per-argument string
+    /// references) and only differ in the attribute, the known-name source, and the diagnostic
+    /// factory. The attribute on a member without <c>[ObservableProperty]</c> is
+    /// AtcXamlToolkit0032 instead: nothing reads its names.
     /// </summary>
-    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK — single-pass diagnostic emission across all NotifyXxxFor fields.")]
+    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK — single-pass diagnostic emission across all NotifyXxxFor members.")]
     private static List<Diagnostic>? GetNotifyForReferenceDiagnostics(
         DeclarationContext context,
         Func<INamedTypeSymbol, string, bool> isDeclaredName,
         Func<INamedTypeSymbol, HashSet<string>> collectKnownNames,
-        string attributeMetadataName,
+        NotifyAttribute notifyAttribute,
         Func<string, string, Location, Diagnostic> diagnosticFactory,
         CancellationToken cancellationToken)
     {
@@ -1003,18 +1153,31 @@ internal static class ViewModelDiagnosticHelper
 
         foreach (var member in classDeclaration.Members)
         {
-            // The field's attributes are bound once per compilation, and the generators bind them anyway.
-            if (member is not FieldDeclarationSyntax fieldDeclaration ||
-                fieldDeclaration.Declaration.Variables.FirstOrDefault() is not { } variable ||
-                context.SemanticModel.GetDeclaredSymbol(variable, cancellationToken) is not { } fieldSymbol)
+            // The member's attributes are bound once per compilation, and the generators bind them anyway.
+            if (GetAttributedFieldOrProperty(context, member, cancellationToken) is not { } memberSymbol)
             {
                 continue;
             }
 
-            foreach (var attributeData in fieldSymbol.GetAttributes())
+            foreach (var attributeData in memberSymbol.GetAttributes())
             {
-                if (!attributeData.IsAttribute(attributeMetadataName) ||
-                    attributeData.GetSyntaxIn(fieldDeclaration, cancellationToken) is not { ArgumentList: { } argumentList })
+                if (!attributeData.IsAttribute(notifyAttribute.MetadataName) ||
+                    attributeData.GetSyntaxIn(member, cancellationToken) is not { } attributeSyntax)
+                {
+                    continue;
+                }
+
+                if (!ViewModelGeneratorHelper.HasObservablePropertyAttribute(memberSymbol))
+                {
+                    diagnostics ??= [];
+                    diagnostics.Add(DiagnosticFactory.CreateNotifyAttributeWithoutObservableProperty(
+                        notifyAttribute.Name,
+                        memberSymbol.Name,
+                        attributeSyntax.GetLocation()));
+                    continue;
+                }
+
+                if (attributeSyntax.ArgumentList is not { } argumentList)
                 {
                     continue;
                 }
@@ -1030,7 +1193,7 @@ internal static class ViewModelDiagnosticHelper
                     }
 
                     diagnostics ??= [];
-                    diagnostics.Add(diagnosticFactory(variable.Identifier.Text, referencedName, argument.GetLocation()));
+                    diagnostics.Add(diagnosticFactory(memberSymbol.Name, referencedName, argument.GetLocation()));
                 }
             }
         }
@@ -1058,7 +1221,7 @@ internal static class ViewModelDiagnosticHelper
             }
 
             if (member is IFieldSymbol fieldSymbol &&
-                ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol))
+                ViewModelGeneratorHelper.HasObservablePropertyAttribute(fieldSymbol))
             {
                 knownPropertyNames.Add(ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol));
             }
@@ -1158,7 +1321,7 @@ internal static class ViewModelDiagnosticHelper
             }
 
             if (member is IFieldSymbol fieldSymbol &&
-                ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol))
+                ViewModelGeneratorHelper.HasObservablePropertyAttribute(fieldSymbol))
             {
                 knownPropertyNames.Add(ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol));
             }
@@ -1427,8 +1590,9 @@ internal static class ViewModelDiagnosticHelper
 
     // The generated properties of base classes that the getter reads on this object. A name after
     // a dot or ?. is a member of another object, unless it follows this or base; a name in nameof
-    // is not read. Such a property is not in the compilation yet, so a name that resolves to a
-    // symbol (a local, a parameter, a member of another type) is something else.
+    // is not read. A property generated from a field is not in the compilation yet, so a name that
+    // resolves to a symbol (a local, a parameter, a member of another type) is something else,
+    // unless it is the [ObservableProperty] partial property itself, which is declared.
     private static IEnumerable<string> GetBaseClassPropertiesReadOnThisObject(
         PropertyDeclarationSyntax propertyDeclaration,
         SemanticModel semanticModel,
@@ -1450,7 +1614,12 @@ internal static class ViewModelDiagnosticHelper
             .Where(x => baseClassPropertyNames.ContainsKey(x.Identifier.ValueText))
             .Where(IsReadOnThisObject)
             .Where(x => !IsInNameof(x))
-            .Where(x => semanticModel.GetSymbolInfo(x).Symbol is null)
+            .Where(x => semanticModel.GetSymbolInfo(x).Symbol switch
+            {
+                null => true,
+                IPropertySymbol { IsPartialDefinition: true } propertySymbol => ViewModelGeneratorHelper.HasObservablePropertyAttribute(propertySymbol),
+                _ => false,
+            })
             .Select(x => x.Identifier.ValueText);
     }
 
@@ -1470,8 +1639,8 @@ internal static class ViewModelDiagnosticHelper
             .Any(x => x.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" });
 
     // The properties generated from [ObservableProperty] fields of the base classes declared in
-    // this project, by the name of the class that declares the field. A property the class has
-    // itself hides one of the same name.
+    // this project, and the [ObservableProperty] partial properties implemented there, by the name
+    // of the class that declares the member. A property the class has itself hides one of the same name.
     private static Dictionary<string, string> GetPropertiesGeneratedInBaseClasses(
         INamedTypeSymbol classSymbol,
         HashSet<string> ownPropertyNames)
@@ -1485,15 +1654,19 @@ internal static class ViewModelDiagnosticHelper
                 break;
             }
 
-            foreach (var fieldSymbol in type.GetMembers().OfType<IFieldSymbol>())
+            foreach (var member in type.GetMembers())
             {
-                if (!ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol))
+                // The property generated from an [ObservableProperty] field, or implemented for a partial property.
+                var name = member switch
                 {
-                    continue;
-                }
+                    IFieldSymbol fieldSymbol when ViewModelGeneratorHelper.HasObservablePropertyAttribute(fieldSymbol)
+                        => ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol),
+                    IPropertySymbol { IsPartialDefinition: true } propertySymbol when ViewModelGeneratorHelper.HasObservablePropertyAttribute(propertySymbol)
+                        => propertySymbol.Name,
+                    _ => null,
+                };
 
-                var name = ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol);
-                if (!ownPropertyNames.Contains(name) && !result.ContainsKey(name))
+                if (name is not null && !ownPropertyNames.Contains(name) && !result.ContainsKey(name))
                 {
                     result[name] = type.Name;
                 }
@@ -1503,7 +1676,9 @@ internal static class ViewModelDiagnosticHelper
         return result;
     }
 
-    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK — single-pass diagnostic emission across all fields with [NotifyDataErrorInfo].")]
+    // [NotifyDataErrorInfo] on a member without [ObservableProperty] (AtcXamlToolkit0032), and on an
+    // [ObservableProperty] member of a class without ValidateProperty (AtcXamlToolkit0009).
+    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK — single-pass diagnostic emission across all members with [NotifyDataErrorInfo].")]
     private static List<Diagnostic>? GetNotifyDataErrorInfoDiagnostics(
         DeclarationContext context,
         CancellationToken cancellationToken)
@@ -1521,35 +1696,51 @@ internal static class ViewModelDiagnosticHelper
         // framework's own type names — the user's compilation may not have a metadata
         // reference to the runtime assembly, in which case the symbol's BaseType.BaseType
         // chain is not walkable past the first hop.
-        if (classSymbol.InheritsFrom(
-                NameConstants.ObservableValidator,
-                NameConstants.ViewModelBase,
-                NameConstants.MainWindowViewModelBase,
-                NameConstants.ViewModelDialogBase))
-        {
-            return null;
-        }
+        var canValidate = classSymbol.InheritsFrom(
+            NameConstants.ObservableValidator,
+            NameConstants.ViewModelBase,
+            NameConstants.MainWindowViewModelBase,
+            NameConstants.ViewModelDialogBase);
 
         List<Diagnostic>? diagnostics = null;
 
         foreach (var member in classDeclaration.Members)
         {
-            if (member is not FieldDeclarationSyntax fieldDeclaration)
-            {
-                continue;
-            }
-
-            if (fieldDeclaration.AttributeLists.Count == 0 ||
-                fieldDeclaration.Declaration.Variables.FirstOrDefault() is not { } firstVariable ||
-                context.SemanticModel.GetDeclaredSymbol(firstVariable, cancellationToken) is not { } fieldSymbol ||
-                !fieldSymbol
+            if (GetAttributedFieldOrProperty(context, member, cancellationToken) is not { } memberSymbol ||
+                memberSymbol
                     .GetAttributes()
-                    .Any(x => x.IsAttribute(AttributeMetadataNames.NotifyDataErrorInfo)))
+                    .FirstOrDefault(x => x.IsAttribute(AttributeMetadataNames.NotifyDataErrorInfo))?
+                    .GetSyntaxIn(member, cancellationToken) is not { } attributeSyntax)
             {
                 continue;
             }
 
-            foreach (var variable in fieldDeclaration.Declaration.Variables)
+            if (!ViewModelGeneratorHelper.HasObservablePropertyAttribute(memberSymbol))
+            {
+                diagnostics ??= [];
+                diagnostics.Add(DiagnosticFactory.CreateNotifyAttributeWithoutObservableProperty(
+                    "NotifyDataErrorInfo",
+                    memberSymbol.Name,
+                    attributeSyntax.GetLocation()));
+                continue;
+            }
+
+            if (canValidate)
+            {
+                continue;
+            }
+
+            if (member is PropertyDeclarationSyntax propertyDeclaration)
+            {
+                diagnostics ??= [];
+                diagnostics.Add(DiagnosticFactory.CreateNotifyDataErrorInfoRequiresObservableValidator(
+                    propertyDeclaration.Identifier.Text,
+                    classSymbol.Name,
+                    propertyDeclaration.Identifier.GetLocation()));
+                continue;
+            }
+
+            foreach (var variable in ((FieldDeclarationSyntax)member).Declaration.Variables)
             {
                 diagnostics ??= [];
                 diagnostics.Add(DiagnosticFactory.CreateNotifyDataErrorInfoRequiresObservableValidator(

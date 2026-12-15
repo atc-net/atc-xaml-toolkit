@@ -16,6 +16,14 @@ public sealed partial class ShadowedNamesViewModel : ViewModelBase
     [ObservableProperty]
     private global::System.Collections.Generic.KeyValuePair<string, int> pair;
 
+    // A partial property: its implementation uses the same names as the property of a field.
+    [ObservableProperty(BroadcastOnChange = true, UseIsDirty = true, GeneratePartialHooks = true)]
+    [NotifyOnCultureChange]
+    public partial string Title { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial global::System.Collections.Generic.KeyValuePair<string, int> Entry { get; private set; }
+
     [RelayCommand]
     private void Save()
         => IsDirty = false;

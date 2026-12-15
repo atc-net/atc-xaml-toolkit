@@ -2,16 +2,16 @@
 namespace Atc.XamlToolkit.Mvvm;
 
 /// <summary>
-/// Field-level companion attribute that opts an <see cref="ObservablePropertyAttribute"/>-decorated
-/// field into inline validation. The source generator emits a call to
+/// Companion attribute that opts an <see cref="ObservablePropertyAttribute"/> field or partial
+/// property into inline validation. The source generator emits a call to
 /// <c>ValidateProperty(value, nameof(PropertyName))</c> in the generated setter, immediately after
-/// the field assignment and before <c>RaisePropertyChanged</c> fires — so listeners reading
+/// the value is stored and before <c>RaisePropertyChanged</c> fires — so listeners reading
 /// <see cref="ObservableValidator.HasErrors"/> see the correct value when they react to the
 /// property change.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The class containing the decorated field <b>must inherit (transitively) from
+/// The class containing the decorated member <b>must inherit (transitively) from
 /// <see cref="ObservableValidator"/></b> — either directly or via <see cref="ViewModelBase"/>.
 /// The generator surfaces diagnostic <c>AtcXamlToolkit0009</c> when the requirement isn't met.
 /// </para>
@@ -42,5 +42,5 @@ namespace Atc.XamlToolkit.Mvvm;
 /// </code>
 /// </para>
 /// </remarks>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false)]
 public sealed class NotifyDataErrorInfoAttribute : Attribute;

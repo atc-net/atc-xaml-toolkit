@@ -265,7 +265,7 @@ internal static class RelayCommandInspector
         {
             // An [ObservableProperty] field generates a public property of that name.
             if (baseType.GetMembers().Any(x => x is IFieldSymbol fieldSymbol &&
-                                               ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(fieldSymbol) &&
+                                               ViewModelGeneratorHelper.HasObservablePropertyAttribute(fieldSymbol) &&
                                                ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol) == name))
             {
                 return false;

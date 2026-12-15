@@ -16,6 +16,9 @@ public sealed class GeneratorTests_IncrementalCaching_PerClassOutput : Generator
             {
                 [ObservableProperty]
                 private string name = string.Empty;
+
+                [ObservableProperty]
+                public partial int Count { get; private set; }
             }
             """;
 

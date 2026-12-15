@@ -25,6 +25,9 @@ public class ViewModelGeneratorTests_IncrementalCaching : GeneratorTestBase
             [ObservableProperty]
             private string lastName = string.Empty;
 
+            [ObservableProperty]
+            public partial int Count { get; private set; }
+
             [RelayCommand]
             private void Save() { }
         }

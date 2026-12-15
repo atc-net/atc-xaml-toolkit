@@ -74,6 +74,13 @@ public partial class MainViewModel : ViewModelBase
 }
 ```
 
+Each `[ObservableProperty]` field gives a property: `userName` gives `UserName`. You can also declare the property yourself, as a C# 14 partial property, and the generator writes its implementation; both forms can be mixed in a class (see [Partial properties](SourceGenerators/ViewModel.md#-partial-properties)). In place of the `isLoading` field:
+
+```csharp
+[ObservableProperty]
+public partial bool IsLoading { get; private set; }
+```
+
 ### Step 2: Create the View
 
 **For WPF:**

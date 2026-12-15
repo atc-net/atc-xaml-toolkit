@@ -154,6 +154,7 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
     // so an attribute left out of the list the pipeline is built from fails here.
     [Theory]
     [InlineData("public class Item : ViewModelBase { [ObservableProperty] private int count; }")]
+    [InlineData("public class Item : ViewModelBase { [ObservableProperty] public partial int Count { get; set; } }")]
     [InlineData("public class Item : ViewModelBase { [ComputedProperty] public int Answer => 42; }")]
     [InlineData("public class Item : ViewModelBase { [RelayCommand] private void Save() { } }")]
     [InlineData("public class Item : ViewModelBase { [NotifyPropertyChangedFor(\"Other\")] private int count; public int Other => 1; }")]
