@@ -2,8 +2,6 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 
 internal static class TypeSymbolExtensions
 {
-    private const string ToolkitNamespace = "Atc.XamlToolkit";
-
     // The short name of the type: C# keywords for the built-in types, no namespace, but
     // containing types kept. The default value of a property is worked out from it.
     private static readonly SymbolDisplayFormat GeneratedCodeTypeNameFormat = new(
@@ -113,10 +111,21 @@ internal static class TypeSymbolExtensions
             return true;
         }
 
-        var namespaceName = typeSymbol.ContainingNamespace.ToDisplayString();
+        // Atc.XamlToolkit or a namespace in it: the two outermost namespaces, compared by name, not built into a
+        // string, as this is asked for every attribute the generators read.
+        INamespaceSymbol? outermost = null;
+        INamespaceSymbol? second = null;
 
-        return namespaceName.Equals(ToolkitNamespace, StringComparison.Ordinal) ||
-               namespaceName.StartsWith(ToolkitNamespace + ".", StringComparison.Ordinal);
+        for (var containingNamespace = typeSymbol.ContainingNamespace;
+             containingNamespace is { IsGlobalNamespace: false };
+             containingNamespace = containingNamespace.ContainingNamespace)
+        {
+            second = outermost;
+            outermost = containingNamespace;
+        }
+
+        return outermost?.Name == "Atc" &&
+               second?.Name == "XamlToolkit";
     }
 
     /// <summary>

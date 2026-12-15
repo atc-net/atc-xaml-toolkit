@@ -10,126 +10,11 @@ namespace Atc.XamlToolkit.SourceGenerators.Generators.Helpers;
 internal static class ViewModelGeneratorHelper
 {
     /// <summary>
-    /// Determines if a given syntax node is a valid target for code generation (predicate phase).
+    /// Gets the model of a class that carries <c>[ObservableProperty]</c>, <c>[RelayCommand]</c> or
+    /// <c>[NotifyOnCultureChange]</c> (transform phase).
     /// </summary>
-    /// <param name="syntaxNode">The syntax node to check.</param>
-    /// <returns>True if the node is a valid target; otherwise, false.</returns>
-    /// <remarks>
-    /// Performs early filtering to optimize performance by checking:
-    /// <list type="bullet">
-    /// <item><description>The node is a partial class declaration (required for source generation)</description></item>
-    /// <item><description>The class has a base list (inherits from ViewModelBase or ObservableObject)</description></item>
-    /// <item><description>The class contains fields, properties, or methods with ObservableProperty, ComputedProperty, or RelayCommand attributes</description></item>
-    /// </list>
-    /// The semantic analysis will then check for fields/properties with ObservableProperty attribute
-    /// or methods with RelayCommand attribute.
-    /// </remarks>
-    public static bool IsSyntaxTarget(SyntaxNode syntaxNode)
-    {
-        if (syntaxNode is not ClassDeclarationSyntax classDeclaration)
-        {
-            return false;
-        }
-
-        // Must be partial (required for source generation)
-        if (!classDeclaration.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword)))
-        {
-            return false;
-        }
-
-        // A file-local type cannot have a partial declaration in a generated file
-        if (classDeclaration.Modifiers.Any(m => m.Text == "file"))
-        {
-            return false;
-        }
-
-        // Accept 'if' has base list (might be inheriting from ViewModelBase/ObservableObject)
-        // This is important for multi-file scenarios where base list and attributes are in different files
-        if (classDeclaration.BaseList is not null)
-        {
-            return true;
-        }
-
-        // A class that follows the culture with only the class attribute, like an [INotifyPropertyChanged] class
-        if (HasNotifyOnCultureChangeAttribute(classDeclaration.AttributeLists))
-        {
-            return true;
-        }
-
-        // Also accept if class has any members with ViewModel-related attributes
-        // This catches classes without explicit base list but using our attributes
-        return classDeclaration.Members.Any(member => member switch
-        {
-            FieldDeclarationSyntax { AttributeLists.Count: > 0 } field =>
-                HasRelevantAttribute(field.AttributeLists),
-            PropertyDeclarationSyntax { AttributeLists.Count: > 0 } property =>
-                HasRelevantAttribute(property.AttributeLists),
-            MethodDeclarationSyntax { AttributeLists.Count: > 0 } method =>
-                HasRelevantAttribute(method.AttributeLists),
-            _ => false,
-        });
-    }
-
-    /// <summary>
-    /// Checks if the attribute lists contain any ViewModel-related attributes.
-    /// This performs a fast syntax-only check for attribute names.
-    /// </summary>
-    /// <remarks>
-    /// ViewModel attributes (all platform-agnostic, work on WPF, WinUI, and Avalonia):
-    /// <list type="bullet">
-    /// <item><description><b>ObservableProperty</b> - Generates a property with INotifyPropertyChanged implementation from a field</description></item>
-    /// <item><description><b>ComputedProperty</b> - Generates a property that automatically raises PropertyChanged when dependencies change</description></item>
-    /// <item><description><b>RelayCommand</b> - Generates IRelayCommand or IRelayCommandAsync from methods</description></item>
-    /// <item><description><b>NotifyPropertyChangedFor</b> - Specifies additional properties to notify when a property changes</description></item>
-    /// </list>
-    /// These attributes work with classes inheriting from ViewModelBase or ObservableObject.
-    /// </remarks>
-    /// <param name="attributeLists">The attribute lists from a member declaration.</param>
-    /// <returns>True when at least one attribute matches a ViewModel-related name.</returns>
-    public static bool HasRelevantAttribute(
-        SyntaxList<AttributeListSyntax> attributeLists)
-    {
-        foreach (var attributeList in attributeLists)
-        {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                var attributeName = attribute.GetSimpleAttributeName();
-
-                if (attributeName is
-
-                    // Generates observable properties from fields
-                    NameConstants.ObservableProperty or NameConstants.ObservablePropertyAttribute or
-
-                    // Generates computed properties with automatic dependency tracking
-                    NameConstants.ComputedProperty or NameConstants.ComputedPropertyAttribute or
-
-                    // Generates relay commands from methods
-                    NameConstants.RelayCommand or NameConstants.RelayCommandAttribute or
-
-                    // Specifies additional properties to notify on change
-                    NameConstants.NotifyPropertyChangedFor or NameConstants.NotifyPropertyChangedForAttribute or
-
-                    // Specifies additional commands whose CanExecute should re-evaluate on change
-                    NameConstants.NotifyCanExecuteChangedFor or NameConstants.NotifyCanExecuteChangedForAttribute or
-
-                    // Opts the setter into inline validation via ObservableValidator.ValidateProperty
-                    NameConstants.NotifyDataErrorInfo or NameConstants.NotifyDataErrorInfoAttribute or
-
-                    // Raises the property when the culture changes
-                    NameConstants.NotifyOnCultureChange or NameConstants.NotifyOnCultureChangeAttribute)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Extracts the semantic target for code generation (transform phase).
-    /// </summary>
-    /// <param name="context">The generator syntax context.</param>
+    /// <param name="classSymbol">The class.</param>
+    /// <param name="compilation">The compilation.</param>
     /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
     /// <returns>A <see cref="ViewModelToGenerate"/> object if valid; otherwise, null.</returns>
     /// <remarks>
@@ -147,27 +32,14 @@ internal static class ViewModelGeneratorHelper
     /// </remarks>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static ViewModelToGenerate? GetSemanticTarget(
-        GeneratorSyntaxContext context,
+        INamedTypeSymbol classSymbol,
+        Compilation compilation,
         CancellationToken cancellationToken)
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken);
-
-        if (classSymbol is null)
-        {
-            return null;
-        }
-
-        // Only the first declaration that qualifies does the full semantic analysis.
-        if (classSymbol.HasEarlierQualifyingDeclaration(classDeclarationSyntax, IsSyntaxTarget))
-        {
-            return null;
-        }
-
         // A class that ObservableDtoViewModelGenerator emits is owned by that generator,
         // which also emits its [ObservableProperty] and [RelayCommand] members. When it emits
         // nothing for the class (no base class, or a DTO without properties), they stay here.
-        if (ObservableDtoViewModelGeneratorHelper.EmitsClass(context.SemanticModel.Compilation, classSymbol, cancellationToken))
+        if (ObservableDtoViewModelGeneratorHelper.EmitsClass(compilation, classSymbol, cancellationToken))
         {
             return null;
         }
@@ -188,7 +60,7 @@ internal static class ViewModelGeneratorHelper
 
         // The symbol covers every partial declaration of the class, so one inspection is enough.
         var result = ViewModelInspector.Inspect(
-            context.SemanticModel.Compilation,
+            compilation,
             classSymbol,
             inheritFromViewModel,
             cancellationToken);
@@ -203,13 +75,13 @@ internal static class ViewModelGeneratorHelper
 
         // Without any command types there are no commands to generate (AtcXamlToolkit0026); a project
         // without a platform package gets the portable ones of the core package.
-        if (context.SemanticModel.Compilation.LacksRelayCommandTypes())
+        if (compilation.LacksRelayCommandTypes())
         {
             allRelayCommands.Clear();
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        var cultureChange = CultureChangeInspector.Inspect(context.SemanticModel.Compilation, classSymbol);
+        var cultureChange = CultureChangeInspector.Inspect(compilation, classSymbol);
 
         if (allObservableProperties.Count == 0 &&
             allRelayCommands.Count == 0 &&
@@ -227,7 +99,7 @@ internal static class ViewModelGeneratorHelper
         var uiDispatcherMember = autoSetIsBusyCommands.Count > 0
             ? UiDispatcherMemberInspector.Inspect(
                 classSymbol,
-                context.SemanticModel.Compilation,
+                compilation,
                 autoSetIsBusyCommands.SelectMany(x => x.ParameterNames))
             : UiDispatcherMemberInspectorResult.None;
 
@@ -235,7 +107,7 @@ internal static class ViewModelGeneratorHelper
             NamespaceName: classSymbol.GetNamespaceName(),
             ClassName: classSymbol.Name,
             ClassAccessModifier: classSymbol.GetAccessModifier(),
-            XamlPlatform: context.SemanticModel.Compilation.GetXamlPlatform(),
+            XamlPlatform: compilation.GetXamlPlatform(),
             PropertiesToGenerate: new EquatableArray<ObservablePropertyToGenerate>(allObservableProperties.ToArray()),
             RelayCommandsToGenerate: new EquatableArray<RelayCommandToGenerate>(allRelayCommands.ToArray()))
         {
@@ -243,7 +115,7 @@ internal static class ViewModelGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             UiDispatcherMemberAccess = uiDispatcherMember.MemberAccess,
-            UsesPortableRelayCommands = context.SemanticModel.Compilation.UsesPortableRelayCommands(),
+            UsesPortableRelayCommands = compilation.UsesPortableRelayCommands(),
             RaiseWithCachedArgs = PropertyChangedRaiseInspector.UsesCachedArgs(classSymbol),
             ConflictingUiDispatcherMemberNames = uiDispatcherMember.ConflictingMemberNames,
             ClassLocation = uiDispatcherMember.ConflictingMemberNames.IsEmpty
@@ -258,92 +130,20 @@ internal static class ViewModelGeneratorHelper
     }
 
     /// <summary>
-    /// Checks if the attribute lists contain <c>[NotifyOnCultureChange]</c>, by name.
+    /// Transform for the <c>[INotifyPropertyChanged]</c> emission pipeline: the model used by the INPC
+    /// code-emission step.
     /// </summary>
-    /// <param name="attributeLists">The attribute lists of a declaration.</param>
-    /// <returns>True when one of the attributes is named NotifyOnCultureChange.</returns>
-    public static bool HasNotifyOnCultureChangeAttribute(
-        SyntaxList<AttributeListSyntax> attributeLists)
-    {
-        foreach (var attributeList in attributeLists)
-        {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                if (attribute.GetSimpleAttributeName()
-                    is NameConstants.NotifyOnCultureChange
-                    or NameConstants.NotifyOnCultureChangeAttribute)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Predicate for the <c>[INotifyPropertyChanged]</c> emission pipeline — accepts only
-    /// partial classes that carry the <c>[INotifyPropertyChanged]</c> attribute.
-    /// </summary>
-    /// <param name="syntaxNode">The candidate syntax node.</param>
-    /// <returns>True when the node is a partial class declaration carrying <c>[INotifyPropertyChanged]</c>.</returns>
-    public static bool IsINotifyPropertyChangedTarget(SyntaxNode syntaxNode)
-    {
-        if (syntaxNode is not ClassDeclarationSyntax classDeclaration)
-        {
-            return false;
-        }
-
-        if (!classDeclaration.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword)))
-        {
-            return false;
-        }
-
-        // A file-local type cannot have a partial declaration in a generated file
-        if (classDeclaration.Modifiers.Any(m => m.Text == "file"))
-        {
-            return false;
-        }
-
-        return HasINotifyPropertyChangedAttribute(classDeclaration.AttributeLists);
-    }
-
-    /// <summary>
-    /// Transform for the <c>[INotifyPropertyChanged]</c> emission pipeline — picks the first
-    /// qualifying partial declaration and produces the model used by the INPC code-emission step.
-    /// </summary>
-    /// <param name="context">The generator syntax context.</param>
+    /// <param name="classSymbol">A class that carries <c>[INotifyPropertyChanged]</c>.</param>
     /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
-    /// <returns>The model for the INPC code-emission step, or <c>null</c> when this declaration is not the first partial.</returns>
+    /// <returns>The model for the INPC code-emission step, or <c>null</c> when the attribute does not apply.</returns>
     public static INotifyPropertyChangedTarget? GetINotifyPropertyChangedTarget(
-        GeneratorSyntaxContext context,
+        INamedTypeSymbol classSymbol,
         CancellationToken cancellationToken)
     {
-        var classDeclaration = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken);
-
-        if (classSymbol is null)
-        {
-            return null;
-        }
-
-        // The syntax predicate only knows the attribute's name. Another MVVM library has an
-        // attribute of the same name, which is none of this generator's business.
-        if (!ClassHasINotifyPropertyChangedAttribute(classSymbol))
-        {
-            return null;
-        }
-
         cancellationToken.ThrowIfCancellationRequested();
 
         // Nothing is generated where the attribute cannot apply; AtcXamlToolkit0017 tells why.
         if (GetINotifyPropertyChangedNotApplied(classSymbol) is { GeneratesNothing: true })
-        {
-            return null;
-        }
-
-        // Only emit once per type — pick the first qualifying partial declaration.
-        if (classSymbol.HasEarlierQualifyingDeclaration(classDeclaration, IsINotifyPropertyChangedTarget))
         {
             return null;
         }
@@ -453,33 +253,6 @@ internal static class ViewModelGeneratorHelper
     private static bool IsPropertyNameParameter(IParameterSymbol parameter)
         => parameter.RefKind == RefKind.None &&
            parameter.Type.SpecialType == SpecialType.System_String;
-
-    /// <summary>
-    /// Syntax-only check for the <c>[INotifyPropertyChanged]</c> attribute. Used by both the
-    /// INPC emission pipeline and by the missing-partial diagnostic.
-    /// </summary>
-    /// <param name="attributeLists">The attribute lists from a class declaration.</param>
-    /// <returns>True when an <c>[INotifyPropertyChanged]</c> attribute is present.</returns>
-    public static bool HasINotifyPropertyChangedAttribute(
-        SyntaxList<AttributeListSyntax> attributeLists)
-    {
-        foreach (var attributeList in attributeLists)
-        {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                var attributeName = attribute.GetSimpleAttributeName();
-
-                if (attributeName is
-                    NameConstants.INotifyPropertyChanged or
-                    NameConstants.INotifyPropertyChangedAttribute)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>
     /// Symbol-level check for the <c>[INotifyPropertyChanged]</c> attribute. Used during the

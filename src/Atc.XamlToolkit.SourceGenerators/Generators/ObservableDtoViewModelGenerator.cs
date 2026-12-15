@@ -20,8 +20,8 @@ public sealed class ObservableDtoViewModelGenerator : IIncrementalGenerator
         //// #endif
 
         var viewModelsToGenerate = context.SyntaxProvider.CreateOnePerClass(
-            predicate: static (syntaxNode, _) => ObservableDtoViewModelGeneratorHelper.IsSyntaxTarget(syntaxNode),
-            transform: static (context, cancellationToken) => ObservableDtoViewModelGeneratorHelper.GetSemanticTarget(context, cancellationToken),
+            AttributeMetadataNames.ObservableDtoViewModelClass,
+            transform: static (classSymbol, compilation, cancellationToken) => ObservableDtoViewModelGeneratorHelper.GetSemanticTarget(classSymbol, compilation, cancellationToken),
             targetTrackingName: "ObservableDtoViewModelGenerator.SemanticTarget",
             deduplicatedTrackingName: "ObservableDtoViewModelGenerator.Deduplicated",
             getHintName: static vm => vm.HintNameOrDefault,

@@ -4,37 +4,6 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 
 internal static class NamedTypeSymbolExtensions
 {
-    /// <summary>
-    /// Gets a value indicating whether a declaration of the type before <paramref name="declaration"/> qualifies
-    /// already. A partial class declared in several places is one target per declaration; only the first that
-    /// qualifies does the work, so the class is analysed, and reported, once.
-    /// </summary>
-    /// <param name="typeSymbol">The type.</param>
-    /// <param name="declaration">The declaration at hand, one of the type's declarations.</param>
-    /// <param name="qualifies">Whether a declaration of the type qualifies.</param>
-    /// <returns><c>true</c> when an earlier declaration qualifies; otherwise, <c>false</c>.</returns>
-    public static bool HasEarlierQualifyingDeclaration(
-        this INamedTypeSymbol typeSymbol,
-        SyntaxNode declaration,
-        Func<SyntaxNode, bool> qualifies)
-    {
-        foreach (var reference in typeSymbol.DeclaringSyntaxReferences)
-        {
-            if (reference.SyntaxTree == declaration.SyntaxTree &&
-                reference.Span == declaration.Span)
-            {
-                return false;
-            }
-
-            if (qualifies(reference.GetSyntax()))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static List<DtoPropertyInfo> ExtractProperties(
         this INamedTypeSymbol namedTypeSymbol,

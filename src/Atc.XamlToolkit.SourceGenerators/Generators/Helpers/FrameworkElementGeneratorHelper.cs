@@ -9,79 +9,11 @@ namespace Atc.XamlToolkit.SourceGenerators.Generators.Helpers;
 internal static class FrameworkElementGeneratorHelper
 {
     /// <summary>
-    /// Determines if a given syntax node is a valid target for code generation (predicate phase).
+    /// Gets the model of a class that carries one of the framework-element attributes, or <c>[RelayCommand]</c>
+    /// (transform phase).
     /// </summary>
-    /// <param name="syntaxNode">The syntax node to check.</param>
-    /// <returns>True if the node is a valid target; otherwise, false.</returns>
-    /// <remarks>
-    /// Performs early filtering to optimize performance by checking:
-    /// <list type="bullet">
-    /// <item><description>The node is a partial class declaration (required for source generation)</description></item>
-    /// <item><description>The class name ends with "Attach", "Behavior", or "Helper" (common patterns), OR</description></item>
-    /// <item><description>The class contains fields, properties, or methods that might have framework element attributes</description></item>
-    /// <item><description>The class has attribute lists that might contain DependencyProperty, AttachedProperty, StyledProperty, RoutedEvent, or RelayCommand attributes</description></item>
-    /// </list>
-    /// Semantic analysis (in <see cref="GetSemanticTarget"/>) then checks for fields/properties with
-    /// AttachedProperty, DependencyProperty, RoutedEvent, or methods with RelayCommand.
-    /// </remarks>
-    public static bool IsSyntaxTarget(SyntaxNode syntaxNode)
-    {
-        if (syntaxNode is not ClassDeclarationSyntax classDeclaration)
-        {
-            return false;
-        }
-
-        // Must be partial (required for source generation)
-        if (!classDeclaration.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword)))
-        {
-            return false;
-        }
-
-        // A file-local type cannot have a partial declaration in a generated file
-        if (classDeclaration.Modifiers.Any(m => m.Text == "file"))
-        {
-            return false;
-        }
-
-        // Quick check: class names ending with common patterns
-        var className = classDeclaration.Identifier.Text;
-        if (className.EndsWith(NameConstants.Attach, StringComparison.Ordinal) ||
-            className.EndsWith(NameConstants.Behavior, StringComparison.Ordinal) ||
-            className.EndsWith(NameConstants.Helper, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        // Check if class itself has framework element attributes (like [DependencyProperty<T>])
-        if (classDeclaration.AttributeLists.Count > 0 && HasRelevantAttribute(classDeclaration.AttributeLists))
-        {
-            return true;
-        }
-
-        // Check if class has any members with attributes
-        // This filters out empty partial classes or those without any attributed members
-        return classDeclaration.Members.Any(member => member switch
-        {
-            // Fields with attributes (for DependencyProperty, AttachedProperty, StyledProperty)
-            FieldDeclarationSyntax { AttributeLists.Count: > 0 } field =>
-                HasRelevantAttribute(field.AttributeLists),
-
-            // Properties with attributes (for DependencyProperty, AttachedProperty, StyledProperty)
-            PropertyDeclarationSyntax { AttributeLists.Count: > 0 } property =>
-                HasRelevantAttribute(property.AttributeLists),
-
-            // Methods with attributes (for RelayCommand, event handlers, callbacks)
-            MethodDeclarationSyntax { AttributeLists.Count: > 0 } method =>
-                HasRelevantAttribute(method.AttributeLists),
-
-            _ => false,
-        });
-    }
-
-    /// <summary>
-    /// Extracts the semantic target for code generation (transform phase).
-    /// </summary>
-    /// <param name="context">The generator syntax context.</param>
+    /// <param name="classSymbol">The class.</param>
+    /// <param name="compilation">The compilation.</param>
     /// <param name="cancellationToken">The token the generator driver cancels when the run is no longer needed.</param>
     /// <returns>A <see cref="FrameworkElementToGenerate"/> object if valid; otherwise, null.</returns>
     /// <remarks>
@@ -100,23 +32,10 @@ internal static class FrameworkElementGeneratorHelper
     /// </remarks>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
     public static FrameworkElementToGenerate? GetSemanticTarget(
-        GeneratorSyntaxContext context,
+        INamedTypeSymbol classSymbol,
+        Compilation compilation,
         CancellationToken cancellationToken)
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)context.Node;
-        var classSymbol = context.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken);
-
-        if (classSymbol is null)
-        {
-            return null;
-        }
-
-        // Only the first declaration that qualifies does the full semantic analysis.
-        if (classSymbol.HasEarlierQualifyingDeclaration(classDeclarationSyntax, IsSyntaxTarget))
-        {
-            return null;
-        }
-
         cancellationToken.ThrowIfCancellationRequested();
 
         // A property template only declares members for other classes; it gets no code itself.
@@ -134,7 +53,7 @@ internal static class FrameworkElementGeneratorHelper
         var duplicateMembers = new List<DuplicateMemberToReport>();
         var duplicateCommands = new List<DuplicateCommandToReport>();
 
-        var xamlPlatform = context.SemanticModel.Compilation.GetXamlPlatform();
+        var xamlPlatform = compilation.GetXamlPlatform();
 
         // The symbol covers every partial declaration of the class, so one inspection is enough.
         var unusableTemplates = new List<UnusableTemplateToReport>();
@@ -142,7 +61,7 @@ internal static class FrameworkElementGeneratorHelper
         var ignoredTemplateOptions = new List<IgnoredOptionToReport>();
         var templateMembers = PropertyTemplateInspector.GetTemplateMembers(classSymbol, unusableTemplates, documentationValues, ignoredTemplateOptions);
 
-        var result = FrameworkElementInspector.Inspect(context.SemanticModel.Compilation, xamlPlatform, classSymbol, templateMembers, cancellationToken);
+        var result = FrameworkElementInspector.Inspect(compilation, xamlPlatform, classSymbol, templateMembers, cancellationToken);
 
         if (result.FoundAnythingToGenerate)
         {
@@ -159,7 +78,7 @@ internal static class FrameworkElementGeneratorHelper
 
         // Without any command types there are no commands to generate (AtcXamlToolkit0026); a project
         // without a platform package gets the portable ones of the core package.
-        if (context.SemanticModel.Compilation.LacksRelayCommandTypes())
+        if (compilation.LacksRelayCommandTypes())
         {
             allRelayCommands.Clear();
         }
@@ -230,7 +149,7 @@ internal static class FrameworkElementGeneratorHelper
             ContainingTypeDeclarations = classSymbol.GetContainingTypeDeclarations(),
             HintName = classSymbol.GetHintName(),
             DefaultStyleKey = defaultStyleKey,
-            UsesPortableRelayCommands = context.SemanticModel.Compilation.UsesPortableRelayCommands(),
+            UsesPortableRelayCommands = compilation.UsesPortableRelayCommands(),
             HasOwnStaticConstructor = classSymbol.StaticConstructors.Any(x => !x.IsImplicitlyDeclared),
             TakenSubscriptionFieldNames = GetTakenSubscriptionFieldNames(xamlPlatform, classSymbol, allAttachedProperties, allDependencyProperties),
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
@@ -354,14 +273,11 @@ internal static class FrameworkElementGeneratorHelper
     public static void RegisterMissingPartialDiagnostic(
         IncrementalGeneratorInitializationContext context)
     {
-        var missingPartialClasses = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                predicate: static (syntaxNode, _) =>
-                    syntaxNode is ClassDeclarationSyntax classDeclaration &&
-                    !classDeclaration.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword)) &&
-                    (classDeclaration.AttributeLists.Count > 0 ||
-                     classDeclaration.Members.Any(m => m.AttributeLists.Count > 0)),
-                transform: static (ctx, _) => GetMissingPartialDiagnostic(ctx))
+        var missingPartialClasses = context
+            .ForDeclarationsWithAttributes(
+                AttributeMetadataNames.FrameworkElementNeedingPartial,
+                getDeclaration: DeclarationOf.ClassNotPartial,
+                transform: static (declaration, cancellationToken) => GetMissingPartialDiagnostic(declaration, cancellationToken))
             .Where(static diagnostic => diagnostic is not null)
             .WithTrackingName("FrameworkElementGenerator.MissingPartialDiagnostic");
 
@@ -377,14 +293,14 @@ internal static class FrameworkElementGeneratorHelper
     }
 
     private static Diagnostic? GetMissingPartialDiagnostic(
-        GeneratorSyntaxContext context)
+        DeclarationContext context,
+        CancellationToken cancellationToken)
     {
         var classDeclaration = (ClassDeclarationSyntax)context.Node;
 
         // A property template only declares members for other classes, so it need not be partial.
-        if (context.SemanticModel.GetDeclaredSymbol(classDeclaration) is not { } classSymbol ||
-            PropertyTemplateInspector.IsTemplate(classSymbol) ||
-            !classSymbol.HasFrameworkElementAttribute())
+        if (context.SemanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not { } classSymbol ||
+            PropertyTemplateInspector.IsTemplate(classSymbol))
         {
             return null;
         }
@@ -402,13 +318,18 @@ internal static class FrameworkElementGeneratorHelper
     /// RoutedEvent natively; the other platforms have no EventManager equivalent.
     /// </summary>
     /// <param name="context">The incremental generator initialization context.</param>
+    /// <remarks>
+    /// Unlike the other pipelines, this one finds the attribute by the name it is written with, not
+    /// by <c>ForAttributeWithMetadataName</c>: <c>RoutedEventAttribute</c> is in the WPF package only,
+    /// so on WinUI and Avalonia the attribute does not resolve, and that is the case to report.
+    /// </remarks>
     public static void RegisterRoutedEventOnNonWpfDiagnostic(
         IncrementalGeneratorInitializationContext context)
     {
         var routedEventCandidates = context.SyntaxProvider
             .CreateSyntaxProvider(
                 predicate: static (syntaxNode, _) => IsRoutedEventCandidate(syntaxNode),
-                transform: static (ctx, _) => GetRoutedEventLocations(ctx))
+                transform: static (ctx, cancellationToken) => GetRoutedEventLocations(ctx, cancellationToken))
             .Where(static result => result is not null && result.Locations.Length > 0)
             .WithTrackingName("FrameworkElementGenerator.RoutedEventLocations")
             .Combine(context.CompilationProvider.Select(static (c, _) => c.GetXamlPlatform()))
@@ -440,67 +361,6 @@ internal static class FrameworkElementGeneratorHelper
                             location));
                 }
             });
-    }
-
-    /// <summary>
-    /// Checks if the attribute lists contain any framework element-related attributes.
-    /// This performs a fast syntax-only check for attribute names.
-    /// </summary>
-    /// <remarks>
-    /// Platform-specific attributes (checked in the predicate, filtered in transform):
-    /// <list type="bullet">
-    /// <item><description><b>DependencyProperty</b> - WPF, WinUI (generates DependencyProperty)</description></item>
-    /// <item><description><b>AttachedProperty</b> - WPF, WinUI (generates attached DependencyProperty)</description></item>
-    /// <item><description><b>StyledProperty</b> - Avalonia only (generates StyledProperty, Avalonia's equivalent to DependencyProperty)</description></item>
-    /// <item><description><b>RoutedEvent</b> - WPF only (generates RoutedEvent via EventManager)</description></item>
-    /// <item><description><b>RelayCommand</b> - All platforms (generates IRelayCommand)</description></item>
-    /// </list>
-    /// Note: The predicate accepts all attributes; platform-specific filtering happens in the transform phase
-    /// where SemanticModel is available to call GetXamlPlatform().
-    /// </remarks>
-    private static bool HasRelevantAttribute(
-        SyntaxList<AttributeListSyntax> attributeLists)
-    {
-        foreach (var attributeList in attributeLists)
-        {
-            foreach (var attribute in attributeList.Attributes)
-            {
-                // Get the attribute name - for generic attributes like DependencyProperty<T>,
-                // we need to check the base identifier name
-                var attributeName = attribute.GetSimpleAttributeName();
-
-                // Check for framework element attributes (with or without "Attribute" suffix)
-                // Note: We check all attributes here; platform-specific filtering happens in GetSemanticTarget
-                if (attributeName is
-
-                    // WPF & WinUI: DependencyProperty for regular and attached properties
-                    NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute or
-                    NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute or
-
-                    // Avalonia only: StyledProperty (Avalonia's equivalent to DependencyProperty)
-                    NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute or
-
-                    // WPF only: RoutedEvent
-                    NameConstants.RoutedEvent or NameConstants.RoutedEventAttribute or
-
-                    // WPF & Avalonia: DefaultStyleKey (class level)
-                    NameConstants.DefaultStyleKey or NameConstants.DefaultStyleKeyAttribute or
-
-                    // All platforms: TemplatePartField
-                    NameConstants.TemplatePartField or NameConstants.TemplatePartFieldAttribute or
-
-                    // All platforms: a property template applied to the class
-                    NameConstants.UseDependencyPropertyTemplate or NameConstants.UseDependencyPropertyTemplateAttribute or
-
-                    // All platforms: RelayCommand
-                    NameConstants.RelayCommand or NameConstants.RelayCommandAttribute)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static bool IsRoutedEventCandidate(SyntaxNode syntaxNode)
@@ -535,7 +395,8 @@ internal static class FrameworkElementGeneratorHelper
     }
 
     private static RoutedEventLocations? GetRoutedEventLocations(
-        GeneratorSyntaxContext context)
+        GeneratorSyntaxContext context,
+        CancellationToken cancellationToken)
     {
         var classDeclaration = (ClassDeclarationSyntax)context.Node;
         var locations = new List<(string FieldName, Location Location)>();
@@ -553,7 +414,10 @@ internal static class FrameworkElementGeneratorHelper
                 {
                     var attributeName = attribute.GetSimpleAttributeName();
 
-                    if (attributeName is not (NameConstants.RoutedEvent or NameConstants.RoutedEventAttribute))
+                    // An attribute of another library with the same name is not the toolkit's.
+                    if (attributeName is not (NameConstants.RoutedEvent or NameConstants.RoutedEventAttribute) ||
+                        (context.SemanticModel.GetTypeInfo(attribute, cancellationToken).Type is { } attributeType &&
+                         !attributeType.IsToolkitTypeOrUnresolved()))
                     {
                         continue;
                     }
