@@ -5,6 +5,11 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that enables custom keyboard navigation for UI elements in Avalonia applications.
 /// Supports arrow keys, Enter, Escape, and Tab navigation with customizable commands.
 /// </summary>
+/// <remarks>
+/// The behavior sees a key before the children of its element do: it listens in the tunnelling phase
+/// (<see cref="InputElement.KeyDownEvent"/> with <see cref="Avalonia.Interactivity.RoutingStrategies.Tunnel"/>), on WPF, WinUI and Avalonia alike. A command that can execute takes the key, so a child such as a
+/// <c>TextBox</c> does not get it; a key without a command, or whose command cannot execute, goes on to the child.
+/// </remarks>
 [SuppressMessage("", "MA0015:The expression does not match a parameter", Justification = "OK")]
 public class KeyboardNavigationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 {
@@ -137,7 +142,7 @@ public class KeyboardNavigationBehavior : Avalonia.Xaml.Interactivity.Behavior<C
 
         base.OnAttached();
 
-        AssociatedObject.KeyDown += OnKeyDown;
+        AssociatedObject.AddHandler(InputElement.KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AssociatedObject.AttachedToVisualTree += OnAttachedToVisualTree;
         AssociatedObject.GotFocus += OnGotFocus;
     }
@@ -147,7 +152,7 @@ public class KeyboardNavigationBehavior : Avalonia.Xaml.Interactivity.Behavior<C
     {
         if (AssociatedObject is not null)
         {
-            AssociatedObject.KeyDown -= OnKeyDown;
+            AssociatedObject.RemoveHandler(InputElement.KeyDownEvent, OnPreviewKeyDown);
             AssociatedObject.AttachedToVisualTree -= OnAttachedToVisualTree;
             AssociatedObject.GotFocus -= OnGotFocus;
         }
@@ -178,7 +183,7 @@ public class KeyboardNavigationBehavior : Avalonia.Xaml.Interactivity.Behavior<C
         }
     }
 
-    private void OnKeyDown(
+    private void OnPreviewKeyDown(
         object? sender,
         KeyEventArgs e)
     {

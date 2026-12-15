@@ -98,4 +98,96 @@ public sealed class KeyboardNavigationBehaviorTests
                 window.Close();
             }
         });
+
+    [Fact]
+    public void KeyWithACommand_InAChildTextBox_RunsTheCommandBeforeTheTextBoxGetsTheKey()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var runs = 0;
+            var (window, textBox) = ShowTextBoxInBehaviorPanel(new Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior
+            {
+                LeftCommand = new RelayCommand(() => runs++),
+            });
+
+            try
+            {
+                textBox.CaretIndex = 2;
+
+                // Act
+                PressKey(window, global::Avalonia.Input.Key.Left, global::Avalonia.Input.PhysicalKey.ArrowLeft);
+
+                // Assert - the behavior listens in the tunnelling phase, as on WPF and WinUI, so it takes the key
+                Assert.Equal(1, runs);
+                Assert.Equal(2, textBox.CaretIndex);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public void KeyWithoutACommand_InAChildTextBox_GoesOnToTheTextBox()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var runs = 0;
+            var (window, textBox) = ShowTextBoxInBehaviorPanel(new Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior
+            {
+                LeftCommand = new RelayCommand(() => runs++),
+            });
+
+            try
+            {
+                textBox.CaretIndex = 1;
+
+                // Act
+                PressKey(window, global::Avalonia.Input.Key.Right, global::Avalonia.Input.PhysicalKey.ArrowRight);
+
+                // Assert
+                Assert.Equal(0, runs);
+                Assert.Equal(2, textBox.CaretIndex);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    // A TextBox only handles keys with its template, so the window brings a theme, added before the content.
+    private static (global::Avalonia.Controls.Window Window, global::Avalonia.Controls.TextBox TextBox) ShowTextBoxInBehaviorPanel(
+        Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior behavior)
+    {
+        var textBox = new global::Avalonia.Controls.TextBox { Text = "ab" };
+        var panel = new global::Avalonia.Controls.StackPanel();
+        panel.Children.Add(textBox);
+        behavior.Attach(panel);
+
+        var window = new global::Avalonia.Controls.Window
+        {
+            Width = 200,
+            Height = 100,
+        };
+        window.Styles.Add(new global::Avalonia.Themes.Simple.SimpleTheme());
+        window.Content = panel;
+        window.Show();
+        HeadlessRunner.PumpDispatcher();
+
+        textBox.Focus();
+        HeadlessRunner.PumpDispatcher();
+        Assert.True(textBox.IsFocused);
+
+        return (window, textBox);
+    }
+
+    private static void PressKey(
+        global::Avalonia.Controls.Window window,
+        global::Avalonia.Input.Key key,
+        global::Avalonia.Input.PhysicalKey physicalKey)
+    {
+        global::Avalonia.Headless.HeadlessWindowExtensions.KeyPress(window, key, global::Avalonia.Input.RawInputModifiers.None, physicalKey, keySymbol: null);
+        global::Avalonia.Headless.HeadlessWindowExtensions.KeyRelease(window, key, global::Avalonia.Input.RawInputModifiers.None, physicalKey, keySymbol: null);
+        HeadlessRunner.PumpDispatcher();
+    }
 }
