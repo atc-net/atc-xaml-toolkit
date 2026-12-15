@@ -10,7 +10,7 @@ internal static class RelayCommandInspector
         ICollection<DuplicateCommandToReport>? duplicateCommands = null)
     {
         var result = new List<RelayCommandToGenerate>();
-        var commandNames = new HashSet<string>(StringComparer.Ordinal);
+        var generatedNames = new HashSet<string>(StringComparer.Ordinal);
 
         // Project-level default for the GenerateDocumentation flag, opted in via
         // [assembly: GenerateDocumentationDefault]. When present, methods that
@@ -45,22 +45,37 @@ internal static class RelayCommandInspector
                     generateDocumentationDefault,
                     result);
 
-                // A [RelayCommand] after the first that generates a command of the same name is
-                // left out, so the class still compiles, and reported as AtcXamlToolkit0001.
-                if (result.Count > count &&
-                    !commandNames.Add(result[result.Count - 1].CommandName))
+                // A [RelayCommand] after the first that generates a name one before it generates
+                // (the command, or with SupportsCancellation its cancel command and cancel method)
+                // is left out, so the class still compiles, and reported as AtcXamlToolkit0001.
+                if (result.Count > count)
                 {
-                    var commandName = result[result.Count - 1].CommandName;
-                    result.RemoveAt(result.Count - 1);
-                    duplicateCommands?.Add(new DuplicateCommandToReport(
-                        commandName,
-                        DiagnosticLocation.From(attr)));
+                    var names = GetGeneratedNames(result[result.Count - 1]);
+                    var takenName = Array.Find(names, generatedNames.Contains);
+                    if (takenName is null)
+                    {
+                        generatedNames.UnionWith(names);
+                    }
+                    else
+                    {
+                        result.RemoveAt(result.Count - 1);
+                        duplicateCommands?.Add(new DuplicateCommandToReport(
+                            takenName,
+                            DiagnosticLocation.From(attr)));
+                    }
                 }
             }
         }
 
         return result;
     }
+
+    // The names a command generates in its class: the command, and with SupportsCancellation its
+    // cancel command and the method that cancels it.
+    private static string[] GetGeneratedNames(RelayCommandToGenerate command)
+        => command.SupportsCancellation
+            ? [command.CommandName, RelayCommandToGenerateExtensions.ToCancelCommandName(command.CommandName), command.GetCancelMethodName()]
+            : [command.CommandName];
 
     /// <summary>
     /// Tells why a method cannot be made a command, or returns null when it can. A command calls

@@ -232,6 +232,7 @@ internal static class FrameworkElementGeneratorHelper
             DefaultStyleKey = defaultStyleKey,
             UsesPortableRelayCommands = context.SemanticModel.Compilation.UsesPortableRelayCommands(),
             HasOwnStaticConstructor = classSymbol.StaticConstructors.Any(x => !x.IsImplicitlyDeclared),
+            TakenSubscriptionFieldNames = GetTakenSubscriptionFieldNames(xamlPlatform, classSymbol, allAttachedProperties, allDependencyProperties),
             TemplatePartsToGenerate = new EquatableArray<TemplatePartToGenerate>(templateParts.ToArray()),
             UnusablePropertyTemplates = new EquatableArray<UnusableTemplateToReport>(unusableTemplates.ToArray()),
             DuplicateMembers = new EquatableArray<DuplicateMemberToReport>(duplicateMembers.ToArray()),
@@ -240,6 +241,46 @@ internal static class FrameworkElementGeneratorHelper
             ClassAttributes = new EquatableArray<string>(
                 TemplatePartInspector.GetClassAttributes(xamlPlatform, classSymbol, templateParts).ToArray()),
         };
+    }
+
+    // The names a generated subscription field must not take: those that contain its suffix among
+    // the members of the class and the members of its base classes it can use. Only Avalonia
+    // generates such a field, for a property with a changed handler.
+    private static EquatableArray<string> GetTakenSubscriptionFieldNames(
+        XamlPlatform xamlPlatform,
+        INamedTypeSymbol classSymbol,
+        List<AttachedPropertyToGenerate> attachedProperties,
+        List<DependencyPropertyToGenerate> dependencyProperties)
+    {
+        if (xamlPlatform != XamlPlatform.Avalonia ||
+            (!attachedProperties.Exists(static x => !string.IsNullOrEmpty(x.PropertyChangedCallback)) &&
+             !dependencyProperties.Exists(static x => !string.IsNullOrEmpty(x.PropertyChangedCallback))))
+        {
+            return EquatableArray<string>.Empty;
+        }
+
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        AddSubscriptionNames(names, classSymbol.GetMembers().Where(static x => !x.IsImplicitlyDeclared));
+
+        for (var baseType = classSymbol.BaseType; baseType is not null; baseType = baseType.BaseType)
+        {
+            AddSubscriptionNames(names, baseType.GetMembers().Where(x => x.IsVisibleToDerivedClass(classSymbol.ContainingAssembly)));
+        }
+
+        return new EquatableArray<string>(names.ToArray());
+    }
+
+    private static void AddSubscriptionNames(
+        SortedSet<string> names,
+        IEnumerable<ISymbol> members)
+    {
+        foreach (var member in members)
+        {
+            if (member.Name.IndexOf(FrameworkElementBuilder.SubscriptionFieldSuffix, StringComparison.Ordinal) >= 0)
+            {
+                names.Add(member.Name);
+            }
+        }
     }
 
     // Reads [DefaultStyleKey] from the class. WinUI sets the style key in the instance

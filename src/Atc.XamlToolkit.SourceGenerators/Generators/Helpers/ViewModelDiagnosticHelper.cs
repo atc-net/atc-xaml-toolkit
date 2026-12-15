@@ -460,15 +460,10 @@ internal static class ViewModelDiagnosticHelper
         return foundAttributeOfAnotherLibrary;
     }
 
+    // The name as the syntax predicates read it, so a using alias of the same file counts too.
     private static bool IsGeneratorAttributeName(AttributeSyntax attribute)
     {
-        var name = attribute.Name.ToString();
-
-        var lastDot = name.LastIndexOf('.');
-        if (lastDot >= 0)
-        {
-            name = name.Substring(lastDot + 1);
-        }
+        var name = attribute.GetSimpleAttributeName();
 
         const string attributeSuffix = "Attribute";
         if (name.EndsWith(attributeSuffix, StringComparison.Ordinal))

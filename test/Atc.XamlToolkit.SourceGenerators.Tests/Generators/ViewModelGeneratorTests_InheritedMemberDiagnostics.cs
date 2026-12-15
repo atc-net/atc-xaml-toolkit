@@ -131,4 +131,51 @@ public sealed class ViewModelGeneratorTests_InheritedMemberDiagnostics : Generat
 
         Assert.DoesNotContain(generatorResult.Diagnostics, x => x.Id.StartsWith("AtcXamlToolkit", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void AttributesOfAnotherMvvmLibraryUnderUsingAliases_ReportNoDiagnostics()
+    {
+        // The syntax predicates resolve a using alias of the same file, so the check for another
+        // library's attributes has to as well.
+        const string inputCode =
+            """
+            namespace CommunityToolkit.Mvvm.ComponentModel
+            {
+                public abstract class ObservableObject
+                {
+                }
+
+                [System.AttributeUsage(System.AttributeTargets.Field)]
+                public sealed class ObservablePropertyAttribute : System.Attribute
+                {
+                }
+
+                [System.AttributeUsage(System.AttributeTargets.Field, AllowMultiple = true)]
+                public sealed class NotifyPropertyChangedForAttribute : System.Attribute
+                {
+                    public NotifyPropertyChangedForAttribute(string propertyName)
+                    {
+                    }
+                }
+            }
+
+            namespace TestNamespace
+            {
+                using Observable = CommunityToolkit.Mvvm.ComponentModel.ObservablePropertyAttribute;
+                using AlsoNotify = CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedForAttribute;
+
+                // Not partial, a field name the toolkit would reject, and a name it cannot resolve.
+                public class OtherLibraryViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+                {
+                    [Observable]
+                    [AlsoNotify("Missing")]
+                    private string Name = string.Empty;
+                }
+            }
+            """;
+
+        var generatorResult = RunGenerator<ViewModelGenerator>(inputCode);
+
+        Assert.DoesNotContain(generatorResult.Diagnostics, x => x.Id.StartsWith("AtcXamlToolkit", StringComparison.Ordinal));
+    }
 }

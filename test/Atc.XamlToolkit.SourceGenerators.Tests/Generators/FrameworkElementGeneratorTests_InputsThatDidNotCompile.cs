@@ -160,6 +160,24 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
         generated.Should().NotContain("PropertyChangedSubscription");
     }
 
+    // On Avalonia a static field keeps the subscription of a changed handler; a member of the
+    // class, or of a base class, with its name must not make the generated code fail to compile.
+    [Fact]
+    public void StyledPropertyWithACallback_InAClassWithAMemberNamedLikeTheSubscriptionField_Avalonia_TakesAnotherName()
+    {
+        var generated = GeneratedAvaloniaControl("static MyControl() { } private int countPropertyChangedSubscription; [StyledProperty(PropertyChangedCallback = nameof(OnCountChanged))] private int count; private static void OnCountChanged(global::Avalonia.AvaloniaObject d, global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }");
+
+        generated.Should().Contain("private static readonly global::System.IDisposable countPropertyChangedSubscription2 = CountProperty.Changed.AddClassHandler<MyControl>(OnCountChanged);");
+    }
+
+    [Theory]
+    [InlineData("public partial class MyControl : global::Avalonia.Controls.UserControl\r\n{\r\n    static MyControl() { }\r\n    private int countPropertyChangedSubscription;\r\n    private static string countPropertyChangedSubscription2 => \"\";\r\n    [StyledProperty(PropertyChangedCallback = nameof(OnCountChanged))] private int count;\r\n    private static void OnCountChanged(global::Avalonia.AvaloniaObject d, global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }\r\n}")]
+    [InlineData("public class ControlBase : global::Avalonia.Controls.UserControl\r\n{\r\n    protected int countPropertyChangedSubscription;\r\n}\r\n\r\npublic partial class MyControl : ControlBase\r\n{\r\n    static MyControl() { }\r\n    [StyledProperty(PropertyChangedCallback = nameof(OnCountChanged))] private int count;\r\n    private static void OnCountChanged(global::Avalonia.AvaloniaObject d, global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }\r\n}")]
+    [InlineData("public partial class DragBehavior : global::Avalonia.AvaloniaObject\r\n{\r\n    private static int isDraggablePropertyChangedSubscription;\r\n    [AttachedProperty(PropertyChangedCallback = nameof(OnIsDraggableChanged))] private static bool isDraggable;\r\n    private static void OnIsDraggableChanged(global::Avalonia.AvaloniaObject d, global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }\r\n}")]
+    public void PropertyWithACallback_NextToAMemberNamedLikeTheSubscriptionField_Avalonia_Compiles(
+        string declarations)
+        => AssertCompilesWithAllGenerators(AvaloniaHead + declarations);
+
     private static string GeneratedAvaloniaControl(string members)
         => GetSourcesGeneratedForAvaloniaConsumer(
                 AvaloniaHead + "public partial class MyControl : global::Avalonia.Controls.UserControl\r\n{\r\n    " + members + "\r\n}")
