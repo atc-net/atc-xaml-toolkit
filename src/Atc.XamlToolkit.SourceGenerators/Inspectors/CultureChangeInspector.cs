@@ -37,7 +37,7 @@ internal static class CultureChangeInspector
                 // property (AtcXamlToolkit0003 / 0004), so there is nothing to raise.
                 case IFieldSymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Private } field
                     when !char.IsUpper(field.Name[0]) &&
-                         ViewModelGeneratorHelper.FieldHasObservablePropertyAttribute(field):
+                         ViewModelGeneratorHelper.HasObservablePropertyAttribute(field):
                     propertyNames.Add(ViewModelGeneratorHelper.GetGeneratedPropertyName(field));
                     break;
                 case IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: not null } property:

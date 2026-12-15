@@ -39,6 +39,33 @@ internal sealed record ObservablePropertyToGenerate(
     /// </summary>
     public string SetterAccessModifier { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets the C# modifier of a partial property's getter as written, e.g. <c>private</c>;
+    /// empty for a getter that is as accessible as the property.
+    /// </summary>
+    public string GetterAccessModifier { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the modifiers of the partial property the generator implements, as written on its
+    /// declaration and without <c>partial</c>, each followed by a space (<c>"public required "</c>);
+    /// <see langword="null"/> for a property made from a field.
+    /// </summary>
+    public string? PartialPropertyModifiers { get; init; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the property is <c>[Obsolete]</c> or <c>[Experimental]</c>
+    /// by an attribute the generator does not copy (one on a partial property): only its own setter may
+    /// name it without a diagnostic, so it raises <c>PropertyChanged</c> by name.
+    /// </summary>
+    public bool RaisesByName { get; init; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the partial property is declared where nullable annotations are
+    /// off: its implementation is written in a <c>#nullable disable</c> region too, or the compiler would take
+    /// its reference type as not nullable there and warn about the backing field.
+    /// </summary>
+    public bool NullableAnnotationsDisabled { get; init; }
+
     public EquatableArray<string> CustomAttributes { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>

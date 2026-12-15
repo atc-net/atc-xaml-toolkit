@@ -11,6 +11,29 @@ public abstract class GeneratorTestBase
         => RunGenerator<T>(CreateCompilation(inputCodes));
 
     /// <summary>
+    /// Runs the generator on the input parsed as the given C# version, as in a project that sets <c>LangVersion</c>.
+    /// </summary>
+    /// <typeparam name="T">The generator type.</typeparam>
+    /// <param name="languageVersion">The C# version.</param>
+    /// <param name="inputCodes">The source files of the compilation the generator runs on.</param>
+    /// <returns>The generator's run result and diagnostics.</returns>
+    internal static (GeneratorRunResult GeneratorResult, ImmutableArray<Diagnostic> Diagnostics) RunGeneratorWithLanguageVersion<T>(
+        LanguageVersion languageVersion,
+        params string[] inputCodes)
+        where T : IIncrementalGenerator, new()
+    {
+        var compilation = CreateCompilation(inputCodes);
+        var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(languageVersion);
+
+        // Every tree of a compilation has the same language version, so they are replaced together.
+        var syntaxTrees = compilation.SyntaxTrees
+            .Select(x => x.WithRootAndOptions(x.GetRoot(), parseOptions))
+            .ToList();
+
+        return RunGenerator<T>(compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(syntaxTrees));
+    }
+
+    /// <summary>
     /// Runs the generator on the input with <paramref name="referencedCode"/> compiled into an
     /// assembly of its own and passed as a metadata reference, as a type from another project
     /// (a Contracts project, a NuGet package) reaches the generator: without syntax.
@@ -124,7 +147,10 @@ public abstract class GeneratorTestBase
     {
         T generator = new();
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(incrementalGenerators: generator);
+        // The generated files are parsed as the input is, as in a project: a compilation has one language version.
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [generator.AsSourceGenerator()],
+            parseOptions: inputCompilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions);
 
         driver = driver.RunGeneratorsAndUpdateCompilation(
             inputCompilation,
@@ -484,6 +510,45 @@ public abstract class GeneratorTestBase
         => CompileWithReferences(
             ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x) && !IsToolkitReference(x)),
             inputCodes);
+
+    /// <summary>
+    /// Runs all three generators together on the given sources and returns every warning and error of the result,
+    /// the generators' own included, in the input as well as in the generated code, followed by the generated
+    /// sources when there is one. It is for input without a warning of its own: a warning in the input, such as a
+    /// difference between the two parts of a partial member, then comes from the generated code.
+    /// </summary>
+    /// <param name="withPlatformPackage">
+    /// <see langword="true"/> for a library that references the Avalonia package, <see langword="false"/> for one
+    /// that references the core package alone.
+    /// </param>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The warnings and errors, empty when there is none.</returns>
+    internal static IReadOnlyList<string> GetEveryWarningWithAllGenerators(
+        bool withPlatformPackage,
+        params string[] inputCodes)
+    {
+        var runResult = RunAllGeneratorsForConsumer(
+            useConsumerGlobalUsings: true,
+            inputCodes,
+            out var outputCompilation,
+            withPlatformPackage ? null : ConsumerMetadataReferences.Value.Where(x => !IsPlatformReference(x)));
+
+        var problems = runResult.Diagnostics
+            .Concat(outputCompilation.GetDiagnostics())
+            .Where(x => x.Severity >= DiagnosticSeverity.Warning)
+            .Select(x => $"{x.Severity} {x.Id} {x.GetMessage(System.Globalization.CultureInfo.InvariantCulture)} @ {x.Location.GetLineSpan()}")
+            .ToList();
+
+        if (problems.Count > 0)
+        {
+            problems.AddRange(
+                runResult.Results
+                    .SelectMany(x => x.GeneratedSources)
+                    .Select(x => $"{Environment.NewLine}----- {x.HintName}{Environment.NewLine}{x.SourceText}"));
+        }
+
+        return problems;
+    }
 
     /// <summary>
     /// Runs all three generators for a library that references the core package only, as

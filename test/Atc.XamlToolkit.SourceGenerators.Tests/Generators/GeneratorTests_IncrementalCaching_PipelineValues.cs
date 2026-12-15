@@ -21,6 +21,9 @@ public sealed class GeneratorTests_IncrementalCaching_PipelineValues : Generator
             [NotifyDataErrorInfo]
             private string firstName = string.Empty;
 
+            [ObservableProperty]
+            public string NotPartial { get; set; } = string.Empty;
+
             [ComputedProperty]
             public string Constant => "x";
         }
@@ -55,7 +58,7 @@ public sealed class GeneratorTests_IncrementalCaching_PipelineValues : Generator
 
     [Theory]
     [InlineData("ViewModelGenerator.MissingPartialDiagnostic")]
-    [InlineData("ViewModelGenerator.ObservablePropertyFieldDiagnostics")]
+    [InlineData("ViewModelGenerator.ObservablePropertyMemberDiagnostics")]
     [InlineData("ViewModelGenerator.NotifyPropertyChangedForDiagnostics")]
     [InlineData("ViewModelGenerator.NotifyCanExecuteChangedForDiagnostics")]
     [InlineData("ViewModelGenerator.ComputedPropertyDiagnostics")]

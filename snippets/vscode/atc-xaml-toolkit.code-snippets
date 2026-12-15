@@ -8,6 +8,15 @@
       "private ${1:string} ${2:fieldName}${3: = ${4:string.Empty}};"
     ]
   },
+  "ObservableProperty (partial property)": {
+    "scope": "csharp",
+    "prefix": "obspartial",
+    "description": "Atc.XamlToolkit: INotifyPropertyChanged implementation of a partial property (C# 14).",
+    "body": [
+      "[ObservableProperty]",
+      "public partial ${1:string} ${2:PropertyName} { get; ${3:set;} }${4: = ${5:string.Empty};}"
+    ]
+  },
   "ObservableProperty (with callback)": {
     "scope": "csharp",
     "prefix": "obspropcb",

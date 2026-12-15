@@ -18,29 +18,19 @@ internal static class ObservablePropertyInspector
 
         foreach (var memberSymbol in memberSymbols)
         {
-            if (memberSymbol is not IFieldSymbol fieldSymbol)
+            if (!IsCandidate(memberSymbol))
             {
                 continue;
             }
 
-            if (fieldSymbol.DeclaredAccessibility != Accessibility.Private)
-            {
-                continue;
-            }
+            var memberAttributes = memberSymbol.GetAttributes();
 
-            if (char.IsUpper(fieldSymbol.Name[0]))
-            {
-                continue;
-            }
-
-            var fieldSymbolAttributes = fieldSymbol.GetAttributes();
-
-            var fieldPropertyAttribute = fieldSymbolAttributes
+            var observablePropertyAttribute = memberAttributes
                 .FirstOrDefault(x => x.GetToolkitAttributeName()
                     is NameConstants.ObservablePropertyAttribute
                     or NameConstants.ObservableProperty);
 
-            if (fieldPropertyAttribute is null)
+            if (observablePropertyAttribute is null)
             {
                 continue;
             }
@@ -48,9 +38,9 @@ internal static class ObservablePropertyInspector
             AppendPropertyToGenerate(
                 compilation,
                 classSymbol,
-                fieldSymbol,
-                fieldSymbolAttributes,
-                fieldPropertyAttribute,
+                memberSymbol,
+                memberAttributes,
+                observablePropertyAttribute,
                 inheritFromViewModel,
                 generateDocumentationDefault,
                 result);
@@ -58,6 +48,17 @@ internal static class ObservablePropertyInspector
 
         return result;
     }
+
+    // A private field with a lower-case first letter, or the definition of a partial property. A partial
+    // property the generator cannot implement is reported by ViewModelDiagnosticHelper.
+    private static bool IsCandidate(ISymbol memberSymbol)
+        => memberSymbol switch
+        {
+            IFieldSymbol fieldSymbol => fieldSymbol.DeclaredAccessibility == Accessibility.Private &&
+                                        !char.IsUpper(fieldSymbol.Name[0]),
+            IPropertySymbol propertySymbol => propertySymbol.IsPartialDefinition,
+            _ => false,
+        };
 
     private static bool HasGenerateDocumentationDefaultAttribute(
         INamedTypeSymbol classSymbol)
@@ -85,23 +86,28 @@ internal static class ObservablePropertyInspector
     private static void AppendPropertyToGenerate(
         Compilation compilation,
         INamedTypeSymbol classSymbol,
-        IFieldSymbol fieldSymbol,
-        ImmutableArray<AttributeData> fieldSymbolAttributes,
-        AttributeData fieldPropertyAttribute,
+        ISymbol memberSymbol,
+        ImmutableArray<AttributeData> memberAttributes,
+        AttributeData observablePropertyAttribute,
         bool inheritFromViewModel,
         bool generateDocumentationDefault,
         List<ObservablePropertyToGenerate> propertiesToGenerate)
     {
-        // A field named 'value' would be hidden by the setter's implicit parameter.
-        var backingFieldName = fieldSymbol.Name == "value"
-            ? "this.value"
-            : fieldSymbol.Name.EscapeKeyword();
-        var propertyType = fieldSymbol.Type.ToFullyQualifiedTypeName();
+        // A partial property the generator cannot implement (implemented by the user, static, an indexer,
+        // without get or set, written before C# 14) gets nothing; ViewModelDiagnosticHelper reports it.
+        PropertyDeclarationSyntax? partialPropertyDeclaration = null;
+        if (memberSymbol is IPropertySymbol partialPropertySymbol &&
+            (!partialPropertySymbol.IsImplementablePartialDefinition() ||
+             (partialPropertyDeclaration = partialPropertySymbol.GetDeclarationThatCanUseFieldKeyword()) is null))
+        {
+            return;
+        }
 
-        var options = ObservablePropertyOptions.Read(fieldPropertyAttribute);
+        var memberType = memberSymbol is IPropertySymbol propertySymbol
+            ? propertySymbol.Type
+            : ((IFieldSymbol)memberSymbol).Type;
 
-        // The diagnostics name the property with the same method.
-        var propertyName = ViewModelGeneratorHelper.GetPropertyName(fieldSymbol.Name, options.PropertyName);
+        var options = ObservablePropertyOptions.Read(observablePropertyAttribute);
 
         var propertyNamesToInvalidate = options.DependentPropertyNames?.ToList();
 
@@ -109,7 +115,7 @@ internal static class ObservablePropertyInspector
 
         // BroadcastOnChange calls Broadcast: without one it is ignored, and reported as AtcXamlToolkit0013.
         var broadcastOnChange = options.BroadcastOnChange &&
-                                classSymbol.CanBroadcast(fieldSymbol.Type);
+                                classSymbol.CanBroadcast(memberType);
 
         // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
         var useIsDirty = inheritFromViewModel && options.UseIsDirty == true;
@@ -120,7 +126,7 @@ internal static class ObservablePropertyInspector
         //   - not specified                   → fall back to assembly-level default
         var generateDocumentation = options.GenerateDocumentation ?? generateDocumentationDefault;
 
-        foreach (var attr in fieldSymbolAttributes)
+        foreach (var attr in memberAttributes)
         {
             if (attr.GetToolkitAttributeName()
                 is not NameConstants.NotifyPropertyChangedForAttribute
@@ -144,7 +150,7 @@ internal static class ObservablePropertyInspector
         // augments the existing DependentCommandNames list.
         List<string>? extraCommandNames = null;
 
-        foreach (var attr in fieldSymbolAttributes)
+        foreach (var attr in memberAttributes)
         {
             if (attr.GetToolkitAttributeName()
                 is not NameConstants.NotifyCanExecuteChangedForAttribute
@@ -173,10 +179,10 @@ internal static class ObservablePropertyInspector
 
         // [NotifyDataErrorInfo] — companion attribute that opts the setter
         // into inline validation. The generator emits a ValidateProperty(...)
-        // call after the field assignment in the setter.
+        // call after the value is stored in the setter.
         var validatesOnChange = false;
 
-        foreach (var attr in fieldSymbolAttributes)
+        foreach (var attr in memberAttributes)
         {
             if (attr.GetToolkitAttributeName()
                 is NameConstants.NotifyDataErrorInfoAttribute
@@ -188,37 +194,24 @@ internal static class ObservablePropertyInspector
         }
 
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
-        var customAttributes = fieldSymbol.ExtractCustomAttributes(requiredNamespaces);
 
-        // The namespaces of every attribute of the field are imported, also of those written
-        // with global:: names: callback text copied as written may rely on them.
-        if (customAttributes is not null)
-        {
-            foreach (var attr in fieldSymbolAttributes)
-            {
-                attr.AddRequiredNamespacesTo(requiredNamespaces);
-            }
-        }
+        var propertyToGenerate = partialPropertyDeclaration is not null
+            ? CreateForPartialProperty(compilation, (IPropertySymbol)memberSymbol, memberAttributes, partialPropertyDeclaration, generateDocumentation)
+            : CreateForField((IFieldSymbol)memberSymbol, memberAttributes, options, generateDocumentation, requiredNamespaces);
 
-        // The callbacks are copied as written, so they may need the usings of the field's file.
+        // The callbacks are copied as written, so they may need the usings of the member's file.
         var usingDirectives = new SortedSet<string>(StringComparer.Ordinal);
         CopiedTextImportsInspector.AddImportsFor(
             compilation,
-            fieldPropertyAttribute,
+            observablePropertyAttribute,
             classSymbol,
-            fieldSymbol.ContainingType,
+            memberSymbol.ContainingType,
             [options.BeforeChangedCallback, options.AfterChangedCallback],
             requiredNamespaces,
             usingDirectives);
 
-        var documentationComments = fieldSymbol.ExtractDocumentationComments();
-
         propertiesToGenerate.Add(
-            new ObservablePropertyToGenerate(
-                propertyName,
-                propertyType,
-                backingFieldName,
-                fieldSymbol.IsReadOnly)
+            propertyToGenerate with
             {
                 PropertyNamesToInvalidate = new EquatableArray<string>(propertyNamesToInvalidate?.ToArray() ?? []),
                 CommandNamesToInvalidate = new EquatableArray<string>(commandNamesToInvalidate ?? []),
@@ -226,16 +219,88 @@ internal static class ObservablePropertyInspector
                 AfterChangedCallback = options.AfterChangedCallback,
                 BroadcastOnChange = broadcastOnChange,
                 UseIsDirty = useIsDirty,
-                IsRequired = options.IsRequired,
                 GeneratePartialHooks = options.GeneratePartialHooks,
-                GenerateDocumentation = generateDocumentation,
                 ValidatesOnChange = validatesOnChange,
-                UseEqualityComparer = !fieldSymbol.Type.SupportsEqualityOperator(),
-                SetterAccessModifier = fieldSymbol.ContainingType.NarrowAccessModifier(options.SetterAccessModifier),
-                CustomAttributes = new EquatableArray<string>(customAttributes?.ToArray() ?? []),
+                UseEqualityComparer = !memberType.SupportsEqualityOperator(),
                 RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),
                 UsingDirectives = new EquatableArray<string>(usingDirectives.ToArray()),
-                DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),
             });
     }
+
+    // A property named after the field, with the field's attributes and documentation copied to it.
+    private static ObservablePropertyToGenerate CreateForField(
+        IFieldSymbol fieldSymbol,
+        ImmutableArray<AttributeData> fieldAttributes,
+        ObservablePropertyOptions options,
+        bool generateDocumentation,
+        ISet<string> requiredNamespaces)
+    {
+        // A field named 'value' would be hidden by the setter's implicit parameter.
+        var backingFieldName = fieldSymbol.Name == "value"
+            ? "this.value"
+            : fieldSymbol.Name.EscapeKeyword();
+
+        // The diagnostics name the property with the same method.
+        var propertyName = ViewModelGeneratorHelper.GetPropertyName(fieldSymbol.Name, options.PropertyName);
+
+        var customAttributes = fieldSymbol.ExtractCustomAttributes(requiredNamespaces);
+
+        // The namespaces of every attribute of the field are imported, also of those written
+        // with global:: names: callback text copied as written may rely on them.
+        if (customAttributes is not null)
+        {
+            foreach (var attr in fieldAttributes)
+            {
+                attr.AddRequiredNamespacesTo(requiredNamespaces);
+            }
+        }
+
+        var documentationComments = fieldSymbol.ExtractDocumentationComments();
+
+        return new ObservablePropertyToGenerate(
+            propertyName,
+            fieldSymbol.Type.ToFullyQualifiedTypeName(),
+            backingFieldName,
+            fieldSymbol.IsReadOnly)
+        {
+            IsRequired = options.IsRequired,
+            GenerateDocumentation = generateDocumentation,
+            SetterAccessModifier = fieldSymbol.ContainingType.NarrowAccessModifier(options.SetterAccessModifier),
+            CustomAttributes = new EquatableArray<string>(customAttributes?.ToArray() ?? []),
+            DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []),
+        };
+    }
+
+    // The implementation of a partial property: the declaration's name, type and modifiers, and the
+    // accessibility of each accessor, as the compiler requires them to match. The compiler gives the
+    // implementation the declaration's attributes and documentation, so neither is copied.
+    private static ObservablePropertyToGenerate CreateForPartialProperty(
+        Compilation compilation,
+        IPropertySymbol propertySymbol,
+        ImmutableArray<AttributeData> propertyAttributes,
+        PropertyDeclarationSyntax declaration,
+        bool generateDocumentation)
+        => new(
+            propertySymbol.Name,
+            propertySymbol.Type.ToFullyQualifiedTypeName(),
+            "field",
+            IsReadOnly: false)
+        {
+            PartialPropertyModifiers = declaration.GetModifiersWithoutPartial(),
+            GetterAccessModifier = declaration.GetAccessorModifiers(SyntaxKind.GetAccessorDeclaration),
+            SetterAccessModifier = declaration.GetAccessorModifiers(SyntaxKind.SetAccessorDeclaration),
+            GenerateDocumentation = generateDocumentation && propertySymbol.ExtractPropertyDocumentationComments() is null,
+            RaisesByName = propertyAttributes.Any(IsObsoleteOrExperimental),
+
+            // Read at the type: a #nullable directive may stand between the attributes and the type.
+            NullableAnnotationsDisabled = !compilation
+                .GetSemanticModel(declaration.SyntaxTree)
+                .GetNullableContext(declaration.Type.SpanStart)
+                .AnnotationsEnabled(),
+        };
+
+    private static bool IsObsoleteOrExperimental(AttributeData attribute)
+        => attribute.AttributeClass is { } attributeClass &&
+           (AttributeMetadataNames.Is(attributeClass, "System.ObsoleteAttribute") ||
+            AttributeMetadataNames.Is(attributeClass, "System.Diagnostics.CodeAnalysis.ExperimentalAttribute"));
 }

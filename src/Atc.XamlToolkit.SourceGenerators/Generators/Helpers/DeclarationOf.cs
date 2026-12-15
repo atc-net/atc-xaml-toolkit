@@ -18,6 +18,26 @@ internal static class DeclarationOf
             : null;
 
     /// <summary>
+    /// Gets the property declaration, or the indexer declaration: an attribute that may go on a property may go on an
+    /// indexer too.
+    /// </summary>
+    /// <param name="targetNode">The node the attribute is on.</param>
+    /// <returns>The property or indexer declaration, or <c>null</c>.</returns>
+    public static SyntaxNode? Property(SyntaxNode targetNode)
+        => targetNode is PropertyDeclarationSyntax or IndexerDeclarationSyntax
+            ? targetNode
+            : null;
+
+    /// <summary>
+    /// Gets the field declaration of a variable, as <see cref="Field"/> does, or the property or indexer declaration,
+    /// as <see cref="Property"/> does.
+    /// </summary>
+    /// <param name="targetNode">The node the attribute is on.</param>
+    /// <returns>The field, property or indexer declaration, or <c>null</c>.</returns>
+    public static SyntaxNode? FieldOrProperty(SyntaxNode targetNode)
+        => Field(targetNode) ?? Property(targetNode);
+
+    /// <summary>
     /// Gets the method declaration.
     /// </summary>
     /// <param name="targetNode">The node the attribute is on.</param>

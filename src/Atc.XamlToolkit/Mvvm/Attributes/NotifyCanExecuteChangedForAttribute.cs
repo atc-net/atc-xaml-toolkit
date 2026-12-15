@@ -2,14 +2,15 @@
 namespace Atc.XamlToolkit.Mvvm;
 
 /// <summary>
-/// Indicates that when the property generated for the decorated field changes, the named relay
-/// command(s) should have <c>RaiseCanExecuteChanged()</c> called on them.
+/// Indicates that when the observable property changes (an <see cref="ObservablePropertyAttribute"/>
+/// field or partial property), the named relay command(s) should have <c>RaiseCanExecuteChanged()</c>
+/// called on them.
 /// </summary>
 /// <remarks>
 /// <para>
 /// This is the per-attribute companion to
 /// <see cref="ObservablePropertyAttribute.DependentCommandNames"/>; both can be combined on the
-/// same field.
+/// same field or property.
 /// </para>
 /// <para>
 /// Typical usage:
@@ -28,7 +29,7 @@ namespace Atc.XamlToolkit.Mvvm;
 /// </code>
 /// </para>
 /// </remarks>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = true)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = true)]
 public sealed class NotifyCanExecuteChangedForAttribute : Attribute
 {
     /// <summary>

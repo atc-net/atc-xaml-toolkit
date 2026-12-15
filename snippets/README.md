@@ -7,6 +7,7 @@ Code snippets for the toolkit's source-generator attributes — `[ObservableProp
 | Shortcut          | Expands to                                            |
 |-------------------|-------------------------------------------------------|
 | `obsprop`         | `[ObservableProperty]` field                          |
+| `obspartial`      | `[ObservableProperty]` partial property (C# 14)       |
 | `obspropcb`       | `[ObservableProperty]` with before/after callbacks    |
 | `obspropcmd`      | `[ObservableProperty]` + `[NotifyCanExecuteChangedFor]` |
 | `compprop`        | `[ComputedProperty]` expression-bodied                |

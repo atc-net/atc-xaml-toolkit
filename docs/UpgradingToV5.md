@@ -1,6 +1,6 @@
 # Upgrading to version 5
 
-Version 5 moves a few types to the namespace they belong in, makes fields of the command base classes private, and gives the XAML styler one way to format files and to load settings. Each breaking change below says what to change in your code. The behaviour changes after them keep your code compiling (one adds a nullable warning), but an application can notice them.
+Version 5 moves a few types to the namespace they belong in, makes fields of the command base classes private, and gives the XAML styler one way to format files and to load settings. Each breaking change below says what to change in your code. The behaviour changes after them keep your code compiling (one adds a nullable warning, and one a generator warning, `AtcXamlToolkit0032`, which stops a build that treats warnings as errors), but an application can notice them.
 
 ## Breaking changes
 
@@ -105,6 +105,8 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | `[RelayCommand]` in a library that references `Atc.XamlToolkit` and no platform package | Generated no command, and reported `AtcXamlToolkit0026` | Generates `PortableRelayCommand`, `PortableRelayCommand<T>`, `PortableRelayCommandAsync` or `PortableRelayCommandAsync<T>`. `AtcXamlToolkit0026` is reported only when neither kind of command type exists |
 | An attribute that does not resolve (a missing `using`, a namespace that does not exist) | Was found by its name, and generated the same code as the attribute that resolves | Generates nothing and reports nothing, also next to an attribute that resolves; the compiler's CS0246 says what is wrong. `[RoutedEvent]` on WinUI and Avalonia is still reported as `AtcXamlToolkit0010` |
 | An attribute used through a `global using` alias declared in another file | Was not found: the class got no generated code and no warning | Is found, as an alias of the same file is |
+| `[NotifyPropertyChangedFor]`, `[NotifyCanExecuteChangedFor]` or `[NotifyDataErrorInfo]` on a field without `[ObservableProperty]` | Did nothing. The names it gave were checked (`AtcXamlToolkit0005`, `0006`), and `[NotifyDataErrorInfo]` was an error in a class that cannot validate (`AtcXamlToolkit0009`) | Reported as `AtcXamlToolkit0032`, a warning, at the attribute, and its arguments are not checked. Add `[ObservableProperty]` to the field, or remove the attribute |
+| The messages of `AtcXamlToolkit0005`, `0006`, `0009` and `0014` | Began with `Field 'name'`, or named it as `on field 'name'` | Name the member without the word field (`'name'`, `on 'name'`), as it can also be a partial property. A test that matches the text needs the new one |
 
 ### Value converters
 
