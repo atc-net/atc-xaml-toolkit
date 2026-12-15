@@ -25,7 +25,7 @@ public sealed class AnimationBehaviorTests
         bool autoStart)
         => HeadlessRunner.Run(() =>
         {
-            // Arrange - a scale animation gives the element a ScaleTransform when it plays
+            // Arrange - a scale animation gives the element the behavior's transforms when it plays
             var border = new global::Avalonia.Controls.Border();
             var window = HeadlessRunner.ShowInWindow(border);
 
@@ -41,7 +41,14 @@ public sealed class AnimationBehaviorTests
                 behavior.Attach(border);
 
                 // Assert
-                Assert.Equal(autoStart, border.RenderTransform is global::Avalonia.Media.ScaleTransform);
+                if (autoStart)
+                {
+                    GetAnimationGroup(border);
+                }
+                else
+                {
+                    Assert.Null(border.RenderTransform);
+                }
             }
             finally
             {
@@ -70,7 +77,7 @@ public sealed class AnimationBehaviorTests
             try
             {
                 // Assert
-                Assert.IsType<global::Avalonia.Media.ScaleTransform>(border.RenderTransform);
+                GetAnimationGroup(border);
             }
             finally
             {
@@ -82,7 +89,7 @@ public sealed class AnimationBehaviorTests
     public void AnimationTrigger_PlaysAgain_WhenSetToTheSameValueAfterNull()
         => HeadlessRunner.Run(() =>
         {
-            // Arrange - a scale animation gives the element a ScaleTransform when it plays
+            // Arrange - a scale animation gives the element the behavior's transforms when it plays
             var trigger = new object();
             var border = new global::Avalonia.Controls.Border();
             var behavior = new Atc.XamlToolkit.Behaviors.AnimationBehavior
@@ -92,7 +99,7 @@ public sealed class AnimationBehaviorTests
 
             behavior.Attach(border);
             behavior.AnimationTrigger = trigger;
-            Assert.IsType<global::Avalonia.Media.ScaleTransform>(border.RenderTransform);
+            GetAnimationGroup(border);
             border.RenderTransform = null;
 
             // Act
@@ -100,8 +107,104 @@ public sealed class AnimationBehaviorTests
             behavior.AnimationTrigger = trigger;
 
             // Assert
-            Assert.IsType<global::Avalonia.Media.ScaleTransform>(border.RenderTransform);
+            GetAnimationGroup(border);
         });
+
+    // Avalonia animates the first transform of the type in the RenderTransform group, so the element's own transform
+    // is in a group of its own, where the animation does not find it.
+    [Fact]
+    public void Slide_PutsTheElementsOwnTransformInAGroupOfItsOwn()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var ownTransform = new global::Avalonia.Media.TranslateTransform(7, 0);
+            var border = new global::Avalonia.Controls.Border { RenderTransform = ownTransform };
+            var behavior = new Atc.XamlToolkit.Behaviors.AnimationBehavior { AnimationType = Atc.XamlToolkit.Behaviors.AnimationType.SlideInFromLeft };
+            behavior.Attach(border);
+
+            // Act
+            behavior.AnimationTrigger = 1;
+
+            // Assert - the scale first, the element's own transform in a group next, and the translation last, which
+            // starts where the slide starts
+            var group = GetAnimationGroup(border);
+            Assert.Equal(3, group.Children.Count);
+            var ownGroup = Assert.IsType<global::Avalonia.Media.TransformGroup>(group.Children[1]);
+            Assert.Same(ownTransform, Assert.Single(ownGroup.Children));
+            Assert.Equal(7, ownTransform.X);
+            Assert.Equal(-100, ((global::Avalonia.Media.TranslateTransform)group.Children[2]).X);
+        });
+
+    // RenderTransform="rotate(45deg)" gives TransformOperations, which is no Transform and cannot be in a group.
+    [Fact]
+    public void Scale_KeepsATransformThatIsNoTransform_AsAMatrixTransform()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var ownTransform = global::Avalonia.Media.Transformation.TransformOperations.Parse("rotate(45deg)");
+            var border = new global::Avalonia.Controls.Border { RenderTransform = ownTransform };
+            var behavior = new Atc.XamlToolkit.Behaviors.AnimationBehavior { AnimationType = Atc.XamlToolkit.Behaviors.AnimationType.ScaleIn };
+            behavior.Attach(border);
+
+            // Act
+            behavior.AnimationTrigger = 1;
+
+            // Assert
+            var ownGroup = Assert.IsType<global::Avalonia.Media.TransformGroup>(GetAnimationGroup(border).Children[1]);
+            var matrixTransform = Assert.IsType<global::Avalonia.Media.MatrixTransform>(Assert.Single(ownGroup.Children));
+            Assert.Equal(ownTransform.Value, matrixTransform.Matrix);
+        });
+
+    [Fact]
+    public void SlideAndScale_OnTheSameElement_ShareOneGroup()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var border = new global::Avalonia.Controls.Border();
+            var slide = new Atc.XamlToolkit.Behaviors.AnimationBehavior { AnimationType = Atc.XamlToolkit.Behaviors.AnimationType.SlideInFromLeft };
+            var scale = new Atc.XamlToolkit.Behaviors.AnimationBehavior { AnimationType = Atc.XamlToolkit.Behaviors.AnimationType.ScaleIn };
+            slide.Attach(border);
+            scale.Attach(border);
+
+            slide.AnimationTrigger = 1;
+            var group = GetAnimationGroup(border);
+
+            // Act
+            scale.AnimationTrigger = 1;
+            slide.AnimationTrigger = 2;
+            scale.AnimationTrigger = 2;
+
+            // Assert - one group, with one scale and one translation
+            Assert.Same(group, GetAnimationGroup(border));
+            Assert.Equal(2, group.Children.Count);
+        });
+
+    [Fact]
+    public void Scale_DoesNotChangeRenderTransformOrigin()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var border = new global::Avalonia.Controls.Border { RenderTransformOrigin = global::Avalonia.RelativePoint.TopLeft };
+            var behavior = new Atc.XamlToolkit.Behaviors.AnimationBehavior { AnimationType = Atc.XamlToolkit.Behaviors.AnimationType.ScaleIn };
+            behavior.Attach(border);
+
+            // Act
+            behavior.AnimationTrigger = 1;
+
+            // Assert
+            GetAnimationGroup(border);
+            Assert.Equal(global::Avalonia.RelativePoint.TopLeft, border.RenderTransformOrigin);
+        });
+
+    // The behavior's group: its scale first and its translation last.
+    private static global::Avalonia.Media.TransformGroup GetAnimationGroup(
+        global::Avalonia.Visual element)
+    {
+        var group = Assert.IsType<global::Avalonia.Media.TransformGroup>(element.RenderTransform);
+        Assert.IsType<global::Avalonia.Media.ScaleTransform>(group.Children[0]);
+        Assert.IsType<global::Avalonia.Media.TranslateTransform>(group.Children[^1]);
+        return group;
+    }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static WeakReference CreateAttachedBehavior()

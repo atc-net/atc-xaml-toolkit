@@ -54,6 +54,21 @@ Use `AnimationBehavior` in XAML:
 
 The three platforms play the same animations: `FadeIn`, the slides and the scales ease out (cubic), and `FadeOut` eases in (cubic). On WPF and Avalonia, an animation stops the one before it of the same kind (fade, slide or scale); animations of the other kinds go on.
 
+## RenderTransform
+
+The slide and scale animations need a translation and a scale. The behavior puts them in a `TransformGroup` that becomes the element's `RenderTransform`, around the transform the element has:
+
+1. The behavior's `ScaleTransform`, so the element grows from its centre.
+2. The element's own transform, if it has one. On Avalonia it is inside a `TransformGroup` of its own, because Avalonia animates the first transform of the type it finds in the group.
+3. The behavior's `TranslateTransform`, so a slide moves the element as a whole.
+
+- The element's own transform is kept and never changed: a rotation stays a rotation, and a frozen transform from a WPF `Style` works too.
+- Every `AnimationBehavior` on the element shares the group, so a slide and a scale on the same element both show.
+- The group is reused for every animation. When something else sets `RenderTransform`, the next slide or scale takes that transform into a new group.
+- `RenderTransformOrigin` is not changed. On WPF and WinUI the scale is about the centre of the element, also when its size changes. On Avalonia it is about `RenderTransformOrigin`, which is the centre unless it is set.
+- On Avalonia, a transform that is no `Transform`, such as the `TransformOperations` that `RenderTransform="rotate(45deg)"` gives, is kept as a `MatrixTransform` of its value.
+- Fade animations do not touch the transform.
+
 ## Platform-Specific Usage
 
 ### WPF
@@ -594,28 +609,13 @@ private void Replay()
 <Border Width="300" HorizontalAlignment="Left" />
 ```
 
-### My Own RenderTransform Disappears
+### RenderTransform Is a TransformGroup
 
-**Problem:** An element with its own `RenderTransform` (for example a rotation) loses it when a slide or scale animation plays, or a slide and a scale animation on the same element cancel each other out.
+**Problem:** Code that reads the element's `RenderTransform` as a `RotateTransform`, `TranslateTransform` or `ScaleTransform` gets a `TransformGroup` once a slide or scale animation has played.
 
-**Cause:** The slide animations need a `TranslateTransform` and the scale animations a `ScaleTransform` as the element's `RenderTransform`. If the element has any other transform there, the behavior replaces it. When a scale animation replaces the transform it also sets `RenderTransformOrigin` to the centre; an element that already has a `ScaleTransform` keeps its transform and its origin. This applies on WPF, WinUI and Avalonia. Fade animations do not touch the transform.
+**Cause:** The behavior's transforms and the element's own transform are in one group; see [RenderTransform](#rendertransform).
 
-**Solution:** Put the animation on a wrapping element and keep your own transform (or the second animation) on the inner one:
-
-```xml
-<Border>
-    <i:Interaction.Behaviors>
-        <behaviors:AnimationBehavior AnimationType="SlideInFromLeft" AutoStart="True" />
-    </i:Interaction.Behaviors>
-
-    <!-- The rotation stays on the inner element -->
-    <Border RenderTransformOrigin="0.5,0.5">
-        <Border.RenderTransform>
-            <RotateTransform Angle="15" />
-        </Border.RenderTransform>
-    </Border>
-</Border>
-```
+**Solution:** Keep a reference to your own transform, or find it in the group: the behavior's `ScaleTransform` is the first child, its `TranslateTransform` the last, and the element's own transform is between them (on Avalonia inside a `TransformGroup` of its own).
 
 ## Performance Considerations
 

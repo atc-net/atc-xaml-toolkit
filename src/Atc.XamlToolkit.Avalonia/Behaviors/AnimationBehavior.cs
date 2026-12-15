@@ -4,9 +4,21 @@ namespace Atc.XamlToolkit.Behaviors;
 /// A behavior that provides simple animations for UI elements in Avalonia applications.
 /// Supports fade, slide, and scale animations triggered by property changes.
 /// </summary>
+/// <remarks>
+/// The slide and scale animations keep the element's own <see cref="Visual.RenderTransform"/>. The element's
+/// RenderTransform becomes a <see cref="TransformGroup"/> of the animations' scale, a group with the element's own
+/// transform and the animations' translation, which every AnimationBehavior on the element shares, so a slide and a
+/// scale on the same element both show. The scale is about <see cref="Visual.RenderTransformOrigin"/>, the centre of
+/// the element unless it is set, which the behavior does not change.
+/// </remarks>
 [SuppressMessage("", "MA0015:The expression does not match a parameter", Justification = "OK")]
 public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 {
+    // The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
+    // which every AnimationBehavior on it shares.
+    private static readonly AttachedProperty<object?> AnimationTransformsProperty =
+        AvaloniaProperty.RegisterAttached<AnimationBehavior, Control, object?>(nameof(AnimationTransforms));
+
     /// <summary>
     /// Styled property for the animation trigger.
     /// </summary>
@@ -260,12 +272,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
     {
         ArgumentNullException.ThrowIfNull(AssociatedObject);
 
-        if (AssociatedObject.RenderTransform is not TranslateTransform)
-        {
-            AssociatedObject.RenderTransform = new TranslateTransform();
-        }
-
-        var transform = (TranslateTransform)AssociatedObject.RenderTransform;
+        var transform = GetTransforms(AssociatedObject).Translate;
 
         // Set initial values
         transform.X = fromX;
@@ -288,7 +295,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
             AddTranslateKeyFrames(animation, TranslateTransform.YProperty, fromY, 0.0);
         }
 
-        // Run animation on the control, targeting the RenderTransform properties
+        // Run on the element: Avalonia animates the first transform of the type in its RenderTransform group
         _ = animation.RunAsync(AssociatedObject, Replace(ref slideRun));
     }
 
@@ -331,13 +338,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
     {
         ArgumentNullException.ThrowIfNull(AssociatedObject);
 
-        if (AssociatedObject.RenderTransform is not ScaleTransform)
-        {
-            AssociatedObject.RenderTransform = new ScaleTransform();
-            AssociatedObject.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
-        }
-
-        var transform = (ScaleTransform)AssociatedObject.RenderTransform;
+        var transform = GetTransforms(AssociatedObject).Scale;
 
         // Set initial values
         transform.ScaleX = from;
@@ -345,7 +346,7 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 
         var animation = CreateScaleAnimation(duration, from, to);
 
-        // Run animation on the control, targeting the RenderTransform properties
+        // Run on the element: Avalonia animates the first transform of the type in its RenderTransform group
         _ = animation.RunAsync(AssociatedObject, Replace(ref scaleRun));
     }
 
@@ -396,4 +397,50 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
                 },
             },
         };
+
+    // The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
+    // animations' translation, in that order: the element grows from RenderTransformOrigin, and a slide moves it as a
+    // whole. The animations run on the element, where Avalonia animates the first ScaleTransform or TranslateTransform
+    // of the group, so the element's own transform is in a group of its own, where it is not found, and is never
+    // changed. A transform that is no Transform (TransformOperations, which RenderTransform="rotate(45deg)" gives) is
+    // immutable, so a MatrixTransform of its value takes its place. The group is reused while it is the
+    // RenderTransform; when something else has taken its place, a new group takes that transform in.
+    private static AnimationTransforms GetTransforms(Control element)
+    {
+        if (element.GetValue(AnimationTransformsProperty) is AnimationTransforms current &&
+            ReferenceEquals(element.RenderTransform, current.Group))
+        {
+            return current;
+        }
+
+        var ownTransform = element.RenderTransform;
+        var transforms = new AnimationTransforms();
+        element.RenderTransform = transforms.Group;
+
+        if (ownTransform is not null)
+        {
+            var ownGroup = new TransformGroup();
+            ownGroup.Children.Add(ownTransform as Transform ?? new MatrixTransform(ownTransform.Value));
+            transforms.Group.Children.Insert(1, ownGroup);
+        }
+
+        element.SetValue(AnimationTransformsProperty, transforms);
+        return transforms;
+    }
+
+    // The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    private sealed class AnimationTransforms
+    {
+        public AnimationTransforms()
+        {
+            Group.Children.Add(Scale);
+            Group.Children.Add(Translate);
+        }
+
+        public TransformGroup Group { get; } = new();
+
+        public ScaleTransform Scale { get; } = new();
+
+        public TranslateTransform Translate { get; } = new();
+    }
 }
