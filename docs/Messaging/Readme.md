@@ -715,6 +715,11 @@ var dialogMessage = new NotificationMessageAction<bool>(
 Messenger.Default.Send(dialogMessage);
 ```
 
+To ask the view of one view model, and await its answer, prefer an `Interaction<TInput, TOutput>` (see
+[Asking the view](../Mvvm/Readme.md#-asking-the-view-interactiontinput-toutput)). It belongs to the view model
+rather than to every recipient of the message type, and a question nobody answers throws an exception
+instead of being silently ignored.
+
 ## Summary
 
 The Messenger system in Atc.XamlToolkit provides:

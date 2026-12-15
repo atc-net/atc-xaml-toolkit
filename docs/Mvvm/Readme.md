@@ -28,6 +28,7 @@ The `Atc.XamlToolkit.Wpf`, `Atc.XamlToolkit.WinUI`, or `Atc.XamlToolkit.Avalonia
 | `MainWindowViewModelBase`      | A base class for the main window ViewModel.                                    |
 | `ViewModelDialogBase`          | A base class for dialog ViewModels; `RequestClose` asks the window to close (`IRequestClose`). |
 | `WindowCloser`                 | Closes a window when its view model calls `RequestClose`: an attached property in WPF and Avalonia, `Attach` in WinUI code-behind. |
+| `Interaction<TInput, TOutput>` | A question a view model asks its view and awaits the answer to: confirm, pick a file, show a dialog. |
 | `ObservableValidator`          | A base class with `INotifyPropertyChanged` + `INotifyDataErrorInfo` (no UI-state members or messenger). |
 | `ObservableObject`             | A base class for observable objects implementing `INotifyPropertyChanged`.     |
 | `[INotifyPropertyChanged]`     | An attribute that adds INPC scaffolding to a class you can't make inherit from `ObservableObject`. |
@@ -589,6 +590,112 @@ public sealed partial class EditCustomerWindow : Window
 
 The samples show a dialog closed from its view model on all three platforms
 (`SampleControls/Mvvm/DialogClosing`).
+
+---
+
+## 🙋 Asking the view: `Interaction<TInput, TOutput>`
+
+Sometimes a view model needs an answer that only the view can get: confirm a delete, pick a file, show a
+dialog and wait for its result. `Interaction<TInput, TOutput>` lets it ask without a reference to the view.
+The view model owns the interaction and awaits `HandleAsync`; the view registers the handler that answers.
+
+```csharp
+public sealed partial class OrdersViewModel : ViewModelBase
+{
+    public Interaction<string, bool> ConfirmDelete { get; } = new();
+
+    public ObservableCollection<Order> Orders { get; } = [];
+
+    [ObservableProperty]
+    private Order? selectedOrder;
+
+    [RelayCommand("Delete")]
+    private async Task DeleteAsync()
+    {
+        if (SelectedOrder is { } order &&
+            await ConfirmDelete.HandleAsync($"Delete the order {order.Number}?"))
+        {
+            Orders.Remove(order);
+        }
+    }
+}
+```
+
+The view registers its handler when it loads, and disposes the registration when it unloads. In WPF:
+
+```csharp
+public partial class OrdersView
+{
+    private IDisposable? confirmDeleteRegistration;
+
+    public OrdersView()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        confirmDeleteRegistration?.Dispose();
+        confirmDeleteRegistration = ((OrdersViewModel)DataContext).ConfirmDelete.RegisterHandler(
+            question => MessageBox.Show(question, "Delete", MessageBoxButton.YesNo) == MessageBoxResult.Yes);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        confirmDeleteRegistration?.Dispose();
+        confirmDeleteRegistration = null;
+    }
+}
+```
+
+In WinUI the handler shows a `ContentDialog` with the view's `XamlRoot` and awaits `ShowAsync()`. In Avalonia
+it awaits a dialog window's `ShowDialog<T>(owner)`.
+
+- `RegisterHandler` takes three kinds of handler: one that answers at once (`Func<TInput, TOutput>`), one that
+  answers with a task (`Func<TInput, Task<TOutput>>`), and one that also takes the cancellation token given
+  to `HandleAsync` (`Func<TInput, CancellationToken, Task<TOutput>>`). It returns the registration; disposing
+  the registration removes the handler.
+- The newest registration answers. Disposing it gives the turn back to the one registered before it. So a
+  view that is created again can register before the old view unloads, and a dialog can take over an
+  interaction while it is open.
+- With no handler, `HandleAsync` fails with an `UnhandledInteractionException`, which is an
+  `InvalidOperationException`. Its message names the interaction:
+  `the interaction 'ConfirmDelete' (Interaction<String, Boolean>)`. The name is the one given to the
+  constructor, or else the name of the property or field whose initializer creates the interaction. A view
+  model that can do without an answer checks `HasHandler` first.
+- A handler registered on the UI thread runs on the UI thread, also when the view model asks from a
+  background thread: the request goes through the `SynchronizationContext` of the thread that registered.
+  A handler registered without one, as in a unit test, runs on the calling thread.
+- A token cancelled before the handler runs cancels the request. After that, the handler decides.
+- A registration keeps its handler, and through it the view, alive as long as the view model. Dispose it
+  when the view unloads or closes.
+
+A unit test answers the question itself:
+
+```csharp
+[Fact]
+public async Task Delete_WhenConfirmed_RemovesTheOrder()
+{
+    var order = new Order(1042);
+    var viewModel = new OrdersViewModel { Orders = { order }, SelectedOrder = order };
+    using var registration = viewModel.ConfirmDelete.RegisterHandler(_ => true);
+
+    await viewModel.DeleteCommand.ExecuteAsync(parameter: null);
+
+    Assert.Empty(viewModel.Orders);
+}
+```
+
+For this use, an interaction is better than a messenger message with a callback
+(`NotificationMessageAction<bool>`):
+
+- It belongs to the view model that asks, not to every recipient of the message type.
+- The answer can be awaited.
+- A question nobody answers throws an exception instead of being silently ignored.
+
+The samples ask the view to confirm a delete on all three platforms (`SampleControls/Mvvm/Interactions`).
 
 ---
 
