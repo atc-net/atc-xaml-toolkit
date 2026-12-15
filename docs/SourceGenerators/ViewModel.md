@@ -435,6 +435,8 @@ var vm = new CustomerViewModel();
 
 A partial property is declared `required` instead (`public required partial string FirstName { get; set; }`); `IsRequired` on a partial property has no effect and is reported as `AtcXamlToolkit0013`.
 
+The field of a required property needs no initializer: the compiler's CS8618 on it (a non-nullable field without a value after the constructor) is suppressed, as the required property sets it. On an `[ObservableProperty]` field without `IsRequired`, CS8618 stays: the property would return `null`, so initialize the field or make its type nullable.
+
 ### 🔒 Non-public setters
 
 By default the generated property has a public setter. For a property that others may read but only the class, or the assembly, may change, give the setter another accessibility. A partial property declares it (see [Partial properties](#-partial-properties)):
