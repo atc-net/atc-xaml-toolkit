@@ -251,6 +251,48 @@ Messenger.Default.Register<NotificationMessageWithCallback>(this, msg =>
 });
 ```
 
+### RequestMessage\<TResponse\>
+
+Ask a question and get a typed answer. Derive a message type of your own, which a recipient (typically a service) registers for and answers with `Reply`. The sender sends it with `Request`, which returns the message with the answer: assigned to the answer's type, it converts to the answer.
+
+```csharp
+public sealed class CurrentUserRequest : RequestMessage<User>;
+
+// The recipient answers
+Messenger.Default.Register<CurrentUserRequest>(this, m => m.Reply(session.CurrentUser));
+
+// The sender gets the answer
+User user = Messenger.Default.Request(new CurrentUserRequest());
+```
+
+- **`var` gives the message, not the answer.** `var request = Messenger.Default.Request(...)` is the `CurrentUserRequest`; read the answer from `request.Response`, or write the answer's type as above.
+- **Nobody replied.** `Request` throws an `InvalidOperationException` that names the message. For a question that may go unanswered, send it with `Send` and check `HasReceivedResponse`:
+
+  ```csharp
+  var request = new CurrentUserRequest();
+  Messenger.Default.Send(request);
+  var user = request.HasReceivedResponse ? request.Response : null;
+  ```
+
+- **One recipient replies.** A second `Reply` throws, and the exception stops the delivery to the remaining recipients and reaches the sender. A recipient that should only answer when no other did checks `HasReceivedResponse` first. So let a service answer, which lives once; a view model that answers unregisters when it is no longer used (`Cleanup()`, see [Always Unregister](#1-always-unregister)), as the messenger holds it weakly and an old instance that is not yet collected answers too.
+- **Tokens and derived messages** work as for any message: `Request(message, token)` reaches the recipients registered with the token, and a recipient registered with `RegisterDerived` or `receiveDerivedMessagesToo` for `RequestMessage<User>` answers every request of a type derived from it.
+
+### AsyncRequestMessage\<TResponse\>
+
+The same for an answer that takes time: the recipient replies with a value or a task, and the sender awaits the message.
+
+```csharp
+public sealed class CustomersRequest : AsyncRequestMessage<IReadOnlyList<Customer>>;
+
+// The recipient answers with a task
+Messenger.Default.Register<CustomersRequest>(this, m => m.Reply(repository.GetAllAsync()));
+
+// The sender awaits the answer
+IReadOnlyList<Customer> customers = await Messenger.Default.Request(new CustomersRequest());
+```
+
+When nobody replied, `Request` throws before anything is awaited.
+
 ## Registration and Sending Options
 
 `IMessenger` has these members:
@@ -531,30 +573,20 @@ public class MainViewModel : ViewModelBase
 
 ### Request-Response Pattern
 
-Use callbacks to implement request-response:
+Use a request message: a type of its own for each question, so no string has to match, and an exception when nobody answers. See [RequestMessage\<TResponse\>](#requestmessagetresponse) and [AsyncRequestMessage\<TResponse\>](#asyncrequestmessagetresponse).
 
 ```csharp
+public sealed class CustomersRequest : AsyncRequestMessage<IReadOnlyList<Customer>>;
+
+// Provider, such as a service
+Messenger.Default.Register<CustomersRequest>(this, m => m.Reply(repository.GetAllAsync()));
+
 // Requester
-var message = new NotificationMessageAction<List<Customer>>(
-    "GetCustomers",
-    customers =>
-    {
-        // Handle the response
-        DisplayCustomers(customers);
-    });
-
-Messenger.Default.Send(message);
-
-// Provider
-Messenger.Default.Register<NotificationMessageAction<List<Customer>>>(this, msg =>
-{
-    if (msg.Notification == "GetCustomers")
-    {
-        var customers = repository.GetAll();
-        msg.Execute(customers);
-    }
-});
+IReadOnlyList<Customer> customers = await Messenger.Default.Request(new CustomersRequest());
+DisplayCustomers(customers);
 ```
+
+A request message is answered by any recipient of its type, typically a service. To ask the view of one view model, use an `Interaction<TInput, TOutput>` instead (see [Asking the view](../Mvvm/Readme.md#-asking-the-view-interactiontinput-toutput)): it belongs to the view model, and its view answers it.
 
 ## Testing with Messenger
 
@@ -726,7 +758,7 @@ The Messenger system in Atc.XamlToolkit provides:
 
 - ✅ Loose coupling between components
 - ✅ Type-safe message passing
-- ✅ Support for callbacks and request-response patterns
+- ✅ Request messages that return a typed answer, and messages with callbacks
 - ✅ Token-based message scoping
 - ✅ Easy to test and maintain
 
