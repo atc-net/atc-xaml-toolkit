@@ -55,8 +55,11 @@ public sealed class MessengerTests
                 .BeFalse();
         });
 
-    // Without a context the cleanup runs inline. Run on every registration it would scan every recipient each
-    // time, so registering N recipients would cost O(N²).
+    /// <summary>
+    /// Without a context the cleanup runs inline. Run on every registration it would scan every recipient each
+    /// time, so registering N recipients would cost O(N²).
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference cleanup behaviour.")]
     [SuppressMessage("Usage", "xUnit1051:Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken", Justification = "Test does not need cancellation.")]
@@ -89,8 +92,11 @@ public sealed class MessengerTests
             GC.KeepAlive(recipients);
         });
 
-    // The changes between two inline cleanups grow with the recipients the last cleanup kept, so each scan is
-    // spread over as many changes as it has recipients to scan.
+    /// <summary>
+    /// The changes between two inline cleanups grow with the recipients the last cleanup kept, so each scan is
+    /// spread over as many changes as it has recipients to scan.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference cleanup behaviour.")]
     [SuppressMessage("Usage", "xUnit1051:Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken", Justification = "Test does not need cancellation.")]
@@ -122,7 +128,11 @@ public sealed class MessengerTests
             GC.KeepAlive(recipients);
         });
 
-    // Without a context an unregistered recipient stays listed until the next cleanup; it gets no message meanwhile.
+    /// <summary>
+    /// Without a context an unregistered recipient stays listed until the next cleanup; it gets no message meanwhile.
+    /// </summary>
+    /// <param name="keepTargetAlive">Whether the messenger holds the target of the recipient's action strongly.</param>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -926,7 +936,9 @@ public sealed class MessengerTests
             : 0;
     }
 
-    // The recipient lists of the strict registrations by message type.
+    /// <summary>
+    /// The recipient lists of the strict registrations by message type.
+    /// </summary>
     private static System.Collections.IDictionary GetStrictTypeMap(
         Messenger messenger)
     {

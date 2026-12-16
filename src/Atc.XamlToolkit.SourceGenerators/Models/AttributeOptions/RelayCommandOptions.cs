@@ -47,10 +47,12 @@ internal sealed record RelayCommandOptions(
             arguments.GetBool(NameConstants.GenerateDocumentation));
     }
 
-    // ParameterValue, else ParameterValues, as C# expressions. A bound constant is rendered as a literal (a
-    // quoted string, true or false, an enum value with global:: and its type's namespace). A value that does
-    // not resolve, as while its name is typed, is copied as written; then the compiler has no typed array
-    // either, so every element is copied as written. A null array has no values.
+    /// <summary>
+    /// ParameterValue, else ParameterValues, as C# expressions. A bound constant is rendered as a literal (a
+    /// quoted string, true or false, an enum value with global:: and its type's namespace). A value that does
+    /// not resolve, as while its name is typed, is copied as written; then the compiler has no typed array
+    /// either, so every element is copied as written. A null array has no values.
+    /// </summary>
     private static (IReadOnlyList<string> Values, bool AreCopiedAsWritten) ReadParameterValues(
         AttributeArguments arguments)
     {

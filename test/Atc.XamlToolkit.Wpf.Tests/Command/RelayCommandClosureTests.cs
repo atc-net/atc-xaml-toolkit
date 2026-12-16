@@ -1,8 +1,10 @@
 namespace Atc.XamlToolkit.Wpf.Tests.Command;
 
-// A command built from a lambda that captures a local must keep working for as long as the
-// command lives. The helpers build each command in a method of its own, so no local of the test
-// keeps the lambda's closure alive when the garbage collector runs.
+/// <summary>
+/// A command built from a lambda that captures a local must keep working for as long as the
+/// command lives. The helpers build each command in a method of its own, so no local of the test
+/// keeps the lambda's closure alive when the garbage collector runs.
+/// </summary>
 [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference behaviour.")]
 public sealed class RelayCommandClosureTests
 {

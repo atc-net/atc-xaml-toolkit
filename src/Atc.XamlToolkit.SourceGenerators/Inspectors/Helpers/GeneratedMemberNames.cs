@@ -11,7 +11,9 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors.Helpers;
 /// </remarks>
 internal static class GeneratedMemberNames
 {
-    // The generators name a member after the field, method or attribute it is made from, with one of these.
+    /// <summary>
+    /// The generators name a member after the field, method or attribute it is made from, with one of these.
+    /// </summary>
     private static readonly string[] GeneratedSuffixes = ["CancelCommand", "Command", "PropertyKey", "Property", "Event"];
 
     private static readonly string[] GeneratedPrefixes = ["Cancel", "Raise"];
@@ -54,8 +56,10 @@ internal static class GeneratedMemberNames
         return false;
     }
 
-    // [ObservableDtoViewModel(typeof(Person))] adds the members of the DTO it does not ignore, and
-    // [UseDependencyPropertyTemplate(typeof(Template))] the members made from the template's fields.
+    /// <summary>
+    /// [ObservableDtoViewModel(typeof(Person))] adds the members of the DTO it does not ignore, and
+    /// [UseDependencyPropertyTemplate(typeof(Template))] the members made from the template's fields.
+    /// </summary>
     private static bool NamesAMemberMadeFromATypeArgument(
         INamedTypeSymbol type,
         string name)
@@ -127,7 +131,9 @@ internal static class GeneratedMemberNames
         string memberName)
         => type.GetMembers(memberName).Any(x => !x.GetAttributes().IsEmpty);
 
-    // [RelayCommand("Load")], [StyledProperty<string>("Title")] and the like name what they generate.
+    /// <summary>
+    /// [RelayCommand("Load")], [StyledProperty&lt;string&gt;("Title")] and the like name what they generate.
+    /// </summary>
     private static bool HasAttributeNaming(
         ISymbol symbol,
         string name)

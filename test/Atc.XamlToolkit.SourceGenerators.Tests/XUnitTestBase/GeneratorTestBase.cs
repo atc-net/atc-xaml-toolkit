@@ -118,8 +118,10 @@ public abstract class GeneratorTestBase
         return CollectCompileProblems(driver.GetRunResult(), outputCompilation, []);
     }
 
-    // The references of a consumer project, so that generated code (INotifyPropertyChanged and
-    // the like) compiles in the referenced assembly.
+    /// <summary>
+    /// The references of a consumer project, so that generated code (INotifyPropertyChanged and
+    /// the like) compiles in the referenced assembly.
+    /// </summary>
     private static CSharpCompilation CreateReferencedCompilation(string code)
         => CSharpCompilation.Create(
             "ReferencedAssembly",
@@ -871,9 +873,13 @@ public abstract class GeneratorTestBase
             .ToArray();
     }
 
-    // The compilation of a consumer project of the platform the input selects: the toolkit's attributes
-    // resolve, as in a consumer's build. Every source has a path of its own, so a diagnostic finds its tree,
-    // and the global usings come last, so the index of a source is its index in the compilation.
+    /// <summary>
+    /// The compilation of a consumer project of the platform the input selects: the toolkit's attributes
+    /// resolve, as in a consumer's build. Every source has a path of its own, so a diagnostic finds its tree,
+    /// and the global usings come last, so the index of a source is its index in the compilation.
+    /// </summary>
+    /// <param name="sources">The C# sources of the consumer project, whose platform stubs select the platform.</param>
+    /// <returns>The compilation of the sources and the platform's global usings.</returns>
     internal static Compilation CreateCompilation(params string[] sources)
     {
         var platform = TestPlatformReferences.Detect(sources);

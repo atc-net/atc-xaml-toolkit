@@ -76,7 +76,9 @@ public sealed class WeakDelegateInvokerTests
         Assert.Equal(2, counter.Count);
     }
 
-    // A method that takes object can be an Action<string>: the parameter is contravariant.
+    /// <summary>
+    /// A method that takes object can be an Action&lt;string&gt;: the parameter is contravariant.
+    /// </summary>
     [Fact]
     public void WeakActionOfT_WithAMethodThatTakesABaseType_PassesTheArgument()
     {
@@ -93,7 +95,9 @@ public sealed class WeakDelegateInvokerTests
         Assert.Equal(["a", "b"], recorder.Values);
     }
 
-    // A method that returns string can be a Func<object>: the return value is covariant.
+    /// <summary>
+    /// A method that returns string can be a Func&lt;object&gt;: the return value is covariant.
+    /// </summary>
     [Fact]
     public void WeakFunc_WithAMethodThatReturnsADerivedType_ReturnsIt()
     {
@@ -132,7 +136,9 @@ public sealed class WeakDelegateInvokerTests
         Assert.Equal("Dog", sut.Execute());
     }
 
-    // A method of a struct has a boxed copy as its target; it is called through reflection, as before.
+    /// <summary>
+    /// A method of a struct has a boxed copy as its target; it is called through reflection, as before.
+    /// </summary>
     [Fact]
     public void WeakFunc_OfAMethodOfAStruct_IsStillCalled()
     {

@@ -70,14 +70,18 @@ internal static class RelayCommandArgumentsInspector
             canExecute.UsesLambda);
     }
 
-    // The parameters the command passes its parameter or fixed values to: all but the CancellationToken.
+    /// <summary>
+    /// The parameters the command passes its parameter or fixed values to: all but the CancellationToken.
+    /// </summary>
     private static List<IParameterSymbol> GetParametersWithoutCancellationToken(
         IMethodSymbol methodSymbol)
         => methodSymbol.Parameters
             .Where(x => !RelayCommandToGenerateExtensions.IsCancellationTokenTypeName(x.Type.ToFullyQualifiedTypeName()))
             .ToList();
 
-    // The command calls the method with the values in order and then, when the method takes one, the token.
+    /// <summary>
+    /// The command calls the method with the values in order and then, when the method takes one, the token.
+    /// </summary>
     private static string? GetParameterValuesProblem(
         InspectionContext context,
         IMethodSymbol methodSymbol,
@@ -191,7 +195,9 @@ internal static class RelayCommandArgumentsInspector
         return InspectCanExecuteOfType(context, name, propertySymbol.Type, $"'{name}' is of type '{propertySymbol.Type.ToDisplayString()}', not bool");
     }
 
-    // A property, or a bool field, is read in a lambda, so it may be of a type that converts to bool.
+    /// <summary>
+    /// A property, or a bool field, is read in a lambda, so it may be of a type that converts to bool.
+    /// </summary>
     private static CanExecuteInspection InspectCanExecuteOfType(
         InspectionContext context,
         string name,
@@ -201,7 +207,9 @@ internal static class RelayCommandArgumentsInspector
             ? new CanExecuteInspection(name, Problem: null, IsInaccessible: false, UseProperty: true, TakesNoParameters: false, UsesLambda: false)
             : CanExecuteInspection.Unusable(problem);
 
-    // A name no member of the class or its base classes has: a property or method a generator adds, or nothing.
+    /// <summary>
+    /// A name no member of the class or its base classes has: a property or method a generator adds, or nothing.
+    /// </summary>
     private static CanExecuteInspection InspectGeneratedCanExecute(
         InspectionContext context,
         string name,
@@ -232,7 +240,9 @@ internal static class RelayCommandArgumentsInspector
         return CanExecuteInspection.Unusable($"'{context.ClassSymbol.Name}' has no property, field or method named '{name}'");
     }
 
-    // The [ObservableProperty] field that generates the property of the name.
+    /// <summary>
+    /// The [ObservableProperty] field that generates the property of the name.
+    /// </summary>
     private static IFieldSymbol? FindObservablePropertyField(
         INamedTypeSymbol type,
         string name)
@@ -250,8 +260,10 @@ internal static class RelayCommandArgumentsInspector
         return null;
     }
 
-    // The members of the name of the DTO an [ObservableDtoViewModel] wraps: its public instance properties and
-    // methods, which the view model gets with the same types and parameters.
+    /// <summary>
+    /// The members of the name of the DTO an [ObservableDtoViewModel] wraps: its public instance properties and
+    /// methods, which the view model gets with the same types and parameters.
+    /// </summary>
     private static List<ISymbol>? FindDtoMembers(
         INamedTypeSymbol type,
         string name)
@@ -293,9 +305,11 @@ internal static class RelayCommandArgumentsInspector
         return null;
     }
 
-    // The command calls the method with its arguments, else, when no overload takes them, without arguments. It
-    // passes the method as a method group when an overload has exactly the command's parameter types and returns
-    // bool, else it calls it in a lambda, where the arguments and the result may convert.
+    /// <summary>
+    /// The command calls the method with its arguments, else, when no overload takes them, without arguments. It
+    /// passes the method as a method group when an overload has exactly the command's parameter types and returns
+    /// bool, else it calls it in a lambda, where the arguments and the result may convert.
+    /// </summary>
     private static CanExecuteInspection InspectCanExecuteMethods(
         InspectionContext context,
         string name,
@@ -333,9 +347,11 @@ internal static class RelayCommandArgumentsInspector
         return new CanExecuteInspection(name, Problem: null, IsInaccessible: false, UseProperty: false, takesNoParameters, UsesLambda: !isMethodGroup);
     }
 
-    // Whether the method can be called with the arguments: a value for each parameter without a default, of a type
-    // that converts to the parameter's. A params parameter, and a generic method whose type arguments the arguments
-    // give, are taken to accept what they are given.
+    /// <summary>
+    /// Whether the method can be called with the arguments: a value for each parameter without a default, of a type
+    /// that converts to the parameter's. A params parameter, and a generic method whose type arguments the arguments
+    /// give, are taken to accept what they are given.
+    /// </summary>
     private static bool Accepts(
         InspectionContext context,
         IMethodSymbol method,
@@ -368,8 +384,10 @@ internal static class RelayCommandArgumentsInspector
         return true;
     }
 
-    // A method group converts to the command's Func or Predicate when the method has exactly its parameter types
-    // and returns bool.
+    /// <summary>
+    /// A method group converts to the command's Func or Predicate when the method has exactly its parameter types
+    /// and returns bool.
+    /// </summary>
     private static bool IsMethodGroupFor(
         IMethodSymbol method,
         List<CommandArgument> arguments)
@@ -382,7 +400,9 @@ internal static class RelayCommandArgumentsInspector
                                  SymbolEqualityComparer.Default.Equals(x.Type, method.Parameters[i].Type))
                .All(x => x);
 
-    // A type parameter that appears in no parameter cannot be inferred from the arguments.
+    /// <summary>
+    /// A type parameter that appears in no parameter cannot be inferred from the arguments.
+    /// </summary>
     private static bool HasTypeParameterNotInferable(IMethodSymbol method)
         => method.IsGenericMethod &&
            method.TypeParameters.Any(typeParameter => !method.Parameters.Any(x => ContainsTypeParameter(x.Type, typeParameter)));
@@ -398,8 +418,10 @@ internal static class RelayCommandArgumentsInspector
             _ => false,
         };
 
-    // The members a CanExecute name can refer to: those of the class, then those of its base
-    // classes it can use.
+    /// <summary>
+    /// The members a CanExecute name can refer to: those of the class, then those of its base
+    /// classes it can use.
+    /// </summary>
     private static List<ISymbol> GetMembersIncludingInherited(
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
@@ -450,7 +472,9 @@ internal static class RelayCommandArgumentsInspector
     private static string ToDisplayText(string value)
         => value.Replace("global::", string.Empty);
 
-    // What the command passes: a type for its own parameter, or a fixed value, as a C# expression.
+    /// <summary>
+    /// What the command passes: a type for its own parameter, or a fixed value, as a C# expression.
+    /// </summary>
     private sealed record CommandArgument(
         ITypeSymbol? Type,
         string? Value,
@@ -464,7 +488,9 @@ internal static class RelayCommandArgumentsInspector
             bool isKnown)
             => new(Type: null, value, isKnown);
 
-        // Null when it is not known.
+        /// <summary>
+        /// Null when it is not known.
+        /// </summary>
         public bool? ConvertsTo(
             InspectionContext context,
             ITypeSymbol type)
@@ -494,7 +520,9 @@ internal static class RelayCommandArgumentsInspector
             => None with { Problem = problem };
     }
 
-    // Conversions as the generated code has them. A value is bound where the attribute is written.
+    /// <summary>
+    /// Conversions as the generated code has them. A value is bound where the attribute is written.
+    /// </summary>
     private sealed class InspectionContext(
         Compilation compilation,
         INamedTypeSymbol classSymbol,
@@ -504,7 +532,9 @@ internal static class RelayCommandArgumentsInspector
 
         public INamedTypeSymbol ClassSymbol { get; } = classSymbol;
 
-        // A type that does not resolve is taken to convert, as the compiler reports it already.
+        /// <summary>
+        /// A type that does not resolve is taken to convert, as the compiler reports it already.
+        /// </summary>
         public bool? ConvertsImplicitly(
             ITypeSymbol source,
             ITypeSymbol destination)

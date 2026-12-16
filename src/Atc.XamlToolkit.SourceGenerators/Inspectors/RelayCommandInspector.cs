@@ -115,8 +115,10 @@ internal static class RelayCommandInspector
         return result;
     }
 
-    // The names a command generates in its class: the command, and with SupportsCancellation its
-    // cancel command and the method that cancels it.
+    /// <summary>
+    /// The names a command generates in its class: the command, and with SupportsCancellation its
+    /// cancel command and the method that cancels it.
+    /// </summary>
     private static string[] GetGeneratedNames(RelayCommandToGenerate command)
         => command.SupportsCancellation
             ? [command.CommandName, RelayCommandToGenerateExtensions.ToCancelCommandName(command.CommandName), command.GetCancelMethodName()]
@@ -167,8 +169,10 @@ internal static class RelayCommandInspector
             : $"'{classSymbol.Name}' declares a member named '{takenName}', which SupportsCancellation generates, so the command is generated without cancellation";
     }
 
-    // The backing fields and the ValueTask adapters are named after the command and the method; a name the class
-    // has, or can use from a base class, gets a number, so the generated member neither clashes with nor hides it.
+    /// <summary>
+    /// The backing fields and the ValueTask adapters are named after the command and the method; a name the class
+    /// has, or can use from a base class, gets a number, so the generated member neither clashes with nor hides it.
+    /// </summary>
     private static List<RelayCommandToGenerate> GiveFreeNames(
         INamedTypeSymbol classSymbol,
         List<RelayCommandToGenerate> commands,
@@ -225,7 +229,9 @@ internal static class RelayCommandInspector
         return freeName;
     }
 
-    // A member of the class, or one of a base class the class can use.
+    /// <summary>
+    /// A member of the class, or one of a base class the class can use.
+    /// </summary>
     private static bool HasMemberNamed(
         INamedTypeSymbol classSymbol,
         string name)
@@ -307,8 +313,10 @@ internal static class RelayCommandInspector
     public static bool ReturnsValueTask(IMethodSymbol methodSymbol)
         => IsTaskType(methodSymbol.ReturnType, NameConstants.ValueTask);
 
-    // A return type that cannot be resolved, such as Task without its using directive, is taken
-    // by its name, as the code means it.
+    /// <summary>
+    /// A return type that cannot be resolved, such as Task without its using directive, is taken
+    /// by its name, as the code means it.
+    /// </summary>
     private static bool IsTaskType(
         ITypeSymbol type,
         string name)
@@ -372,7 +380,9 @@ internal static class RelayCommandInspector
         return false;
     }
 
-    // [ObservableDtoViewModel(typeof(Job))] wraps Job.IsBusy without a setter when the view model cannot set it.
+    /// <summary>
+    /// [ObservableDtoViewModel(typeof(Job))] wraps Job.IsBusy without a setter when the view model cannot set it.
+    /// </summary>
     private static bool WrapsADtoIsBusyWithoutASetter(INamedTypeSymbol type)
     {
         foreach (var attribute in type.GetAttributes())
@@ -397,7 +407,9 @@ internal static class RelayCommandInspector
         return false;
     }
 
-    // What an assignment to the member goes through: the set accessor of a property (not init), or the field.
+    /// <summary>
+    /// What an assignment to the member goes through: the set accessor of a property (not init), or the field.
+    /// </summary>
     private static ISymbol? GetSetter(ISymbol member)
         => member switch
         {

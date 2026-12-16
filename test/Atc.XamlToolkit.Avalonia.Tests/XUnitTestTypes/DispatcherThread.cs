@@ -34,9 +34,11 @@ internal sealed class DispatcherThread : IDisposable
 
     public Thread Thread => thread;
 
-    // Shuts the dispatcher down and waits until it has finished. Called from another thread,
-    // InvokeShutdown returns once the shutdown has started; the rest runs when the main loop
-    // unwinds, and ShutdownFinished is raised before the thread ends.
+    /// <summary>
+    /// Shuts the dispatcher down and waits until it has finished. Called from another thread,
+    /// InvokeShutdown returns once the shutdown has started; the rest runs when the main loop
+    /// unwinds, and ShutdownFinished is raised before the thread ends.
+    /// </summary>
     public void ShutDown()
     {
         Dispatcher.InvokeShutdown();
@@ -47,7 +49,10 @@ internal sealed class DispatcherThread : IDisposable
         }
     }
 
-    // Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
+    /// <summary>
+    /// Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
+    /// </summary>
+    /// <returns>The gate to set to release the UI thread.</returns>
     public ManualResetEventSlim Block()
     {
         var gate = new ManualResetEventSlim();

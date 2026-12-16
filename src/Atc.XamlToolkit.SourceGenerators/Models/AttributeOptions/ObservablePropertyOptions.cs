@@ -65,7 +65,9 @@ internal sealed record ObservablePropertyOptions(
     public static IReadOnlyList<string> ReadNotifyNames(AttributeData attribute)
         => AttributeArguments.Of(attribute).GetConstructorStrings();
 
-    // A callback that is empty or only white space has no code to run.
+    /// <summary>
+    /// A callback that is empty or only white space has no code to run.
+    /// </summary>
     private static string? GetCode(
         AttributeArguments arguments,
         string name)

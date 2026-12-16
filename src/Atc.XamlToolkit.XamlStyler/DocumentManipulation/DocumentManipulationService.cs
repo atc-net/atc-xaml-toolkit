@@ -13,9 +13,11 @@ internal sealed class DocumentManipulationService
         this.options = options;
     }
 
-    // The services are kept between documents (creating them compiles regular expressions),
-    // but rebuilt when an option they depend on has changed - so a change to the options
-    // after the service was created takes effect, as it does for the formatting options.
+    /// <summary>
+    /// The services are kept between documents (creating them compiles regular expressions),
+    /// but rebuilt when an option they depend on has changed - so a change to the options
+    /// after the service was created takes effect, as it does for the formatting options.
+    /// </summary>
     private List<IProcessElementService> GetProcessElementServices()
     {
         var currentOptions = (

@@ -1,9 +1,11 @@
 namespace Atc.XamlToolkit.Tests.WeakDelegates;
 
-// The four weak delegates follow one set of rules. A null delegate throws ArgumentNullException. An owner,
-// when one is given, decides how long the delegate lives. Without an owner, a delegate whose target the weak
-// delegate holds, a closure or any target with keepTargetAlive, keeps working.
-// The helpers build each delegate in a method of its own, so no local of the test keeps an object alive.
+/// <summary>
+/// The four weak delegates follow one set of rules. A null delegate throws ArgumentNullException. An owner,
+/// when one is given, decides how long the delegate lives. Without an owner, a delegate whose target the weak
+/// delegate holds, a closure or any target with keepTargetAlive, keeps working.
+/// The helpers build each delegate in a method of its own, so no local of the test keeps an object alive.
+/// </summary>
 [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference behaviour.")]
 public sealed class WeakDelegateConsistencyTests
 {

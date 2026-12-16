@@ -178,9 +178,11 @@ internal static class ViewModelGeneratorHelper
         };
     }
 
-    // The generated members that hide a member of a base class, which implements the interface
-    // by hand: the PropertyChanged event hides any member of that name, a method hides the
-    // members of that name that are not methods and the methods with its signature.
+    /// <summary>
+    /// The generated members that hide a member of a base class, which implements the interface
+    /// by hand: the PropertyChanged event hides any member of that name, a method hides the
+    /// members of that name that are not methods and the methods with its signature.
+    /// </summary>
     private static EquatableArray<string> GetHidingMembers(
         INamedTypeSymbol classSymbol)
     {
@@ -238,20 +240,28 @@ internal static class ViewModelGeneratorHelper
         return false;
     }
 
-    // RaisePropertyChanged(string) and OnPropertyChanged(string).
+    /// <summary>
+    /// RaisePropertyChanged(string) and OnPropertyChanged(string).
+    /// </summary>
+    /// <param name="method">The method whose signature is checked.</param>
+    /// <returns>True when the method is not generic and takes a single string parameter, passed by value; otherwise, false.</returns>
     internal static bool TakesAPropertyName(IMethodSymbol method)
         => method.Arity == 0 &&
            method.Parameters.Length == 1 &&
            IsPropertyNameParameter(method.Parameters[0]);
 
-    // OnPropertyChanged(PropertyChangedEventArgs).
+    /// <summary>
+    /// OnPropertyChanged(PropertyChangedEventArgs).
+    /// </summary>
     private static bool TakesPropertyChangedEventArgs(IMethodSymbol method)
         => method.Arity == 0 &&
            method.Parameters.Length == 1 &&
            method.Parameters[0].RefKind == RefKind.None &&
            method.Parameters[0].Type.Name == nameof(System.ComponentModel.PropertyChangedEventArgs);
 
-    // Set<T>(ref T, T, string).
+    /// <summary>
+    /// Set&lt;T&gt;(ref T, T, string).
+    /// </summary>
     private static bool IsSetMethod(IMethodSymbol method)
         => method.Arity == 1 &&
            method.Parameters.Length == 3 &&

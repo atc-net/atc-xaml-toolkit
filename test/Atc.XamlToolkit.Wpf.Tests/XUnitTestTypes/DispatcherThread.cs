@@ -31,7 +31,10 @@ internal sealed class DispatcherThread : IDisposable
 
     public Thread Thread => thread;
 
-    // Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
+    /// <summary>
+    /// Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
+    /// </summary>
+    /// <returns>The gate to set to release the UI thread.</returns>
     public ManualResetEventSlim Block()
     {
         var gate = new ManualResetEventSlim();

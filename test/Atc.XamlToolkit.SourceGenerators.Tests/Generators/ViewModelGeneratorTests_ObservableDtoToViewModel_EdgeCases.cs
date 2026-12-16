@@ -26,8 +26,10 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         => GetSourcesGeneratedForAvaloniaConsumer(Sources(dto, viewModel))
             .Single(x => x.Contains("public partial class DtoViewModel", StringComparison.Ordinal));
 
-    // The location is made from plain values, so it has no syntax tree: the text is read from
-    // the view model's source, the second one.
+    /// <summary>
+    /// The location is made from plain values, so it has no syntax tree: the text is read from
+    /// the view model's source, the second one.
+    /// </summary>
     private static string LocatedText(
         Diagnostic diagnostic,
         string viewModelSource)
@@ -63,9 +65,14 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         string viewModel)
         => AssertCompilesWithAllGenerators(Sources(dto, viewModel));
 
-    // The view model already has a member of that name that is not its own: the DTO member
-    // is not wrapped, and the warning says why. IgnorePropertyNames or IgnoreMethodNames
-    // silences it.
+    /// <summary>
+    /// The view model already has a member of that name that is not its own: the DTO member
+    /// is not wrapped, and the warning says why. IgnorePropertyNames or IgnoreMethodNames
+    /// silences it.
+    /// </summary>
+    /// <param name="dtoMember">The member of the DTO that the view model cannot wrap.</param>
+    /// <param name="memberName">The name of that member, as the warning quotes it.</param>
+    /// <param name="wrapper">The declaration of the wrapper, which the generated view model does not have.</param>
     [Theory]
     [InlineData("public string InnerModel { get; set; } = string.Empty;", "InnerModel", "public string InnerModel")]
     [InlineData("public string dto { get; set; } = string.Empty;", "dto", "public string dto")]
@@ -108,7 +115,12 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
             .NotContain(DtoMemberNotWrappedDiagnosticId);
     }
 
-    // The view model's own members win, without a warning: the user wrote them.
+    /// <summary>
+    /// The view model's own members win, without a warning: the user wrote them.
+    /// </summary>
+    /// <param name="dtoMember">The member of the DTO that the view model declares itself.</param>
+    /// <param name="viewModelClass">The view model class without its <c>[ObservableDtoViewModel]</c> attribute, which declares a member of that name.</param>
+    /// <param name="wrapperCall">The call of the DTO member that a wrapper would make, which the generated code does not have.</param>
     [Theory]
     [InlineData("public string Id { get; set; } = string.Empty;", "public partial class DtoViewModel : ViewModelBase { public string Id => InnerModel.Id; }", "dto.Id")]
     [InlineData("public string Note { get; set; } = string.Empty;", "public partial class DtoViewModel : ViewModelBase { [ObservableProperty] private string note = string.Empty; }", "dto.Note")]
@@ -128,8 +140,13 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         GeneratedDtoViewModel(dto, viewModel).Should().NotContain(wrapperCall);
     }
 
-    // A DTO whose properties are all left out still gets its view model: the constructor and
-    // InnerModel, which the user's code calls.
+    /// <summary>
+    /// A DTO whose properties are all left out still gets its view model: the constructor and
+    /// InnerModel, which the user's code calls.
+    /// </summary>
+    /// <param name="dto">The DTO, whose properties are all left out.</param>
+    /// <param name="viewModel">The view model that wraps the DTO.</param>
+    /// <param name="isReported">True when a property left out is reported as not wrapped; otherwise, false.</param>
     [Theory]
     [InlineData("public class Dto { public bool IsDirty { get; set; } }", DefaultViewModel, true)]
     [InlineData("public class Dto { public string Secret { set { } } }", DefaultViewModel, true)]
@@ -151,7 +168,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         GeneratedDtoViewModel(dto, viewModel).Should().Contain("public global::Contoso.App.Dto InnerModel => dto;");
     }
 
-    // An indexer has no name to bind to or to list in IgnorePropertyNames: it is left out.
+    /// <summary>
+    /// An indexer has no name to bind to or to list in IgnorePropertyNames: it is left out.
+    /// </summary>
     [Fact]
     public void Indexer_IsNotWrappedAndNotReported()
     {
@@ -164,7 +183,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         GeneratedDtoViewModel(dto, DefaultViewModel).Should().NotContain("this[");
     }
 
-    // A method overload of an inherited method is no clash: it compiled before, and still does.
+    /// <summary>
+    /// A method overload of an inherited method is no clash: it compiled before, and still does.
+    /// </summary>
     [Fact]
     public void DtoMethodThatOverloadsAnInheritedMethod_IsWrapped()
     {
@@ -177,8 +198,10 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         GeneratedDtoViewModel(dto, DefaultViewModel).Should().Contain("public void Broadcast()");
     }
 
-    // A struct is held in a field that is not readonly, so the setters change the view
-    // model's copy instead of a defensive copy, and ToString needs no null check.
+    /// <summary>
+    /// A struct is held in a field that is not readonly, so the setters change the view
+    /// model's copy instead of a defensive copy, and ToString needs no null check.
+    /// </summary>
     [Fact]
     public void StructDto_IsHeldInAFieldThatIsNotReadOnly()
     {
@@ -201,8 +224,12 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         generated.Should().Contain("dto.@event(@class);");
     }
 
-    // An obsolete method stays obsolete in the wrapper, and an obsolete property is not
-    // read by the generated ToString.
+    /// <summary>
+    /// An obsolete method stays obsolete in the wrapper, and an obsolete property is not
+    /// read by the generated ToString.
+    /// </summary>
+    /// <param name="obsoleteAttribute">The <see cref="ObsoleteAttribute"/> on the DTO's method and property.</param>
+    /// <param name="expectedAttribute">The attribute the wrapper method has in the generated code.</param>
     [Theory]
     [InlineData("[global::System.Obsolete(\"Going.\")]", "[global::System.Obsolete(\"Going.\")]")]
     [InlineData("[global::System.Obsolete(\"Gone.\", true)]", "[global::System.Obsolete(\"Gone.\", true)]")]
@@ -219,7 +246,10 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_EdgeCases :
         generated.Should().NotContain("{Former}");
     }
 
-    // InitializeValidation is a method of ObservableValidator, which ViewModelBase derives from.
+    /// <summary>
+    /// InitializeValidation is a method of ObservableValidator, which ViewModelBase derives from.
+    /// </summary>
+    /// <param name="option">The validation option set on the <c>[ObservableDtoViewModel]</c> attribute of a class derived from <c>ObservableObject</c>.</param>
     [Theory]
     [InlineData("EnableValidationOnPropertyChanged = true")]
     [InlineData("EnableValidationOnInit = true")]

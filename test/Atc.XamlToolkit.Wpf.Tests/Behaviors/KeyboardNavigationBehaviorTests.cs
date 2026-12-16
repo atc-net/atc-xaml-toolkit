@@ -67,8 +67,10 @@ public sealed class KeyboardNavigationBehaviorTests
             }
         });
 
-    // Counts the requests to give the element keyboard focus. The preview event is raised for every request,
-    // also when the window is not the active one, so the tests do not depend on the desktop's focus state.
+    /// <summary>
+    /// Counts the requests to give the element keyboard focus. The preview event is raised for every request,
+    /// also when the window is not the active one, so the tests do not depend on the desktop's focus state.
+    /// </summary>
     private static Func<int> CountKeyboardFocusRequests(UIElement element)
     {
         var count = 0;

@@ -11,7 +11,9 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors.Helpers;
 /// </remarks>
 internal sealed class AttributeArguments
 {
-    // Indexed by the value of Atc.XamlToolkit.PropertyAccessModifier.
+    /// <summary>
+    /// Indexed by the value of Atc.XamlToolkit.PropertyAccessModifier.
+    /// </summary>
     private static readonly string[] AccessModifiers =
     [
         string.Empty,
@@ -331,7 +333,9 @@ internal sealed class AttributeArguments
             ? formattable.ToString(format: null, CultureInfo.InvariantCulture)
             : value?.ToString();
 
-    // The bound first constructor argument.
+    /// <summary>
+    /// The bound first constructor argument.
+    /// </summary>
     private bool TryGetConstructorConstant(out TypedConstant constant)
     {
         if (attributeData.ConstructorArguments.Length > 0 &&
@@ -345,7 +349,9 @@ internal sealed class AttributeArguments
         return false;
     }
 
-    // The name of the member of an enum constant; null when no member has its value.
+    /// <summary>
+    /// The name of the member of an enum constant; null when no member has its value.
+    /// </summary>
     private static string? GetEnumMemberName(TypedConstant constant)
     {
         if (constant is not { Kind: TypedConstantKind.Enum, Type: { } enumType })
@@ -365,18 +371,24 @@ internal sealed class AttributeArguments
         return null;
     }
 
-    // The text after the last dot: the member of an enum value written as Type.Member.
+    /// <summary>
+    /// The text after the last dot: the member of an enum value written as Type.Member.
+    /// </summary>
     private static string GetLastSegment(string text)
         => text.Substring(text.LastIndexOf('.') + 1);
 
-    // The arguments without a name, and those named after a constructor parameter, in the order written.
+    /// <summary>
+    /// The arguments without a name, and those named after a constructor parameter, in the order written.
+    /// </summary>
     private IEnumerable<ExpressionSyntax> GetPositionalExpressions()
         => SyntaxArguments
             .Where(x => x.NameEquals is null)
             .Select(x => x.Expression);
 
-    // The content of a string literal, or the name a nameof expression gives, which is the last name of
-    // what it names, as the compiler gives it; null for any other expression.
+    /// <summary>
+    /// The content of a string literal, or the name a nameof expression gives, which is the last name of
+    /// what it names, as the compiler gives it; null for any other expression.
+    /// </summary>
     private static string? GetStringValue(ExpressionSyntax expression)
     {
         if (expression is LiteralExpressionSyntax literal &&

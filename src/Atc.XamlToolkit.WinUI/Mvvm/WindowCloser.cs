@@ -94,8 +94,10 @@ public static class WindowCloser
             window.Closed -= OnWindowClosed;
         }
 
-        // Always queued, also on the UI thread, so the window does not close inside a Closed handler or any
-        // other code that is running on it.
+        /// <summary>
+        /// Always queued, also on the UI thread, so the window does not close inside a Closed handler or any
+        /// other code that is running on it.
+        /// </summary>
         private void OnCloseRequested(
             object? sender,
             CloseRequestedEventArgs e)
@@ -132,7 +134,9 @@ public static class WindowCloser
             dispatcherQueue.TryEnqueue(Close);
         }
 
-        // A handler before this one can keep the window open by setting Handled.
+        /// <summary>
+        /// A handler before this one can keep the window open by setting Handled.
+        /// </summary>
         private void OnWindowClosed(
             object sender,
             WindowEventArgs args)

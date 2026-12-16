@@ -89,8 +89,10 @@ internal static class CopiedAttributeExtensions
         => attributeData.ConstructorArguments.Any(x => x.Kind == TypedConstantKind.Error) ||
            attributeData.NamedArguments.Any(x => x.Value.Kind == TypedConstantKind.Error);
 
-    // The attribute's own name, without a namespace, alias or containing type, and literal
-    // arguments mean the same in any file that imports the attribute's namespace.
+    /// <summary>
+    /// The attribute's own name, without a namespace, alias or containing type, and literal
+    /// arguments mean the same in any file that imports the attribute's namespace.
+    /// </summary>
     private static bool CanBeCopiedAsWritten(
         AttributeSyntax attribute,
         INamedTypeSymbol attributeClass)
@@ -101,10 +103,12 @@ internal static class CopiedAttributeExtensions
            (attribute.ArgumentList is null ||
             attribute.ArgumentList.Arguments.All(x => IsLiteral(x.Expression)));
 
-    // A short name finds the types of the class's scope before the types the usings import:
-    // those nested in the class, its containing types and their base classes, then those of its
-    // namespace and the enclosing ones. Either form of the name counts, as an attribute is looked
-    // up by both.
+    /// <summary>
+    /// A short name finds the types of the class's scope before the types the usings import:
+    /// those nested in the class, its containing types and their base classes, then those of its
+    /// namespace and the enclosing ones. Either form of the name counts, as an attribute is looked
+    /// up by both.
+    /// </summary>
     private static bool IsNameTakenInTheScopeOf(
         INamedTypeSymbol targetClass,
         AttributeSyntax attribute,
@@ -187,7 +191,9 @@ internal static class CopiedAttributeExtensions
             : $"{name}({string.Join(", ", arguments)})";
     }
 
-    // A null is cast to the parameter type, so that it does not make the constructor ambiguous.
+    /// <summary>
+    /// A null is cast to the parameter type, so that it does not make the constructor ambiguous.
+    /// </summary>
     private static string ToConstructorArgument(
         TypedConstant argument,
         ITypeSymbol? parameterType)

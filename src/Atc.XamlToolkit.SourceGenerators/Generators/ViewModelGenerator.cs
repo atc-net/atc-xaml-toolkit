@@ -177,7 +177,9 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
             SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
-    // 'new ' for a generated member that hides a member of the base class.
+    /// <summary>
+    /// 'new ' for a generated member that hides a member of the base class.
+    /// </summary>
     private static string New(
         INotifyPropertyChangedTarget target,
         string memberName)
@@ -201,9 +203,11 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         sb.AppendLine($"{indent}    /// </summary>");
     }
 
-    // A class that follows the culture registers with CultureChange when the event gets its first
-    // subscriber: it has no base constructor to register in. It catches up on a culture change
-    // made between its construction and that subscription.
+    /// <summary>
+    /// A class that follows the culture registers with CultureChange when the event gets its first
+    /// subscriber: it has no base constructor to register in. It catches up on a culture change
+    /// made between its construction and that subscription.
+    /// </summary>
     private static void AppendCultureFollowingPropertyChangedEvent(
         StringBuilder sb,
         INotifyPropertyChangedTarget target,

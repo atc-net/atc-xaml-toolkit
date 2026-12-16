@@ -48,8 +48,10 @@ public sealed class BoolToWidthValueConverterTests
         }
     }
 
-    // The parameter is written in the XAML, so text that is no length is a mistake the developer
-    // should see: WPF's LengthConverter throws, and the exception comes out of the binding.
+    /// <summary>
+    /// The parameter is written in the XAML, so text that is no length is a mistake the developer
+    /// should see: WPF's LengthConverter throws, and the exception comes out of the binding.
+    /// </summary>
     [Fact]
     public void Convert_ParameterThatIsNotALength_Throws()
     {

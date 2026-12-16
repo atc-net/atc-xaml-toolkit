@@ -9,8 +9,10 @@ internal static class HeadlessRunner
     private static readonly Lazy<global::Avalonia.Headless.HeadlessUnitTestSession> Session = new(
         static () => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(typeof(HeadlessTestApplication)));
 
-    // Called by HeadlessApplicationFixture before any test runs.
-    // The session sets the application up on the first dispatch, so an empty action is dispatched.
+    /// <summary>
+    /// Called by HeadlessApplicationFixture before any test runs.
+    /// The session sets the application up on the first dispatch, so an empty action is dispatched.
+    /// </summary>
     public static void Start()
         => Run(static () => { });
 
@@ -24,7 +26,11 @@ internal static class HeadlessRunner
             .GetResult();
     }
 
-    // Shows the content in a headless window, so it is attached to the visual tree and can take focus.
+    /// <summary>
+    /// Shows the content in a headless window, so it is attached to the visual tree and can take focus.
+    /// </summary>
+    /// <param name="content">The control shown as the content of the window.</param>
+    /// <returns>The shown window.</returns>
     public static global::Avalonia.Controls.Window ShowInWindow(
         global::Avalonia.Controls.Control content)
     {

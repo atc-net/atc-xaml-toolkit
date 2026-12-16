@@ -130,7 +130,9 @@ public abstract class ValueConverterBase<TInput, TOutput>
         return true;
     }
 
-    // A null is taken when the type can hold null: a reference type or a Nullable<T>.
+    /// <summary>
+    /// A null is taken when the type can hold null: a reference type or a Nullable&lt;T&gt;.
+    /// </summary>
     private static bool TryCast<T>(
         object? value,
         [MaybeNullWhen(false)] out T typedValue)

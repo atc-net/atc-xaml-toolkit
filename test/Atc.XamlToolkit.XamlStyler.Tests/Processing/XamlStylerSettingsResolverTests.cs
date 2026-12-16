@@ -217,8 +217,12 @@ public sealed class XamlStylerSettingsResolverTests
         settings.ConfigFileError.Should().NotBeNullOrEmpty();
     }
 
-    // A value of the right JSON kind that the formatter cannot use failed every file, with a
-    // NullReferenceException or a NotImplementedException; it is now a config error naming the key.
+    /// <summary>
+    /// A value of the right JSON kind that the formatter cannot use failed every file, with a
+    /// NullReferenceException or a NotImplementedException; it is now a config error naming the key.
+    /// </summary>
+    /// <param name="json">The content of the Settings.XamlStyler file, with a value the formatter cannot use.</param>
+    /// <param name="key">The key of that value, which the config error names.</param>
     [Theory]
     [InlineData("{ \"AttributeOrderingRuleGroups\": null }", "AttributeOrderingRuleGroups")]
     [InlineData("{ \"AttributeOrderingRuleGroups\": [ \"x:Class\", null ] }", "AttributeOrderingRuleGroups")]
@@ -361,8 +365,10 @@ public sealed class XamlStylerSettingsResolverTests
         settings.Sources.Should().NotContainKey("AttributeTolerance");
     }
 
-    // The keys of the default Settings.XamlStyler of the XAML Styler extension for Visual Studio, which includes
-    // keys that only matter inside Visual Studio (FormatOnSave, SaveAndCloseOnFormat, SearchToDriveRoot).
+    /// <summary>
+    /// The keys of the default Settings.XamlStyler of the XAML Styler extension for Visual Studio, which includes
+    /// keys that only matter inside Visual Studio (FormatOnSave, SaveAndCloseOnFormat, SearchToDriveRoot).
+    /// </summary>
     [Fact]
     public void Resolve_DefaultSettingsOfTheVisualStudioExtension_HasNoWarnings()
     {

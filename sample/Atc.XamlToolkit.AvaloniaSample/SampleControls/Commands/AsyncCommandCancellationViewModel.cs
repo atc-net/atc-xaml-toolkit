@@ -44,7 +44,9 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
 
     public ObservableCollection<string> SearchResults { get; } = [];
 
-    // Cancel commands for XAML binding
+    /// <summary>
+    /// Cancel commands for XAML binding
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanCancelTask))]
     private void CancelTask()
         => CancelStartLongRunningTaskAsync();

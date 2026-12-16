@@ -80,7 +80,9 @@ public sealed class ViewModelBaseMessengerTests
             Assert.Same(replacement, sut.CurrentMessenger);
         });
 
-    // Puts the default back as it was, so the other tests see the messenger they expect.
+    /// <summary>
+    /// Puts the default back as it was, so the other tests see the messenger they expect.
+    /// </summary>
     private static void WithDefaultMessenger(
         Messenger replacement,
         Action<Messenger> test)

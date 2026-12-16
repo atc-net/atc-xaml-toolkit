@@ -164,8 +164,10 @@ internal sealed class MarkupExtensionParser
     /// </summary>
     private sealed class TokenReader
     {
-        // A quote written as an XML entity reaches the parser in the masked form the
-        // XmlEscapingService gives entities before the document is parsed.
+        /// <summary>
+        /// A quote written as an XML entity reaches the parser in the masked form the
+        /// XmlEscapingService gives entities before the document is parsed.
+        /// </summary>
         private static readonly string[] MaskedQuotes = ["__amp__quot__scln__", "__amp__apos__scln__"];
 
         private readonly string source;
@@ -180,7 +182,9 @@ internal sealed class MarkupExtensionParser
 
         public char Peek() => IsAtEnd ? '\0' : source[position];
 
-        // Only the whitespace XAML skips: a no-break space is part of a value.
+        /// <summary>
+        /// Only the whitespace XAML skips: a no-break space is part of a value.
+        /// </summary>
         public void SkipWhitespace()
         {
             while (!IsAtEnd && source[position].IsXmlWhitespace())

@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.SourceGenerators.Tests.Packaging;
 
-// The Atc.XamlToolkit package warns when the C# compiler is older than the one the source
-// generators are built against. A compiler older than that cannot load them (CS9057).
+/// <summary>
+/// The Atc.XamlToolkit package warns when the C# compiler is older than the one the source
+/// generators are built against. A compiler older than that cannot load them (CS9057).
+/// </summary>
 public sealed class CompilerVersionCheckTests
 {
     [Fact]

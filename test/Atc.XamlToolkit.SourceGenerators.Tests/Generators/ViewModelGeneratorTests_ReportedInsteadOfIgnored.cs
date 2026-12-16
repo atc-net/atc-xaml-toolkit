@@ -24,7 +24,10 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
         inputCode.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).Should().Be(expectedLocatedText);
     }
 
-    // IsDirty is a property of ViewModelBase: in another class there is none to set.
+    /// <summary>
+    /// IsDirty is a property of ViewModelBase: in another class there is none to set.
+    /// </summary>
+    /// <param name="declarations">The declarations of the input, in which a class without <c>IsDirty</c> sets <c>UseIsDirty = true</c>.</param>
     [Theory]
     [InlineData("public partial class Item : ObservableObject { [ObservableProperty(UseIsDirty = true)] private int count; }")]
     [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(UseIsDirty = true)] private int count; }")]
@@ -53,7 +56,10 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .NotContain("AtcXamlToolkit0013");
     }
 
-    // AutoSetIsBusy sets an IsBusy property; a class without one gets the command without that code.
+    /// <summary>
+    /// AutoSetIsBusy sets an IsBusy property; a class without one gets the command without that code.
+    /// </summary>
+    /// <param name="declarations">The declarations of the input, in which a class without an <c>IsBusy</c> it can set has a command with <c>AutoSetIsBusy = true</c>.</param>
     [Theory]
     [InlineData("public partial class Item : ObservableObject { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
     [InlineData("[INotifyPropertyChanged] public partial class Item { [RelayCommand(AutoSetIsBusy = true)] private Task SaveAsync() => Task.CompletedTask; }")]
@@ -93,8 +99,12 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .NotContain("AtcXamlToolkit0013");
     }
 
-    // The setter generated in the base class does not know the computed property of the
-    // derived class, so it never raises PropertyChanged for it.
+    /// <summary>
+    /// The setter generated in the base class does not know the computed property of the
+    /// derived class, so it never raises PropertyChanged for it.
+    /// </summary>
+    /// <param name="declarations">The declarations of the input, in which the computed property <c>Double</c> reads <c>Count</c>, generated in a base class.</param>
+    /// <param name="baseClassName">The name of the class that has the generated property, as the warning quotes it.</param>
     [Theory]
     [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Item : Base { [ComputedProperty] public int Double => Count * 2; }", "Base")]
     [InlineData("public partial class Base : ViewModelBase { [ObservableProperty] private int count; } public partial class Middle : Base { } public partial class Item : Middle { [ComputedProperty] public int Double => Count * 2; }", "Base")]
@@ -122,7 +132,9 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .Contain($"'{baseClassName}'");
     }
 
-    // A property the class declares itself is wired up as before.
+    /// <summary>
+    /// A property the class declares itself is wired up as before.
+    /// </summary>
     [Fact]
     public void ComputedPropertyThatReadsAGeneratedPropertyOfABaseClass_StillDependsOnItsOwnProperties()
     {
@@ -133,8 +145,11 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .Contain("OnPropertyChanged(DoubleChangedArgs);");
     }
 
-    // A name of a generated property of a base class that the getter does not read on this object:
-    // a member of another object, another instance of the base class, nameof, a lambda parameter.
+    /// <summary>
+    /// A name of a generated property of a base class that the getter does not read on this object:
+    /// a member of another object, another instance of the base class, nameof, a lambda parameter.
+    /// </summary>
+    /// <param name="declarations">The declarations of the input, in which a computed property uses the name of a generated property of a base class without reading that property on this object.</param>
     [Theory]
     [InlineData("public class Choice { public string Name { get; set; } = string.Empty; } public partial class Base : ViewModelBase { [ObservableProperty] private string name = string.Empty; } public partial class Item : Base { [ObservableProperty] private Choice? selected; [ComputedProperty] public string Display => Selected?.Name ?? string.Empty; }")]
     [InlineData("public class Choice { public string Name { get; set; } = string.Empty; } public partial class Base : ViewModelBase { [ObservableProperty] private string name = string.Empty; } public partial class Item : Base { [ObservableProperty] private Choice selected = new(); [ComputedProperty] public string Display => Selected.Name; }")]
@@ -153,7 +168,9 @@ public sealed class ViewModelGeneratorTests_ReportedInsteadOfIgnored : Generator
             .NotContain("AtcXamlToolkit0021");
     }
 
-    // A property of the class with the same name hides the base class's.
+    /// <summary>
+    /// A property of the class with the same name hides the base class's.
+    /// </summary>
     [Fact]
     public void ComputedPropertyThatReadsAPropertyOfItsOwnClass_IsNotReported()
     {

@@ -121,7 +121,9 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
         GeneratedPersonViewModel(Contracts, dto, DtoViewModel).Should().Contain(expected);
     }
 
-    // The property of a base DTO is wrapped too, with its attributes.
+    /// <summary>
+    /// The property of a base DTO is wrapped too, with its attributes.
+    /// </summary>
     [Fact]
     public void AttributeOfAnInheritedDtoProperty_IsCopiedSoThatItCompiles()
     {
@@ -162,7 +164,10 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
             .Contain("[global::System.ComponentModel.DataAnnotations.CustomValidationAttribute(typeof(global::Contoso.Contracts.PersonDto), \"Check\")]");
     }
 
-    // An attribute that cannot be put on a property stays on the field.
+    /// <summary>
+    /// An attribute that cannot be put on a property stays on the field.
+    /// </summary>
+    /// <param name="attribute">The <see cref="NonSerializedAttribute"/> on the <c>[ObservableProperty]</c> field, with or without the <c>field:</c> target.</param>
     [Theory]
     [InlineData("[field: System.NonSerialized]")]
     [InlineData("[System.NonSerialized]")]
@@ -176,7 +181,9 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
         GeneratedPersonViewModel(Contracts, viewModel).Should().NotContain("NonSerialized");
     }
 
-    // On a field, field: is the target an attribute has anyway, so it is copied like any other.
+    /// <summary>
+    /// On a field, field: is the target an attribute has anyway, so it is copied like any other.
+    /// </summary>
     [Fact]
     public void FieldTargetOnAnObservablePropertyField_IsCopiedLikeAnyOtherAttribute()
     {
@@ -189,8 +196,10 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
             .Contain("[global::System.ComponentModel.BrowsableAttribute(false)]");
     }
 
-    // A callback is copied as text, so the namespaces of every attribute of the field stay
-    // imported, as before, also when an attribute is written with global:: names.
+    /// <summary>
+    /// A callback is copied as text, so the namespaces of every attribute of the field stay
+    /// imported, as before, also when an attribute is written with global:: names.
+    /// </summary>
     [Fact]
     public void CallbackThatNeedsTheNamespaceOfARebuiltAttribute_StillCompiles()
         => AssertCompilesWithAllGenerators(
@@ -207,9 +216,12 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
         GeneratedPersonViewModel(Contracts, dto, DtoViewModel).Should().NotContain("NonSerialized");
     }
 
-    // A short name finds a type of the view model's scope before the usings: one nested in the
-    // view model or a base class, or one in its namespace or an enclosing one. A DTO's attribute
-    // is written in another scope, so it is then written with global:: names.
+    /// <summary>
+    /// A short name finds a type of the view model's scope before the usings: one nested in the
+    /// view model or a base class, or one in its namespace or an enclosing one. A DTO's attribute
+    /// is written in another scope, so it is then written with global:: names.
+    /// </summary>
+    /// <param name="type">A source file that gives the short name <c>Required</c> another type in the view model's scope.</param>
     [Theory]
     [InlineData("namespace Contoso.App; [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class RequiredAttribute : System.Attribute { }")]
     [InlineData("namespace Contoso.App; public sealed class RequiredAttribute : System.Attribute { }")]
@@ -256,7 +268,9 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
             .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
     }
 
-    // A type nested in the class that contains the view model.
+    /// <summary>
+    /// A type nested in the class that contains the view model.
+    /// </summary>
     [Fact]
     public void AttributeOfADtoProperty_WhoseNameTheContainingClassGivesANestedType_IsWrittenWithGlobalNames()
     {
@@ -286,7 +300,9 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
             .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
     }
 
-    // A namespace that encloses the view model's, but not the DTO's.
+    /// <summary>
+    /// A namespace that encloses the view model's, but not the DTO's.
+    /// </summary>
     [Fact]
     public void AttributeOfADtoProperty_WhoseNameAnEnclosingNamespaceGivesAnotherType_IsWrittenWithGlobalNames()
     {
@@ -310,7 +326,9 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
             .Contain("[global::System.ComponentModel.DataAnnotations.RequiredAttribute]");
     }
 
-    // The type the view model's scope finds is the attribute itself.
+    /// <summary>
+    /// The type the view model's scope finds is the attribute itself.
+    /// </summary>
     [Fact]
     public void AttributeOfADtoProperty_DeclaredInANamespaceThatEnclosesTheViewModel_IsCopiedAsWritten()
     {
@@ -324,7 +342,9 @@ public sealed class ViewModelGeneratorTests_CopiedAttributes : GeneratorTestBase
             .Contain("[Mark]");
     }
 
-    // A type of that name elsewhere does not change how the attribute is written.
+    /// <summary>
+    /// A type of that name elsewhere does not change how the attribute is written.
+    /// </summary>
     [Fact]
     public void AttributeOfADtoProperty_WhoseNameOnlyAnotherNamespaceGivesAType_IsCopiedAsWritten()
     {

@@ -23,7 +23,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
     private static string GeneratedCode(params string[] inputCodes)
         => string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCodes));
 
-    // The expression that creates SaveCommand, which can span lines.
+    /// <summary>
+    /// The expression that creates SaveCommand, which can span lines.
+    /// </summary>
     private static string SaveCommandExpression(string generatedCode)
     {
         var start = generatedCode.IndexOf(" SaveCommand => ", StringComparison.Ordinal);
@@ -34,14 +36,19 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
     private static string LocatedText(Diagnostic diagnostic)
         => diagnostic.Location.SourceTree!.GetText().ToString(diagnostic.Location.SourceSpan);
 
-    // More attribute arguments after the first one, if there are any.
+    /// <summary>
+    /// More attribute arguments after the first one, if there are any.
+    /// </summary>
     private static string AndMore(string arguments)
         => string.IsNullOrEmpty(arguments)
             ? string.Empty
             : ", " + arguments;
 
-    // A parameter is the command's cancellation token only when it is a
-    // System.Threading.CancellationToken, not when its type name merely ends like one.
+    /// <summary>
+    /// A parameter is the command's cancellation token only when it is a
+    /// System.Threading.CancellationToken, not when its type name merely ends like one.
+    /// </summary>
+    /// <param name="member">The command's method, whose parameter is of a type of the consumer named like <c>CancellationToken</c>, and that type when this file declares it.</param>
     [Theory]
     [InlineData("private void Save(MyCancellationToken token) { } public sealed class MyCancellationToken { }")]
     [InlineData("private Task Load(MyCancellationToken token) => Task.CompletedTask; public sealed class MyCancellationToken { }")]
@@ -56,7 +63,10 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.DoesNotContain("CancellationToken.None", GeneratedCode(inputCode, otherCancellationToken), StringComparison.Ordinal);
     }
 
-    // A ParameterValue fills the method's other parameters; the token is still passed.
+    /// <summary>
+    /// A ParameterValue fills the method's other parameters; the token is still passed.
+    /// </summary>
+    /// <param name="arguments">The <c>[RelayCommand]</c> arguments: the ParameterValue and the options combined with it.</param>
     [Theory]
     [InlineData("ParameterValue = 5")]
     [InlineData("ParameterValue = 5, SupportsCancellation = true")]
@@ -130,7 +140,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         => AssertCompilesWithAllGenerators(
             ViewModel("[RelayCommand(ParameterValues = [1.5f, double.NaN, float.PositiveInfinity])] private void Zoom(float x, double y, float z) { }"));
 
-    // Passed to an object parameter, the constant must keep its type: 1.5f is a float.
+    /// <summary>
+    /// Passed to an object parameter, the constant must keep its type: 1.5f is a float.
+    /// </summary>
+    /// <param name="value">The ParameterValue as written in the attribute.</param>
+    /// <param name="expectedCall">The call the generated command makes.</param>
     [Theory]
     [InlineData("1.5f", "Zoom(1.5F)")]
     [InlineData("0.1f", "Zoom(0.1F)")]
@@ -148,8 +162,12 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.Contains(expectedCall, generatedCode, StringComparison.Ordinal);
     }
 
-    // The cancel command only exists for methods that return a Task, so SupportsCancellation
-    // on any other method is reported and the command is generated as without it.
+    /// <summary>
+    /// The cancel command only exists for methods that return a Task, so SupportsCancellation
+    /// on any other method is reported and the command is generated as without it.
+    /// </summary>
+    /// <param name="arguments">The <c>[RelayCommand]</c> arguments, with <c>SupportsCancellation = true</c>.</param>
+    /// <param name="member">The command's method, which does not return a <see cref="Task"/>.</param>
     [Theory]
     [InlineData("SupportsCancellation = true", "private void Save() { }")]
     [InlineData("SupportsCancellation = true, ExecuteOnBackgroundThread = true", "private void Save() { }")]
@@ -175,8 +193,12 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.DoesNotContain("CancelCommand", GeneratedCode(inputCode), StringComparison.Ordinal);
     }
 
-    // Without SupportsCancellation = true the command passes CancellationToken.None, a token that
-    // is never cancelled: an info diagnostic at the attribute says so.
+    /// <summary>
+    /// Without SupportsCancellation = true the command passes CancellationToken.None, a token that
+    /// is never cancelled: an info diagnostic at the attribute says so.
+    /// </summary>
+    /// <param name="attribute">The attribute as written between the brackets, where the diagnostic is reported.</param>
+    /// <param name="member">The asynchronous command's method, which takes a <see cref="CancellationToken"/>.</param>
     [Theory]
     [InlineData("RelayCommand", "private Task Load(CancellationToken cancellationToken) => Task.CompletedTask;")]
     [InlineData("RelayCommand(ParameterValue = 5)", "private Task Load(int id, CancellationToken cancellationToken) => Task.CompletedTask;")]
@@ -220,8 +242,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
     }
 
-    // A method that returns a type of the consumer named Task or ValueTask makes a command
-    // that is not asynchronous: only the types of System.Threading.Tasks are awaited.
+    /// <summary>
+    /// A method that returns a type of the consumer named Task or ValueTask makes a command
+    /// that is not asynchronous: only the types of System.Threading.Tasks are awaited.
+    /// </summary>
+    /// <param name="member">The command's method, which returns a type of the consumer named <c>Task</c> or <c>ValueTask</c>, and that type.</param>
     [Theory]
     [InlineData("private Task Save() => new Task(); public sealed class Task { }")]
     [InlineData("private Task<int> Save() => new Task<int>(); public sealed class Task<T> { }")]
@@ -237,7 +262,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.DoesNotContain("RelayCommandAsync", GeneratedCode(inputCode), StringComparison.Ordinal);
     }
 
-    // A command that is not asynchronous ignores the value its method returns.
+    /// <summary>
+    /// A command that is not asynchronous ignores the value its method returns.
+    /// </summary>
+    /// <param name="arguments">The <c>[RelayCommand]</c> arguments; empty for none.</param>
+    /// <param name="member">The command's method, which returns an <c>int</c>.</param>
     [Theory]
     [InlineData("", "private int Save() => 1;")]
     [InlineData("", "private int Save(int value) => value;")]
@@ -261,7 +290,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         => AssertCompilesWithAllGenerators(
             "namespace Contoso.App;\r\n\r\npublic partial class ShapeControl : global::Avalonia.Controls.UserControl { [RelayCommand] private int Save() => 1; [RelayCommand] private int Load(int value) => value; }");
 
-    // A CanExecute method without parameters is called without the command's parameter.
+    /// <summary>
+    /// A CanExecute method without parameters is called without the command's parameter.
+    /// </summary>
+    /// <param name="arguments">More <c>[RelayCommand]</c> arguments after CanExecute; empty for none.</param>
+    /// <param name="member">The command's method, which takes parameters.</param>
     [Theory]
     [InlineData("", "private void Save(string text) { }")]
     [InlineData("InvertCanExecute = true", "private void Save(string text) { }")]
@@ -307,7 +340,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.DoesNotContain("CanSave()", GeneratedCode(inputCode), StringComparison.Ordinal);
     }
 
-    // A bool field named by CanExecute is read, as a property is.
+    /// <summary>
+    /// A bool field named by CanExecute is read, as a property is.
+    /// </summary>
+    /// <param name="arguments">More <c>[RelayCommand]</c> arguments after CanExecute; empty for none.</param>
+    /// <param name="member">The command's method, with or without parameters.</param>
     [Theory]
     [InlineData("", "private void Save() { }")]
     [InlineData("InvertCanExecute = true", "private void Save() { }")]
@@ -342,8 +379,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
               }
               """);
 
-    // A CanExecute that names only members of a base class the class cannot use has no effect:
-    // it is reported, and the command is generated without it.
+    /// <summary>
+    /// A CanExecute that names only members of a base class the class cannot use has no effect:
+    /// it is reported, and the command is generated without it.
+    /// </summary>
+    /// <param name="member">The private member <c>canSave</c> of the base class.</param>
     [Theory]
     [InlineData("private bool canSave = true;")]
     [InlineData("private bool canSave() => true;")]
@@ -376,7 +416,14 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.DoesNotContain("canSave", SaveCommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
     }
 
-    // A member the class can use is called, also when a base class has a private one of that name.
+    /// <summary>
+    /// A member the class can use is called, also when a base class has a private one of that name.
+    /// </summary>
+    /// <param name="grandBaseMember">A member of the base class's base class; empty for none.</param>
+    /// <param name="baseMember">A member of the base class, which the class can use unless it is private.</param>
+    /// <param name="member">A member of the class itself; empty for none.</param>
+    /// <param name="canExecute">The member name given to CanExecute.</param>
+    /// <param name="expectedCanExecute">How the generated command uses that member, at the end of its expression.</param>
     [Theory]
     [InlineData("", "private bool canSave = true;", "private bool canSave() => true;", "canSave", " canSave")]
     [InlineData("", "[ObservableProperty] private bool canSave;", "", "CanSave", "() => CanSave")]
@@ -418,7 +465,11 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Signatures : GeneratorT
         Assert.EndsWith(expectedCanExecute + ")", SaveCommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
     }
 
-    // A delegate field is passed on as the CanExecute delegate, as before.
+    /// <summary>
+    /// A delegate field is passed on as the CanExecute delegate, as before.
+    /// </summary>
+    /// <param name="field">The delegate field <c>canSave</c> that CanExecute names.</param>
+    /// <param name="member">The command's method, which takes the parameters the delegate takes.</param>
     [Theory]
     [InlineData("private readonly Func<bool> canSave = () => true;", "private void Save() { }")]
     [InlineData("private readonly Func<string, bool> canSave = text => text.Length > 0;", "private void Save(string text) { }")]

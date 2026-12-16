@@ -94,7 +94,9 @@ internal static class NameConstants
     public const string ObservableValidator = nameof(ObservableValidator);
     public const string OnPropertyChanged = nameof(OnPropertyChanged);
 
-    // The key of the hiding member OnPropertyChanged(PropertyChangedEventArgs), which has the name of OnPropertyChanged(string).
+    /// <summary>
+    /// The key of the hiding member OnPropertyChanged(PropertyChangedEventArgs), which has the name of OnPropertyChanged(string).
+    /// </summary>
     public const string OnPropertyChangedWithArgs = "OnPropertyChanged(PropertyChangedEventArgs)";
 
     public const string OverrideDefaultStyleKey = nameof(OverrideDefaultStyleKey);

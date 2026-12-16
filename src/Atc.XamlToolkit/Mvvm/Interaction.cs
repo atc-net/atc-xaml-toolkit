@@ -170,7 +170,9 @@ public sealed class Interaction<TInput, TOutput>
             .Unwrap();
     }
 
-    // Async so that a handler that throws before it returns a task gives a faulted task, as one that throws later.
+    /// <summary>
+    /// Async so that a handler that throws before it returns a task gives a faulted task, as one that throws later.
+    /// </summary>
     [SuppressMessage("AsyncFixer", "AsyncFixer01:Unnecessary async/await usage", Justification = "The await turns an exception the handler throws before it returns a task into a faulted task.")]
     private static async Task<TOutput> InvokeAsync(
         Func<TInput, CancellationToken, Task<TOutput>> handler,

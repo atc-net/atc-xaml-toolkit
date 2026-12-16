@@ -9,7 +9,9 @@ internal abstract class BuilderBase
 
     private readonly StringBuilder sb = new();
 
-    // The raised property names by field name (without a leading '@'), with the name as written for nameof.
+    /// <summary>
+    /// The raised property names by field name (without a leading '@'), with the name as written for nameof.
+    /// </summary>
     private readonly SortedDictionary<string, string> cachedArgsNames = new(StringComparer.Ordinal);
     private string indent = string.Empty;
     private bool wasLastCallAppendLine = true;
@@ -53,7 +55,9 @@ internal abstract class BuilderBase
         AppendLine($"{methodName}({nameofExpression});");
     }
 
-    // nameof(Name) or nameof(@Name) with a plain identifier inside; name has no leading '@', nameAsWritten keeps it.
+    /// <summary>
+    /// nameof(Name) or nameof(@Name) with a plain identifier inside; name has no leading '@', nameAsWritten keeps it.
+    /// </summary>
     private static bool TryGetPlainIdentifier(
         string nameofExpression,
         out string name,
@@ -172,8 +176,13 @@ internal abstract class BuilderBase
         wasLastCallAppendLine = true;
     }
 
-    // Appends the XML doc comments copied from the source member. When there are none and
-    // generateDocumentation is set, appends a summary with the fallback text instead.
+    /// <summary>
+    /// Appends the XML doc comments copied from the source member. When there are none and
+    /// generateDocumentation is set, appends a summary with the fallback text instead.
+    /// </summary>
+    /// <param name="documentationComments">The XML doc comments copied from the source member.</param>
+    /// <param name="generateDocumentation">Whether to append the fallback summary when there are no doc comments.</param>
+    /// <param name="fallbackSummary">The text of the summary appended when there are no doc comments.</param>
     public void AppendDocumentation(
         EquatableArray<string> documentationComments,
         bool generateDocumentation,
@@ -215,11 +224,16 @@ internal abstract class BuilderBase
         sb.Append(stringToAppend);
     }
 
-    // Appends the using directives the generated code needs, so it does not depend on the
-    // global usings of the consumer project: System namespaces first, then the others, then
-    // the using static and alias directives of text copied as written. Namespaces that enclose
-    // the generated class are in scope already. Of two aliases with the same name, the first
-    // is kept, as one file cannot have both.
+    /// <summary>
+    /// Appends the using directives the generated code needs, so it does not depend on the
+    /// global usings of the consumer project: System namespaces first, then the others, then
+    /// the using static and alias directives of text copied as written. Namespaces that enclose
+    /// the generated class are in scope already. Of two aliases with the same name, the first
+    /// is kept, as one file cannot have both.
+    /// </summary>
+    /// <param name="namespaces">The namespaces the generated code uses.</param>
+    /// <param name="classNamespaceName">The namespace of the generated class.</param>
+    /// <param name="usingDirectives">The using static and alias directives, without <c>using</c> and the semicolon, or null for none.</param>
     public void AppendUsings(
         IEnumerable<string> namespaces,
         string classNamespaceName,
@@ -264,7 +278,10 @@ internal abstract class BuilderBase
         }
     }
 
-    // Appends the namespace, the containing types of a nested class and the class header.
+    /// <summary>
+    /// Appends the namespace, the containing types of a nested class and the class header.
+    /// </summary>
+    /// <param name="toGenerate">The model of the class whose code is generated.</param>
     public void AppendTypeStart(GenerateBase toGenerate)
     {
         AppendLine();

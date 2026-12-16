@@ -192,8 +192,10 @@ public sealed class ObservableValidatorTests
             .Equal([nameof(TestPersonValidator.FirstName), nameof(TestPersonValidator.FirstName)], "once when the errors appeared and once when they were cleared");
     }
 
-    // A binding listens for its own property's name: an empty name means the object's own (entity-level) errors,
-    // so WPF, WinUI and Avalonia keep showing a property's errors that go without an event naming it.
+    /// <summary>
+    /// A binding listens for its own property's name: an empty name means the object's own (entity-level) errors,
+    /// so WPF, WinUI and Avalonia keep showing a property's errors that go without an event naming it.
+    /// </summary>
     [Fact]
     public void ClearAllErrors_RaisesErrorsChanged_ForEveryPropertyThatHadErrors()
     {
@@ -324,8 +326,10 @@ public sealed class ObservableValidatorTests
     [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "Test type — validation attributes are discovered via reflection on the private camelCase backing field.")]
     private sealed class TestSourceGeneratedStyleValidator : ObservableValidator
     {
-        // Validation attributes intentionally on the camelCase private field
-        // — this mirrors what the [ObservableProperty] generator emits.
+        /// <summary>
+        /// Validation attributes intentionally on the camelCase private field
+        /// — this mirrors what the [ObservableProperty] generator emits.
+        /// </summary>
         [Required(ErrorMessage = "First name is required")]
         [MinLength(2, ErrorMessage = "First name must be at least 2 characters")]
         private string firstName = string.Empty;

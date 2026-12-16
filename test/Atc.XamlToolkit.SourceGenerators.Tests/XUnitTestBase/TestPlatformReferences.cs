@@ -16,8 +16,10 @@ internal static class TestPlatformReferences
     /// </summary>
     public const string GlobalUsingsPath = "GlobalUsings.cs";
 
-    // The SDK's implicit usings without System.Net.Http, which no test needs, and without System.IO, which
-    // GlobalUsings adds for WinUI and Avalonia only: the WPF SDK removes it, as its Path would clash with WPF's.
+    /// <summary>
+    /// The SDK's implicit usings without System.Net.Http, which no test needs, and without System.IO, which
+    /// GlobalUsings adds for WinUI and Avalonia only: the WPF SDK removes it, as its Path would clash with WPF's.
+    /// </summary>
     private const string ConsumerGlobalUsings =
         """
         global using System;
@@ -31,7 +33,9 @@ internal static class TestPlatformReferences
         global using Atc.XamlToolkit.Mvvm;
         """;
 
-    // The platform types the WPF attributes use, with the values WPF gives them.
+    /// <summary>
+    /// The platform types the WPF attributes use, with the values WPF gives them.
+    /// </summary>
     private const string WpfStubs =
         """
         namespace System.Windows
@@ -81,7 +85,9 @@ internal static class TestPlatformReferences
         }
         """;
 
-    // The command types a platform package declares; without them the generator reports AtcXamlToolkit0026.
+    /// <summary>
+    /// The command types a platform package declares; without them the generator reports AtcXamlToolkit0026.
+    /// </summary>
     private const string CommandStubs =
         """
         namespace Atc.XamlToolkit.Command
@@ -110,7 +116,9 @@ internal static class TestPlatformReferences
     private static readonly Lazy<MetadataReference> CoreReference = new(
         () => MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "Atc.XamlToolkit.dll")));
 
-    // The core package depends on the Atc package, so a consumer has it too.
+    /// <summary>
+    /// The core package depends on the Atc package, so a consumer has it too.
+    /// </summary>
     private static readonly Lazy<MetadataReference> AtcReference = new(
         () => MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "Atc.dll")));
 

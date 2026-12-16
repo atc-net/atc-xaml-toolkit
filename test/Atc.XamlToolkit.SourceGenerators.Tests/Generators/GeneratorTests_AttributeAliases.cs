@@ -43,8 +43,13 @@ public sealed class GeneratorTests_AttributeAliases : GeneratorTestBase
             .Contain(expectedText);
     }
 
-    // One case for each pipeline that only reports: it finds the attribute through the alias too,
-    // and looks at it by what it is, not by the name it is written with.
+    /// <summary>
+    /// One case for each pipeline that only reports: it finds the attribute through the alias too,
+    /// and looks at it by what it is, not by the name it is written with.
+    /// </summary>
+    /// <param name="globalUsing">The global using alias of the attribute, in a file of its own.</param>
+    /// <param name="declarations">The classes that use the attribute through the alias.</param>
+    /// <param name="expectedId">The id of the diagnostic the pipeline reports.</param>
     [Theory]
     [InlineData("global using OP = Atc.XamlToolkit.Mvvm.ObservablePropertyAttribute;", "public class Item : ViewModelBase { [OP] private int count; }", "AtcXamlToolkit0002")]
     [InlineData("global using OP = Atc.XamlToolkit.Mvvm.ObservablePropertyAttribute;", "public partial class Item : ViewModelBase { [OP] public int count; }", "AtcXamlToolkit0003")]

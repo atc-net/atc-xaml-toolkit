@@ -14,7 +14,9 @@ public sealed partial class ConfirmDialogViewModel : ViewModelDialogBase
     private void Cancel()
         => RequestClose(dialogResult: false);
 
-    // Asks from a thread pool thread; WindowCloser closes the window on the UI thread.
+    /// <summary>
+    /// Asks from a thread pool thread; WindowCloser closes the window on the UI thread.
+    /// </summary>
     [RelayCommand]
     private Task CloseLaterAsync()
         => Task.Run(async () =>

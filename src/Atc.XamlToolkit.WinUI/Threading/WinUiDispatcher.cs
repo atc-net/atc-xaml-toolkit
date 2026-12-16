@@ -222,9 +222,11 @@ public sealed class WinUiDispatcher : IUiDispatcher
         }
     }
 
-    // Queues the work; its task completes when the work completed. A token cancelled before the
-    // work started cancels the task and the work does not run. When the queue accepts no more work
-    // (it has shut down), the work runs on the calling thread.
+    /// <summary>
+    /// Queues the work; its task completes when the work completed. A token cancelled before the
+    /// work started cancels the task and the work does not run. When the queue accepts no more work
+    /// (it has shut down), the work runs on the calling thread.
+    /// </summary>
     private Task<T> EnqueueAsync<T>(
         Func<Task<T>> work,
         UiDispatcherPriority priority,

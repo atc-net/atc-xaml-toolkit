@@ -25,8 +25,10 @@ namespace Atc.XamlToolkit.Mvvm;
 [SuppressMessage("Design", "CA1030:Use events where appropriate", Justification = "OK.")]
 public abstract class ObservableValidator : ObservableObject, INotifyDataErrorInfo
 {
-    // The validation metadata only depends on the type, so it is discovered once per type
-    // and shared by all its instances. The dictionaries are never modified after they are built.
+    /// <summary>
+    /// The validation metadata only depends on the type, so it is discovered once per type
+    /// and shared by all its instances. The dictionaries are never modified after they are built.
+    /// </summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Dictionary<string, PropertyValidationMetadata>> ValidationCaches = new();
     private static readonly Dictionary<string, PropertyValidationMetadata> NoValidationMetadata = new(StringComparer.Ordinal);
 

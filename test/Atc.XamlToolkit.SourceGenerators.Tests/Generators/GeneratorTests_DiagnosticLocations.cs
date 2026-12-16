@@ -31,9 +31,15 @@ public sealed class GeneratorTests_DiagnosticLocations : GeneratorTestBase
         inputCode.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).Should().Be(expectedLocatedText);
     }
 
-    // One case for each way a warning is reported: from the model of a framework element,
-    // from the field and the property template pipelines, from the model of a DTO view model
-    // and from the model of a view model.
+    /// <summary>
+    /// One case for each way a warning is reported: from the model of a framework element,
+    /// from the field and the property template pipelines, from the model of a DTO view model
+    /// and from the model of a view model.
+    /// </summary>
+    /// <param name="id">The id of the warning that the <c>#pragma</c> disables.</param>
+    /// <param name="before">The code before the <c>#pragma warning disable</c>.</param>
+    /// <param name="reported">The code the warning is reported at, between the two <c>#pragma</c> lines.</param>
+    /// <param name="after">The code after the <c>#pragma warning restore</c>.</param>
     [Theory]
     [InlineData("AtcXamlToolkit0019", "public partial class MyControl : global::Avalonia.Controls.UserControl\r\n{\r\n    [StyledProperty(PropertyName = \"Value\")] private int first;", "    [StyledProperty(PropertyName = \"Value\")] private int second;", "}")]
     [InlineData("AtcXamlToolkit0012", "internal abstract class Members { [StyledProperty] private int count; }", "[UseDependencyPropertyTemplate(typeof(Members))]", "public partial class MyControl : global::Avalonia.Controls.UserControl { }")]
@@ -61,7 +67,9 @@ public sealed class GeneratorTests_DiagnosticLocations : GeneratorTestBase
         diagnostics.Should().OnlyContain(x => x.IsSuppressed && x.Location.Kind == LocationKind.SourceFile);
     }
 
-    // The [UseDependencyPropertyTemplate] that names the type is where it is fixed.
+    /// <summary>
+    /// The [UseDependencyPropertyTemplate] that names the type is where it is fixed.
+    /// </summary>
     [Fact]
     public void TypeThatCannotBeUsedAsAPropertyTemplate_IsReportedAtTheAttributeThatNamesIt()
     {
@@ -75,8 +83,10 @@ public sealed class GeneratorTests_DiagnosticLocations : GeneratorTestBase
         AssertLocatedAt(diagnostic, inputCode, inputCode.IndexOf("UseDependencyPropertyTemplate(", StringComparison.Ordinal), "UseDependencyPropertyTemplate(typeof(Members))");
     }
 
-    // Each [RelayCommand] after the first that generates a command of the same name is
-    // reported, and the message names the command.
+    /// <summary>
+    /// Each [RelayCommand] after the first that generates a command of the same name is
+    /// reported, and the message names the command.
+    /// </summary>
     [Fact]
     public void RelayCommandsWithTheSameName_AreReportedAtTheAttributesAfterTheFirst()
     {
@@ -93,7 +103,9 @@ public sealed class GeneratorTests_DiagnosticLocations : GeneratorTestBase
         diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().Contain("'GoCommand'").And.Contain("'TestViewModel'");
     }
 
-    // The static constructor of the class is where the call to OverrideDefaultStyleKey goes.
+    /// <summary>
+    /// The static constructor of the class is where the call to OverrideDefaultStyleKey goes.
+    /// </summary>
     [Fact]
     public void DefaultStyleKeyNotOverridden_Wpf_IsReportedAtTheStaticConstructor()
     {

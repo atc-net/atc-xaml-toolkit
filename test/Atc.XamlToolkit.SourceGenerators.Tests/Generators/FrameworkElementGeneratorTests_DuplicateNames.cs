@@ -49,8 +49,10 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
         CountOf(generated, $" {identifier} = ").Should().Be(1);
     }
 
-    // The class's own field is generated, not the template's; the fix is to leave the
-    // template's member out.
+    /// <summary>
+    /// The class's own field is generated, not the template's; the fix is to leave the
+    /// template's member out.
+    /// </summary>
     [Fact]
     public void TemplateMemberWithTheNameOfAFieldOfTheClass_Avalonia_IsLeftOutAndTheMessageNamesExclude()
     {
@@ -68,8 +70,10 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
         generated.Should().NotContain("defaultValue: 7");
     }
 
-    // A template's styled property that clashes with an attached property of the class on its
-    // identifier field is left out by its own name.
+    /// <summary>
+    /// A template's styled property that clashes with an attached property of the class on its
+    /// identifier field is left out by its own name.
+    /// </summary>
     [Fact]
     public void TemplateStyledPropertyWithTheNameOfAnAttachedProperty_Avalonia_TheMessageNamesTheClashAndExcludeByTheMembersName()
     {
@@ -90,7 +94,9 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
             .And.Contain("Exclude = [\"Count\"]");
     }
 
-    // The documentation values of the template whose member is generated fill its placeholders.
+    /// <summary>
+    /// The documentation values of the template whose member is generated fill its placeholders.
+    /// </summary>
     [Fact]
     public void TwoTemplatesWithTheSameMember_Avalonia_TheFirstTemplatesDocumentationValuesAreUsed()
     {
@@ -102,8 +108,10 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
         generated.Should().NotContain("The second count.");
     }
 
-    // A field of the class that generates nothing does not take the template's documentation
-    // values from its member.
+    /// <summary>
+    /// A field of the class that generates nothing does not take the template's documentation
+    /// values from its member.
+    /// </summary>
     [Fact]
     public void FieldOfTheClassThatGeneratesNothing_Avalonia_DoesNotTakeTheTemplatesDocumentationValues()
     {
@@ -114,8 +122,10 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
             .Contain("The drive count.");
     }
 
-    // Routed events are WPF only. The attribute classes are declared here, because the test
-    // project does not reference WPF.
+    /// <summary>
+    /// Routed events are WPF only. The attribute classes are declared here, because the test
+    /// project does not reference WPF.
+    /// </summary>
     [Fact]
     public void TwoTemplatesWithTheSameRoutedEvent_Wpf_TheSecondIsReportedAndLeftOut()
     {
@@ -188,8 +198,10 @@ public sealed class FrameworkElementGeneratorTests_DuplicateNames : GeneratorTes
         CountOf(generated, " ValueChangedEvent = ").Should().Be(1);
     }
 
-    // A dependency property and a routed event of the same name would both generate a member with
-    // that name: the property is generated, the routed event is reported and left out.
+    /// <summary>
+    /// A dependency property and a routed event of the same name would both generate a member with
+    /// that name: the property is generated, the routed event is reported and left out.
+    /// </summary>
     [Fact]
     public void DependencyPropertyAndRoutedEventWithTheSameName_Wpf_TheRoutedEventIsReportedAndLeftOut()
     {

@@ -33,7 +33,12 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostics.Select(GetText).Should().Equal(expectedTexts);
     }
 
-    // A field or property of a struct field is part of the field: setting it changes the field in place.
+    /// <summary>
+    /// A field or property of a struct field is part of the field: setting it changes the field in place.
+    /// </summary>
+    /// <param name="members">The members added to the view model, which write a member of the struct field.</param>
+    /// <param name="expectedTexts">The text at the location of each reported write, in order.</param>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Theory]
     [InlineData("public void Move() => spot.X = 1;", "spot")]
     [InlineData("public void Move() => spot.Y = 2;", "spot")]
@@ -53,7 +58,11 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostics.Should().AllSatisfy(x => x.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().Contain("'Spot'"));
     }
 
-    // A member of a class field is another object; a method called on a struct field is not looked at.
+    /// <summary>
+    /// A member of a class field is another object; a method called on a struct field is not looked at.
+    /// </summary>
+    /// <param name="members">The members added to the view model: a read, writes in a constructor, writes to a member of the class field, a call of a method on the struct field, or a set of the property.</param>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Theory]
     [InlineData("public int Read() => spot.X + spot.Y + spot.Inner.Z;")]
     [InlineData("public TestViewModel() { spot.X = 1; spot.Y++; spot.Inner.Z = 3; }")]
@@ -100,7 +109,10 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostics.Should().BeEmpty();
     }
 
-    // The generated setter writes the field, and so does the callback text the generator copies into it.
+    /// <summary>
+    /// The generated setter writes the field, and so does the callback text the generator copies into it.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     public async Task GeneratedCode_IsNotReported()
     {
@@ -154,8 +166,11 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().Contain("the [ObservableProperty] 'Value'");
     }
 
-    // With no generated property, the field is all there is: the class is not partial, so the generator reports it
-    // (AtcXamlToolkit0002) and generates nothing.
+    /// <summary>
+    /// With no generated property, the field is all there is: the class is not partial, so the generator reports it
+    /// (AtcXamlToolkit0002) and generates nothing.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     public async Task Write_WithoutAGeneratedProperty_IsNotReported()
     {
@@ -177,8 +192,11 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostics.Should().BeEmpty();
     }
 
-    // [DependencyProperty] makes the property; the generator leaves [ObservableProperty] out and reports it as
-    // AtcXamlToolkit0013.
+    /// <summary>
+    /// [DependencyProperty] makes the property; the generator leaves [ObservableProperty] out and reports it as
+    /// AtcXamlToolkit0013.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     public async Task Write_OfAFieldWithAFrameworkElementAttribute_IsNotReported()
     {
@@ -201,7 +219,10 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostics.Should().BeEmpty();
     }
 
-    // Another library's [ObservableProperty] is not the toolkit's, even beside a property of the field's name.
+    /// <summary>
+    /// Another library's [ObservableProperty] is not the toolkit's, even beside a property of the field's name.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     public async Task Write_OfAFieldWithAnotherObservablePropertyAttribute_IsNotReported()
     {

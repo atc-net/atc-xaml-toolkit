@@ -12,11 +12,15 @@ public sealed partial class ShadowedNamesViewModel : ViewModelBase
     [ObservableProperty]
     private global::Microsoft.UI.Xaml.Controls.Orientation orientation;
 
-    // A struct without an == operator is compared with EqualityComparer<T>.
+    /// <summary>
+    /// A struct without an == operator is compared with EqualityComparer&lt;T&gt;.
+    /// </summary>
     [ObservableProperty]
     private global::System.Collections.Generic.KeyValuePair<string, int> pair;
 
-    // A partial property: its implementation uses the same names as the property of a field.
+    /// <summary>
+    /// A partial property: its implementation uses the same names as the property of a field.
+    /// </summary>
     [ObservableProperty(BroadcastOnChange = true, UseIsDirty = true, GeneratePartialHooks = true)]
     [NotifyOnCultureChange]
     public partial string Title { get; set; } = string.Empty;

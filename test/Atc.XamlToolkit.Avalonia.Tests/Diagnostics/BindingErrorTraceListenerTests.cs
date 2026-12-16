@@ -249,8 +249,10 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         Assert.Same(previous, AvaloniaLogger.Sink);
     }
 
-    // A sink set after StartTrace wraps the listener's sink. Putting back the sink from before StartTrace would
-    // drop it: the listener's sink stays in the chain and stops forwarding.
+    /// <summary>
+    /// A sink set after StartTrace wraps the listener's sink. Putting back the sink from before StartTrace would
+    /// drop it: the listener's sink stays in the chain and stops forwarding.
+    /// </summary>
     [Fact]
     public void CloseTrace_AfterAnotherSinkWrappedIt_KeepsThatSinkAndStopsForwarding()
     {
@@ -294,7 +296,9 @@ public sealed class BindingErrorTraceListenerTests : IDisposable
         Assert.Same(previous, AvaloniaLogger.Sink);
     }
 
-    // A sink that passes everything on, as a logging integration set after StartTrace does.
+    /// <summary>
+    /// A sink that passes everything on, as a logging integration set after StartTrace does.
+    /// </summary>
     private sealed class WrappingSink(global::Avalonia.Logging.ILogSink inner) : global::Avalonia.Logging.ILogSink
     {
         public bool IsEnabled(

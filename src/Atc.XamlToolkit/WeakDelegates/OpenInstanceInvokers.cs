@@ -74,7 +74,12 @@ internal static class OpenInstanceInvokers
             nameof(CreateFuncWithArgument),
             [typeof(T), typeof(TResult)]);
 
-    // The factories are public, in this internal class, so they are found without reaching for non-public members.
+    /// <summary>
+    /// The factories are public, in this internal class, so they are found without reaching for non-public members.
+    /// </summary>
+    /// <typeparam name="TTarget">The type that declares the method.</typeparam>
+    /// <param name="method">The method of an instance delegate.</param>
+    /// <returns>The invoker that casts the target to <typeparamref name="TTarget"/> and calls the method on it.</returns>
     public static Action<object> CreateAction<TTarget>(MethodInfo method)
         where TTarget : class
     {

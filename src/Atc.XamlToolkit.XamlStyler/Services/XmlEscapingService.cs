@@ -62,8 +62,10 @@ internal static class XmlEscapingService
         return new XmlException(UnescapeDocument(message), exception, lineNumber, linePosition);
     }
 
-    // '&' became __amp__ (6 more characters) and ';' became __scln__ (7 more) in each entity
-    // reference; each xmlns:prefix value got [prefix] at its start.
+    /// <summary>
+    /// '&amp;' became __amp__ (6 more characters) and ';' became __scln__ (7 more) in each entity
+    /// reference; each xmlns:prefix value got [prefix] at its start.
+    /// </summary>
     private static int CountAddedCharacters(string escapedText)
     {
         var added = (CountOccurrences(escapedText, "__amp__") * 6) +
@@ -96,8 +98,10 @@ internal static class XmlEscapingService
     internal static string RestoreXmlnsAliasesBypass(string source) =>
         XmlnsAliasesBypassRestoreRegex.Replace(source, @"xmlns:${prefix}=""${ns}""");
 
-    // True when the position is inside a comment or inside the quotes of an attribute
-    // value. Text there that looks like an xmlns declaration is not one.
+    /// <summary>
+    /// True when the position is inside a comment or inside the quotes of an attribute
+    /// value. Text there that looks like an xmlns declaration is not one.
+    /// </summary>
     private static bool IsInsideCommentOrAttributeValue(
         string source,
         int index)

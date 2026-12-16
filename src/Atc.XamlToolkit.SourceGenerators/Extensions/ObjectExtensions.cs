@@ -362,7 +362,9 @@ internal static class ObjectExtensions
         return strDefaultValue;
     }
 
-    // WinUI's Colors is not in the namespace of its Color, which the generated file imports.
+    /// <summary>
+    /// WinUI's Colors is not in the namespace of its Color, which the generated file imports.
+    /// </summary>
     private static string GetColorsTypeName(XamlPlatform xamlPlatform)
         => xamlPlatform == XamlPlatform.WinUI
             ? QualifiedNames.WinUIColors

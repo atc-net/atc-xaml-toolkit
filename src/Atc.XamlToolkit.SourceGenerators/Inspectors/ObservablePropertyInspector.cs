@@ -52,8 +52,10 @@ internal static class ObservablePropertyInspector
         return result;
     }
 
-    // A private field with a lower-case first letter, or the definition of a partial property. A partial
-    // property the generator cannot implement is reported by ViewModelDiagnosticHelper.
+    /// <summary>
+    /// A private field with a lower-case first letter, or the definition of a partial property. A partial
+    /// property the generator cannot implement is reported by ViewModelDiagnosticHelper.
+    /// </summary>
     private static bool IsCandidate(ISymbol memberSymbol)
         => memberSymbol switch
         {
@@ -230,7 +232,9 @@ internal static class ObservablePropertyInspector
             });
     }
 
-    // A property named after the field, with the field's attributes and documentation copied to it.
+    /// <summary>
+    /// A property named after the field, with the field's attributes and documentation copied to it.
+    /// </summary>
     private static ObservablePropertyToGenerate CreateForField(
         IFieldSymbol fieldSymbol,
         ImmutableArray<AttributeData> fieldAttributes,
@@ -274,9 +278,11 @@ internal static class ObservablePropertyInspector
         };
     }
 
-    // The implementation of a partial property: the declaration's name, type and modifiers, and the
-    // accessibility of each accessor, as the compiler requires them to match. The compiler gives the
-    // implementation the declaration's attributes and documentation, so neither is copied.
+    /// <summary>
+    /// The implementation of a partial property: the declaration's name, type and modifiers, and the
+    /// accessibility of each accessor, as the compiler requires them to match. The compiler gives the
+    /// implementation the declaration's attributes and documentation, so neither is copied.
+    /// </summary>
     private static ObservablePropertyToGenerate CreateForPartialProperty(
         Compilation compilation,
         IPropertySymbol propertySymbol,

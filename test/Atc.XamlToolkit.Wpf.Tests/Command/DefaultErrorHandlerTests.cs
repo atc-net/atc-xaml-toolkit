@@ -124,7 +124,9 @@ public sealed class DefaultErrorHandlerTests
             defaultHandler.Received(1).HandleError(Arg.Is<Exception>(e => e is OverflowException));
         });
 
-    // Sets a recording default for the test, and clears it again.
+    /// <summary>
+    /// Sets a recording default for the test, and clears it again.
+    /// </summary>
     private static void WithDefault(Action<IErrorHandler> test)
     {
         var defaultHandler = Substitute.For<IErrorHandler>();

@@ -31,7 +31,9 @@ internal static class ViewModelDiagnosticHelper
         RegisterMetadataAttributeOnFieldDiagnostics(context);
     }
 
-    // The Metadata attributes, without the Attribute suffix as written in [PropertyDisplay].
+    /// <summary>
+    /// The Metadata attributes, without the Attribute suffix as written in [PropertyDisplay].
+    /// </summary>
     private static readonly string[] MetadataAttributeNames =
     [
         "PropertyBrowsable",
@@ -102,7 +104,9 @@ internal static class ViewModelDiagnosticHelper
         return new EquatableArray<MetadataAttributeOnFieldToReport>(problems.ToArray());
     }
 
-    // The Metadata attribute name without the Attribute suffix; null for any other name.
+    /// <summary>
+    /// The Metadata attribute name without the Attribute suffix; null for any other name.
+    /// </summary>
     private static string? GetMetadataAttributeName(string name)
     {
         var withoutSuffix = name.EndsWith(NameConstants.Attribute, StringComparison.Ordinal)
@@ -171,7 +175,9 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
-    // The fields and properties a member declaration declares, with the location of their name.
+    /// <summary>
+    /// The fields and properties a member declaration declares, with the location of their name.
+    /// </summary>
     private static IEnumerable<(ISymbol Symbol, Location Location)> GetDeclaredMembers(
         SemanticModel semanticModel,
         MemberDeclarationSyntax member)
@@ -405,11 +411,13 @@ internal static class ViewModelDiagnosticHelper
             static (spc, diagnostics) => ReportAll(spc, diagnostics));
     }
 
-    // A list has reference equality, which would make the pipeline re-run its output on every
-    // compilation change. Diagnostic itself compares by descriptor, message and location, and the
-    // location of a file that was not edited stays equal. These pipelines only report, so they keep
-    // Diagnostic: a record without a location would need the compilation to make one in the output,
-    // and combining with it runs the output on every edit.
+    /// <summary>
+    /// A list has reference equality, which would make the pipeline re-run its output on every
+    /// compilation change. Diagnostic itself compares by descriptor, message and location, and the
+    /// location of a file that was not edited stays equal. These pipelines only report, so they keep
+    /// Diagnostic: a record without a location would need the compilation to make one in the output,
+    /// and combining with it runs the output on every edit.
+    /// </summary>
     private static EquatableArray<Diagnostic> ToEquatableArray(
         List<Diagnostic>? diagnostics)
         => diagnostics is null
@@ -595,11 +603,13 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
-    // The arguments of each [RelayCommand] that RelayCommandArgumentsInspector, and so RelayCommandInspector, leaves
-    // out, at the argument: the name (AtcXamlToolkit0036), the values (AtcXamlToolkit0035) and CanExecute
-    // (AtcXamlToolkit0034, or AtcXamlToolkit0013 when it names only base members the class cannot use). Also a name
-    // the class declares (AtcXamlToolkit0036, at the name or else the attribute), and a CanExecute or
-    // InvertCanExecute with no effect (AtcXamlToolkit0013).
+    /// <summary>
+    /// The arguments of each [RelayCommand] that RelayCommandArgumentsInspector, and so RelayCommandInspector, leaves
+    /// out, at the argument: the name (AtcXamlToolkit0036), the values (AtcXamlToolkit0035) and CanExecute
+    /// (AtcXamlToolkit0034, or AtcXamlToolkit0013 when it names only base members the class cannot use). Also a name
+    /// the class declares (AtcXamlToolkit0036, at the name or else the attribute), and a CanExecute or
+    /// InvertCanExecute with no effect (AtcXamlToolkit0013).
+    /// </summary>
     private static List<Diagnostic>? GetRelayCommandArgumentDiagnostics(
         DeclarationContext context,
         IMethodSymbol methodSymbol,
@@ -700,7 +710,9 @@ internal static class ViewModelDiagnosticHelper
         }
     }
 
-    // The named argument of an attribute; with no name, the first argument without one, the constructor's.
+    /// <summary>
+    /// The named argument of an attribute; with no name, the first argument without one, the constructor's.
+    /// </summary>
     private static AttributeArgumentSyntax? FindRelayCommandArgument(
         AttributeSyntax attributeSyntax,
         string? name)
@@ -708,7 +720,9 @@ internal static class ViewModelDiagnosticHelper
             ? x.NameEquals is null
             : x.NameEquals?.Name.Identifier.ValueText == name);
 
-    // SupportsCancellation = true on a method that returns no Task: the location is the argument.
+    /// <summary>
+    /// SupportsCancellation = true on a method that returns no Task: the location is the argument.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredSupportsCancellationDiagnostics(
         DeclarationContext context,
         IMethodSymbol methodSymbol,
@@ -720,8 +734,10 @@ internal static class ViewModelDiagnosticHelper
             methodSymbol,
             "the method returns no Task or ValueTask, so the command has nothing to cancel");
 
-    // AutoSetIsBusy = true in a class without an IsBusy that generated code can set: the location is the argument.
-    // The same check makes RelayCommandInspector leave the IsBusy code out.
+    /// <summary>
+    /// AutoSetIsBusy = true in a class without an IsBusy that generated code can set: the location is the argument.
+    /// The same check makes RelayCommandInspector leave the IsBusy code out.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredAutoSetIsBusyDiagnostics(
         DeclarationContext context,
         IMethodSymbol methodSymbol,
@@ -741,8 +757,10 @@ internal static class ViewModelDiagnosticHelper
             $"'{methodSymbol.ContainingType.Name}' has no IsBusy property with a setter it can use");
     }
 
-    // BroadcastOnChange calls Broadcast, a method of ViewModelBase. In a class that can raise
-    // PropertyChanged but has no Broadcast method, the generator leaves the call out.
+    /// <summary>
+    /// BroadcastOnChange calls Broadcast, a method of ViewModelBase. In a class that can raise
+    /// PropertyChanged but has no Broadcast method, the generator leaves the call out.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredBroadcastOnChangeDiagnostics(
         DeclarationContext context,
         ISymbol memberSymbol)
@@ -764,7 +782,9 @@ internal static class ViewModelDiagnosticHelper
             "the class has no Broadcast method that takes the property's name, old value and new value: it does not inherit ViewModelBase");
     }
 
-    // UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
+    /// <summary>
+    /// UseIsDirty sets the IsDirty property of ViewModelBase; another class has none to set.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredUseIsDirtyDiagnostics(
         DeclarationContext context,
         ISymbol memberSymbol)
@@ -793,9 +813,11 @@ internal static class ViewModelDiagnosticHelper
             ? context.SemanticModel.GetDeclaredSymbol(variable) as IFieldSymbol
             : null;
 
-    // The field (its first variable: the attributes are on each) or the property a member declaration declares, when it
-    // has attributes; for the checks of the attributes that go with [ObservableProperty]. A member without attributes is
-    // not bound.
+    /// <summary>
+    /// The field (its first variable: the attributes are on each) or the property a member declaration declares, when it
+    /// has attributes; for the checks of the attributes that go with [ObservableProperty]. A member without attributes is
+    /// not bound.
+    /// </summary>
     private static ISymbol? GetAttributedFieldOrProperty(
         DeclarationContext context,
         MemberDeclarationSyntax member,
@@ -814,8 +836,10 @@ internal static class ViewModelDiagnosticHelper
             ? propertySymbol.Type
             : ((IFieldSymbol)memberSymbol).Type;
 
-    // The member's [ObservableProperty] attributes that name the option, as written; null for none. Most name none,
-    // and then neither the class is looked at nor anything allocated: this runs for each member on every edit.
+    /// <summary>
+    /// The member's [ObservableProperty] attributes that name the option, as written; null for none. Most name none,
+    /// and then neither the class is looked at nor anything allocated: this runs for each member on every edit.
+    /// </summary>
     private static List<AttributeData>? GetObservablePropertyAttributesNaming(
         ISymbol memberSymbol,
         string option)
@@ -851,7 +875,9 @@ internal static class ViewModelDiagnosticHelper
         return false;
     }
 
-    // AtcXamlToolkit0013 at each 'option = true' argument of the attributes: the option has no effect.
+    /// <summary>
+    /// AtcXamlToolkit0013 at each 'option = true' argument of the attributes: the option has no effect.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredTrueOptionDiagnostics(
         DeclarationContext context,
         IEnumerable<AttributeData> attributes,
@@ -890,8 +916,10 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
-    // A class or a record class with [INotifyPropertyChanged]. On a struct or a record struct,
-    // the compiler reports the attribute itself.
+    /// <summary>
+    /// A class or a record class with [INotifyPropertyChanged]. On a struct or a record struct,
+    /// the compiler reports the attribute itself.
+    /// </summary>
     private static SyntaxNode? GetINotifyPropertyChangedDeclaration(
         SyntaxNode syntaxNode)
         => syntaxNode switch
@@ -1016,10 +1044,12 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
-    // [ObservableProperty] on a property: AtcXamlToolkit0030 for a property the generator cannot implement and
-    // AtcXamlToolkit0031 for a partial property in a file before C# 14, which get nothing more; then, as for a field,
-    // AtcXamlToolkit0014 for a class that cannot raise PropertyChanged and AtcXamlToolkit0013 for an option with no
-    // effect, among them the ones a partial property declares itself.
+    /// <summary>
+    /// [ObservableProperty] on a property: AtcXamlToolkit0030 for a property the generator cannot implement and
+    /// AtcXamlToolkit0031 for a partial property in a file before C# 14, which get nothing more; then, as for a field,
+    /// AtcXamlToolkit0014 for a class that cannot raise PropertyChanged and AtcXamlToolkit0013 for an option with no
+    /// effect, among them the ones a partial property declares itself.
+    /// </summary>
     private static List<Diagnostic>? GetObservablePropertyPropertyDiagnostics(
         DeclarationContext context,
         IPropertySymbol propertySymbol,
@@ -1059,8 +1089,10 @@ internal static class ViewModelDiagnosticHelper
         return diagnostics;
     }
 
-    // [ObservableProperty] on a field or property: beside a framework-element property attribute it is reported alone,
-    // else a field and a property have checks of their own. The member is bound once, here.
+    /// <summary>
+    /// [ObservableProperty] on a field or property: beside a framework-element property attribute it is reported alone,
+    /// else a field and a property have checks of their own. The member is bound once, here.
+    /// </summary>
     private static List<Diagnostic>? GetObservablePropertyMemberDiagnostics(
         DeclarationContext context,
         CancellationToken cancellationToken)
@@ -1083,9 +1115,11 @@ internal static class ViewModelDiagnosticHelper
         };
     }
 
-    // [ObservableProperty] beside [DependencyProperty], [StyledProperty] or [AttachedProperty] (AtcXamlToolkit0013):
-    // FrameworkElementGenerator generates the member, and the property system notifies its changes. It is the only
-    // diagnostic of the member here; FrameworkElementDiagnosticHelper reports what that generator leaves out.
+    /// <summary>
+    /// [ObservableProperty] beside [DependencyProperty], [StyledProperty] or [AttachedProperty] (AtcXamlToolkit0013):
+    /// FrameworkElementGenerator generates the member, and the property system notifies its changes. It is the only
+    /// diagnostic of the member here; FrameworkElementDiagnosticHelper reports what that generator leaves out.
+    /// </summary>
     private static Diagnostic? GetObservablePropertyBesideFrameworkElementProperty(
         ISymbol memberSymbol,
         CancellationToken cancellationToken)
@@ -1114,7 +1148,9 @@ internal static class ViewModelDiagnosticHelper
             observablePropertyAttribute?.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ?? memberSymbol.Locations[0]);
     }
 
-    // Why the generator cannot write the implementation of a property; null for a partial property it can implement.
+    /// <summary>
+    /// Why the generator cannot write the implementation of a property; null for a partial property it can implement.
+    /// </summary>
     private static string? GetNotImplementableReason(
         IPropertySymbol propertySymbol)
     {
@@ -1136,8 +1172,10 @@ internal static class ViewModelDiagnosticHelper
         };
     }
 
-    // PropertyName, SetterAccessModifier and IsRequired = true on a partial property (AtcXamlToolkit0013): its
-    // declaration gives it its name, the accessibility of its setter and the 'required' modifier.
+    /// <summary>
+    /// PropertyName, SetterAccessModifier and IsRequired = true on a partial property (AtcXamlToolkit0013): its
+    /// declaration gives it its name, the accessibility of its setter and the 'required' modifier.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredPartialPropertyOptionDiagnostics(
         DeclarationContext context,
         IPropertySymbol propertySymbol)
@@ -1185,7 +1223,9 @@ internal static class ViewModelDiagnosticHelper
             _ => null,
         };
 
-    // BroadcastOnChange and UseIsDirty set to true where they have no effect; null for none, the usual case.
+    /// <summary>
+    /// BroadcastOnChange and UseIsDirty set to true where they have no effect; null for none, the usual case.
+    /// </summary>
     private static List<Diagnostic>? GetIgnoredOptionDiagnostics(
         DeclarationContext context,
         ISymbol memberSymbol)
@@ -1206,9 +1246,11 @@ internal static class ViewModelDiagnosticHelper
         return broadcastOnChangeDiagnostics;
     }
 
-    // The name of the member's class when it is partial (a class that is not is reported on
-    // its own) but has neither a toolkit base class nor [INotifyPropertyChanged] on itself or
-    // a base class, so the generator emits nothing for it.
+    /// <summary>
+    /// The name of the member's class when it is partial (a class that is not is reported on
+    /// its own) but has neither a toolkit base class nor [INotifyPropertyChanged] on itself or
+    /// a base class, so the generator emits nothing for it.
+    /// </summary>
     private static string? GetClassThatCannotRaisePropertyChanged(
         ISymbol? memberSymbol,
         CancellationToken cancellationToken)
@@ -1246,7 +1288,9 @@ internal static class ViewModelDiagnosticHelper
             DiagnosticFactory.CreateNotifyCanExecuteChangedForNonExistentTarget,
             cancellationToken);
 
-    // The metadata name of a [NotifyXxxFor] attribute, and its name as written without the suffix.
+    /// <summary>
+    /// The metadata name of a [NotifyXxxFor] attribute, and its name as written without the suffix.
+    /// </summary>
     private readonly record struct NotifyAttribute(
         string MetadataName,
         string Name);
@@ -1391,7 +1435,9 @@ internal static class ViewModelDiagnosticHelper
         return knownCommandNames;
     }
 
-    // A property of the name, declared in the class or a base class: one of the known names.
+    /// <summary>
+    /// A property of the name, declared in the class or a base class: one of the known names.
+    /// </summary>
     private static bool HasPropertyNamed(
         INamedTypeSymbol classSymbol,
         string name)
@@ -1698,8 +1744,10 @@ internal static class ViewModelDiagnosticHelper
         HashSet<string> knownPropertyNames)
         => GetGetterIdentifiers(propertyDeclaration).Any(knownPropertyNames.Contains);
 
-    // Mirror ComputedPropertyInspector.AnalyzePropertyDependencies — the IdentifierName
-    // references of the getter (expression body or `get { ... }`).
+    /// <summary>
+    /// Mirror ComputedPropertyInspector.AnalyzePropertyDependencies — the IdentifierName
+    /// references of the getter (expression body or `get { ... }`).
+    /// </summary>
     private static IEnumerable<string> GetGetterIdentifiers(
         PropertyDeclarationSyntax propertyDeclaration)
     {
@@ -1716,11 +1764,13 @@ internal static class ViewModelDiagnosticHelper
                 .Select(x => x.Identifier.ValueText);
     }
 
-    // The generated properties of base classes that the getter reads on this object. A name after
-    // a dot or ?. is a member of another object, unless it follows this or base; a name in nameof
-    // is not read. A property generated from a field is not in the compilation yet, so a name that
-    // resolves to a symbol (a local, a parameter, a member of another type) is something else,
-    // unless it is the [ObservableProperty] partial property itself, which is declared.
+    /// <summary>
+    /// The generated properties of base classes that the getter reads on this object. A name after
+    /// a dot or ?. is a member of another object, unless it follows this or base; a name in nameof
+    /// is not read. A property generated from a field is not in the compilation yet, so a name that
+    /// resolves to a symbol (a local, a parameter, a member of another type) is something else,
+    /// unless it is the [ObservableProperty] partial property itself, which is declared.
+    /// </summary>
     private static IEnumerable<string> GetBaseClassPropertiesReadOnThisObject(
         PropertyDeclarationSyntax propertyDeclaration,
         SemanticModel semanticModel,
@@ -1766,9 +1816,11 @@ internal static class ViewModelDiagnosticHelper
             .OfType<InvocationExpressionSyntax>()
             .Any(x => x.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" });
 
-    // The properties generated from [ObservableProperty] fields of the base classes declared in
-    // this project, and the [ObservableProperty] partial properties implemented there, by the name
-    // of the class that declares the member. A property the class has itself hides one of the same name.
+    /// <summary>
+    /// The properties generated from [ObservableProperty] fields of the base classes declared in
+    /// this project, and the [ObservableProperty] partial properties implemented there, by the name
+    /// of the class that declares the member. A property the class has itself hides one of the same name.
+    /// </summary>
     private static Dictionary<string, string> GetPropertiesGeneratedInBaseClasses(
         INamedTypeSymbol classSymbol,
         HashSet<string> ownPropertyNames)
@@ -1804,8 +1856,10 @@ internal static class ViewModelDiagnosticHelper
         return result;
     }
 
-    // [NotifyDataErrorInfo] on a member without [ObservableProperty] (AtcXamlToolkit0032), and on an
-    // [ObservableProperty] member of a class without ValidateProperty (AtcXamlToolkit0009).
+    /// <summary>
+    /// [NotifyDataErrorInfo] on a member without [ObservableProperty] (AtcXamlToolkit0032), and on an
+    /// [ObservableProperty] member of a class without ValidateProperty (AtcXamlToolkit0009).
+    /// </summary>
     [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK — single-pass diagnostic emission across all members with [NotifyDataErrorInfo].")]
     private static List<Diagnostic>? GetNotifyDataErrorInfoDiagnostics(
         DeclarationContext context,

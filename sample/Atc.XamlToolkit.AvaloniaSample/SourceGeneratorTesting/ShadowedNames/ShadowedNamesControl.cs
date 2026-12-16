@@ -11,18 +11,24 @@ public sealed partial class ShadowedNamesControl : global::Avalonia.Controls.Use
     [StyledProperty]
     private bool isActive;
 
-    // Without a default value, the default is a member of the property type.
+    /// <summary>
+    /// Without a default value, the default is a member of the property type.
+    /// </summary>
     [StyledProperty]
     private global::Avalonia.Layout.Orientation direction;
 
     [StyledProperty(GeneratePartialHooks = true)]
     private int count;
 
-    // The default value is written as a new FontFamily.
+    /// <summary>
+    /// The default value is written as a new FontFamily.
+    /// </summary>
     [StyledProperty(DefaultValue = "Consolas")]
     private global::Avalonia.Media.FontFamily? codeFont;
 
-    // Partial properties: the generator writes their implementations.
+    /// <summary>
+    /// Partial properties: the generator writes their implementations.
+    /// </summary>
     [StyledProperty(DefaultValue = "Untitled")]
     public partial string Caption { get; set; }
 

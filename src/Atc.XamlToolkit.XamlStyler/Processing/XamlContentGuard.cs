@@ -26,8 +26,10 @@ public static class XamlContentGuard
         "http://xamarin.com/schemas/2014/forms/design",
     };
 
-    // Matched on the exact local name, in any namespace: the guard keeps a list of its own, so
-    // a type missing from the styler's list of inline collections is still caught here.
+    /// <summary>
+    /// Matched on the exact local name, in any namespace: the guard keeps a list of its own, so
+    /// a type missing from the styler's list of inline collections is still caught here.
+    /// </summary>
     private static readonly HashSet<string> InlineElementNames = new(StringComparer.Ordinal)
     {
         "Run",
@@ -91,7 +93,9 @@ public static class XamlContentGuard
                ?? CompareCounts("comment", Comments(before!), Comments(after!));
     }
 
-    // White space between elements is kept: between inline elements it is shown.
+    /// <summary>
+    /// White space between elements is kept: between inline elements it is shown.
+    /// </summary>
     private static bool TryParse(
         string text,
         out XDocument? document,
@@ -111,7 +115,9 @@ public static class XamlContentGuard
         }
     }
 
-    // Names are compared with their namespace ("{namespace}Name") and described as written ("x:Name").
+    /// <summary>
+    /// Names are compared with their namespace ("{namespace}Name") and described as written ("x:Name").
+    /// </summary>
     private static IEnumerable<(string Key, string Description)> Elements(
         XDocument document,
         bool ignoreDesignTime)
@@ -142,9 +148,11 @@ public static class XamlContentGuard
             .Where(text => text.Length > 0)
             .Select(text => (text, text));
 
-    // An element with an inline element among its children holds text, so white space between
-    // its children is shown, as one space. Each child element stands for itself here (its own
-    // content is compared on its own); a comment is not shown, so the text on both sides joins.
+    /// <summary>
+    /// An element with an inline element among its children holds text, so white space between
+    /// its children is shown, as one space. Each child element stands for itself here (its own
+    /// content is compared on its own); a comment is not shown, so the text on both sides joins.
+    /// </summary>
     private static IEnumerable<(string Key, string Description)> InlineContents(
         XDocument document)
         => document
@@ -190,7 +198,9 @@ public static class XamlContentGuard
             : $"{prefix}:{name.LocalName}";
     }
 
-    // The nearest xml:space, on the parent or further up, says whether white space is kept.
+    /// <summary>
+    /// The nearest xml:space, on the parent or further up, says whether white space is kept.
+    /// </summary>
     private static bool IsPreserved(XText text)
         => string.Equals(
             text.Parent?
@@ -219,8 +229,10 @@ public static class XamlContentGuard
     private static string Normalize(string value)
         => Normalize(value, static c => c.IsXmlWhitespace());
 
-    // A comment is written trimmed of all white space and does not render, so there all of it
-    // is ignored.
+    /// <summary>
+    /// A comment is written trimmed of all white space and does not render, so there all of it
+    /// is ignored.
+    /// </summary>
     private static string Normalize(
         string value,
         Func<char, bool> isIgnoredWhiteSpace)
@@ -297,7 +309,9 @@ public static class XamlContentGuard
             : null;
     }
 
-    // Preserved text can hold line breaks and tabs; they are shown escaped, on one line.
+    /// <summary>
+    /// Preserved text can hold line breaks and tabs; they are shown escaped, on one line.
+    /// </summary>
     private static string Describe(string item)
     {
         var builder = new StringBuilder(item.Length);

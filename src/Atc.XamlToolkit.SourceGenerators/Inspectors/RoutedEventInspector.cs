@@ -93,10 +93,12 @@ internal static class RoutedEventInspector
         .FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
-    // An attribute argument cannot use a type parameter, so a routed event in a generic
-    // property template names its handler as an unbound generic type, for example
-    // typeof(RoutedPropertyChangedEventHandler<>). It is closed with the type arguments
-    // the template is used with.
+    /// <summary>
+    /// An attribute argument cannot use a type parameter, so a routed event in a generic
+    /// property template names its handler as an unbound generic type, for example
+    /// typeof(RoutedPropertyChangedEventHandler&lt;&gt;). It is closed with the type arguments
+    /// the template is used with.
+    /// </summary>
     private static string? GetHandlerTypeClosedByTemplate(
         IFieldSymbol fieldSymbol,
         AttributeData fieldPropertyAttribute)
@@ -219,8 +221,10 @@ internal static class RoutedEventInspector
         return null;
     }
 
-    // EventHandler<TArgs> can be the handler of a routed event, but only event args that
-    // derive from RoutedEventArgs can be raised with RaiseEvent.
+    /// <summary>
+    /// EventHandler&lt;TArgs&gt; can be the handler of a routed event, but only event args that
+    /// derive from RoutedEventArgs can be raised with RaiseEvent.
+    /// </summary>
     private static bool HasEventArgsThatAreNotRoutedEventArgs(
         INamedTypeSymbol? handlerTypeSymbol)
     {
@@ -263,7 +267,9 @@ internal static class RoutedEventInspector
         }
     }
 
-    // Public reads as an empty modifier, so look at whether the option was stated at all.
+    /// <summary>
+    /// Public reads as an empty modifier, so look at whether the option was stated at all.
+    /// </summary>
     private static string? GetRaiseMethodAccessModifier(
         INamedTypeSymbol classSymbol,
         RoutedEventOptions options)

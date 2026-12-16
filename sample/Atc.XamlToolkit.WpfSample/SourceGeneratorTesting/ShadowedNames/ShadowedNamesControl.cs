@@ -15,7 +15,9 @@ public sealed partial class ShadowedNamesControl : global::System.Windows.Contro
     [DependencyProperty]
     private bool isActive;
 
-    // Without a default value, the default is a member of the property type.
+    /// <summary>
+    /// Without a default value, the default is a member of the property type.
+    /// </summary>
     [DependencyProperty]
     private global::System.Windows.Controls.Orientation direction;
 
@@ -25,15 +27,21 @@ public sealed partial class ShadowedNamesControl : global::System.Windows.Contro
     [DependencyProperty(GenerateCoerceHook = true, GeneratePartialHooks = true)]
     private double size;
 
-    // The default value is written as a new FontFamily.
+    /// <summary>
+    /// The default value is written as a new FontFamily.
+    /// </summary>
     [DependencyProperty(DefaultValue = "Consolas")]
     private global::System.Windows.Media.FontFamily? codeFont;
 
-    // FrameworkPropertyMetadata without flags is given FrameworkPropertyMetadataOptions.None.
+    /// <summary>
+    /// FrameworkPropertyMetadata without flags is given FrameworkPropertyMetadataOptions.None.
+    /// </summary>
     [DependencyProperty(MetadataType = DependencyPropertyMetadataType.FrameworkPropertyMetadata, DefaultValue = 1)]
     private int step;
 
-    // Partial properties: the generator writes their implementations.
+    /// <summary>
+    /// Partial properties: the generator writes their implementations.
+    /// </summary>
     [DependencyProperty(DefaultValue = "Untitled")]
     public partial string Caption { get; set; }
 

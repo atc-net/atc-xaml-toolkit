@@ -16,8 +16,10 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
     private static readonly System.Windows.Media.Animation.CubicEase EaseInCubic = CreateFrozenCubicEase(System.Windows.Media.Animation.EasingMode.EaseIn);
     private static readonly System.Windows.Media.Animation.CubicEase EaseOutCubic = CreateFrozenCubicEase(System.Windows.Media.Animation.EasingMode.EaseOut);
 
-    // The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
-    // which every AnimationBehavior on it shares.
+    /// <summary>
+    /// The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
+    /// which every AnimationBehavior on it shares.
+    /// </summary>
     private static readonly DependencyProperty AnimationTransformsProperty = DependencyProperty.RegisterAttached(
         nameof(AnimationTransforms),
         typeof(object),
@@ -268,10 +270,12 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
         transform.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, animationY);
     }
 
-    // The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
-    // animations' translation, in that order: the element grows from its centre, and a slide moves it as a whole.
-    // The group is reused while it is the RenderTransform; when something else has taken its place, a new group takes
-    // that transform in. The element's own transform is only referenced, never changed: one from a Style is frozen.
+    /// <summary>
+    /// The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
+    /// animations' translation, in that order: the element grows from its centre, and a slide moves it as a whole.
+    /// The group is reused while it is the RenderTransform; when something else has taken its place, a new group takes
+    /// that transform in. The element's own transform is only referenced, never changed: one from a Style is frozen.
+    /// </summary>
     private static AnimationTransforms GetTransforms(FrameworkElement element)
     {
         var current = element.GetValue(AnimationTransformsProperty) as AnimationTransforms;
@@ -314,7 +318,9 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
         }
     }
 
-    // The scale is about the centre of the element, wherever RenderTransformOrigin puts the origin of its transforms.
+    /// <summary>
+    /// The scale is about the centre of the element, wherever RenderTransformOrigin puts the origin of its transforms.
+    /// </summary>
     private static void CentreScale(
         FrameworkElement element,
         System.Windows.Media.ScaleTransform scale)
@@ -333,7 +339,9 @@ public class AnimationBehavior : Microsoft.Xaml.Behaviors.Behavior<FrameworkElem
         return ease;
     }
 
-    // The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    /// <summary>
+    /// The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    /// </summary>
     private sealed class AnimationTransforms
     {
         public AnimationTransforms()

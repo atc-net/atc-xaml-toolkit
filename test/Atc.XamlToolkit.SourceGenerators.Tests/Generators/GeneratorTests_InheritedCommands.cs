@@ -36,7 +36,9 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
                   }
                   """);
 
-    // The file generated for the class: the one that declares it.
+    /// <summary>
+    /// The file generated for the class: the one that declares it.
+    /// </summary>
     private static string GeneratedFor(
         string className,
         params string[] inputCodes)
@@ -115,7 +117,10 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         AssertDeclares(GeneratedFor("ShapeViewModel", baseCode, inputCode), "public new", "SaveCommand");
     }
 
-    // The base class has no member of the name the class can see, or gets none from the generators.
+    /// <summary>
+    /// The base class has no member of the name the class can see, or gets none from the generators.
+    /// </summary>
+    /// <param name="baseCode">The base class, with no <c>SaveCommand</c> the derived class can see.</param>
     [Theory]
     [InlineData("public partial class BaseViewModel : ViewModelBase { private IRelayCommand SaveCommand => new RelayCommand(() => { }); }")]
     [InlineData("public partial class BaseViewModel : ViewModelBase { private void Save() { } }")]
@@ -131,7 +136,11 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         AssertDeclares(GeneratedFor("ShapeViewModel", Code(baseCode), inputCode), "public", "SaveCommand");
     }
 
-    // The generators make no commands for a base class that is not partial, or that no generator handles.
+    /// <summary>
+    /// The generators make no commands for a base class that is not partial, or that no generator handles.
+    /// </summary>
+    /// <param name="baseCode">The base class, with a <c>[RelayCommand]</c> the generators make no command for.</param>
+    /// <param name="baseClass">The name of the base class the view model derives from.</param>
     [Theory]
     [InlineData("public class BaseViewModel : ViewModelBase { [RelayCommand] private void Save() { } }", "BaseViewModel")]
     [InlineData("public partial class BaseShape { [RelayCommand] private void Save() { } }", "BaseShape")]
@@ -203,7 +212,9 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         }
     }
 
-    // The base class's second [RelayCommand] named Save is left out (AtcXamlToolkit0001), so it has no SaveCancelCommand.
+    /// <summary>
+    /// The base class's second [RelayCommand] named Save is left out (AtcXamlToolkit0001), so it has no SaveCancelCommand.
+    /// </summary>
     [Fact]
     public void Command_ThatHidesOnlyWhatTheBaseClassGenerates_IsGeneratedWithNewForThoseMembersOnly()
     {
@@ -301,8 +312,10 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         AssertDeclares(Assert.Single(result.GeneratorResult.GeneratedSources).SourceText.ToString(), "public new", "SaveCommand");
     }
 
-    // The base class's command calls the method, so the override runs; a second command would split IsExecuting
-    // and CanExecute between two instances.
+    /// <summary>
+    /// The base class's command calls the method, so the override runs; a second command would split IsExecuting
+    /// and CanExecute between two instances.
+    /// </summary>
     [Fact]
     public void Command_OfAnOverrideOfTheMethodOfABaseClassCommand_IsLeftOutAndReported()
     {
@@ -336,7 +349,9 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         AssertDeclares(GeneratedFor("ShapeViewModel", baseCode, inputCode), "public", "SaveCommand");
     }
 
-    // 'new' cannot hide an abstract member: the class has to implement it.
+    /// <summary>
+    /// 'new' cannot hide an abstract member: the class has to implement it.
+    /// </summary>
     [Fact]
     public void Command_ThatHidesAnAbstractMemberOfTheBaseClass_IsLeftOutAndReported()
     {
@@ -391,8 +406,10 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         AssertDeclaresMethod(GeneratedFor("BaseViewModel", Code(baseCode), inputCode), "public virtual", "DisposeCommands");
     }
 
-    // Called through the base class, it disposes the commands of the derived class: its getter creates the
-    // command, so the backing field is set.
+    /// <summary>
+    /// Called through the base class, it disposes the commands of the derived class: its getter creates the
+    /// command, so the backing field is set.
+    /// </summary>
     [Fact]
     public void DisposeCommands_CalledThroughTheBaseClass_DisposesTheCommandsOfTheDerivedClass()
     {
@@ -411,7 +428,10 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         Assert.NotNull(fetchCommandField.GetValue(viewModel));
     }
 
-    // The generators make no DisposeCommands() for a base class that is not partial, or whose commands are not async.
+    /// <summary>
+    /// The generators make no DisposeCommands() for a base class that is not partial, or whose commands are not async.
+    /// </summary>
+    /// <param name="baseCode">The base class, which gets no DisposeCommands() from the generators.</param>
     [Theory]
     [InlineData("public class BaseViewModel : ViewModelBase { [RelayCommand] private Task Fetch() => Task.CompletedTask; }")]
     [InlineData("public partial class BaseViewModel : ViewModelBase { [RelayCommand] private void Fetch() { } }")]
@@ -450,7 +470,9 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
         Assert.Equal(callsBase, generatedCode.Contains("base.DisposeCommands();", StringComparison.Ordinal));
     }
 
-    // A sealed override in the chain cannot be overridden again.
+    /// <summary>
+    /// A sealed override in the chain cannot be overridden again.
+    /// </summary>
     [Fact]
     public void DisposeCommands_OfAClassWhoseBaseClassSealsIt_HidesIt()
     {

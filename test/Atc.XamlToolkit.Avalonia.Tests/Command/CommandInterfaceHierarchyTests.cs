@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.Avalonia.Tests.Command;
 
-// Every command is an IRelayCommand, and every async command an IRelayCommandAsync,
-// so a list of either can hold the generic commands too.
+/// <summary>
+/// Every command is an IRelayCommand, and every async command an IRelayCommandAsync,
+/// so a list of either can hold the generic commands too.
+/// </summary>
 public sealed class CommandInterfaceHierarchyTests
 {
     [Fact]

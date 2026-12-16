@@ -23,7 +23,9 @@ public sealed partial class InteractionViewModel : ViewModelBase
             : "The order 1042 is kept.";
     }
 
-    // The handler runs on the UI thread it was registered on, so the view model can ask from any thread.
+    /// <summary>
+    /// The handler runs on the UI thread it was registered on, so the view model can ask from any thread.
+    /// </summary>
     [RelayCommand("DeleteFromBackgroundThread")]
     private async Task DeleteFromBackgroundThreadAsync()
     {

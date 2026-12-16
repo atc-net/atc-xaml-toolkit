@@ -79,7 +79,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_InheritedMe
         generated.Should().NotContain("public int Code");
     }
 
-    // A method hides a base property of the same name; a method with other parameters overloads.
+    /// <summary>
+    /// A method hides a base property of the same name; a method with other parameters overloads.
+    /// </summary>
     [Fact]
     public void BaseMembersHiddenOrOverloaded_AreWrappedAsTheDtoShowsThem()
     {
@@ -93,7 +95,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_InheritedMe
         generated.Should().Contain("public void Save(string value)");
     }
 
-    // An override that only declares a set accessor still has the base class's get accessor.
+    /// <summary>
+    /// An override that only declares a set accessor still has the base class's get accessor.
+    /// </summary>
     [Fact]
     public void OverrideWithOnlyASetAccessor_IsWrappedAndNotReported()
     {
@@ -123,7 +127,11 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_InheritedMe
             .Should()
             .Contain("public int Id");
 
-    // A base class from another assembly is not the DTO's own data.
+    /// <summary>
+    /// A base class from another assembly is not the DTO's own data.
+    /// </summary>
+    /// <param name="dto">The DTO, which derives from a class of another assembly.</param>
+    /// <param name="memberName">The name of a member of that base class, which is not wrapped.</param>
     [Theory]
     [InlineData("public class Dto : global::System.Collections.Generic.List<int> { public string Name { get; set; } = string.Empty; }", "Count")]
     [InlineData("public class Dto : global::System.Collections.Generic.List<int> { public string Name { get; set; } = string.Empty; }", "Capacity")]
@@ -136,7 +144,12 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_InheritedMe
             .Should()
             .NotContain($"dto.{memberName}");
 
-    // These members were never wrapped, so leaving them out is not reported.
+    /// <summary>
+    /// These members were never wrapped, so leaving them out is not reported.
+    /// </summary>
+    /// <param name="dto">The DTO, whose base class has a member the view model cannot wrap.</param>
+    /// <param name="viewModel">The view model that wraps the DTO.</param>
+    /// <param name="wrapperCall">The call of the inherited member that a wrapper would make, which the generated code does not have.</param>
     [Theory]
     [InlineData("public class DtoBase { public bool IsSelected { get; set; } } public class Dto : DtoBase { public string Name { get; set; } = string.Empty; }", DefaultViewModel, "dto.IsSelected")]
     [InlineData("public class DtoBase { public bool IsBusy() => false; } public class Dto : DtoBase { public string Name { get; set; } = string.Empty; }", DefaultViewModel, "dto.IsBusy(")]
@@ -165,8 +178,10 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_InheritedMe
             .NotContain("dto.Id");
     }
 
-    // As before, a DTO that declares no property of its own gets no view model: one written by
-    // hand around such a DTO would otherwise get a second constructor and InnerModel.
+    /// <summary>
+    /// As before, a DTO that declares no property of its own gets no view model: one written by
+    /// hand around such a DTO would otherwise get a second constructor and InnerModel.
+    /// </summary>
     [Fact]
     public void DtoWithOnlyInheritedProperties_GetsNoViewModel()
         => GetSourcesGeneratedForAvaloniaConsumer(Sources("public class DtoBase { public int Id { get; set; } } public class Dto : DtoBase { }", DefaultViewModel))

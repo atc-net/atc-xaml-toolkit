@@ -122,9 +122,11 @@ internal static class TemplatePartInspector
         return classAttributes;
     }
 
-    // The part name is the attribute's only constructor argument. When the attribute class
-    // cannot be resolved, only the syntax is available: a literal gives the name itself,
-    // anything else (a constant) is passed on as written.
+    /// <summary>
+    /// The part name is the attribute's only constructor argument. When the attribute class
+    /// cannot be resolved, only the syntax is available: a literal gives the name itself,
+    /// anything else (a constant) is passed on as written.
+    /// </summary>
     private static bool TryGetPartName(
         AttributeData attribute,
         out string partNameExpression,
@@ -171,7 +173,9 @@ internal static class TemplatePartInspector
                       x.Expression.IsKind(SyntaxKind.TrueLiteralExpression));
     }
 
-    // The names of the parts the class declares with the platform's own [TemplatePart].
+    /// <summary>
+    /// The names of the parts the class declares with the platform's own [TemplatePart].
+    /// </summary>
     private static HashSet<string> GetPartNamesDeclaredOnClass(
         INamedTypeSymbol classSymbol)
     {

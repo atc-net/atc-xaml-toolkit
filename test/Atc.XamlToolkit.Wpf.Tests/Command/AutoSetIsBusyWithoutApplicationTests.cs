@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.Wpf.Tests.Command;
 
-// The generated AutoSetIsBusy code must work where there is no Application: in unit tests and
-// while an application shuts down.
+/// <summary>
+/// The generated AutoSetIsBusy code must work where there is no Application: in unit tests and
+/// while an application shuts down.
+/// </summary>
 public sealed class AutoSetIsBusyWithoutApplicationTests
 {
     [Fact]

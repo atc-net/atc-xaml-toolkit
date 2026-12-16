@@ -61,7 +61,9 @@ public sealed class CanExecuteChangedThreadTests
             "RelayCommandAsync<T>",
         };
 
-    // A command whose CanExecute is set, so it has handlers to raise, and its RaiseCanExecuteChanged.
+    /// <summary>
+    /// A command whose CanExecute is set, so it has handlers to raise, and its RaiseCanExecuteChanged.
+    /// </summary>
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The async commands own nothing to dispose until they run.")]
     private static (ICommand Command, Action Raise) CreateCommand(
         string commandType)

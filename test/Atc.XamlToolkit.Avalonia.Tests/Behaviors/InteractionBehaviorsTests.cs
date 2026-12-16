@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.Avalonia.Tests.Behaviors;
 
-// XAML attaches a behavior through Interaction.Behaviors, not through Attach. That collection
-// is part of the behaviors package, so it shows whether the package fits the Avalonia version.
+/// <summary>
+/// XAML attaches a behavior through Interaction.Behaviors, not through Attach. That collection
+/// is part of the behaviors package, so it shows whether the package fits the Avalonia version.
+/// </summary>
 public sealed class InteractionBehaviorsTests
 {
     [Fact]

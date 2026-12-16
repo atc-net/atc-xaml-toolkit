@@ -1,8 +1,10 @@
 namespace Atc.XamlToolkit.Tests.WeakDelegates;
 
-// A lambda that captures a local gets a compiler-generated closure object as its target, and
-// nothing but the delegate holds that object. The helpers build each delegate in a method of its
-// own, so no local of the test keeps the closure alive when the garbage collector runs.
+/// <summary>
+/// A lambda that captures a local gets a compiler-generated closure object as its target, and
+/// nothing but the delegate holds that object. The helpers build each delegate in a method of its
+/// own, so no local of the test keeps the closure alive when the garbage collector runs.
+/// </summary>
 [SuppressMessage("Major Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Required to verify weak-reference behaviour.")]
 public sealed class WeakDelegateClosureTests
 {

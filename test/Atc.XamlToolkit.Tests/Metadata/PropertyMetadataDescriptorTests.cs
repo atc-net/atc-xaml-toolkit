@@ -362,19 +362,27 @@ public sealed class PropertyMetadataDescriptorTests
 
     private sealed class SortedModel
     {
-        // Group "A", Order 2
+        /// <summary>
+        /// Group "A", Order 2
+        /// </summary>
         [PropertyDisplay("Beta", "A", 2)]
         public string? Beta { get; set; }
 
-        // Group "A", Order 1
+        /// <summary>
+        /// Group "A", Order 1
+        /// </summary>
         [PropertyDisplay("Alpha", "A", 1)]
         public string? Alpha { get; set; }
 
-        // Group "B", Order MaxValue — sorted by display name
+        /// <summary>
+        /// Group "B", Order MaxValue — sorted by display name
+        /// </summary>
         [PropertyDisplay("Gamma", "B")]
         public string? Gamma { get; set; }
 
-        // Group "B", Order MaxValue — sorted by display name (before Gamma)
+        /// <summary>
+        /// Group "B", Order MaxValue — sorted by display name (before Gamma)
+        /// </summary>
         [PropertyDisplay("Delta", "B")]
         public string? Delta { get; set; }
     }

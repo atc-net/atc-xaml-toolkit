@@ -28,8 +28,10 @@ public sealed class XamlFileFormatter
     private static readonly UTF8Encoding Utf8WithBom = new(encoderShouldEmitUTF8Identifier: true);
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    // A service per settings object, kept as long as that object lives: a caller that makes settings per call
-    // does not fill the cache.
+    /// <summary>
+    /// A service per settings object, kept as long as that object lives: a caller that makes settings per call
+    /// does not fill the cache.
+    /// </summary>
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<XamlStylerSettings, XamlStylerService> services = new();
 
     /// <summary>
@@ -272,7 +274,9 @@ public sealed class XamlFileFormatter
     private XamlStylerService GetService(XamlStylerSettings settings)
         => services.GetValue(settings, static s => new XamlStylerService(s.Options));
 
-    // "\r\n", "\r" and "\n" each count as one line break, and any line break equals any other.
+    /// <summary>
+    /// "\r\n", "\r" and "\n" each count as one line break, and any line break equals any other.
+    /// </summary>
     private static bool EqualsIgnoringLineBreaks(
         string first,
         string second)

@@ -13,8 +13,10 @@ namespace Atc.XamlToolkit.Behaviors;
 /// </remarks>
 public class AnimationBehavior : Microsoft.Xaml.Interactivity.Behavior<FrameworkElement>
 {
-    // The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
-    // which every AnimationBehavior on it shares.
+    /// <summary>
+    /// The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
+    /// which every AnimationBehavior on it shares.
+    /// </summary>
     private static readonly DependencyProperty AnimationTransformsProperty = DependencyProperty.RegisterAttached(
         nameof(AnimationTransforms),
         typeof(object),
@@ -308,10 +310,12 @@ public class AnimationBehavior : Microsoft.Xaml.Interactivity.Behavior<Framework
         storyboard.Begin();
     }
 
-    // The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
-    // animations' translation, in that order: the element grows from its centre, and a slide moves it as a whole.
-    // The group is reused while it is the RenderTransform; when something else has taken its place, a new group takes
-    // that transform in. The element's own transform is only referenced, never changed.
+    /// <summary>
+    /// The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
+    /// animations' translation, in that order: the element grows from its centre, and a slide moves it as a whole.
+    /// The group is reused while it is the RenderTransform; when something else has taken its place, a new group takes
+    /// that transform in. The element's own transform is only referenced, never changed.
+    /// </summary>
     private static AnimationTransforms GetTransforms(FrameworkElement element)
     {
         var current = element.GetValue(AnimationTransformsProperty) as AnimationTransforms;
@@ -353,7 +357,9 @@ public class AnimationBehavior : Microsoft.Xaml.Interactivity.Behavior<Framework
         }
     }
 
-    // The scale is about the centre of the element, wherever RenderTransformOrigin puts the origin of its transforms.
+    /// <summary>
+    /// The scale is about the centre of the element, wherever RenderTransformOrigin puts the origin of its transforms.
+    /// </summary>
     private static void CentreScale(
         FrameworkElement element,
         Microsoft.UI.Xaml.Media.ScaleTransform scale)
@@ -363,7 +369,9 @@ public class AnimationBehavior : Microsoft.Xaml.Interactivity.Behavior<Framework
         scale.CenterY = element.ActualHeight * (0.5 - origin.Y);
     }
 
-    // The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    /// <summary>
+    /// The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    /// </summary>
     private sealed class AnimationTransforms
     {
         public AnimationTransforms()

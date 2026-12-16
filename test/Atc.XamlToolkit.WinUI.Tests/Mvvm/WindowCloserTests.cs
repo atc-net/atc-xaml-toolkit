@@ -185,7 +185,10 @@ public sealed class WindowCloserTests(XamlUiThread ui)
         Assert.Null(exception);
     }
 
-    // A Closed handler that runs before the closer's and keeps the window open: the closer goes on listening.
+    /// <summary>
+    /// A Closed handler that runs before the closer's and keeps the window open: the closer goes on listening.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     public async Task ClosedHandlerThatKeepsTheWindowOpen_KeepsTheCloser()
     {

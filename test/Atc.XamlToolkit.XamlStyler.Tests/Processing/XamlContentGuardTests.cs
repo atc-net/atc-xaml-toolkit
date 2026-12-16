@@ -119,8 +119,10 @@ public sealed class XamlContentGuardTests
         difference.Should().Contain("Text");
     }
 
-    // A comment is written trimmed of all white space and does not render, so a no-break space
-    // at its ends may go.
+    /// <summary>
+    /// A comment is written trimmed of all white space and does not render, so a no-break space
+    /// at its ends may go.
+    /// </summary>
     [Fact]
     public void FindDifference_CommentLostANoBreakSpace_ReturnsNull()
     {
@@ -135,7 +137,9 @@ public sealed class XamlContentGuardTests
         difference.Should().BeNull();
     }
 
-    // Text inside xml:space="preserve" is shown as written, white space included.
+    /// <summary>
+    /// Text inside xml:space="preserve" is shown as written, white space included.
+    /// </summary>
     [Fact]
     public void FindDifference_PreservedTextGotALineBreak_IsReported()
     {
@@ -206,7 +210,9 @@ public sealed class XamlContentGuardTests
         difference.Should().BeNull();
     }
 
-    // The content of a Hyperlink is text: a line break between two of its Runs is shown as a space.
+    /// <summary>
+    /// The content of a Hyperlink is text: a line break between two of its Runs is shown as a space.
+    /// </summary>
     [Fact]
     public void FindDifference_WhitespaceAddedBetweenInlineElements_IsReported()
     {
@@ -235,8 +241,10 @@ public sealed class XamlContentGuardTests
         difference.Should().Contain("Bold");
     }
 
-    // Spaces, tabs and line breaks between inline elements are shown as one space, and those
-    // after the start tag and before the end tag are not shown.
+    /// <summary>
+    /// Spaces, tabs and line breaks between inline elements are shown as one space, and those
+    /// after the start tag and before the end tag are not shown.
+    /// </summary>
     [Fact]
     public void FindDifference_SpaceBetweenInlineElementsBecameALineBreak_ReturnsNull()
     {
@@ -294,8 +302,10 @@ public sealed class XamlContentGuardTests
         difference.Should().Contain("local:Button");
     }
 
-    // The styler reads entity references as text, so it formats a document that XML parsers
-    // reject; without the original there is nothing to check the result against.
+    /// <summary>
+    /// The styler reads entity references as text, so it formats a document that XML parsers
+    /// reject; without the original there is nothing to check the result against.
+    /// </summary>
     [Fact]
     public void FindDifference_OriginalNotWellFormed_IsReported()
     {

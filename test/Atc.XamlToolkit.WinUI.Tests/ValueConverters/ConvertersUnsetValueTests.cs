@@ -1,9 +1,12 @@
 // ReSharper disable CheckNamespace
 namespace Atc.XamlToolkit.WinUI.Tests.ValueConverters;
 
-// A built-in converter given a value it cannot take (another type, or a null its type cannot hold)
-// returns DependencyProperty.UnsetValue: a {Binding} then shows its FallbackValue, or leaves the source
-// as it is, instead of throwing. An x:Bind casts the result to the target type, so there it still fails.
+/// <summary>
+/// A built-in converter given a value it cannot take (another type, or a null its type cannot hold)
+/// returns DependencyProperty.UnsetValue: a {Binding} then shows its FallbackValue, or leaves the source
+/// as it is, instead of throwing. An x:Bind casts the result to the target type, so there it still fails.
+/// </summary>
+/// <param name="ui">The UI thread with XAML that the converters run on and the test windows open on.</param>
 [Collection(nameof(XamlWindowGroup))]
 public sealed class ConvertersUnsetValueTests(XamlUiThread ui)
 {

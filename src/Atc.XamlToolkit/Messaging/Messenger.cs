@@ -261,7 +261,9 @@ public class Messenger : IMessenger
         Interlocked.Exchange(ref cleanupPending, value: 0);
     }
 
-    // Removes the dead registrations, and returns how many are left.
+    /// <summary>
+    /// Removes the dead registrations, and returns how many are left.
+    /// </summary>
     private static int CleanupList(RecipientTable lists)
     {
         lock (lists)
@@ -290,12 +292,14 @@ public class Messenger : IMessenger
         }
     }
 
-    // Register and UnRegister ask for a cleanup after each change. With a context it is posted, and one cleanup
-    // serves every request made before it runs. Without one it runs inline, and it scans every recipient: run on
-    // each change, registering N recipients would cost O(N²). So it runs once the changes since the last cleanup
-    // reach the number of recipients that cleanup kept (at least MinChangesBetweenInlineCleanups), which spreads
-    // each scan over as many changes as it has recipients. An unregistered recipient is marked for deletion, so
-    // Send skips it until the cleanup removes it.
+    /// <summary>
+    /// Register and UnRegister ask for a cleanup after each change. With a context it is posted, and one cleanup
+    /// serves every request made before it runs. Without one it runs inline, and it scans every recipient: run on
+    /// each change, registering N recipients would cost O(N²). So it runs once the changes since the last cleanup
+    /// reach the number of recipients that cleanup kept (at least MinChangesBetweenInlineCleanups), which spreads
+    /// each scan over as many changes as it has recipients. An unregistered recipient is marked for deletion, so
+    /// Send skips it until the cleanup removes it.
+    /// </summary>
     private void RequestCleanupAfterChange()
     {
         if (context is null &&

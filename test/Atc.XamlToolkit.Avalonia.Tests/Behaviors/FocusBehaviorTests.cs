@@ -326,9 +326,11 @@ public sealed class FocusBehaviorTests
             }
         });
 
-    // A TextBox only handles a click with its template, and the headless test application has no
-    // theme, so the window brings one. A control looks up its theme when it joins the tree, so the
-    // theme is added before the content.
+    /// <summary>
+    /// A TextBox only handles a click with its template, and the headless test application has no
+    /// theme, so the window brings one. A control looks up its theme when it joins the tree, so the
+    /// theme is added before the content.
+    /// </summary>
     private static (global::Avalonia.Controls.Window Window, global::Avalonia.Controls.TextBox Other, global::Avalonia.Controls.TextBox TextBox) ShowTwoTextBoxes(
         bool selectAllOnFocus)
     {
@@ -354,7 +356,9 @@ public sealed class FocusBehaviorTests
         return (window, other, textBox);
     }
 
-    // A left click in the middle of the control, through the window's input, as a mouse gives it.
+    /// <summary>
+    /// A left click in the middle of the control, through the window's input, as a mouse gives it.
+    /// </summary>
     private static void Click(
         global::Avalonia.Controls.Window window,
         global::Avalonia.Controls.Control control)

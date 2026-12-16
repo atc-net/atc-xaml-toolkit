@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.Avalonia.Tests.Command;
 
-// Each run of an async command has a token source of its own; Cancel reaches every run in progress,
-// also after Dispose.
+/// <summary>
+/// Each run of an async command has a token source of its own; Cancel reaches every run in progress,
+/// also after Dispose.
+/// </summary>
 public sealed class RelayCommandAsyncTokenSourceTests
 {
     [Fact]

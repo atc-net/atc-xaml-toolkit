@@ -34,8 +34,10 @@ internal static class AttributeSyntaxExtensions
             _ => name.ToString(),
         };
 
-    // The type a using alias of that name stands for, in the namespace declarations around
-    // the attribute or at the top of its file, the nearest first.
+    /// <summary>
+    /// The type a using alias of that name stands for, in the namespace declarations around
+    /// the attribute or at the top of its file, the nearest first.
+    /// </summary>
     private static TypeSyntax? FindAliasTarget(
         SyntaxNode node,
         string name)

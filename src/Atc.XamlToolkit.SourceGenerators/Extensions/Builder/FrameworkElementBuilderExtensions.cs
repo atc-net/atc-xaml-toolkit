@@ -310,9 +310,11 @@ internal static class FrameworkElementBuilderExtensions
         GenerateCoerceHook(builder, p, isAttached: p.IsOwnerTypeStatic);
     }
 
-    // Emits the static coerce callback that is registered with the property system, and the
-    // typed partial method it calls. The method returns the coerced value, so the class has
-    // to implement it. WPF only.
+    /// <summary>
+    /// Emits the static coerce callback that is registered with the property system, and the
+    /// typed partial method it calls. The method returns the coerced value, so the class has
+    /// to implement it. WPF only.
+    /// </summary>
     private static void GenerateCoerceHook(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p,
@@ -373,7 +375,9 @@ internal static class FrameworkElementBuilderExtensions
             : $"private partial {p.Type} {hookName}({p.Type} value);");
     }
 
-    // The public {Name}Property of a read-only dependency property comes from its key.
+    /// <summary>
+    /// The public {Name}Property of a read-only dependency property comes from its key.
+    /// </summary>
     private static void GeneratePropertyIdentifierFromKey(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p,
@@ -570,10 +574,12 @@ internal static class FrameworkElementBuilderExtensions
         }
     }
 
-    // The documentation of the {Name}Property field. With accessors, the documentation
-    // written on the attributed field goes to them and the identifier gets a standard
-    // summary. Without accessors the identifier is the only member there is, so it gets
-    // the documentation of the field.
+    /// <summary>
+    /// The documentation of the {Name}Property field. With accessors, the documentation
+    /// written on the attributed field goes to them and the identifier gets a standard
+    /// summary. Without accessors the identifier is the only member there is, so it gets
+    /// the documentation of the field.
+    /// </summary>
     private static void AppendPropertyIdentifierDocumentation(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p,
@@ -765,11 +771,13 @@ internal static class FrameworkElementBuilderExtensions
         }
     }
 
-    // The arguments of AddOwner: the new owner and, only when the attribute states something
-    // to override, metadata. The metadata must be of the shared property's metadata type or a
-    // type derived from it, so it is always FrameworkPropertyMetadata. A default value that
-    // was merely derived from the property type is not passed; it would replace the default
-    // of the shared property.
+    /// <summary>
+    /// The arguments of AddOwner: the new owner and, only when the attribute states something
+    /// to override, metadata. The metadata must be of the shared property's metadata type or a
+    /// type derived from it, so it is always FrameworkPropertyMetadata. A default value that
+    /// was merely derived from the property type is not passed; it would replace the default
+    /// of the shared property.
+    /// </summary>
     private static void GenerateAddOwnerBody(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p)
@@ -821,8 +829,10 @@ internal static class FrameworkElementBuilderExtensions
         builder.DecreaseIndent();
     }
 
-    // The registration arguments after the property type, for a property whose attribute
-    // asks for PropertyMetadata or UIPropertyMetadata.
+    /// <summary>
+    /// The registration arguments after the property type, for a property whose attribute
+    /// asks for PropertyMetadata or UIPropertyMetadata.
+    /// </summary>
     private static void GenerateExplicitMetadataBody(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p)
@@ -847,9 +857,11 @@ internal static class FrameworkElementBuilderExtensions
         builder.DecreaseIndent();
     }
 
-    // The constructor arguments of a metadata object, as named arguments on one line. Only
-    // FrameworkPropertyMetadata has a constructor that takes callbacks without a default
-    // value; for the other classes a coerce callback or IsAnimationProhibited needs one.
+    /// <summary>
+    /// The constructor arguments of a metadata object, as named arguments on one line. Only
+    /// FrameworkPropertyMetadata has a constructor that takes callbacks without a default
+    /// value; for the other classes a coerce callback or IsAnimationProhibited needs one.
+    /// </summary>
     private static string BuildMetadataArguments(
         BaseFrameworkElementPropertyToGenerate p,
         string? defaultValue,
@@ -1205,10 +1217,12 @@ internal static class FrameworkElementBuilderExtensions
         }
     }
 
-    // The implementation of a partial property. The declaration keeps its own documentation and attributes, so only
-    // a default summary is added, when it is asked for and the declaration has none; an implementation's comments
-    // would replace the declaration's. The modifiers and accessor modifiers are repeated as declared, as the compiler
-    // requires.
+    /// <summary>
+    /// The implementation of a partial property. The declaration keeps its own documentation and attributes, so only
+    /// a default summary is added, when it is asked for and the declaration has none; an implementation's comments
+    /// would replace the declaration's. The modifiers and accessor modifiers are repeated as declared, as the compiler
+    /// requires.
+    /// </summary>
     private static void GeneratePartialClrDependencyProperty(
         FrameworkElementBuilder builder,
         DependencyPropertyToGenerate p,
@@ -1347,9 +1361,11 @@ internal static class FrameworkElementBuilderExtensions
         }
     }
 
-    // One field documents both accessor methods. Documentation written the way a property
-    // is documented ("Gets or sets ...") is turned into "Gets ..." for the Get method and
-    // "Sets ..." for the Set method; any other text is used for both as it stands.
+    /// <summary>
+    /// One field documents both accessor methods. Documentation written the way a property
+    /// is documented ("Gets or sets ...") is turned into "Gets ..." for the Get method and
+    /// "Sets ..." for the Set method; any other text is used for both as it stands.
+    /// </summary>
     private static EquatableArray<string> GetAccessorDocumentation(
         EquatableArray<string> documentationComments,
         string verb)
@@ -1380,8 +1396,10 @@ internal static class FrameworkElementBuilderExtensions
         return new EquatableArray<string>(result.ToArray());
     }
 
-    // The body of a Get{Name} / Set{Name} method: an expression body, or a block that
-    // first rejects a null element.
+    /// <summary>
+    /// The body of a Get{Name} / Set{Name} method: an expression body, or a block that
+    /// first rejects a null element.
+    /// </summary>
     private static void AppendAttachedAccessorBody(
         FrameworkElementBuilder builder,
         BaseFrameworkElementPropertyToGenerate p,
@@ -1462,7 +1480,9 @@ internal static class FrameworkElementBuilderExtensions
         GenerateRoutedEventRaiseMethod(builder, re);
     }
 
-    // Add{Name}Handler / Remove{Name}Handler for a routed event declared in a static class.
+    /// <summary>
+    /// Add{Name}Handler / Remove{Name}Handler for a routed event declared in a static class.
+    /// </summary>
     private static void GenerateRoutedEventHandlerMethod(
         FrameworkElementBuilder builder,
         RoutedEventToGenerate re,
@@ -1495,7 +1515,9 @@ internal static class FrameworkElementBuilderExtensions
         builder.AppendLine("}");
     }
 
-    // Raise{Name} for the handler types whose event args can be created without guessing.
+    /// <summary>
+    /// Raise{Name} for the handler types whose event args can be created without guessing.
+    /// </summary>
     private static void GenerateRoutedEventRaiseMethod(
         FrameworkElementBuilder builder,
         RoutedEventToGenerate re)
@@ -1573,10 +1595,12 @@ internal static class FrameworkElementBuilderExtensions
         //// So we just skip generating PropertyMetadata for Avalonia
     }
 
-    // The arguments of the Avalonia registration after the name, only those that are set, as
-    // named arguments:
-    // Register<TOwner, TValue>(name, defaultValue, inherits, defaultBindingMode, validate, coerce, enableDataValidation)
-    // RegisterAttached<TOwner, THost, TValue>(name, defaultValue, inherits, defaultBindingMode, validate, coerce)
+    /// <summary>
+    /// The arguments of the Avalonia registration after the name, only those that are set, as
+    /// named arguments:
+    /// Register&lt;TOwner, TValue&gt;(name, defaultValue, inherits, defaultBindingMode, validate, coerce, enableDataValidation)
+    /// RegisterAttached&lt;TOwner, THost, TValue&gt;(name, defaultValue, inherits, defaultBindingMode, validate, coerce)
+    /// </summary>
     private static List<string> GetAvaloniaRegistrationArguments(
         BaseFrameworkElementPropertyToGenerate p)
     {
@@ -1617,14 +1641,18 @@ internal static class FrameworkElementBuilderExtensions
         return arguments;
     }
 
-    // BooleanBoxes.Box takes a bool or a bool?. Avalonia gets the value as it is.
+    /// <summary>
+    /// BooleanBoxes.Box takes a bool or a bool?. Avalonia gets the value as it is.
+    /// </summary>
     private static bool IsBoxedAsBoolean(
         BaseFrameworkElementPropertyToGenerate p,
         XamlPlatform xamlPlatform)
         => p.Type is "bool" or "bool?" &&
            xamlPlatform != XamlPlatform.Avalonia;
 
-    // typeof cannot be used on dynamic, which is an object at run time.
+    /// <summary>
+    /// typeof cannot be used on dynamic, which is an object at run time.
+    /// </summary>
     private static string GetTypeForRegistration(
         BaseFrameworkElementPropertyToGenerate p)
         => p.TypeForTypeOf == "dynamic"

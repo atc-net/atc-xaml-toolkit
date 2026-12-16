@@ -66,9 +66,14 @@ public sealed class EditorConfigResolverTests
         notMatched.IndentSize.Should().BeNull();
     }
 
-    // The cases follow the EditorConfig core: it prefixes a pattern that holds a slash with the
-    // folder of the .editorconfig file, and "/**/" matches one slash or "/anything/". The d/**/z.c
-    // rows are star_star_over_separator19 to 24 of editorconfig-core-test.
+    /// <summary>
+    /// The cases follow the EditorConfig core: it prefixes a pattern that holds a slash with the
+    /// folder of the .editorconfig file, and "/**/" matches one slash or "/anything/". The d/**/z.c
+    /// rows are star_star_over_separator19 to 24 of editorconfig-core-test.
+    /// </summary>
+    /// <param name="section">The section pattern of the .editorconfig file.</param>
+    /// <param name="relativePath">The path of the file, relative to the folder of the .editorconfig file.</param>
+    /// <param name="expected">True when the pattern matches the file; otherwise, false.</param>
     [Theory]
     [InlineData("**/*.xaml", "App.xaml", true)]
     [InlineData("**/*.xaml", "Views/App.xaml", true)]

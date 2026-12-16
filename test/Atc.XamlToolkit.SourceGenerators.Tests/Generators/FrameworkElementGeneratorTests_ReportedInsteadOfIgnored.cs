@@ -8,8 +8,10 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
 {
     private const string AvaloniaHead = "using Atc.XamlToolkit.Controls.Attributes;\r\n\r\nnamespace Contoso.App;\r\n\r\n";
 
-    // The WPF attributes and the type a property or a routed event is generated from, declared
-    // here because the test project does not reference WPF.
+    /// <summary>
+    /// The WPF attributes and the type a property or a routed event is generated from, declared
+    /// here because the test project does not reference WPF.
+    /// </summary>
     private const string WpfTypes =
         """
         namespace Atc.XamlToolkit.Controls.Attributes
@@ -50,8 +52,13 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         inputCode.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).Should().Be(expectedLocatedText);
     }
 
-    // A field the generator cannot take is reported with the rule it breaks, also in a class
-    // with nothing else to generate, and in a property template, once.
+    /// <summary>
+    /// A field the generator cannot take is reported with the rule it breaks, also in a class
+    /// with nothing else to generate, and in a property template, once.
+    /// </summary>
+    /// <param name="declarations">The Avalonia classes, with a field that the generator cannot take.</param>
+    /// <param name="expectedId">The id of the diagnostic for the rule the field breaks.</param>
+    /// <param name="expectedLocatedText">The text the diagnostic points to: the name of the field.</param>
     [Theory]
     [InlineData("public partial class MyControl : global::Avalonia.Controls.UserControl { [StyledProperty] public int count; }", "AtcXamlToolkit0003", "count")]
     [InlineData("public partial class MyControl : global::Avalonia.Controls.UserControl { [StyledProperty] protected int count; [StyledProperty] private int title; }", "AtcXamlToolkit0003", "count")]
@@ -68,7 +75,9 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         AssertReportedAt(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode), expectedId, inputCode, expectedLocatedText);
     }
 
-    // An attribute of the same name from another library is none of the generator's business.
+    /// <summary>
+    /// An attribute of the same name from another library is none of the generator's business.
+    /// </summary>
     [Fact]
     public void FieldWithAnAttributeOfTheSameNameFromAnotherLibrary_Avalonia_IsNotReported()
     {
@@ -79,7 +88,9 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
             .NotContain(["AtcXamlToolkit0003", "AtcXamlToolkit0004"]);
     }
 
-    // A routed event on another platform is reported as AtcXamlToolkit0010 only.
+    /// <summary>
+    /// A routed event on another platform is reported as AtcXamlToolkit0010 only.
+    /// </summary>
     [Fact]
     public void NonPrivateRoutedEventField_Avalonia_IsOnlyReportedAsNotSupported()
     {
@@ -91,8 +102,13 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         ids.Should().NotContain("AtcXamlToolkit0003");
     }
 
-    // On WPF a routed event field must also be a RoutedEvent, and must not end with Event:
-    // the generated field adds it.
+    /// <summary>
+    /// On WPF a routed event field must also be a RoutedEvent, and must not end with Event:
+    /// the generated field adds it.
+    /// </summary>
+    /// <param name="member">The field of the WPF control that the generator cannot take.</param>
+    /// <param name="expectedId">The id of the diagnostic for the rule the field breaks.</param>
+    /// <param name="expectedLocatedText">The text the diagnostic points to: the name of the field.</param>
     [Theory]
     [InlineData("[DependencyProperty] public int count;", "AtcXamlToolkit0003", "count")]
     [InlineData("[DependencyProperty] private int Count;", "AtcXamlToolkit0004", "Count")]
@@ -110,8 +126,12 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         AssertReportedAt(RunGenerator<FrameworkElementGenerator>(inputCode).GeneratorResult.Diagnostics, expectedId, inputCode, expectedLocatedText);
     }
 
-    // A property template gives the classes that use it its attributed fields, nothing else.
-    // What else it carries is reported once, where it is written.
+    /// <summary>
+    /// A property template gives the classes that use it its attributed fields, nothing else.
+    /// What else it carries is reported once, where it is written.
+    /// </summary>
+    /// <param name="template">The property template, with an attribute that has no effect there.</param>
+    /// <param name="expectedLocatedText">The text the diagnostic points to: the attribute without effect.</param>
     [Theory]
     [InlineData("[DependencyPropertyTemplate] [StyledProperty<int>(\"Value\")] internal abstract class Members { [StyledProperty] private int count; }", "StyledProperty<int>(\"Value\")")]
     [InlineData("[DependencyPropertyTemplate] [AttachedProperty<int>(\"Value\")] internal abstract class Members { [StyledProperty] private int count; }", "AttachedProperty<int>(\"Value\")")]
@@ -133,7 +153,11 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         diagnostics.Select(x => x.Id).Should().NotContain("AtcXamlToolkit0002");
     }
 
-    // A name in Exclude that is not a member of the template leaves nothing out.
+    /// <summary>
+    /// A name in Exclude that is not a member of the template leaves nothing out.
+    /// </summary>
+    /// <param name="exclude">The Exclude argument of the <c>[UseDependencyPropertyTemplate]</c>.</param>
+    /// <param name="expectedCount">The number of names in Exclude that are reported as no member of the template.</param>
     [Theory]
     [InlineData("Exclude = [\"Nope\"]", 1)]
     [InlineData("Exclude = [\"Count\", \"Nope\", \"Other\"]", 2)]
@@ -159,7 +183,9 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         }
     }
 
-    // A template that cannot be applied is reported as AtcXamlToolkit0012 only.
+    /// <summary>
+    /// A template that cannot be applied is reported as AtcXamlToolkit0012 only.
+    /// </summary>
     [Fact]
     public void ExcludedNameOfATemplateThatCannotBeApplied_Avalonia_IsNotReported()
     {
@@ -171,7 +197,9 @@ public sealed class FrameworkElementGeneratorTests_ReportedInsteadOfIgnored : Ge
         ids.Should().NotContain("AtcXamlToolkit0013");
     }
 
-    // A field with the name of a property the class's own attribute declares is left out.
+    /// <summary>
+    /// A field with the name of a property the class's own attribute declares is left out.
+    /// </summary>
     [Fact]
     public void FieldWithTheNameOfAClassLevelProperty_Avalonia_IsReportedAndLeftOut()
     {
