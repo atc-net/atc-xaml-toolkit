@@ -64,7 +64,7 @@
 
                     <Button
                         Width="120"
-                        Command="{Binding CancelTaskCommand}"
+                        Command="{Binding StartLongRunningTaskAsyncCancelCommand}"
                         Content="Cancel Task" />
                 </StackPanel>
             </StackPanel>
@@ -132,7 +132,7 @@
 
                     <Button
                         Width="120"
-                        Command="{Binding CancelDownloadCommand}"
+                        Command="{Binding StartDownloadAsyncCancelCommand}"
                         Content="Cancel Download" />
                 </StackPanel>
             </StackPanel>

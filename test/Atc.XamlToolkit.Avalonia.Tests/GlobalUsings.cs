@@ -1,6 +1,7 @@
 global using System.ComponentModel;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;
+global using System.Runtime.ExceptionServices;
 global using System.Windows.Input;
 global using Atc.XamlToolkit.Avalonia.Tests.XUnitTestTypes;
 global using Atc.XamlToolkit.Command;

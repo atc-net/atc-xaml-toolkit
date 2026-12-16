@@ -44,23 +44,6 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
 
     public ObservableCollection<string> SearchResults { get; } = [];
 
-    /// <summary>
-    /// Cancel commands for XAML binding
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanCancelTask))]
-    private void CancelTask()
-        => CancelStartLongRunningTaskAsync();
-
-    [RelayCommand(CanExecute = nameof(CanCancelDownload))]
-    private void CancelDownload()
-        => CancelStartDownloadAsync();
-
-    private bool CanCancelTask()
-        => StartLongRunningTaskAsyncCommand.IsExecuting;
-
-    private bool CanCancelDownload()
-        => StartDownloadAsyncCommand.IsExecuting;
-
     [RelayCommand(SupportsCancellation = true)]
     private async Task StartLongRunningTaskAsync(
         CancellationToken cancellationToken)
@@ -69,9 +52,6 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
         {
             StatusMessage = "Task running...";
             Progress = 0;
-
-            // Notify cancel command that execution state changed
-            CancelTaskCommand.RaiseCanExecuteChanged();
 
             for (var i = 0; i <= 100; i++)
             {
@@ -91,11 +71,6 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
         {
             StatusMessage = "Task was cancelled.";
             Progress = 0;
-        }
-        finally
-        {
-            // Notify cancel command that execution state changed
-            CancelTaskCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -145,9 +120,6 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
             DownloadStatus = "Download started...";
             DownloadProgress = 0;
 
-            // Notify cancel command that execution state changed
-            CancelDownloadCommand.RaiseCanExecuteChanged();
-
             // Simulate download in chunks
             for (var i = 0; i <= 100; i += 5)
             {
@@ -166,11 +138,6 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
         {
             DownloadStatus = "Download was cancelled.";
             DownloadProgress = 0;
-        }
-        finally
-        {
-            // Notify cancel command that execution state changed
-            CancelDownloadCommand.RaiseCanExecuteChanged();
         }
     }
 }

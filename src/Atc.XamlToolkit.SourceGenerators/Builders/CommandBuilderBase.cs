@@ -157,13 +157,6 @@ internal abstract class CommandBuilderBase : BuilderBase
             var fieldName = cmd.GetFieldName();
 
             builder.AppendLine($"private {interfaceType}{generic}? {fieldName};");
-
-            // Also generate backing field for cancel command if supports cancellation
-            if (cmd.SupportsCancellation && cmd.UseTask)
-            {
-                var cancelFieldName = cmd.GetCancelFieldName();
-                builder.AppendLine($"private {QualifiedNames.IRelayCommand}? {cancelFieldName};");
-            }
         }
     }
 
@@ -252,7 +245,9 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine("inpc.PropertyChanged += (s, e) =>");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
-                builder.AppendLine("if (e.PropertyName == \"IsExecuting\")");
+                builder.AppendLine(cmd.SupportsCancellation && cmd.UseTask
+                    ? "if (e.PropertyName is \"IsExecuting\" or \"CanBeCanceled\" or \"IsCancellationRequested\")"
+                    : "if (e.PropertyName == \"IsExecuting\")");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
                 builder.AppendPropertyChangedRaise($"nameof({propName})", NameConstants.OnPropertyChanged);
@@ -307,8 +302,6 @@ internal abstract class CommandBuilderBase : BuilderBase
             {
                 builder.AppendLine();
                 var cancelCommandPropName = RelayCommandToGenerateExtensions.ToCancelCommandName(propName);
-                var cancelCommandFieldName = cmd.GetCancelFieldName();
-                var cancelMethodName = cmd.GetCancelMethodName();
 
                 if (cmd.GenerateDocumentation)
                 {
@@ -317,12 +310,9 @@ internal abstract class CommandBuilderBase : BuilderBase
                     builder.AppendLine("/// </summary>");
                 }
 
-                var cancelCommandType = builder.UsesPortableRelayCommands
-                    ? QualifiedNames.PortableRelayCommand
-                    : QualifiedNames.RelayCommand;
-
+                // The async command's own cancel command: it can execute only while a run can be cancelled.
                 var cancelCommandModifiers = cmd.HidesInheritedCancelCommand ? "public new" : "public";
-                builder.AppendLine($"{cancelCommandModifiers} {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {cancelCommandFieldName} ??= new {cancelCommandType}({cancelMethodName});");
+                builder.AppendLine($"{cancelCommandModifiers} {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {propName}.CancelCommand;");
             }
 
             if (i < commands.Count - 1)

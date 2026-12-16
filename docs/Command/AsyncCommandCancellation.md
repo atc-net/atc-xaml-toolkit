@@ -6,6 +6,7 @@ The `RelayCommandAsync` and `RelayCommandAsync<T>` classes now support cancellat
 
 - **Cancellation Token Support**: Pass a `CancellationToken` to your async command handlers
 - **Built-in Cancellation Management**: Commands automatically manage `CancellationTokenSource` lifecycle
+- **Cancellation State**: `CanBeCanceled` and `IsCancellationRequested` tell a view whether there is a run to cancel and whether it is winding down, and `CancelCommand` is a cancel command that is enabled only while there is a run to cancel
 - **IDisposable Implementation**: Async command interfaces inherit from `IDisposable` for proper resource cleanup
 - **Source Generator Support**: Automatic generation of `DisposeCommands()` helper method for ViewModels with async commands
 
@@ -120,6 +121,8 @@ public class DownloadViewModel : ObservableObject, IDisposable
 
 ### XAML Binding
 
+Every async command has a cancel command of its own, `CancelCommand`. It calls `Cancel()`, and it can execute only while `CanBeCanceled` is true, so a Cancel button bound to it is disabled when there is nothing to cancel. The command raises its `CanExecuteChanged` itself, on every platform.
+
 ```xml
 <Window>
     <StackPanel>
@@ -127,7 +130,10 @@ public class DownloadViewModel : ObservableObject, IDisposable
                 Command="{Binding DownloadCommand}" />
 
         <Button Content="Cancel Download"
-                Command="{Binding CancelDownloadCommand}" />
+                Command="{Binding DownloadCommand.CancelCommand}" />
+
+        <TextBlock Text="Cancelling..."
+                   Visibility="{Binding DownloadCommand.IsCancellationRequested, Converter={x:Static atcToolkitValueConverters:BoolToVisibilityVisibleValueConverter.Instance}}" />
 
         <ProgressBar Value="{Binding Progress}"
                      Maximum="100" />
@@ -139,7 +145,6 @@ public class DownloadViewModel : ObservableObject, IDisposable
 public class DownloadViewModel : ObservableObject
 {
     public IRelayCommandAsync DownloadCommand { get; }
-    public IRelayCommand CancelDownloadCommand { get; }
 
     private int progress;
     public int Progress
@@ -151,19 +156,6 @@ public class DownloadViewModel : ObservableObject
     public DownloadViewModel()
     {
         DownloadCommand = new RelayCommandAsync(DownloadAsync);
-        CancelDownloadCommand = new RelayCommand(
-            () => DownloadCommand.Cancel(),
-            () => DownloadCommand.IsExecuting);
-
-        // WinUI and Avalonia do not re-read CancelDownloadCommand.CanExecute by themselves.
-        // Raise it when IsExecuting changes (on WPF it does no harm).
-        ((INotifyPropertyChanged)DownloadCommand).PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(IRelayCommandAsync.IsExecuting))
-            {
-                CancelDownloadCommand.RaiseCanExecuteChanged();
-            }
-        };
     }
 
     private async Task DownloadAsync(CancellationToken cancellationToken)
@@ -206,6 +198,17 @@ var command2 = new RelayCommandAsync(async (cancellationToken) =>
 3. **OperationCanceledException**: When a cancellation token is triggered, operations typically throw `OperationCanceledException`. `Execute` (what a button calls) catches it and ends quietly; it never reaches an `IErrorHandler`. `await command.ExecuteAsync(...)` passes it on to the code that awaits.
 
 4. **IsExecuting**: The `IsExecuting` property remains true during cancellation until the async method completes or throws.
+
+5. **CanBeCanceled and IsCancellationRequested**: both raise `PropertyChanged`, when a run with a token starts or ends and when `Cancel()` cancels one.
+
+   | State | `IsExecuting` | `CanBeCanceled` | `IsCancellationRequested` |
+   |---|---|---|---|
+   | Nothing runs | false | false | false |
+   | A run with a token is in progress | true | true | false |
+   | `Cancel()` was called and the run has not ended yet | true | false | true |
+   | A run of a delegate without a token is in progress | true | false | false |
+
+   With two runs at once (`ExecuteAsync` does not wait for the first), `CanBeCanceled` is true while one of them has a token that is not cancelled, and `IsCancellationRequested` while one of them is winding down.
 
 ## Migration Guide
 
@@ -471,7 +474,7 @@ public class DashboardViewModel : ObservableObject
 
 ### Q: What happens if I call Cancel() when the command isn't executing?
 
-**A:** Nothing. The `Cancel()` method checks if the command is executing and does nothing if it's not. This is safe to call at any time.
+**A:** Nothing: no token is cancelled and no `PropertyChanged` is raised. This is safe to call at any time.
 
 ### Q: Can I reuse a command after cancellation?
 
@@ -483,27 +486,13 @@ public class DashboardViewModel : ObservableObject
 
 ### Q: How do I bind the cancel button to enable only when the command is executing?
 
-**A:** Use the `IsExecuting` property, and raise the cancel command's `CanExecuteChanged` when `IsExecuting` changes. WinUI and Avalonia do not re-read `CanExecute` by themselves (see [When `CanExecute` is re-read](Readme.md#when-canexecute-is-re-read)):
-
-```csharp
-CancelCommand = new RelayCommand(
-    () => LoadDataCommand.Cancel(),
-    () => LoadDataCommand.IsExecuting);
-
-((INotifyPropertyChanged)LoadDataCommand).PropertyChanged += (_, e) =>
-{
-    if (e.PropertyName == nameof(IRelayCommandAsync.IsExecuting))
-    {
-        CancelCommand.RaiseCanExecuteChanged();
-    }
-};
-```
-
-In XAML:
+**A:** Bind it to the command's own `CancelCommand`. It can execute only while `CanBeCanceled` is true, and the command raises its `CanExecuteChanged` when that changes, so it needs no code of yours on any platform:
 
 ```xml
-<Button Content="Cancel" Command="{Binding CancelCommand}" />
+<Button Content="Cancel" Command="{Binding LoadDataCommand.CancelCommand}" />
 ```
+
+A `[RelayCommand(SupportsCancellation = true)]` gives the same command a name of its own, `LoadDataCancelCommand`.
 
 ### Q: What if my async method doesn't support CancellationToken?
 
@@ -747,7 +736,7 @@ The most powerful combination is using `SupportsCancellation` with `AutoSetIsBus
 
 - ✅ **Automatic IsBusy management** - Sets `IsBusy = true` during execution, `false` when complete
 - ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates; without an `Application` (unit tests, shutdown) `IsBusy` is set on the current thread. In a library without a platform package it is set on the thread the command started on: see [View models in a library without a platform package](Readme.md#view-models-in-a-library-without-a-platform-package)
-- ✅ **Cancel command generation** - Creates `{CommandName}CancelCommand` property
+- ✅ **Cancel command generation** - Creates `{CommandName}CancelCommand` property, the command's own `CancelCommand`: enabled only while there is a run to cancel
 - ✅ **Cancel method generation** - Creates `Cancel{CommandName}()` method
 - ✅ **Proper exception handling** - `OperationCanceledException` is caught and handled silently
 
@@ -799,7 +788,6 @@ public partial class DownloadViewModel : ViewModelBase
 public partial class DownloadViewModel
 {
     private IRelayCommandAsync? downloadAsyncCommand;
-    private IRelayCommand? downloadAsyncCancelCommand;
 
     public IRelayCommandAsync DownloadAsyncCommand => downloadAsyncCommand ??= new RelayCommandAsync(
         async (CancellationToken cancellationToken) =>
@@ -836,7 +824,7 @@ public partial class DownloadViewModel
             }
         });
 
-    public IRelayCommand DownloadAsyncCancelCommand => downloadAsyncCancelCommand ??= new RelayCommand(CancelDownloadAsync);
+    public IRelayCommand DownloadAsyncCancelCommand => DownloadAsyncCommand.CancelCommand;
 
     public void CancelDownloadAsync()
     {
@@ -917,7 +905,6 @@ public partial class SearchViewModel : ViewModelBase
 public partial class SearchViewModel
 {
     private IRelayCommandAsync<string>? searchAsyncCommand;
-    private IRelayCommand? searchAsyncCancelCommand;
 
     public IRelayCommandAsync<string> SearchAsyncCommand => searchAsyncCommand ??= new RelayCommandAsync<string>(
         async (query, cancellationToken) =>
@@ -954,7 +941,7 @@ public partial class SearchViewModel
             }
         });
 
-    public IRelayCommand SearchAsyncCancelCommand => searchAsyncCancelCommand ??= new RelayCommand(CancelSearchAsync);
+    public IRelayCommand SearchAsyncCancelCommand => SearchAsyncCommand.CancelCommand;
 
     public void CancelSearchAsync()
     {
@@ -1406,12 +1393,14 @@ WinUI's compiled bindings (`x:Bind`) require special handling for nested propert
 
 **How it works:**
 
-1. All async commands implement `INotifyPropertyChanged` and raise `PropertyChanged` when `IsExecuting` changes
-2. For WinUI, the source generator creates special command properties that re-raise `PropertyChanged` on the ViewModel when `IsExecuting` changes
+1. All async commands implement `INotifyPropertyChanged` and raise `PropertyChanged` when `IsExecuting`, `CanBeCanceled` or `IsCancellationRequested` changes
+2. For WinUI, the source generator creates special command properties that re-raise `PropertyChanged` on the ViewModel when `IsExecuting` changes, and with `SupportsCancellation` also when `CanBeCanceled` or `IsCancellationRequested` does
 3. This allows `x:Bind` to detect changes in the nested property path `ViewModel.DoStuffAsyncCommand.IsExecuting`
 4. PropertyChanged events are automatically marshaled to the UI thread to prevent cross-thread exceptions
 
 ### Using with Cancel Button
+
+The cancel command is disabled while there is nothing to cancel. To hide it instead, bind its `Visibility` to `CanBeCanceled`, or to `IsExecuting` as here:
 
 ```xml
 <!-- WPF -->
@@ -1466,7 +1455,7 @@ public partial class MyViewModel : ViewModelBase
 **WinUI:**
 - `x:Bind` only subscribes to PropertyChanged on the root ViewModel
 - Source generator creates full properties (not expression-bodied) that wire up PropertyChanged subscriptions
-- When `IsExecuting` changes, the ViewModel raises PropertyChanged for the command property name
+- When `IsExecuting` changes (with `SupportsCancellation` also `CanBeCanceled` or `IsCancellationRequested`), the ViewModel raises PropertyChanged for the command property name
 - PropertyChanged events are marshaled to the UI thread using `DispatcherQueue.TryEnqueue()`
 - Not for commands generated in a view-model library without a platform package: it cannot know that its view uses `x:Bind`. Bind `IsBusy` there, or use `{Binding}`: see [View models in a library without a platform package](Readme.md#view-models-in-a-library-without-a-platform-package)
 

@@ -14,6 +14,34 @@ internal sealed class AsyncRunTokenSources
     private readonly List<CancellationTokenSource> running = [];
 
     /// <summary>
+    /// Gets a value indicating whether a run in progress has a token that is not cancelled yet.
+    /// </summary>
+    public bool CanBeCanceled
+    {
+        get
+        {
+            lock (running)
+            {
+                return running.Exists(x => !x.IsCancellationRequested);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a run in progress has a token that is cancelled.
+    /// </summary>
+    public bool IsCancellationRequested
+    {
+        get
+        {
+            lock (running)
+            {
+                return running.Exists(x => x.IsCancellationRequested);
+            }
+        }
+    }
+
+    /// <summary>
     /// Creates the token source of a run that starts.
     /// </summary>
     /// <param name="latest">The command's field for the latest run's source, set to the new one.</param>
@@ -52,7 +80,8 @@ internal sealed class AsyncRunTokenSources
     /// <summary>
     /// Cancels every run in progress.
     /// </summary>
-    public void CancelAll()
+    /// <returns>True when a run in progress had a token that was not cancelled yet.</returns>
+    public bool CancelAll()
     {
         // The token sources are cancelled outside the lock: cancelling runs the callbacks
         // registered on the token, and those must not block other runs from starting or
@@ -64,6 +93,8 @@ internal sealed class AsyncRunTokenSources
             tokenSources = running.ToArray();
         }
 
+        var cancelled = false;
+
         foreach (var tokenSource in tokenSources)
         {
             try
@@ -71,6 +102,7 @@ internal sealed class AsyncRunTokenSources
                 if (!tokenSource.IsCancellationRequested)
                 {
                     tokenSource.Cancel();
+                    cancelled = true;
                 }
             }
             catch (ObjectDisposedException)
@@ -78,6 +110,8 @@ internal sealed class AsyncRunTokenSources
                 // The run finished in the meantime
             }
         }
+
+        return cancelled;
     }
 
     /// <summary>

@@ -486,7 +486,6 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
     /// <param name="expected">The text of the generated code that uses the numbered name.</param>
     [Theory]
     [InlineData("[RelayCommand] private void Save() { }", "private int saveCommand;", "saveCommand2 ??=")]
-    [InlineData("[RelayCommand(SupportsCancellation = true)] private Task Save(CancellationToken cancellationToken) => Task.CompletedTask;", "private int saveCancelCommand;", "saveCancelCommand2 ??=")]
     [InlineData("[RelayCommand] private ValueTask Save() => ValueTask.CompletedTask;", "private Task SaveAsTask() => Task.CompletedTask;", "SaveAsTask2()")]
     [InlineData("[RelayCommand(\"SaveOne\")] private ValueTask Save(int id) => ValueTask.CompletedTask; [RelayCommand] private ValueTask Save() => ValueTask.CompletedTask;", "private int SaveAsTask;", "SaveAsTask2(int id)")]
     public void GeneratedPrivateName_ThatTheClassHas_GetsANumber(
@@ -499,6 +498,22 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         AssertCompilesWithAllGenerators(inputCode);
         Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
         Assert.Contains(expected, GeneratedCode(inputCode), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The cancel command is the async command's own, so the class needs no field for it, and a member named as such a
+    /// field would be is left alone.
+    /// </summary>
+    [Fact]
+    public void CancelCommand_HasNoBackingField_SoAMemberNamedLikeOneIsLeftAlone()
+    {
+        var inputCode = ViewModel("[RelayCommand(SupportsCancellation = true)] private Task Save(CancellationToken cancellationToken) => Task.CompletedTask; private int saveCancelCommand;");
+
+        AssertCompilesWithAllGenerators(inputCode);
+        Assert.Empty(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode));
+        var generatedCode = GeneratedCode(inputCode);
+        Assert.Contains("SaveCancelCommand => SaveCommand.CancelCommand;", generatedCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("saveCancelCommand", generatedCode, StringComparison.Ordinal);
     }
 
     /// <summary>

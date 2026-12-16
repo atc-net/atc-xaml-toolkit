@@ -185,9 +185,6 @@ internal static class RelayCommandInspector
         {
             var command = commands[i];
             var fieldName = GetFreeName(classSymbol, command.GetCommandAsFieldName(), takenNames);
-            var cancelFieldName = command is { SupportsCancellation: true, UseTask: true }
-                ? GetFreeName(classSymbol, RelayCommandToGenerateExtensions.ToCancelCommandName(command.GetCommandAsFieldName()), takenNames)
-                : null;
 
             var methodName = command.MethodName;
 
@@ -203,7 +200,6 @@ internal static class RelayCommandInspector
             {
                 MethodName = methodName,
                 FieldName = fieldName,
-                CancelFieldName = cancelFieldName,
             };
         }
 

@@ -100,4 +100,8 @@ public sealed class PortableRelayCommandAsync : RelayCommandAsyncBase
     /// <inheritdoc />
     public override void RaiseCanExecuteChanged()
         => canExecuteChanged.Raise(this);
+
+    /// <inheritdoc />
+    protected override IRelayCommand CreateCancelCommand()
+        => new PortableRelayCommand(Cancel, () => CanBeCanceled, keepTargetAlive: true);
 }

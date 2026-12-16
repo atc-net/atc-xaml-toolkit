@@ -204,4 +204,39 @@
     <Right>lib/net10.0/Atc.XamlToolkit.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0005</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Command.RelayCommandAsyncBase.CreateCancelCommand</Target>
+    <Left>lib/net10.0/Atc.XamlToolkit.dll</Left>
+    <Right>lib/net10.0/Atc.XamlToolkit.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0005</DiagnosticId>
+    <Target>M:Atc.XamlToolkit.Command.RelayCommandAsyncBase`1.CreateCancelCommand</Target>
+    <Left>lib/net10.0/Atc.XamlToolkit.dll</Left>
+    <Right>lib/net10.0/Atc.XamlToolkit.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Atc.XamlToolkit.Command.IRelayCommandAsync.CanBeCanceled</Target>
+    <Left>lib/net10.0/Atc.XamlToolkit.dll</Left>
+    <Right>lib/net10.0/Atc.XamlToolkit.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Atc.XamlToolkit.Command.IRelayCommandAsync.CancelCommand</Target>
+    <Left>lib/net10.0/Atc.XamlToolkit.dll</Left>
+    <Right>lib/net10.0/Atc.XamlToolkit.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Atc.XamlToolkit.Command.IRelayCommandAsync.IsCancellationRequested</Target>
+    <Left>lib/net10.0/Atc.XamlToolkit.dll</Left>
+    <Right>lib/net10.0/Atc.XamlToolkit.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

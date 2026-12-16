@@ -61,7 +61,7 @@
 
                     <Button
                         Width="120"
-                        Command="{x:Bind ViewModel.CancelTaskCommand}"
+                        Command="{x:Bind ViewModel.StartLongRunningTaskAsyncCancelCommand}"
                         Content="Cancel Task" />
                 </StackPanel>
             </StackPanel>
@@ -128,7 +128,7 @@
 
                     <Button
                         Width="120"
-                        Command="{x:Bind ViewModel.CancelDownloadCommand}"
+                        Command="{x:Bind ViewModel.StartDownloadAsyncCancelCommand}"
                         Content="Cancel Download" />
                 </StackPanel>
             </StackPanel>

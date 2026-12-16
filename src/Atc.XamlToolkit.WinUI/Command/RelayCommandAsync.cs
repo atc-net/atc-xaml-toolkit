@@ -21,7 +21,8 @@ namespace Atc.XamlToolkit.Command;
 ///   <item>
 ///     <description>
 ///       <see cref="System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/> events for
-///       <c>IsExecuting</c> are automatically marshalled to the UI thread via
+///       <c>IsExecuting</c>, <c>CanBeCanceled</c> and <c>IsCancellationRequested</c> are automatically
+///       marshalled to the UI thread via
 ///       <see cref="DispatcherQueue.TryEnqueue(DispatcherQueuePriority, DispatcherQueueHandler)"/>.
 ///       This is required because WinUI <c>x:Bind</c> only subscribes to <c>PropertyChanged</c> on
 ///       the root ViewModel, and raising the event from a background thread otherwise causes
@@ -139,6 +140,10 @@ public class RelayCommandAsync : RelayCommandAsyncBase
     {
         canExecuteChanged.Raise(this);
     }
+
+    /// <inheritdoc />
+    protected override IRelayCommand CreateCancelCommand()
+        => new RelayCommand(Cancel, () => CanBeCanceled, keepTargetAlive: true);
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(

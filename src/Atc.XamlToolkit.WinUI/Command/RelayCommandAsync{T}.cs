@@ -10,7 +10,8 @@ namespace Atc.XamlToolkit.Command;
 /// <remarks>
 /// See <see cref="RelayCommandAsync"/> for the WinUI-specific threading notes — they apply to this
 /// generic variant identically. In short: construct on the UI thread, and <c>PropertyChanged</c>
-/// for <c>IsExecuting</c> is auto-marshalled via the captured <see cref="DispatcherQueue"/> so that
+/// for <c>IsExecuting</c>, <c>CanBeCanceled</c> and <c>IsCancellationRequested</c> is auto-marshalled
+/// via the captured <see cref="DispatcherQueue"/> so that
 /// <c>x:Bind</c> against <c>IsExecuting</c> works from background-thread completions without
 /// <c>RPC_E_WRONG_THREAD</c>.
 /// </remarks>
@@ -113,6 +114,10 @@ public class RelayCommandAsync<T> : RelayCommandAsyncBase<T>
     {
         canExecuteChanged.Raise(this);
     }
+
+    /// <inheritdoc />
+    protected override IRelayCommand CreateCancelCommand()
+        => new RelayCommand(Cancel, () => CanBeCanceled, keepTargetAlive: true);
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(
