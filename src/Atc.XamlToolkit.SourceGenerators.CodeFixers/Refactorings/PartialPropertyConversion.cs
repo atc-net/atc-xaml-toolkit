@@ -208,10 +208,9 @@ internal sealed class PartialPropertyConversion
            options.BeforeChangedCallback is not null ||
            options.AfterChangedCallback is not null ||
            options.DependentCommandNames is { Count: > 0 } ||
+           ViewModelGeneratorHelper.ValidatesOnChange(field) ||
            field.GetAttributes().Any(x => x.GetToolkitAttributeName()
-               is NameConstants.NotifyDataErrorInfo
-               or NameConstants.NotifyDataErrorInfoAttribute
-               or NameConstants.NotifyCanExecuteChangedFor
+               is NameConstants.NotifyCanExecuteChangedFor
                or NameConstants.NotifyCanExecuteChangedForAttribute);
 
     private static PartialPropertyShape? GetShape(

@@ -409,6 +409,69 @@ internal static class ViewModelGeneratorHelper
     }
 
     /// <summary>
+    /// Tells whether the generated setter of an <c>[ObservableProperty]</c> member validates the new value: the member
+    /// has <c>[NotifyDataErrorInfo]</c>, or its class or a base class has it, the class can validate, and the member has
+    /// a validation attribute. A member without one is left out there: <c>ValidateProperty</c> would find nothing to
+    /// check and clear the errors code set with <c>AddError</c>. The generator and the partial-property refactoring
+    /// both ask this.
+    /// </summary>
+    /// <param name="memberSymbol">The <c>[ObservableProperty]</c> field or partial property.</param>
+    /// <returns>True when the setter calls <c>ValidateProperty</c>.</returns>
+    public static bool ValidatesOnChange(ISymbol memberSymbol)
+    {
+        var attributes = memberSymbol.GetAttributes();
+        if (attributes.Any(static x => x.IsAttribute(AttributeMetadataNames.NotifyDataErrorInfo)))
+        {
+            return true;
+        }
+
+        return memberSymbol.ContainingType is { } classSymbol &&
+               attributes.Any(static x => IsValidationAttribute(x.AttributeClass)) &&
+               CanValidate(classSymbol) &&
+               ClassOrBaseClassHasNotifyDataErrorInfo(classSymbol);
+    }
+
+    /// <summary>
+    /// Tells whether the class has the <c>ValidateProperty</c> a validating setter calls: it derives from
+    /// <c>ObservableValidator</c>, or a toolkit base class that does.
+    /// </summary>
+    /// <param name="classSymbol">The class symbol to inspect.</param>
+    /// <returns>True when the class can validate.</returns>
+    public static bool CanValidate(INamedTypeSymbol classSymbol)
+        => classSymbol.InheritsFrom(
+            NameConstants.ObservableValidator,
+            NameConstants.ViewModelBase,
+            NameConstants.MainWindowViewModelBase,
+            NameConstants.ViewModelDialogBase);
+
+    private static bool ClassOrBaseClassHasNotifyDataErrorInfo(
+        INamedTypeSymbol classSymbol)
+    {
+        for (var type = classSymbol; type is not null; type = type.BaseType)
+        {
+            if (type.GetAttributes().Any(static x => x.IsAttribute(AttributeMetadataNames.NotifyDataErrorInfo)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsValidationAttribute(INamedTypeSymbol? attributeClass)
+    {
+        for (var type = attributeClass; type is { TypeKind: not TypeKind.Error }; type = type.BaseType)
+        {
+            if (AttributeMetadataNames.Is(type, "System.ComponentModel.DataAnnotations.ValidationAttribute"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Gets the framework-element property attribute on a field or property, without the Attribute suffix:
     /// <c>DependencyProperty</c>, <c>StyledProperty</c> or <c>AttachedProperty</c>. FrameworkElementGenerator
     /// generates such a member, so ViewModelGenerator leaves out an <c>[ObservableProperty]</c> beside it.

@@ -249,7 +249,7 @@ Eliminate boilerplate with powerful code generation:
 - **[ObservableProperty]** - Auto-generate properties with change notification, from a private field or as the implementation of a C# 14 partial property
   - **[NotifyPropertyChangedFor]** - Also raise `PropertyChanged` for other properties
   - **[NotifyCanExecuteChangedFor]** - Call `RaiseCanExecuteChanged()` on commands when the property changes
-  - **[NotifyDataErrorInfo]** - Validate the property in its setter
+  - **[NotifyDataErrorInfo]** - Validate the property in its setter; on a class, every property with a validation attribute
 - **[NotifyOnCultureChange]** - Raise a property when the language or the formats change
 - **[ComputedProperty]** - Auto-detect dependencies for computed properties and generate automatic notifications
 - **[RelayCommand]** - Auto-generate command properties from methods
@@ -485,7 +485,7 @@ All commands support:
 | `[ObservableProperty]` | WPF, WinUI, Avalonia | Auto-generate observable properties from private fields, or implement partial properties (C# 14) |
 | `[NotifyPropertyChangedFor]` | WPF, WinUI, Avalonia | Raise `PropertyChanged` for other properties when an `[ObservableProperty]` changes |
 | `[NotifyCanExecuteChangedFor]` | WPF, WinUI, Avalonia | Call `RaiseCanExecuteChanged()` on commands when an `[ObservableProperty]` changes |
-| `[NotifyDataErrorInfo]` | WPF, WinUI, Avalonia | Validate an `[ObservableProperty]` in its setter |
+| `[NotifyDataErrorInfo]` | WPF, WinUI, Avalonia | Validate an `[ObservableProperty]` in its setter; on a class, every one with a validation attribute |
 | `[NotifyOnCultureChange]` | WPF, WinUI, Avalonia | Raise a property when `CultureChange.NotifyChanged()` is called after a language or format switch |
 | `[INotifyPropertyChanged]` | WPF, WinUI, Avalonia | Add `PropertyChanged` and its helpers to a class that does not derive from `ObservableObject` |
 | `[ComputedProperty]` | WPF, WinUI, Avalonia | Auto-detect dependencies for computed properties and generate automatic property change notifications |
