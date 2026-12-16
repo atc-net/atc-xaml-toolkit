@@ -59,6 +59,17 @@ internal sealed record FrameworkElementToGenerate(
     /// </summary>
     public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; init; } = EquatableArray<DuplicateCommandToReport>.Empty;
 
+    /// <summary>
+    /// Gets or sets each <c>[RelayCommand]</c> whose members have the names of members of a base class; it is
+    /// generated with <c>new</c>, or left out, and reported as <c>AtcXamlToolkit0038</c>.
+    /// </summary>
+    public EquatableArray<InheritedCommandToReport> InheritedCommands { get; init; } = EquatableArray<InheritedCommandToReport>.Empty;
+
+    /// <summary>
+    /// Gets or sets the <c>DisposeCommands()</c> method to generate; null without one.
+    /// </summary>
+    public DisposeCommandsToGenerate? DisposeCommands { get; init; }
+
     public EquatableArray<IgnoredOptionToReport> IgnoredTemplateOptions { get; init; } = EquatableArray<IgnoredOptionToReport>.Empty;
 
     /// <summary>
@@ -80,6 +91,7 @@ internal sealed record FrameworkElementToGenerate(
            !IgnoredTemplateOptions.IsEmpty ||
            !DuplicateMembers.IsEmpty ||
            !DuplicateCommands.IsEmpty ||
+           !InheritedCommands.IsEmpty ||
            DefaultStyleKey?.OverrideNotCalledLocation is not null ||
            AttachedPropertiesToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty) ||
            DependencyPropertiesToGenerate.Any(static x => !x.IgnoredOptions.IsEmpty) ||

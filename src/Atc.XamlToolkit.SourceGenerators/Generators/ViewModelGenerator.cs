@@ -69,7 +69,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
         SourceProductionContext context,
         ViewModelToGenerate? viewModelToGenerate)
     {
-        if (viewModelToGenerate is null)
+        if (viewModelToGenerate is not { HasAnythingToGenerate: true })
         {
             return;
         }
@@ -88,7 +88,7 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
 
         viewModelBuilder.GenerateProperties(viewModelToGenerate.PropertiesToGenerate);
 
-        viewModelBuilder.GenerateRelayCommandMethods(viewModelBuilder, viewModelToGenerate.RelayCommandsToGenerate);
+        viewModelBuilder.GenerateRelayCommandMethods(viewModelBuilder, viewModelToGenerate.RelayCommandsToGenerate, viewModelToGenerate.DisposeCommands);
 
         if (viewModelToGenerate.CultureChange is not null)
         {
@@ -118,14 +118,12 @@ public sealed class ViewModelGenerator : IIncrementalGenerator
                     viewModelToGenerate.ClassLocation?.ToLocation(compilation) ?? Location.None));
         }
 
-        foreach (var duplicateCommand in viewModelToGenerate.DuplicateCommands)
-        {
-            context.ReportDiagnostic(
-                DiagnosticFactory.CreateDuplicateRelayCommandName(
-                    duplicateCommand.CommandName,
-                    viewModelToGenerate.ClassName,
-                    duplicateCommand.Location?.ToLocation(compilation)));
-        }
+        RelayCommandReportHelper.ReportCommandProblems(
+            context,
+            viewModelToGenerate.ClassName,
+            viewModelToGenerate.DuplicateCommands,
+            viewModelToGenerate.InheritedCommands,
+            compilation);
     }
 
     private static void ExecuteINotifyPropertyChanged(

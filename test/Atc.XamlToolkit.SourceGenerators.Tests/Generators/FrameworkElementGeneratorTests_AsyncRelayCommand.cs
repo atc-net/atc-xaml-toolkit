@@ -36,7 +36,7 @@ public sealed partial class FrameworkElementGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Save);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }

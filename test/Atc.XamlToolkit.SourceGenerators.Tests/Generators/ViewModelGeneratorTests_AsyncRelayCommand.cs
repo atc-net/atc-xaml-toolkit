@@ -36,7 +36,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Save);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -83,7 +83,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync MySaveCommand => mySaveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(Save);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MySaveCommand.Dispose();
                 }
@@ -130,7 +130,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(SaveHandler);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -176,7 +176,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommandX => saveCommandX ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(SaveCommand);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommandX.Dispose();
                 }
@@ -222,7 +222,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(SaveCommandHandler);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -269,7 +269,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => Save(global::System.Threading.CancellationToken.None));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -323,7 +323,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -377,7 +377,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     () => !CanSave());
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -431,7 +431,7 @@ public sealed partial class ViewModelGeneratorTests
                     () => Save(global::System.Threading.CancellationToken.None),
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -494,7 +494,7 @@ public sealed partial class ViewModelGeneratorTests
                     x => Save(x.Item1, x.Item2, x.Item3, x.Item4, global::System.Threading.CancellationToken.None),
                     x => CanSave(x.Item1, x.Item2, x.Item3, x.Item4));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -541,7 +541,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(Save);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -588,7 +588,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync<int> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<int>(Save);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -637,7 +637,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync<(global::Atc.LeftTopRightBottomType DirectionType, int StepMoves)> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<(global::Atc.LeftTopRightBottomType DirectionType, int StepMoves)>(Save);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -691,7 +691,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -742,7 +742,7 @@ public sealed partial class ViewModelGeneratorTests
                     x => Save(x, global::System.Threading.CancellationToken.None),
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -796,7 +796,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -845,7 +845,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync TurnDirectionSingleCommand => turnDirectionSingleCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Left));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     TurnDirectionSingleCommand.Dispose();
                 }
@@ -906,7 +906,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MyTestLeftCommand.Dispose();
                     MyTestTopCommand.Dispose();
@@ -970,7 +970,7 @@ public sealed partial class ViewModelGeneratorTests
 
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync MyTestBottomCommand => myTestBottomCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(() => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MyTestLeftCommand.Dispose();
                     MyTestTopCommand.Dispose();
@@ -1077,7 +1077,7 @@ public sealed partial class ViewModelGeneratorTests
                     () => TurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1),
                     () => CanTurnDirectionSingle(global::Atc.LeftTopRightBottomType.Bottom, 1));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MyTestLeftCommand.Dispose();
                     MyTestTopCommand.Dispose();
@@ -1131,7 +1131,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     () => CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1182,7 +1182,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     () => !CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1233,7 +1233,7 @@ public sealed partial class ViewModelGeneratorTests
                     () => Save(global::System.Threading.CancellationToken.None),
                     () => CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1284,7 +1284,7 @@ public sealed partial class ViewModelGeneratorTests
                     Save,
                     _ => CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1350,7 +1350,7 @@ public sealed partial class ViewModelGeneratorTests
                     }
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1418,7 +1418,7 @@ public sealed partial class ViewModelGeneratorTests
                     }
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1476,7 +1476,7 @@ public sealed partial class ViewModelGeneratorTests
                     x => Save(x.Item1, x.Item2, x.Item3, x.Item4, global::System.Threading.CancellationToken.None),
                     x => CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1524,7 +1524,7 @@ public sealed partial class ViewModelGeneratorTests
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     () => global::System.Threading.Tasks.Task.Run(Save));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1572,7 +1572,7 @@ public sealed partial class ViewModelGeneratorTests
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync(
                     () => global::System.Threading.Tasks.Task.Run(() => Save(global::System.Threading.CancellationToken.None)));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1623,7 +1623,7 @@ public sealed partial class ViewModelGeneratorTests
                     () => global::System.Threading.Tasks.Task.Run(Save),
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1674,7 +1674,7 @@ public sealed partial class ViewModelGeneratorTests
                     () => global::System.Threading.Tasks.Task.Run(() => Save(global::System.Threading.CancellationToken.None)),
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1722,7 +1722,7 @@ public sealed partial class ViewModelGeneratorTests
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     x => global::System.Threading.Tasks.Task.Run(() => Save(x)));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1770,7 +1770,7 @@ public sealed partial class ViewModelGeneratorTests
                 public global::Atc.XamlToolkit.Command.IRelayCommandAsync<string> SaveCommand => saveCommand ??= new global::Atc.XamlToolkit.Command.RelayCommandAsync<string>(
                     x => global::System.Threading.Tasks.Task.Run(() => Save(x, global::System.Threading.CancellationToken.None)));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1821,7 +1821,7 @@ public sealed partial class ViewModelGeneratorTests
                     x => global::System.Threading.Tasks.Task.Run(() => Save(x)),
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1872,7 +1872,7 @@ public sealed partial class ViewModelGeneratorTests
                     x => global::System.Threading.Tasks.Task.Run(() => Save(x, global::System.Threading.CancellationToken.None)),
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1923,7 +1923,7 @@ public sealed partial class ViewModelGeneratorTests
                     () => global::System.Threading.Tasks.Task.Run(Save),
                     () => CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -1974,7 +1974,7 @@ public sealed partial class ViewModelGeneratorTests
                     x => global::System.Threading.Tasks.Task.Run(() => Save(x)),
                     _ => CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2040,7 +2040,7 @@ public sealed partial class ViewModelGeneratorTests
                     }
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2108,7 +2108,7 @@ public sealed partial class ViewModelGeneratorTests
                     }
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2194,7 +2194,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2276,7 +2276,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2358,7 +2358,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2440,7 +2440,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2522,7 +2522,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2604,7 +2604,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2686,7 +2686,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -2881,7 +2881,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MyTestLeftCommand.Dispose();
                     MyTestTopCommand.Dispose();
@@ -2968,7 +2968,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -3055,7 +3055,7 @@ public sealed partial class ViewModelGeneratorTests
                     },
                     CanSave);
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -3139,7 +3139,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -3223,7 +3223,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }
@@ -3426,7 +3426,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MyTestLeftCommand.Dispose();
                     MyTestTopCommand.Dispose();
@@ -3632,7 +3632,7 @@ public sealed partial class ViewModelGeneratorTests
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     MyTestLeftCommand.Dispose();
                     MyTestTopCommand.Dispose();
@@ -3734,7 +3734,7 @@ public sealed partial class ViewModelGeneratorTests
                     },
                     x => CanSave(x.Item1, x.Item2, x.Item3, x.Item4));
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SaveCommand.Dispose();
                 }

@@ -54,9 +54,29 @@ internal sealed record ViewModelToGenerate(
     public EquatableArray<DuplicateCommandToReport> DuplicateCommands { get; init; } = EquatableArray<DuplicateCommandToReport>.Empty;
 
     /// <summary>
+    /// Gets or sets each <c>[RelayCommand]</c> whose members have the names of members of a base class; it is
+    /// generated with <c>new</c>, or left out, and reported as <c>AtcXamlToolkit0038</c>.
+    /// </summary>
+    public EquatableArray<InheritedCommandToReport> InheritedCommands { get; init; } = EquatableArray<InheritedCommandToReport>.Empty;
+
+    /// <summary>
+    /// Gets or sets the <c>DisposeCommands()</c> method to generate; null without one.
+    /// </summary>
+    public DisposeCommandsToGenerate? DisposeCommands { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether there is any code to emit for the class.
+    /// </summary>
+    public bool HasAnythingToGenerate
+        => !PropertiesToGenerate.IsEmpty ||
+           !RelayCommandsToGenerate.IsEmpty ||
+           CultureChange is not null;
+
+    /// <summary>
     /// Gets a value indicating whether there is any diagnostic to report for the class.
     /// </summary>
     public bool HasAnythingToReport
         => !ConflictingUiDispatcherMemberNames.IsEmpty ||
-           !DuplicateCommands.IsEmpty;
+           !DuplicateCommands.IsEmpty ||
+           !InheritedCommands.IsEmpty;
 }

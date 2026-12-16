@@ -44,7 +44,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -103,7 +103,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -158,7 +158,7 @@ public sealed partial class ViewModelGeneratorTests
                     SearchCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SearchCommand.Dispose();
                 }
@@ -222,7 +222,7 @@ public sealed partial class ViewModelGeneratorTests
                     SearchCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SearchCommand.Dispose();
                 }
@@ -278,7 +278,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -337,7 +337,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -392,7 +392,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -447,7 +447,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -502,7 +502,7 @@ public sealed partial class ViewModelGeneratorTests
                     SearchCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SearchCommand.Dispose();
                 }
@@ -592,7 +592,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -685,7 +685,7 @@ public sealed partial class ViewModelGeneratorTests
                     ProcessCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     ProcessCommand.Dispose();
                 }
@@ -775,7 +775,7 @@ public sealed partial class ViewModelGeneratorTests
                     SearchCommand.Cancel();
                 }
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     SearchCommand.Dispose();
                 }
@@ -871,11 +871,6 @@ public sealed partial class ViewModelGeneratorTests
                 public void CancelSearch()
                 {
                     SearchCommand.Cancel();
-                }
-
-                public void DisposeCommands()
-                {
-                    SearchCommand.Dispose();
                 }
             }
 

@@ -63,6 +63,10 @@ internal sealed class ObservableDtoViewModelInspectorResult
 
     public List<DuplicateCommandToReport> DuplicateCommands { get; init; } = [];
 
+    public List<InheritedCommandToReport> InheritedCommands { get; init; } = [];
+
+    public DisposeCommandsToGenerate? DisposeCommands { get; init; }
+
     public bool FoundAnythingToGenerate => !string.IsNullOrEmpty(DtoTypeName) &&
                                            HasDtoProperties;
 

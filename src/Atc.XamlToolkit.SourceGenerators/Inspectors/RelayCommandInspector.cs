@@ -4,14 +4,59 @@ internal static class RelayCommandInspector
 {
     private const string TasksNamespace = "System.Threading.Tasks";
 
-    public static List<RelayCommandToGenerate> Inspect(
+    /// <summary>
+    /// Inspects the <c>[RelayCommand]</c> methods of a class for the commands to generate, and its
+    /// <c>DisposeCommands()</c>.
+    /// </summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <param name="classSymbol">The class.</param>
+    /// <param name="memberSymbols">The members of the class.</param>
+    /// <returns>The commands, what is reported about them, and the <c>DisposeCommands()</c> method.</returns>
+    public static RelayCommandInspectorResult Inspect(
+        Compilation compilation,
+        INamedTypeSymbol classSymbol,
+        ImmutableArray<ISymbol> memberSymbols)
+    {
+        var duplicateCommands = new List<DuplicateCommandToReport>();
+        var found = Collect(compilation, classSymbol, memberSymbols, duplicateCommands, out var generatedNames);
+
+        // A member of a base class with the name of a generated member is hidden with 'new', or keeps the command
+        // from being generated (AtcXamlToolkit0038).
+        var inheritedCommandsInspector = new InheritedCommandsInspector(compilation);
+        var inheritedCommands = new List<InheritedCommandToReport>();
+        var commands = GiveFreeNames(
+            classSymbol,
+            inheritedCommandsInspector.Apply(classSymbol, found, inheritedCommands),
+            generatedNames);
+
+        return new RelayCommandInspectorResult(commands)
+        {
+            DuplicateCommands = duplicateCommands,
+            InheritedCommands = inheritedCommands,
+            DisposeCommands = inheritedCommandsInspector.GetDisposeCommands(classSymbol, commands),
+        };
+    }
+
+    /// <summary>
+    /// Gets the commands of the class's <c>[RelayCommand]</c> methods, with the methods and attributes they are made
+    /// from, before the members of base classes are looked at: a method that cannot be a command, a command whose
+    /// name the class declares and a command with the name of one before it are left out.
+    /// </summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <param name="classSymbol">The class.</param>
+    /// <param name="memberSymbols">The members of the class.</param>
+    /// <param name="duplicateCommands">Gets the commands left out for the name of one before them; null to report nothing.</param>
+    /// <param name="generatedNames">The names the commands generate.</param>
+    /// <returns>The commands, with their methods and attributes.</returns>
+    public static List<(RelayCommandToGenerate Command, IMethodSymbol Method, AttributeData Attribute)> Collect(
         Compilation compilation,
         INamedTypeSymbol classSymbol,
         ImmutableArray<ISymbol> memberSymbols,
-        ICollection<DuplicateCommandToReport>? duplicateCommands = null)
+        ICollection<DuplicateCommandToReport>? duplicateCommands,
+        out HashSet<string> generatedNames)
     {
-        var result = new List<RelayCommandToGenerate>();
-        var generatedNames = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<(RelayCommandToGenerate Command, IMethodSymbol Method, AttributeData Attribute)>();
+        generatedNames = new HashSet<string>(StringComparer.Ordinal);
 
         // Project-level default for the GenerateDocumentation flag, opted in via
         // [assembly: GenerateDocumentationDefault]. When present, methods that
@@ -56,7 +101,7 @@ internal static class RelayCommandInspector
                 if (takenName is null)
                 {
                     generatedNames.UnionWith(names);
-                    result.Add(command);
+                    result.Add((command, methodSymbol, attr));
                 }
                 else
                 {
@@ -67,7 +112,7 @@ internal static class RelayCommandInspector
             }
         }
 
-        return GiveFreeNames(classSymbol, result, generatedNames);
+        return result;
     }
 
     // The names a command generates in its class: the command, and with SupportsCancellation its

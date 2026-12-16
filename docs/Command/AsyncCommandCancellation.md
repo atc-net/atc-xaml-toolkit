@@ -1199,7 +1199,7 @@ public partial class MyViewModel
 
     public IRelayCommandAsync SaveAsyncCommand => saveAsyncCommand ??= new RelayCommandAsync(/*...*/);
 
-    public void DisposeCommands()
+    public virtual void DisposeCommands()
     {
         LoadAsyncCommand.Dispose();
         SaveAsyncCommand.Dispose();
@@ -1263,7 +1263,7 @@ public partial class DashboardViewModel : ViewModelBase, IDisposable
 **Generated DisposeCommands() method:**
 
 ```csharp
-public void DisposeCommands()
+public virtual void DisposeCommands()
 {
     LoadUsersAsyncCommand.Dispose();
     LoadOrdersAsyncCommand.Dispose();
@@ -1274,6 +1274,8 @@ public void DisposeCommands()
 #### Note
 
 The `DisposeCommands()` method is automatically generated when your ViewModel has at least one async command (those returning `Task`). All async commands implement `IDisposable` and are included in the disposal method, regardless of whether they support cancellation or not. Synchronous commands (non-async) are not included as they don't require disposal.
+
+It is `virtual`, so a view model derived from one with async commands overrides it and calls `base.DisposeCommands()`: disposing through the base class disposes the commands of both. See [DisposeCommands() in a derived view model](../SourceGenerators/ViewModel.md#-disposecommands-helper-method).
 
 ### Combining with ExecuteOnBackgroundThread
 
