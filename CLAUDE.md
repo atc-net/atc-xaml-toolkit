@@ -57,7 +57,7 @@ The repository is organized into distinct platform-specific and shared packages:
   - `ViewModelBase`, `ObservableObject`
   - Command interfaces and base implementations
   - `PortableRelayCommand`, `PortableRelayCommand<T>`, `PortableRelayCommandAsync`, `PortableRelayCommandAsync<T>`: the commands of a library without a platform package (`[RelayCommand]` creates them there); `CanExecuteChanged` is raised on the `SynchronizationContext` of the thread that subscribed (internal `PortableCanExecuteChangedEvent`), with no requery after input
-  - Messaging system (Messenger, GenericMessage, etc.)
+  - Messaging system (Messenger, GenericMessage, etc.); `RequestMessage<TResponse>` / `AsyncRequestMessage<TResponse>` (`IRequestMessage`) are sent with the `MessengerExtensions.Request` extension, which keeps the message's own type as `TMessage` (the messenger delivers by `typeof(TMessage)`) and throws when nobody replied; a second `Reply` throws
   - `CultureChange.NotifyChanged()`, `ICultureChangeListener`, `[NotifyOnCultureChange]`: view models that follow a language or format switch (weak registry, two phases: every hook, then every raise)
   - `Interaction<TInput, TOutput>` (`Mvvm/`): a question a view model asks its view with `HandleAsync`, answered by the newest handler the view registered (`RegisterHandler` returns the registration, disposed to remove it). A handler runs on the `SynchronizationContext` of the thread that registered it; with no handler the task faults with `UnhandledInteractionException`, which names the interaction (`[CallerMemberName]` of the initializer)
   - Data converters base classes

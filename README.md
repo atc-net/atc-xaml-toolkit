@@ -82,6 +82,7 @@ Decouple your ViewModels with a powerful messaging infrastructure:
 - **GenericMessage&lt;T&gt;** - Send typed messages between components
 - **NotificationMessage** - Simple notifications with optional callbacks
 - **PropertyChangedMessage&lt;T&gt;** - Broadcast property changes across ViewModels
+- **RequestMessage&lt;T&gt;** / **AsyncRequestMessage&lt;T&gt;** - Ask a question and get a typed answer with `Request`
 - **IRecipient&lt;T&gt;** - Register a class that handles a message type, with the `MessengerExtensions` methods
 - **IMessenger** - Inject a messenger into a view model, or replace `Messenger.Default` in tests
 
@@ -477,6 +478,7 @@ All commands support:
 | `NotificationMessageAction<T>` | Messages with parameterized callbacks |
 | `PropertyChangedMessage<T>` | Property change broadcasts |
 | `NotificationMessageWithCallback` | Generic callback support |
+| `RequestMessage<T>`, `AsyncRequestMessage<T>` | A question with a typed answer, sent with `Request` |
 
 ### Source Generators
 

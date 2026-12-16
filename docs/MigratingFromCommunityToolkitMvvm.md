@@ -183,12 +183,14 @@ These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` o
 | `Unregister<TMessage>(recipient)` | `UnRegister<TMessage>(recipient)` |
 | `Unregister<TMessage, TToken>(recipient, token)` | `UnRegister<TMessage>(recipient, token)` |
 | `UnregisterAll(recipient)` | `UnRegister(recipient)` |
-| `Send(message)`, which returns the message | `Send(message)`, which returns nothing |
+| `Send(message)`, which returns the message | `Send(message)`, which returns nothing. For a request message, `Request(message)` returns it, and throws when nobody replied |
 | `Send(message, token)` | The same |
 | `IsRegistered<TMessage>(recipient)` | No equivalent |
 | `ValueChangedMessage<T>` and its `Value` | `GenericMessage<T>` and its `Content` |
 | `PropertyChangedMessage<T>`: `Sender`, `PropertyName`, `OldValue`, `NewValue` | The same |
-| `RequestMessage<T>`, `AsyncRequestMessage<T>`, `CollectionRequestMessage<T>`, `AsyncCollectionRequestMessage<T>` | No equivalent; see [Request-Response Pattern](Messaging/Readme.md#request-response-pattern) for a message with a callback |
+| `RequestMessage<T>` and `AsyncRequestMessage<T>`: `Reply`, `Response`, `HasReceivedResponse`, the conversion to `T`, `await` | The same, also the `InvalidOperationException` for a second reply or a `Response` nobody gave. Send one with `Request(message)` instead of `Send`: `User user = messenger.Request(new CurrentUserRequest());`. `Request` throws when nobody replied; for a question that may go unanswered, `Send` it and check `HasReceivedResponse` (see [RequestMessage\<TResponse\>](Messaging/Readme.md#requestmessagetresponse)) |
+| `Send<TMessage>()` and `Send<TMessage, TToken>(token)`, which create the message | `Send(new TMessage())` and `Send(new TMessage(), token)`; for a request message, `Request(new TMessage())` and `Request(new TMessage(), token)` |
+| `CollectionRequestMessage<T>`, `AsyncCollectionRequestMessage<T>` | No equivalent |
 
 A recipient, before:
 
