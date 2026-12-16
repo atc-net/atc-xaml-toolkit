@@ -117,6 +117,7 @@ Execute commands in response to any UI event, eliminating the need for code-behi
 - Works with any routed or standard .NET event, whatever its handler type
 - Optional `CommandParameter` for passing custom data
 - `PassEventArgsToCommand` to access event details, or `EventArgsConverter` to turn them into a value of the view model's own
+- `HandledEventsToo` for an event a control marks handled itself, and `MarkAsHandled` to stop the event once the command ran
 - Perfect for maintaining clean MVVM architecture
 
 ```xml

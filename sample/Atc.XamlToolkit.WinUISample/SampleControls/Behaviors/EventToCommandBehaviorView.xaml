@@ -156,6 +156,39 @@
                     </TextBlock>
                 </StackPanel>
             </Border>
+
+            <!--  Example 5: A press the Button handles itself, with HandledEventsToo  -->
+            <Border
+                Padding="10"
+                BorderBrush="Gray"
+                BorderThickness="1"
+                CornerRadius="5">
+                <StackPanel Spacing="10">
+                    <TextBlock FontWeight="SemiBold" Text="Example 5: HandledEventsToo" />
+
+                    <TextBlock Text="The Button handles the press it turns into Click, so only the behavior with HandledEventsToo gets PointerPressed:" TextWrapping="Wrap" />
+
+                    <Button
+                        Width="300"
+                        HorizontalAlignment="Left"
+                        Content="Press me">
+                        <interactivity:Interaction.Behaviors>
+                            <behaviors:EventToCommandBehavior
+                                Command="{x:Bind ViewModel.ButtonPressedCommand}"
+                                EventName="PointerPressed"
+                                HandledEventsToo="True" />
+                            <behaviors:EventToCommandBehavior Command="{x:Bind ViewModel.ButtonPressedWithoutHandledEventsTooCommand}" EventName="PointerPressed" />
+                        </interactivity:Interaction.Behaviors>
+                    </Button>
+
+                    <TextBlock>
+                        <Run Text="Presses with HandledEventsToo: " />
+                        <Run FontWeight="Bold" Text="{x:Bind ViewModel.PressCount, Mode=OneWay}" />
+                        <Run Text=", without: " />
+                        <Run FontWeight="Bold" Text="{x:Bind ViewModel.PressCountWithoutHandledEventsToo, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

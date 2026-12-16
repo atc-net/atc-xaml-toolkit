@@ -33,6 +33,8 @@ Use `EventToCommandBehavior` in XAML:
 | `PassEventArgsToCommand` | `bool` | If `true`, passes the event arguments instead of `CommandParameter` |
 | `EventArgsConverter` | `IValueConverter` | Optional converter that turns the event arguments into the command parameter (see [Converting the event args](#converting-the-event-args)) |
 | `EventArgsConverterParameter` | `object` | Optional parameter passed to `EventArgsConverter` |
+| `HandledEventsToo` | `bool` | If `true`, the command also runs for an event another handler marked handled; the event must be a routed event (see [Handled events](#handled-events)) |
+| `MarkAsHandled` | `bool` | If `true`, the event is marked handled after the command ran, so the handlers after it do not run |
 
 `Command` is the content property on all three platforms, so the command can also be written as the element's content, for example `<atc:EventToCommandBehavior EventName="Click"><Binding Path="SaveCommand" /></atc:EventToCommandBehavior>`.
 
@@ -49,6 +51,35 @@ The command gets, in this order:
 3. `CommandParameter`.
 
 The command runs only when `CanExecute` of that parameter is `true`.
+
+## Handled events
+
+A control often marks an input event handled itself: a `Button` handles the mouse or pointer press it turns into `Click`, a `TextBox` the keys it types. A handler added to the CLR event, as the behavior's is by default, then never runs. Two properties work with that:
+
+- `HandledEventsToo="True"` adds the behavior's handler to the routed event with `handledEventsToo`, so the command also runs for an event another handler marked handled.
+- `MarkAsHandled="True"` marks the event handled after the command ran, so the handlers after it, and the elements it would bubble to, do not get it. An event the command did not run for (no command, or `CanExecute` is `false`) is left as it is.
+
+```xml
+<!-- WPF: a Button handles the press it turns into Click: without HandledEventsToo the command never runs -->
+<Button Content="Press me">
+    <i:Interaction.Behaviors>
+        <behaviors:EventToCommandBehavior
+            Command="{Binding PressedCommand}"
+            EventName="MouseLeftButtonDown"
+            HandledEventsToo="True" />
+    </i:Interaction.Behaviors>
+</Button>
+```
+
+`HandledEventsToo` needs a routed event; another event throws `InvalidOperationException` when the behavior is attached:
+
+| Platform | Routed events | `MarkAsHandled` sets |
+|----------|---------------|----------------------|
+| WPF | Every routed event of the element's type or a base type, registered there or added to it as an owner, such as `Click` (`ButtonBase`) and `MouseDown` (`UIElement`) | `RoutedEventArgs.Handled` |
+| WinUI | The input events of `UIElement` that have a routed event identifier: `KeyDown`, `KeyUp`, `PreviewKeyDown`, `PreviewKeyUp`, `CharacterReceived`, the `Pointer...` events, `Tapped`, `DoubleTapped`, `RightTapped`, `Holding`, the `Manipulation...` events, `DragEnter`, `DragLeave`, `DragOver`, `Drop`, `GettingFocus`, `LosingFocus`, `NoFocusCandidateFound`, `BringIntoViewRequested` and `ContextRequested`. Not `Click`, `GotFocus` or `Loaded` | `Handled` of every WinUI event args type that has one, such as `KeyRoutedEventArgs` and `PointerRoutedEventArgs` (WinUI's `RoutedEventArgs` has none) |
+| Avalonia | Every routed event registered for the element's type or a base type, such as `Click` (`Button`) and `PointerPressed` (`InputElement`). The handler listens on the routes of the CLR event, direct and bubble, so an event that tunnels and bubbles runs the command once | `RoutedEventArgs.Handled` |
+
+On WinUI and Avalonia the press is `PointerPressed`, which a `Button` handles as well. On WPF, `PreviewMouseLeftButtonDown` is the tunnelling event of the press, which reaches the behavior before the `Button` handles the press, without `HandledEventsToo`.
 
 ## Platform-Specific Usage
 
@@ -540,6 +571,7 @@ private void ItemSelected(string? item)
 - **Combine with source generators** - Use `[RelayCommand]` for clean command generation
 - **Convert event args for the view model** - Set `EventArgsConverter` so the command gets a value of its own instead of a platform event args type; `PassEventArgsToCommand="True"` passes the event args as they are
 - **Multiple behaviors** - Attach multiple behaviors to handle different events
+- **Handled events** - Set `HandledEventsToo="True"` for an event a control handles itself, such as the press of a `Button`, and `MarkAsHandled="True"` to stop the event once the command ran
 
 ### ❌ Don'ts
 
@@ -581,6 +613,7 @@ private void ItemSelected(string? item)
 1. Verify command is not null in ViewModel
 2. Check CanExecute returns true, and that the command raises `CanExecuteChanged` when a value it reads changes: WinUI and Avalonia do not re-read `CanExecute` by themselves (see [When `CanExecute` is re-read](../Command/Readme.md#when-canexecute-is-re-read))
 3. Ensure binding path is correct
+4. The control may mark the event handled before the behavior gets it, as a `Button` does with the press it turns into `Click`: set `HandledEventsToo="True"` (see [Handled events](#handled-events))
 
 ```csharp
 [ObservableProperty]

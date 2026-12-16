@@ -18,6 +18,12 @@ public partial class EventToCommandBehaviorViewModel : ViewModelBase
     private string mouseState = "Outside";
 
     [ObservableProperty]
+    private int pressCount;
+
+    [ObservableProperty]
+    private int pressCountWithoutHandledEventsToo;
+
+    [ObservableProperty]
     private SolidColorBrush borderBackground = new(Colors.LightGray);
 
     public ObservableCollection<string> Items { get; } =
@@ -65,5 +71,17 @@ public partial class EventToCommandBehaviorViewModel : ViewModelBase
     {
         MouseState = "Outside";
         BorderBackground = new SolidColorBrush(Colors.LightGray);
+    }
+
+    [RelayCommand]
+    private void ButtonPressed()
+    {
+        PressCount++;
+    }
+
+    [RelayCommand]
+    private void ButtonPressedWithoutHandledEventsToo()
+    {
+        PressCountWithoutHandledEventsToo++;
     }
 }

@@ -298,6 +298,121 @@ public sealed class EventToCommandBehaviorTests(XamlUiThread ui)
         Assert.IsType<InvalidOperationException>(exception);
     }
 
+    /// <summary>
+    /// With HandledEventsToo the behavior adds its handler to the routed event, which takes a handler of the event's own
+    /// type (KeyEventHandler, PointerEventHandler, a TypedEventHandler for GettingFocus, ...), and removes it again, for
+    /// every routed event identifier of UIElement. WinUI cannot raise an input event from a test, so the handler is not
+    /// called here.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [Fact]
+    public async Task HandledEventsToo_EveryEventWithAnIdentifier_AttachesAndDetaches()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var button = await ShowButtonAsync(host);
+        var eventNames = typeof(UIElement)
+            .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(property => property.PropertyType == typeof(RoutedEvent))
+            .Select(property => property.Name[..^"Event".Length])
+            .ToList();
+
+        // Act
+        var failures = host.Run(() => eventNames
+            .Select(eventName => (EventName: eventName, Exception: Record.Exception(() =>
+            {
+                var behavior = new EventToCommandBehavior
+                {
+                    EventName = eventName,
+                    Command = new RecordingCommand(),
+                    HandledEventsToo = true,
+                };
+
+                behavior.Attach(button);
+                behavior.HandledEventsToo = false;
+                behavior.HandledEventsToo = true;
+                behavior.Detach();
+            })))
+            .Where(result => result.Exception is not null)
+            .Select(result => $"{result.EventName}: {result.Exception!.Message}")
+            .ToList());
+
+        // Assert
+        Assert.Equal(31, eventNames.Count);
+        Assert.Empty(failures);
+    }
+
+    /// <summary>
+    /// Click is not a routed event with an identifier, which HandledEventsToo needs.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [Fact]
+    public async Task HandledEventsToo_EventWithoutAnIdentifier_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var button = await ShowButtonAsync(host);
+
+        // Act
+        var exception = host.Run(() => Record.Exception(() =>
+        {
+            var behavior = new EventToCommandBehavior
+            {
+                EventName = nameof(Button.Click),
+                Command = new RecordingCommand(),
+                HandledEventsToo = true,
+            };
+
+            behavior.Attach(button);
+        }));
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(exception);
+    }
+
+    /// <summary>
+    /// MarkAsHandled marks the event handled after the command ran, and only then.
+    /// </summary>
+    /// <param name="markAsHandled">The value of MarkAsHandled.</param>
+    /// <param name="canExecute">What CanExecute of the command returns.</param>
+    /// <param name="expected">Whether the event is handled afterwards.</param>
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void MarkAsHandled_MarksTheEventHandledOnlyWhenTheCommandRan(
+        bool markAsHandled,
+        bool canExecute,
+        bool expected)
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var control = host.Run(() => new EventShapesControl());
+
+        host.Run(() =>
+        {
+            var behavior = new EventToCommandBehavior
+            {
+                EventName = nameof(EventShapesControl.Touched),
+                Command = new RecordingCommand { CanExecuteResult = canExecute },
+                MarkAsHandled = markAsHandled,
+            };
+
+            behavior.Attach(control);
+        });
+
+        // Act
+        var handled = host.Run(() =>
+        {
+            var eventArgs = new TappedRoutedEventArgs();
+            control.Signal(nameof(EventShapesControl.Touched), eventArgs);
+            return eventArgs.Handled;
+        });
+
+        // Assert
+        Assert.Equal(expected, handled);
+    }
+
     private static async Task<Button> ShowButtonAsync(XamlWindowHost host)
     {
         var button = host.Run(() => new Button { Content = "Button" });

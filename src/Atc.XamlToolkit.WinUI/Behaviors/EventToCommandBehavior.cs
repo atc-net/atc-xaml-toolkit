@@ -15,7 +15,7 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
             nameof(EventName),
             typeof(string),
             typeof(EventToCommandBehavior),
-            new PropertyMetadata(string.Empty, OnEventNameChanged));
+            new PropertyMetadata(string.Empty, OnSubscriptionChanged));
 
     /// <summary>
     /// Dependency property for the command to execute.
@@ -67,8 +67,29 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
             typeof(EventToCommandBehavior),
             new PropertyMetadata(defaultValue: null));
 
+    /// <summary>
+    /// Dependency property to determine if the command also runs for an event another handler marked handled.
+    /// </summary>
+    public static readonly DependencyProperty HandledEventsTooProperty =
+        DependencyProperty.Register(
+            nameof(HandledEventsToo),
+            typeof(bool),
+            typeof(EventToCommandBehavior),
+            new PropertyMetadata(BooleanBoxes.FalseBox, OnSubscriptionChanged));
+
+    /// <summary>
+    /// Dependency property to determine if the event is marked handled after the command ran.
+    /// </summary>
+    public static readonly DependencyProperty MarkAsHandledProperty =
+        DependencyProperty.Register(
+            nameof(MarkAsHandled),
+            typeof(bool),
+            typeof(EventToCommandBehavior),
+            new PropertyMetadata(BooleanBoxes.FalseBox));
+
     private Delegate? eventHandler;
     private System.Reflection.EventInfo? eventInfo;
+    private RoutedEvent? routedEvent;
 
     /// <summary>
     /// Gets or sets the name of the event to listen to.
@@ -128,6 +149,31 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
         set => SetValue(EventArgsConverterParameterProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the command also runs for an event another handler marked handled, such
+    /// as a <c>PointerPressed</c> that a <c>Button</c> handles. The behavior then subscribes through the routed event
+    /// (<see cref="UIElement.AddHandler(RoutedEvent, object, bool)"/>), which WinUI has for the input events of
+    /// <see cref="UIElement"/> only, such as <c>KeyDown</c>, <c>PointerPressed</c> and <c>Tapped</c>; another event
+    /// throws when the behavior is attached.
+    /// </summary>
+    public bool HandledEventsToo
+    {
+        get => (bool)GetValue(HandledEventsTooProperty);
+        set => SetValue(HandledEventsTooProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the event is marked handled (its <c>Handled</c>, such as
+    /// <see cref="KeyRoutedEventArgs.Handled"/>) after the command ran, so the handlers after it do not run. An event the
+    /// command did not run for (no command, or <c>CanExecute</c> is <see langword="false"/>) is left as it is, as are
+    /// event args without <c>Handled</c>.
+    /// </summary>
+    public bool MarkAsHandled
+    {
+        get => (bool)GetValue(MarkAsHandledProperty);
+        set => SetValue(MarkAsHandledProperty, value);
+    }
+
     /// <inheritdoc/>
     protected override void OnAttached()
     {
@@ -142,7 +188,7 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
         DetachHandler();
     }
 
-    private static void OnEventNameChanged(
+    private static void OnSubscriptionChanged(
         DependencyObject d,
         DependencyPropertyChangedEventArgs e)
     {
@@ -172,21 +218,44 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
             throw new InvalidOperationException($"Event '{EventName}' not found on type '{AssociatedObject.GetType().Name}'");
         }
 
-        // Any handler type: a WinUI event handler is rarely an EventHandler<T>
+        // Only a handler added to the routed event with handledEventsToo gets an event another handler marked handled.
+        // Looked up before the handler is made, so a failed lookup leaves no handler to remove
+        routedEvent = HandledEventsToo
+            ? UiElementRoutedEvents.Find(EventName)
+                ?? throw new InvalidOperationException($"Event '{EventName}' is not a routed event of type '{AssociatedObject.GetType().Name}', which HandledEventsToo needs")
+            : null;
+
+        // Any handler type: a WinUI event handler is rarely an EventHandler<T>. AddHandler takes the routed event's own
+        // handler type, the one of its CLR event
         eventHandler = EventHandlerAdapter.Create(eventInfo.EventHandlerType!, OnEventRaised);
+
+        if (routedEvent is not null)
+        {
+            AssociatedObject.AddHandler(routedEvent, eventHandler, handledEventsToo: true);
+            return;
+        }
+
         eventInfo.AddEventHandler(AssociatedObject, eventHandler);
     }
 
     private void DetachHandler()
     {
-        if (eventInfo is null || eventHandler is null || AssociatedObject is null)
+        if (eventHandler is not null && AssociatedObject is not null)
         {
-            return;
+            if (routedEvent is not null)
+            {
+                AssociatedObject.RemoveHandler(routedEvent, eventHandler);
+            }
+            else
+            {
+                eventInfo?.RemoveEventHandler(AssociatedObject, eventHandler);
+            }
         }
 
-        eventInfo.RemoveEventHandler(AssociatedObject, eventHandler);
+        // Also after an attach that failed part of the way, so the next attach starts from nothing
         eventHandler = null;
         eventInfo = null;
+        routedEvent = null;
     }
 
     private void OnEventRaised(object? eventArgs)
@@ -198,9 +267,16 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
         }
 
         var parameter = GetCommandParameter(eventArgs);
-        if (command.CanExecute(parameter))
+        if (!command.CanExecute(parameter))
         {
-            command.Execute(parameter);
+            return;
+        }
+
+        command.Execute(parameter);
+
+        if (MarkAsHandled)
+        {
+            HandledEventArgsSetters.TrySetHandled(eventArgs);
         }
     }
 

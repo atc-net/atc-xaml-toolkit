@@ -44,8 +44,21 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
     public static readonly StyledProperty<object?> EventArgsConverterParameterProperty =
         AvaloniaProperty.Register<EventToCommandBehavior, object?>(nameof(EventArgsConverterParameter));
 
+    /// <summary>
+    /// Styled property to determine if the command also runs for an event another handler marked handled.
+    /// </summary>
+    public static readonly StyledProperty<bool> HandledEventsTooProperty =
+        AvaloniaProperty.Register<EventToCommandBehavior, bool>(nameof(HandledEventsToo), defaultValue: false);
+
+    /// <summary>
+    /// Styled property to determine if the event is marked handled after the command ran.
+    /// </summary>
+    public static readonly StyledProperty<bool> MarkAsHandledProperty =
+        AvaloniaProperty.Register<EventToCommandBehavior, bool>(nameof(MarkAsHandled), defaultValue: false);
+
     private Delegate? eventHandler;
     private System.Reflection.EventInfo? eventInfo;
+    private Avalonia.Interactivity.RoutedEvent? routedEvent;
 
     /// <summary>
     /// Gets or sets the name of the event to listen to.
@@ -106,6 +119,29 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
         set => SetValue(EventArgsConverterParameterProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the command also runs for an event another handler marked handled, such
+    /// as a <c>PointerPressed</c> that a <c>Button</c> handles. The behavior then subscribes through the routed event,
+    /// with the routes its CLR event uses (direct and bubble), so the event must be a routed event of the element.
+    /// </summary>
+    public bool HandledEventsToo
+    {
+        get => GetValue(HandledEventsTooProperty);
+        set => SetValue(HandledEventsTooProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the event is marked handled
+    /// (<see cref="Avalonia.Interactivity.RoutedEventArgs.Handled"/>) after the command ran, so the handlers after it do
+    /// not run. An event the command did not run for (no command, or <c>CanExecute</c> is <see langword="false"/>) is
+    /// left as it is, as are event args without <c>Handled</c>.
+    /// </summary>
+    public bool MarkAsHandled
+    {
+        get => GetValue(MarkAsHandledProperty);
+        set => SetValue(MarkAsHandledProperty, value);
+    }
+
     /// <inheritdoc/>
     protected override void OnAttached()
     {
@@ -127,7 +163,8 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property != EventNameProperty || AssociatedObject is null)
+        if ((change.Property != EventNameProperty && change.Property != HandledEventsTooProperty) ||
+            AssociatedObject is null)
         {
             return;
         }
@@ -146,6 +183,12 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
             return;
         }
 
+        if (HandledEventsToo)
+        {
+            AttachRoutedHandler(AssociatedObject);
+            return;
+        }
+
         eventInfo = AssociatedObject
             .GetType()
             .GetEvent(EventName);
@@ -159,16 +202,52 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
         eventInfo.AddEventHandler(AssociatedObject, eventHandler);
     }
 
+    private void AttachRoutedHandler(Avalonia.Interactivity.Interactive element)
+    {
+        // Only a handler added to the routed event with handledEventsToo gets an event another handler marked handled
+        routedEvent = FindRoutedEvent(element.GetType(), EventName)
+            ?? throw new InvalidOperationException($"Event '{EventName}' is not a routed event of type '{element.GetType().Name}', which HandledEventsToo needs");
+
+        eventHandler = HandledEventsTooHandlers.Add(element, routedEvent, OnEventRaised);
+    }
+
+    private static Avalonia.Interactivity.RoutedEvent? FindRoutedEvent(
+        Type type,
+        string name)
+    {
+        // An event is registered for the type that declares it, such as InputElement for PointerPressed
+        for (var owner = type; owner is not null; owner = owner.BaseType)
+        {
+            foreach (var candidate in Avalonia.Interactivity.RoutedEventRegistry.Instance.GetRegistered(owner))
+            {
+                if (string.Equals(candidate.Name, name, StringComparison.Ordinal))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private void DetachHandler()
     {
-        if (eventInfo is not null &&
-            eventHandler is not null &&
-            AssociatedObject is not null)
+        if (eventHandler is not null && AssociatedObject is not null)
         {
-            eventInfo.RemoveEventHandler(AssociatedObject, eventHandler);
-            eventHandler = null;
-            eventInfo = null;
+            if (routedEvent is not null)
+            {
+                AssociatedObject.RemoveHandler(routedEvent, eventHandler);
+            }
+            else
+            {
+                eventInfo?.RemoveEventHandler(AssociatedObject, eventHandler);
+            }
         }
+
+        // Also after an attach that failed part of the way, so the next attach starts from nothing
+        eventHandler = null;
+        eventInfo = null;
+        routedEvent = null;
     }
 
     private void OnEventRaised(object? e)
@@ -180,9 +259,16 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
         }
 
         var parameter = GetCommandParameter(e);
-        if (command.CanExecute(parameter))
+        if (!command.CanExecute(parameter))
         {
-            command.Execute(parameter);
+            return;
+        }
+
+        command.Execute(parameter);
+
+        if (MarkAsHandled && e is Avalonia.Interactivity.RoutedEventArgs routedEventArgs)
+        {
+            routedEventArgs.Handled = true;
         }
     }
 
