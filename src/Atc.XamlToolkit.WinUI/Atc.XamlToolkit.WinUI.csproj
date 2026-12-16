@@ -33,6 +33,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Atc.XamlToolkit.WinUI.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Atc" Version="4.6.0" />
   </ItemGroup>
 

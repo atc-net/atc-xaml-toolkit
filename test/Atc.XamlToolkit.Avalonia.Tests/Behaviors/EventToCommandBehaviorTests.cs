@@ -145,6 +145,214 @@ public sealed class EventToCommandBehaviorTests
     /// <summary>
     /// The test project compiles no XAML, so the attribute the Avalonia XAML compiler reads is checked instead.
     /// </summary>
+    /// <summary>
+    /// With HandledEventsToo the command also runs for an event another handler marked handled, and only then.
+    /// </summary>
+    /// <param name="handledEventsToo">The value of HandledEventsToo.</param>
+    /// <param name="expected">The number of times the command runs.</param>
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void HandledEventsToo_EventAnotherHandlerMarkedHandled_ExecutesCommandOnlyWhenSet(
+        bool handledEventsToo,
+        int expected)
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var executed = 0;
+            var button = new global::Avalonia.Controls.Button();
+            button.AddHandler(global::Avalonia.Controls.Button.ClickEvent, (_, e) => e.Handled = true);
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(global::Avalonia.Controls.Button.Click),
+                Command = new RelayCommand(() => executed++),
+                HandledEventsToo = handledEventsToo,
+            };
+
+            behavior.Attach(button);
+
+            // Act
+            button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
+
+            // Assert
+            Assert.Equal(expected, executed);
+        });
+
+    /// <summary>
+    /// KeyDown tunnels and bubbles. The behavior listens on the routes of the CLR event, direct and bubble, so the
+    /// command runs once per event, not once per route; and KeyDown is registered for InputElement, a base type.
+    /// </summary>
+    [Fact]
+    public void HandledEventsToo_EventThatTunnelsAndBubbles_ExecutesCommandOnce()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var executed = 0;
+            var button = new global::Avalonia.Controls.Button();
+            button.AddHandler(InputElement.KeyDownEvent, (_, e) => e.Handled = true);
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(InputElement.KeyDown),
+                Command = new RelayCommand(() => executed++),
+                HandledEventsToo = true,
+            };
+
+            behavior.Attach(button);
+
+            // Act
+            button.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.A });
+
+            // Assert
+            Assert.Equal(1, executed);
+        });
+
+    [Fact]
+    public void HandledEventsToo_EventThatIsNotRouted_ThrowsInvalidOperationException()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var control = new EventShapesControl();
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(EventShapesControl.Counted),
+                Command = new RelayCommand(() => { }),
+                HandledEventsToo = true,
+            };
+
+            // Act
+            var exception = Record.Exception(() => behavior.Attach(control));
+
+            // Assert
+            Assert.IsType<InvalidOperationException>(exception);
+        });
+
+    [Fact]
+    public void Detach_HandledEventsToo_StopsExecutingCommand()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var executed = 0;
+            var button = new global::Avalonia.Controls.Button();
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(global::Avalonia.Controls.Button.Click),
+                Command = new RelayCommand(() => executed++),
+                HandledEventsToo = true,
+            };
+
+            behavior.Attach(button);
+
+            // Act
+            behavior.Detach();
+            button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
+
+            // Assert
+            Assert.Equal(0, executed);
+        });
+
+    /// <summary>
+    /// Changing HandledEventsToo while attached moves the handler between the CLR event and the routed event, so the
+    /// command runs once per event, for a handled event only with HandledEventsToo.
+    /// </summary>
+    [Fact]
+    public void HandledEventsToo_ChangedWhileAttached_MovesTheHandler()
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var executed = 0;
+            var markHandled = false;
+            var button = new global::Avalonia.Controls.Button();
+            button.AddHandler(global::Avalonia.Controls.Button.ClickEvent, (_, e) => e.Handled = markHandled);
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(global::Avalonia.Controls.Button.Click),
+                Command = new RelayCommand(() => executed++),
+            };
+
+            behavior.Attach(button);
+
+            // Act & Assert
+            behavior.HandledEventsToo = true;
+            RaiseClick(button);
+            Assert.Equal(1, executed);
+
+            markHandled = true;
+            RaiseClick(button);
+            Assert.Equal(2, executed);
+
+            behavior.HandledEventsToo = false;
+            RaiseClick(button);
+            Assert.Equal(2, executed);
+        });
+
+    /// <summary>
+    /// MarkAsHandled marks the event handled after the command ran, and only then.
+    /// </summary>
+    /// <param name="markAsHandled">The value of MarkAsHandled.</param>
+    /// <param name="canExecute">What CanExecute of the command returns.</param>
+    /// <param name="expected">Whether the event is handled afterwards.</param>
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void MarkAsHandled_MarksTheEventHandledOnlyWhenTheCommandRan(
+        bool markAsHandled,
+        bool canExecute,
+        bool expected)
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var button = new global::Avalonia.Controls.Button();
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(global::Avalonia.Controls.Button.Click),
+                Command = new RelayCommand(() => { }, () => canExecute),
+                MarkAsHandled = markAsHandled,
+            };
+
+            behavior.Attach(button);
+            var eventArgs = new global::Avalonia.Interactivity.RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent);
+
+            // Act
+            button.RaiseEvent(eventArgs);
+
+            // Assert
+            Assert.Equal(expected, eventArgs.Handled);
+        });
+
+    /// <summary>
+    /// An exception from the command surfaces as it is, as through the CLR event, not wrapped in a
+    /// TargetInvocationException.
+    /// </summary>
+    /// <param name="handledEventsToo">The value of HandledEventsToo.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CommandThrows_TheExceptionSurfacesUnwrapped(
+        bool handledEventsToo)
+        => HeadlessRunner.Run(() =>
+        {
+            // Arrange
+            var button = new global::Avalonia.Controls.Button();
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(global::Avalonia.Controls.Button.Click),
+                Command = new RelayCommand(() => throw new InvalidOperationException("command")),
+                HandledEventsToo = handledEventsToo,
+            };
+
+            behavior.Attach(button);
+
+            // Act
+            var exception = Record.Exception(() => RaiseClick(button));
+
+            // Assert
+            Assert.IsType<InvalidOperationException>(exception);
+        });
+
+    private static void RaiseClick(global::Avalonia.Controls.Button button)
+        => button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
+
     [Fact]
     public void Command_IsTheContentProperty()
     {

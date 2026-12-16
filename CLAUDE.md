@@ -66,7 +66,7 @@ The repository is organized into distinct platform-specific and shared packages:
 
 - **Atc.XamlToolkit.Wpf** - WPF-specific implementation:
   - WPF command implementations (RelayCommand, RelayCommandAsync)
-  - WPF-specific behaviors (EventToCommandBehavior, AnimationBehavior, FocusBehavior, KeyboardNavigationBehavior). `EventToCommandBehavior` takes an event of any handler type on all three platforms, and its command gets what `EventArgsConverter` returns, else the event args (`PassEventArgsToCommand`), else `CommandParameter`
+  - WPF-specific behaviors (EventToCommandBehavior, AnimationBehavior, FocusBehavior, KeyboardNavigationBehavior). `EventToCommandBehavior` takes an event of any handler type on all three platforms, and its command gets what `EventArgsConverter` returns, else the event args (`PassEventArgsToCommand`), else `CommandParameter`. `HandledEventsToo` subscribes through the routed event instead of the CLR event (WPF `EventManager.GetRoutedEventsForOwner` up the base types; Avalonia `RoutedEventRegistry` and the generic `AddHandler<TEventArgs>`, `HandledEventsTooHandlers`, as the `Delegate` overload wraps exceptions in `TargetInvocationException`; WinUI `UiElementRoutedEvents`, the fixed list of `UIElement` identifiers), and `MarkAsHandled` sets `Handled` after the command ran (WinUI: `HandledEventArgsSetters`, a table of the WinUI types with `Handled`). The WinUI tests check both WinUI lists against the WinUI assembly (`InternalsVisibleTo`)
   - WPF value converters
   - MainWindowViewModelBase for WPF lifecycle management
   - `WpfUiDispatcher`

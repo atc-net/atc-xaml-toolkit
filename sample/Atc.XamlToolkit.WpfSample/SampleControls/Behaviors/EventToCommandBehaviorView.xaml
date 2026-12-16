@@ -145,5 +145,35 @@
                 </TextBlock>
             </StackPanel>
         </GroupBox>
+
+        <!--  Example 5: A press the Button handles itself, with HandledEventsToo  -->
+        <GroupBox Margin="0,10" Header="Example 5: HandledEventsToo">
+            <StackPanel Margin="10">
+                <TextBlock
+                    Margin="0,0,0,10"
+                    Text="The Button handles the press it turns into Click, so only the behavior with HandledEventsToo gets MouseLeftButtonDown:"
+                    TextWrapping="Wrap" />
+
+                <Button
+                    Width="300"
+                    HorizontalAlignment="Left"
+                    Content="Press me">
+                    <i:Interaction.Behaviors>
+                        <behaviors:EventToCommandBehavior
+                            Command="{Binding ButtonPressedCommand}"
+                            EventName="MouseLeftButtonDown"
+                            HandledEventsToo="True" />
+                        <behaviors:EventToCommandBehavior Command="{Binding ButtonPressedWithoutHandledEventsTooCommand}" EventName="MouseLeftButtonDown" />
+                    </i:Interaction.Behaviors>
+                </Button>
+
+                <TextBlock Margin="0,10,0,0">
+                    <Run Text="Presses with HandledEventsToo: " />
+                    <Run FontWeight="Bold" Text="{Binding PressCount, Mode=OneWay}" />
+                    <Run Text=", without: " />
+                    <Run FontWeight="Bold" Text="{Binding PressCountWithoutHandledEventsToo, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </GroupBox>
     </StackPanel>
 </UserControl>
