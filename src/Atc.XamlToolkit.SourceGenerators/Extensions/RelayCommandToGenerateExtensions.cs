@@ -60,15 +60,6 @@ internal static class RelayCommandToGenerateExtensions
         => relayCommandToGenerate.FieldName ?? relayCommandToGenerate.GetCommandAsFieldName();
 
     /// <summary>
-    /// Gets the name of the backing field of the command's cancel command, as the inspector gave it.
-    /// </summary>
-    /// <param name="relayCommandToGenerate">The command.</param>
-    /// <returns>The field name.</returns>
-    public static string GetCancelFieldName(
-        this RelayCommandToGenerate relayCommandToGenerate)
-        => relayCommandToGenerate.CancelFieldName ?? ToCancelCommandName(relayCommandToGenerate.GetCommandAsFieldName());
-
-    /// <summary>
     /// Gets the name of the cancel command of a command: "Cancel" goes before the last
     /// "Command" in the name, so <c>SendCommandsAsyncCommand</c> gives
     /// <c>SendCommandsAsyncCancelCommand</c>.

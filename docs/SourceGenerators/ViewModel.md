@@ -877,7 +877,7 @@ The name of the generated command property comes from the method:
 - `Command` is added, unless the name already ends with `Command`.
 - `Async` is kept: `LoadAsync` gives `LoadAsyncCommand`. To get `LoadCommand`, write `[RelayCommand("Load")]`.
 - If the result is the method name itself, `X` is added, because a property and a method cannot have the same name: `RunCommand` gives `RunCommandX`.
-- With `SupportsCancellation = true`, the cancel command is `{Name}CancelCommand` and the cancel method is `Cancel{Name}()`, where `{Name}` is the command name without its `Command` suffix. A `Command` inside the name stays: `SendCommandsAsync` gives `SendCommandsAsyncCancelCommand` and `CancelSendCommandsAsync()`.
+- With `SupportsCancellation = true`, the cancel command is `{Name}CancelCommand` and the cancel method is `Cancel{Name}()`, where `{Name}` is the command name without its `Command` suffix. The cancel command is the async command's own `CancelCommand`: it can execute only while a run can be cancelled (`CanBeCanceled`). A `Command` inside the name stays: `SendCommandsAsync` gives `SendCommandsAsyncCancelCommand` and `CancelSendCommandsAsync()`.
 
 | Method | Attribute | Command | Cancel command | Cancel method |
 |---|---|---|---|---|
@@ -1250,7 +1250,7 @@ The most powerful feature combination is `AutoSetIsBusy + SupportsCancellation`,
 
 - ✅ **Automatic IsBusy management** - Sets `IsBusy = true` during execution, `false` when complete
 - ✅ **Thread-safe UI updates** - Uses `Dispatcher.InvokeAsyncIfRequired()` ([dispatcher extensions](../Threading/Readme.md#-dispatcher-extensions)) for cross-thread property updates. In a library without a platform package `IsBusy` is set on the thread the command started on: see [View models in a library without a platform package](../Command/Readme.md#view-models-in-a-library-without-a-platform-package)
-- ✅ **Cancel command property** - Generates `{CommandName}CancelCommand` for easy XAML binding
+- ✅ **Cancel command property** - Generates `{CommandName}CancelCommand` for easy XAML binding, enabled only while a run can be cancelled
 - ✅ **Cancel method** - Generates `Cancel{CommandName}()` method for programmatic cancellation
 - ✅ **Proper exception handling** - `OperationCanceledException` is caught and handled silently
 
@@ -1438,7 +1438,6 @@ private async Task ProcessAsync(CancellationToken cancellationToken)
 **Generated output:**
 ```csharp
 private IRelayCommandAsync? processAsyncCommand;
-private IRelayCommand? processAsyncCancelCommand;
 
 public IRelayCommandAsync ProcessAsyncCommand => processAsyncCommand ??= new RelayCommandAsync(
     async (CancellationToken cancellationToken) =>
@@ -1475,7 +1474,7 @@ public IRelayCommandAsync ProcessAsyncCommand => processAsyncCommand ??= new Rel
         }
     });
 
-public IRelayCommand ProcessAsyncCancelCommand => processAsyncCancelCommand ??= new RelayCommand(CancelProcessAsync);
+public IRelayCommand ProcessAsyncCancelCommand => ProcessAsyncCommand.CancelCommand;
 
 public void CancelProcessAsync()
 {

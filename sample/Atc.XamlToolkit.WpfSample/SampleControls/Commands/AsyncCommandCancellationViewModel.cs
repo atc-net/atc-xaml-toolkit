@@ -44,23 +44,6 @@ public sealed partial class AsyncCommandCancellationViewModel : ViewModelBase
 
     public ObservableCollection<string> SearchResults { get; } = [];
 
-    /// <summary>
-    /// Cancel commands for XAML binding
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanCancelTask))]
-    private void CancelTask()
-        => CancelStartLongRunningTaskAsync();
-
-    [RelayCommand(CanExecute = nameof(CanCancelDownload))]
-    private void CancelDownload()
-        => CancelStartDownloadAsync();
-
-    private bool CanCancelTask()
-        => StartLongRunningTaskAsyncCommand.IsExecuting;
-
-    private bool CanCancelDownload()
-        => StartDownloadAsyncCommand.IsExecuting;
-
     [RelayCommand(SupportsCancellation = true)]
     private async Task StartLongRunningTaskAsync(
         CancellationToken cancellationToken)

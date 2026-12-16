@@ -16,11 +16,23 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
     private bool isExecuting;
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposed in Dispose unless a run in progress owns it; that run disposes it when it ends.")]
     private CancellationTokenSource? cancellationTokenSource;
+    private IRelayCommand? cancelCommand;
 
     /// <summary>
     /// Gets a value indicating whether the command is currently executing.
     /// </summary>
     public bool IsExecuting => isExecuting;
+
+    /// <inheritdoc />
+    public bool CanBeCanceled => runTokenSources.CanBeCanceled;
+
+    /// <inheritdoc />
+    public bool IsCancellationRequested
+        => runTokenSources.IsCancellationRequested;
+
+    /// <inheritdoc />
+    public IRelayCommand CancelCommand
+        => LazyInitializer.EnsureInitialized(ref cancelCommand, CreateCancelCommand);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RelayCommandAsyncBase"/> class.
@@ -118,11 +130,24 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
     }
 
     /// <summary>
+    /// Creates the command that <see cref="CancelCommand"/> returns: a command of the platform that calls
+    /// <see cref="Cancel"/> and can execute while <see cref="CanBeCanceled"/> is true. The command raises its
+    /// <see cref="ICommand.CanExecuteChanged"/> when <see cref="CanBeCanceled"/> may have changed.
+    /// </summary>
+    /// <returns>The cancel command.</returns>
+    protected abstract IRelayCommand CreateCancelCommand();
+
+    /// <summary>
     /// Cancels every run in progress, through the <see cref="CancellationToken"/> passed to a delegate that takes
     /// one. A delegate without a token is not stopped: it runs to its end.
     /// </summary>
     public virtual void Cancel()
-        => runTokenSources.CancelAll();
+    {
+        if (runTokenSources.CancelAll())
+        {
+            RaiseCancellationStateChanged();
+        }
+    }
 
     /// <inheritdoc />
     public bool CanExecute(object? parameter)
@@ -186,9 +211,10 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
             // starts, the finally still ends the run, so the command does not stay executing.
             BeginExecution();
 
-            if (executeWithCancellation is not null)
+            if (runTokenSource is not null)
             {
-                await executeWithCancellation(runTokenSource!.Token).ConfigureAwait(true);
+                RaiseCancellationStateChanged();
+                await executeWithCancellation!(runTokenSource.Token).ConfigureAwait(true);
             }
             else
             {
@@ -202,7 +228,13 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
                 runTokenSources.Finish(runTokenSource, ref cancellationTokenSource);
             }
 
+            // After EndExecution: a handler that throws here cannot leave the command executing.
             EndExecution();
+
+            if (runTokenSource is not null)
+            {
+                RaiseCancellationStateChanged();
+            }
         }
     }
 
@@ -249,5 +281,12 @@ public abstract class RelayCommandAsyncBase : IRelayCommandAsync, INotifyPropert
 
         OnPropertyChanged(nameof(IsExecuting));
         RaiseCanExecuteChanged();
+    }
+
+    private void RaiseCancellationStateChanged()
+    {
+        OnPropertyChanged(nameof(CanBeCanceled));
+        OnPropertyChanged(nameof(IsCancellationRequested));
+        Volatile.Read(ref cancelCommand)?.RaiseCanExecuteChanged();
     }
 }

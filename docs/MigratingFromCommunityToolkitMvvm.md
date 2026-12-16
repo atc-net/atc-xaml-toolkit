@@ -150,7 +150,7 @@ These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` o
 |---|---|
 | `[RelayCommand]` | `[RelayCommand]`, or `[RelayCommand("Name")]` for another name. A method can have more than one, with different `ParameterValue` |
 | `CanExecute = nameof(CanSave)` | The same; `InvertCanExecute = true` negates it |
-| `IncludeCancelCommand = true` | `SupportsCancellation = true`: `{Name}CancelCommand` and a `Cancel{Name}()` method (see [Commands with Cancellation Support](SourceGenerators/ViewModel.md#-commands-with-cancellation-support)) |
+| `IncludeCancelCommand = true` | `SupportsCancellation = true`: `{Name}CancelCommand`, which can execute while `CanBeCanceled` as in CommunityToolkit.Mvvm, and a `Cancel{Name}()` method (see [Commands with Cancellation Support](SourceGenerators/ViewModel.md#-commands-with-cancellation-support)) |
 | `AllowConcurrentExecutions = true` | No equivalent: an async command cannot be executed while it runs |
 | `FlowExceptionsToTaskScheduler = true` | No equivalent. An exception goes to the command's `IErrorHandler`, and from a generated command to `CommandErrorHandler.Default`; with neither, it escapes `Execute`, as by default in CommunityToolkit.Mvvm (see [Error handling](Command/ErrorHandling.md)) |
 | `[property: SomeAttribute]` on the method | No equivalent |
@@ -163,7 +163,10 @@ These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` o
 | `NotifyCanExecuteChanged()` | `RaiseCanExecuteChanged()` |
 | `IsRunning` | `IsExecuting` |
 | `ExecuteAsync(parameter)`, `Cancel()` | The same |
-| `ExecutionTask`, `CanBeCanceled`, `IsCancellationRequested` | No equivalent |
+| `CanBeCanceled` | The same |
+| `IsCancellationRequested` | The same while the cancelled run winds down, but false again once it ends; CommunityToolkit.Mvvm keeps it true until the next run |
+| `command.CreateCancelCommand()` | `command.CancelCommand`, the same instance every time |
+| `ExecutionTask` | No equivalent |
 
 ## Messenger
 

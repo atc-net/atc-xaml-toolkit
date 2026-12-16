@@ -44,6 +44,15 @@ if (wfCanExecute is not null) { ... }
 if (HasCanExecute) { ... }
 ```
 
+### Async commands: the cancellation state and a cancel command
+
+`IRelayCommandAsync`, and so `IRelayCommandAsync<T>`, has three new members: `CanBeCanceled`, `IsCancellationRequested` and `CancelCommand` (see [Async Command Cancellation](Command/AsyncCommandCancellation.md#xaml-binding)). The toolkit's commands have them. A class that implements the interface itself adds them, and a class that derives from `RelayCommandAsyncBase` or `RelayCommandAsyncBase<T>` implements the new abstract `CreateCancelCommand()`: the command of the platform that calls `Cancel()` and can execute while `CanBeCanceled` is true.
+
+```csharp
+protected override IRelayCommand CreateCancelCommand()
+    => new RelayCommand(Cancel, () => CanBeCanceled, keepTargetAlive: true);
+```
+
 ### WinUI: `InvokeIfRequired` returns `bool`
 
 From another thread, the WinUI `DispatcherQueue.InvokeIfRequired` queues the action and returns at once. When the queue no longer accepts work (it is shutting down), it dropped the action without a word. It now returns `false` in that case, and `true` when the action ran or was queued, as `DispatcherQueue.TryEnqueue` does.
@@ -117,6 +126,7 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | A `[RelayCommand]` whose command, cancel command or cancel method has the name of a member of a base class, such as the command of the base class's own `[RelayCommand]` | Hid it without `new`: warning `CS0108` in the generated file | Declared with `new`, and reported as `AtcXamlToolkit0038`, a warning, at the attribute. A project that treats warnings as errors still stops; rename the command, or suppress the warning where hiding is intended |
 | A `[RelayCommand]` on an override of a method that has `[RelayCommand]` with the same command name | Generated a second command that hid the base class's (`CS0108`) | No command is generated, and `AtcXamlToolkit0038` says to remove the attribute: the base class's command calls the override |
 | The generated `DisposeCommands()` | `public void` in every class. A view model whose base class also had async commands got a second one that hid the first (`CS0108`), so disposing through the base class left the derived class's commands undisposed. A class that declared its own got a duplicate (`CS0111`) | `public virtual` (`public` in a sealed class). Where a base class has one, it overrides it with its accessibility and calls `base.DisposeCommands()`; one that cannot be overridden, such as one built with an earlier version, is hidden with `new` and still called. None is generated in a class that declares `DisposeCommands()` itself |
+| The `{Name}CancelCommand` of `[RelayCommand(SupportsCancellation = true)]` | A `RelayCommand` with a backing field of its own and no `CanExecute`: a Cancel button bound to it was always enabled | The async command's own `CancelCommand`, which can execute only while a run can be cancelled: the button is disabled when nothing runs, and from the press until the next run. No `{name}CancelCommand` field is generated |
 | `InvertCanExecute = true` without a `CanExecute`, or `CanExecute = ""` | Had no effect, without a warning | Reported as `AtcXamlToolkit0013`, a warning |
 | The messages of `AtcXamlToolkit0005`, `0006`, `0009` and `0014` | Began with `Field 'name'`, or named it as `on field 'name'` | Name the member without the word field (`'name'`, `on 'name'`), as it can also be a partial property. A test that matches the text needs the new one |
 

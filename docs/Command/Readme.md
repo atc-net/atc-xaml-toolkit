@@ -24,7 +24,8 @@ ICommand
 └── IRelayCommand                      RaiseCanExecuteChanged()
     ├── IRelayCommand<in T>
     │   └── IRelayCommandAsync<in T>   ExecuteAsync(T)
-    └── IRelayCommandAsync             IsExecuting, ExecuteAsync(object?), Cancel(), Dispose()
+    └── IRelayCommandAsync             IsExecuting, ExecuteAsync(object?), Cancel(), Dispose(),
+        │                              CanBeCanceled, IsCancellationRequested, CancelCommand
         └── IRelayCommandAsync<in T>
 ```
 
@@ -86,7 +87,7 @@ private async Task LoadAsync(CancellationToken cancellationToken)
 }
 ```
 
-The generator emits `LoadAsyncCommand`, `LoadAsyncCancelCommand`, and `CancelLoadAsync()`: the command name keeps the `Async` of the method name (see [Generated command names](../SourceGenerators/ViewModel.md#-generated-command-names)). The body is wrapped in a `try`/`finally` that marshals `IsBusy = true/false` onto the UI dispatcher. See [Async cancellation](AsyncCommandCancellation.md) for the full story.
+The generator emits `LoadAsyncCommand`, `LoadAsyncCancelCommand`, and `CancelLoadAsync()`: the command name keeps the `Async` of the method name (see [Generated command names](../SourceGenerators/ViewModel.md#-generated-command-names)). `LoadAsyncCancelCommand` is the command's own `CancelCommand`, which can execute only while a run can be cancelled (`CanBeCanceled`), so a Cancel button bound to it is disabled when nothing runs. The body is wrapped in a `try`/`finally` that marshals `IsBusy = true/false` onto the UI dispatcher. See [Async cancellation](AsyncCommandCancellation.md) for the full story.
 
 ### Manual command (no source generator)
 

@@ -45,11 +45,6 @@ internal sealed record RelayCommandToGenerate(
     public string? FieldName { get; init; }
 
     /// <summary>
-    /// Gets the name of the backing field of the cancel command; null without one.
-    /// </summary>
-    public string? CancelFieldName { get; init; }
-
-    /// <summary>
     /// Gets a value indicating whether the command property hides a member of a base class, so it is declared with
     /// <c>new</c>.
     /// </summary>

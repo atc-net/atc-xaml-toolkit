@@ -57,6 +57,10 @@
                             <Run Text="IsExecuting: " />
                             <Run FontWeight="Bold" Text="{x:Bind ViewModel.DoStuffCommand.IsExecuting, Mode=OneWay}" />
                         </TextBlock>
+                        <TextBlock Margin="0,5,0,0">
+                            <Run Text="CanBeCanceled: " />
+                            <Run FontWeight="Bold" Text="{x:Bind ViewModel.DoStuffCommand.CanBeCanceled, Mode=OneWay}" />
+                        </TextBlock>
                         <TextBlock
                             FontSize="16"
                             FontWeight="SemiBold"
@@ -83,7 +87,7 @@
                     FontStyle="Italic"
                     Foreground="#FF666666"
                     TextWrapping="Wrap">
-                    <Run Text="Expected behavior: When you cancel after 3 seconds, the task should stop immediately and both Task.Delay calls should be cancelled." />
+                    <Run Text="Expected behavior: Cancel DoStuff is enabled only while the task runs and can be cancelled (CanBeCanceled). When you cancel after 3 seconds, the task should stop immediately and both Task.Delay calls should be cancelled." />
                 </TextBlock>
             </StackPanel>
         </Border>

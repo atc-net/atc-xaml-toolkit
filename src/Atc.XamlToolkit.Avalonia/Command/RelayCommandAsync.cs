@@ -83,4 +83,8 @@ public class RelayCommandAsync : RelayCommandAsyncBase
     {
         canExecuteChanged.Raise(this);
     }
+
+    /// <inheritdoc />
+    protected override IRelayCommand CreateCancelCommand()
+        => new RelayCommand(Cancel, () => CanBeCanceled, keepTargetAlive: true);
 }
