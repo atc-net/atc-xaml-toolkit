@@ -1,0 +1,315 @@
+namespace Atc.XamlToolkit.SourceGenerators.Tests.XUnitTestBase;
+
+/// <summary>
+/// Runs a code fix or a code refactoring as the IDE does: on a workspace project whose compilation has the files the
+/// toolkit's generators make, so a diagnostic about a generated member is reported and the fix can bind to that member.
+/// </summary>
+/// <remarks>
+/// The project is the compilation of <see cref="GeneratorTestBase.CreateCompilation"/>: the same sources, file paths,
+/// references and options, with the three generators as an analyzer reference, which the workspace runs.
+/// </remarks>
+internal static class CodeActionTestRunner
+{
+    /// <summary>
+    /// The marker of the caret in the first source of a refactoring, where the refactoring is asked for.
+    /// </summary>
+    public const string Caret = "$$";
+
+    /// <summary>
+    /// The titles of the refactorings the provider offers at the caret.
+    /// </summary>
+    /// <typeparam name="TRefactoring">The refactoring provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project; the first marks the caret with <see cref="Caret"/>.</param>
+    /// <returns>The titles of the refactorings offered.</returns>
+    public static Task<IReadOnlyList<string>> GetRefactoringTitlesAsync<TRefactoring>(
+        params string[] sources)
+        where TRefactoring : CodeRefactoringProvider, new()
+        => GetRefactoringTitlesAsync<TRefactoring>(languageVersion: null, sources);
+
+    /// <summary>
+    /// The titles of the refactorings the provider offers at the caret, with the sources parsed as a C# version.
+    /// </summary>
+    /// <typeparam name="TRefactoring">The refactoring provider.</typeparam>
+    /// <param name="languageVersion">The C# version of the project.</param>
+    /// <param name="sources">The C# sources of the consumer project; the first marks the caret with <see cref="Caret"/>.</param>
+    /// <returns>The titles of the refactorings offered.</returns>
+    public static Task<IReadOnlyList<string>> GetRefactoringTitlesForLanguageVersionAsync<TRefactoring>(
+        LanguageVersion languageVersion,
+        params string[] sources)
+        where TRefactoring : CodeRefactoringProvider, new()
+        => GetRefactoringTitlesAsync<TRefactoring>(languageVersion, sources);
+
+    /// <summary>
+    /// Applies the one refactoring the provider offers at the caret.
+    /// </summary>
+    /// <typeparam name="TRefactoring">The refactoring provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project; the first marks the caret with <see cref="Caret"/>.</param>
+    /// <returns>The sources after the refactoring, in the order given, without the caret.</returns>
+    public static async Task<string[]> ApplyRefactoringAsync<TRefactoring>(
+        params string[] sources)
+        where TRefactoring : CodeRefactoringProvider, new()
+    {
+        var (sourcesWithoutCaret, caret) = TakeCaret(sources);
+        using var workspace = new AdhocWorkspace();
+        var project = CreateProject(workspace, sourcesWithoutCaret);
+        await AssertCompilesAsync(project);
+
+        var action = (await GetRefactoringsAsync<TRefactoring>(project, caret)).Should().ContainSingle().Which;
+        return await GetSourcesAsync(await ApplyAsync(action), sources.Length);
+    }
+
+    /// <summary>
+    /// Reports the analyzer's diagnostics on the sources and the titles of the code fixes the provider offers for each.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The text at each diagnostic's location, in source order, with the titles of the fixes offered.</returns>
+    public static async Task<IReadOnlyList<(string Text, IReadOnlyList<string> Titles)>> GetCodeFixesAsync<TAnalyzer, TCodeFix>(
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+    {
+        using var workspace = new AdhocWorkspace();
+        var project = CreateProject(workspace, sources);
+        var diagnostics = await GetDiagnosticsAsync<TAnalyzer>(project);
+
+        var result = new List<(string Text, IReadOnlyList<string> Titles)>();
+
+        foreach (var diagnostic in diagnostics)
+        {
+            var actions = await GetCodeFixesAsync(new TCodeFix(), project, diagnostic);
+            var text = (await diagnostic.Location.SourceTree!.GetTextAsync(TestContext.Current.CancellationToken))
+                .ToString(diagnostic.Location.SourceSpan);
+            result.Add((text, actions.Select(x => x.Title).ToList()));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Applies the code fix of the one diagnostic that has a fix.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The sources after the fix, in the order given.</returns>
+    public static async Task<string[]> ApplyCodeFixAsync<TAnalyzer, TCodeFix>(
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+    {
+        using var workspace = new AdhocWorkspace();
+        var project = CreateProject(workspace, sources);
+        var diagnostics = await GetDiagnosticsAsync<TAnalyzer>(project);
+
+        var actions = new List<CodeAction>();
+
+        foreach (var diagnostic in diagnostics)
+        {
+            actions.AddRange(await GetCodeFixesAsync(new TCodeFix(), project, diagnostic));
+        }
+
+        var action = actions.Should().ContainSingle("one diagnostic has one fix").Which;
+        return await GetSourcesAsync(await ApplyAsync(action), sources.Length);
+    }
+
+    /// <summary>
+    /// Applies the code fix to every diagnostic of the document of the first one at once, with the provider's
+    /// Fix All, as the IDE's "Fix all occurrences in document" does.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The sources after the fix, in the order given.</returns>
+    public static async Task<string[]> ApplyFixAllInDocumentAsync<TAnalyzer, TCodeFix>(
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+    {
+        using var workspace = new AdhocWorkspace();
+        var project = CreateProject(workspace, sources);
+        var diagnostics = await GetDiagnosticsAsync<TAnalyzer>(project);
+
+        var codeFix = new TCodeFix();
+        CodeAction? firstAction = null;
+        Diagnostic? firstDiagnostic = null;
+
+        foreach (var diagnostic in diagnostics)
+        {
+            var actions = await GetCodeFixesAsync(codeFix, project, diagnostic);
+            if (actions.Count > 0)
+            {
+                firstAction = actions[0];
+                firstDiagnostic = diagnostic;
+                break;
+            }
+        }
+
+        firstAction.Should().NotBeNull("a diagnostic has a fix");
+        var fixAllProvider = codeFix.GetFixAllProvider();
+        fixAllProvider.Should().NotBeNull();
+
+        var fixAllContext = new FixAllContext(
+            project.GetDocument(firstDiagnostic!.Location.SourceTree)!,
+            codeFix,
+            FixAllScope.Document,
+            firstAction!.EquivalenceKey,
+            codeFix.FixableDiagnosticIds,
+            new KnownDiagnosticProvider(diagnostics),
+            TestContext.Current.CancellationToken);
+
+        var fixAllAction = await fixAllProvider!.GetFixAsync(fixAllContext);
+        fixAllAction.Should().NotBeNull();
+        return await GetSourcesAsync(await ApplyAsync(fixAllAction!), sources.Length);
+    }
+
+    private static async Task<IReadOnlyList<string>> GetRefactoringTitlesAsync<TRefactoring>(
+        LanguageVersion? languageVersion,
+        string[] sources)
+        where TRefactoring : CodeRefactoringProvider, new()
+    {
+        var (sourcesWithoutCaret, caret) = TakeCaret(sources);
+        using var workspace = new AdhocWorkspace();
+        var project = CreateProject(workspace, sourcesWithoutCaret);
+
+        if (languageVersion is { } version)
+        {
+            project = project.WithParseOptions(((CSharpParseOptions)project.ParseOptions!).WithLanguageVersion(version));
+        }
+
+        await AssertCompilesAsync(project);
+        return (await GetRefactoringsAsync<TRefactoring>(project, caret)).Select(x => x.Title).ToList();
+    }
+
+    private static async Task<IReadOnlyList<CodeAction>> GetRefactoringsAsync<TRefactoring>(
+        Project project,
+        int caret)
+        where TRefactoring : CodeRefactoringProvider, new()
+    {
+        var document = project.Documents.Single(x => string.Equals(x.FilePath, "Input0.cs", StringComparison.Ordinal));
+        var actions = new List<CodeAction>();
+        var context = new CodeRefactoringContext(
+            document,
+            new TextSpan(caret, 0),
+            actions.Add,
+            TestContext.Current.CancellationToken);
+
+        await new TRefactoring().ComputeRefactoringsAsync(context);
+        return actions;
+    }
+
+    private static (string[] Sources, int Caret) TakeCaret(string[] sources)
+    {
+        var caret = sources[0].IndexOf(Caret, StringComparison.Ordinal);
+        caret.Should().BeGreaterThanOrEqualTo(0, "the first source marks the caret");
+        return ([sources[0].Remove(caret, Caret.Length), .. sources.Skip(1)], caret);
+    }
+
+    private static Project CreateProject(
+        AdhocWorkspace workspace,
+        string[] sources)
+    {
+        var compilation = GeneratorTestBase.CreateCompilation(sources);
+        var projectId = ProjectId.CreateNewId();
+        var solution = workspace.CurrentSolution.AddProject(
+            ProjectInfo.Create(
+                projectId,
+                VersionStamp.Default,
+                name: "TestProject",
+                assemblyName: compilation.AssemblyName!,
+                LanguageNames.CSharp,
+                compilationOptions: compilation.Options,
+                parseOptions: compilation.SyntaxTrees.First().Options,
+                metadataReferences: compilation.References,
+                analyzerReferences: [new ToolkitGeneratorsReference()]));
+
+        foreach (var syntaxTree in compilation.SyntaxTrees)
+        {
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(projectId),
+                syntaxTree.FilePath,
+                syntaxTree.GetText(TestContext.Current.CancellationToken),
+                filePath: syntaxTree.FilePath);
+        }
+
+        return solution.GetProject(projectId)!;
+    }
+
+    /// <summary>
+    /// The input compiles with the generated code, which the workspace makes.
+    /// </summary>
+    private static async Task<Compilation> AssertCompilesAsync(Project project)
+    {
+        var compilation = (await project.GetCompilationAsync(TestContext.Current.CancellationToken))!;
+        compilation.SyntaxTrees.Count().Should().BeGreaterThan(project.Documents.Count(), "the workspace runs the generators");
+
+        var errors = compilation
+            .GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(x => x.Severity == DiagnosticSeverity.Error)
+            .Select(x => $"{x.Id} {x.GetMessage(System.Globalization.CultureInfo.InvariantCulture)} @ {x.Location.GetLineSpan()}");
+        errors.Should().BeEmpty("the input compiles with the generated code");
+
+        return compilation;
+    }
+
+    private static async Task<ImmutableArray<Diagnostic>> GetDiagnosticsAsync<TAnalyzer>(
+        Project project)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        var compilation = await AssertCompilesAsync(project);
+        var diagnostics = await compilation
+            .WithAnalyzers([new TAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        return
+        [
+            .. diagnostics
+                .OrderBy(x => x.Location.SourceTree?.FilePath, StringComparer.Ordinal)
+                .ThenBy(x => x.Location.SourceSpan.Start),
+        ];
+    }
+
+    private static async Task<IReadOnlyList<CodeAction>> GetCodeFixesAsync(
+        CodeFixProvider codeFix,
+        Project project,
+        Diagnostic diagnostic)
+    {
+        if (!codeFix.FixableDiagnosticIds.Contains(diagnostic.Id, StringComparer.Ordinal))
+        {
+            return [];
+        }
+
+        var actions = new List<CodeAction>();
+        var context = new CodeFixContext(
+            project.GetDocument(diagnostic.Location.SourceTree)!,
+            diagnostic,
+            (action, _) => actions.Add(action),
+            TestContext.Current.CancellationToken);
+
+        await codeFix.RegisterCodeFixesAsync(context);
+        return actions;
+    }
+
+    private static async Task<Solution> ApplyAsync(CodeAction action)
+    {
+        var operations = await action.GetOperationsAsync(TestContext.Current.CancellationToken);
+        return operations.OfType<ApplyChangesOperation>().Should().ContainSingle().Which.ChangedSolution;
+    }
+
+    private static async Task<string[]> GetSourcesAsync(
+        Solution solution,
+        int count)
+    {
+        var documents = solution.Projects.Single().Documents.ToList();
+        var sources = new string[count];
+
+        for (var i = 0; i < count; i++)
+        {
+            var document = documents.Single(x => string.Equals(x.FilePath, $"Input{i}.cs", StringComparison.Ordinal));
+            sources[i] = (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString();
+        }
+
+        return sources;
+    }
+}

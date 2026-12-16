@@ -28,6 +28,34 @@ public sealed class CompilerVersionCheckTests
         Assert.Equal(referenced?.ToString(), match.Groups["version"].Value);
     }
 
+    /// <summary>
+    /// The IDE loads the code fixes, packed beside the generators, with the Roslyn it has: they reference the same
+    /// version as the generators, so an IDE that runs the generators loads them too.
+    /// </summary>
+    [Fact]
+    public void CodeFixes_ReferenceTheCompilerVersionTheGeneratorsReference()
+    {
+        // Arrange
+        var generatorAssembly = typeof(ViewModelGenerator).Assembly;
+
+        // Act
+        var codeFixAssembly = typeof(ObservablePropertyFieldWriteCodeFixProvider).Assembly;
+
+        // Assert
+        var expected = GetReferencedVersion(generatorAssembly, "Microsoft.CodeAnalysis");
+        Assert.NotNull(expected);
+        Assert.Equal(expected, GetReferencedVersion(codeFixAssembly, "Microsoft.CodeAnalysis"));
+        Assert.Equal(expected, GetReferencedVersion(codeFixAssembly, "Microsoft.CodeAnalysis.Workspaces"));
+    }
+
+    private static Version? GetReferencedVersion(
+        Assembly assembly,
+        string name)
+        => assembly
+            .GetReferencedAssemblies()
+            .SingleOrDefault(x => string.Equals(x.Name, name, StringComparison.Ordinal))?
+            .Version;
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

@@ -79,6 +79,31 @@ public sealed class ObservablePropertyFieldWriteAnalyzerTests : GeneratorTestBas
         diagnostics.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// The diagnostic names the property to set, for the code fix, only where the property can take the write: a
+    /// property gives a copy of its value, so it cannot be passed by ref or out, nor have a member of a struct set.
+    /// </summary>
+    /// <param name="members">The members added to the view model, with one write of a field.</param>
+    /// <param name="expectedPropertyToSet">The property the diagnostic names to set; <c>null</c> for none.</param>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
+    [Theory]
+    [InlineData("public void Rename(string value) => name = value;", "Name")]
+    [InlineData("public void Add() => count++;", "Count")]
+    [InlineData("public void Set() => (name, _) = (\"x\", 1);", "Name")]
+    [InlineData("public void Add() => global::System.Threading.Interlocked.Increment(ref count);", null)]
+    [InlineData("public void Parse(string text) => int.TryParse(text, out count);", null)]
+    public async Task Write_NamesThePropertyToSet_WhereThePropertyCanTakeTheWrite(
+        string members,
+        string? expectedPropertyToSet)
+    {
+        var (diagnostics, errors) = await RunAnalyzerAfterGeneratorsAsync<ObservablePropertyFieldWriteAnalyzer>(ViewModel(members));
+
+        errors.Should().BeEmpty();
+        diagnostics.Should().ContainSingle().Which.Properties
+            .GetValueOrDefault(ObservablePropertyFieldWriteAnalyzer.PropertyToSetKey)
+            .Should().Be(expectedPropertyToSet);
+    }
+
     [Fact]
     public async Task Write_HasAMessageThatNamesTheProperty()
     {

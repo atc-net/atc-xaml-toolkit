@@ -154,7 +154,13 @@ internal static class CopiedAttributeExtensions
             _ => false,
         };
 
-    private static bool IsValidOnProperty(INamedTypeSymbol attributeClass)
+    /// <summary>
+    /// Returns true when the attribute may be applied to a property: its <c>AttributeUsage</c>, or that of a base
+    /// class, allows properties, or it has none.
+    /// </summary>
+    /// <param name="attributeClass">The attribute class.</param>
+    /// <returns>True when the attribute may be applied to a property.</returns>
+    public static bool IsValidOnProperty(INamedTypeSymbol attributeClass)
     {
         for (var type = attributeClass; type is not null; type = type.BaseType)
         {

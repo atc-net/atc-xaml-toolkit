@@ -134,7 +134,7 @@ What changed: the base class, `GeneratePartialHooks = true` for the hook, `Broad
 
 ## Observable properties
 
-These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` or `m_name` gives `Name`) or on a partial property (`public partial string Name { get; set; }`, C# 14), and `[NotifyPropertyChangedFor]`, `[NotifyCanExecuteChangedFor]` and `[NotifyDataErrorInfo]` beside it. The toolkit also has `[ObservableProperty]` options for the same things (`DependentPropertyNames`, `DependentCommandNames`).
+These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` or `m_name` gives `Name`) or on a partial property (`public partial string Name { get; set; }`, C# 14), and `[NotifyPropertyChangedFor]`, `[NotifyCanExecuteChangedFor]` and `[NotifyDataErrorInfo]` beside it. The toolkit also has `[ObservableProperty]` options for the same things (`DependentPropertyNames`, `DependentCommandNames`). To move a field to the partial-property form, the light bulb on the field offers **Convert to partial property**.
 
 | CommunityToolkit.Mvvm | Atc.XamlToolkit |
 |---|---|
@@ -142,7 +142,7 @@ These are the same in both: `[ObservableProperty]` on a field (`name`, `_name` o
 | `On{Name}Changing(oldValue, newValue)` and `On{Name}Changed(oldValue, newValue)` | No equivalent (error CS0759). In `On{Name}Changing(value)` the property still returns the old value; keep it in a field if `On{Name}Changed` needs it |
 | `[NotifyPropertyChangedRecipients]` | `[ObservableProperty(BroadcastOnChange = true)]`, in a class with `Broadcast`, such as a `ViewModelBase` |
 | `[property: SomeAttribute]` on the field | `[SomeAttribute]` on the field: every attribute valid on a property is copied to it, not only the validation attributes |
-| Using the field instead of the property: warning `MVVMTK0034`, also on a read | Warning `AtcXamlToolkit0033`, on a write only: reading the field gives what the property returns |
+| Using the field instead of the property: warning `MVVMTK0034`, also on a read | Warning `AtcXamlToolkit0033`, on a write only: reading the field gives what the property returns. Its code fix sets the property |
 
 ## Commands
 

@@ -551,8 +551,15 @@ internal static class DiagnosticFactory
     public static Diagnostic CreateObservablePropertyFieldWritten(
         string fieldName,
         string propertyName,
+        bool canSetProperty,
         Location location)
-        => Diagnostic.Create(ObservablePropertyFieldWrittenDescriptor, location, fieldName, propertyName);
+    {
+        var properties = canSetProperty
+            ? ImmutableDictionary<string, string?>.Empty.Add(ObservablePropertyFieldWriteAnalyzer.PropertyToSetKey, propertyName)
+            : ImmutableDictionary<string, string?>.Empty;
+
+        return Diagnostic.Create(ObservablePropertyFieldWrittenDescriptor, location, properties, fieldName, propertyName);
+    }
 
     private static readonly DiagnosticDescriptor CanExecuteNotUsableDescriptor =
         new(

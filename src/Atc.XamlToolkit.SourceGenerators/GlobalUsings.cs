@@ -6,6 +6,7 @@ global using System.Runtime.CompilerServices;
 global using System.Text;
 global using System.Text.RegularExpressions;
 
+global using Atc.XamlToolkit.SourceGenerators.Analyzers;
 global using Atc.XamlToolkit.SourceGenerators.Builders;
 global using Atc.XamlToolkit.SourceGenerators.Collections;
 global using Atc.XamlToolkit.SourceGenerators.Extensions;

@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Atc.XamlToolkit.SourceGenerators\Atc.XamlToolkit.SourceGenerators.csproj" />
+    <ProjectReference Include="..\..\src\Atc.XamlToolkit.SourceGenerators.CodeFixers\Atc.XamlToolkit.SourceGenerators.CodeFixers.csproj" />
     <ProjectReference Include="..\..\src\Atc.XamlToolkit\Atc.XamlToolkit.csproj" />
     <!-- The Avalonia attributes for the test compilations of Avalonia inputs (see TestPlatformReferences), and metadata
          when compiling generated code (see GeneratorTestBase.AssertCompilesWithAllGenerators) -->
