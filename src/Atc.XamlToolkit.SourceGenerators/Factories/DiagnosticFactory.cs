@@ -370,7 +370,7 @@ internal static class DiagnosticFactory
         new(
             id: "AtcXamlToolkit0040",
             title: "The default value is not of the property type",
-            messageFormat: "{0} = {1} on '{2}' is written as a value of type '{3}', not '{4}'. WPF throws when it registers the property, so the class fails the first time it is used. Give a value of type '{4}', with DefaultValueExpression where DefaultValue cannot give one.",
+            messageFormat: "{0} = {1} on '{2}' is written as a value of type '{3}', not '{4}'. WPF throws when it registers the property, so the class fails the first time it is used. Give a value of type '{4}'{5}.",
             category: "Usage",
             DiagnosticSeverity.Error,
             isEnabledByDefault: true,
@@ -388,6 +388,10 @@ internal static class DiagnosticFactory
     /// <param name="propertyTypeName">The property type.</param>
     /// <param name="location">The argument.</param>
     /// <returns>The diagnostic.</returns>
+    /// <remarks>
+    /// A <c>DefaultValue</c> is fitted to the type by the generator, which cannot fit every value: the message points
+    /// to <c>DefaultValueExpression</c>, which is written as given.
+    /// </remarks>
     public static Diagnostic CreateDefaultValueNotOfThePropertyType(
         string optionName,
         string value,
@@ -402,7 +406,8 @@ internal static class DiagnosticFactory
             value,
             memberName,
             valueTypeName,
-            propertyTypeName);
+            propertyTypeName,
+            optionName == NameConstants.DefaultValue ? ", or a DefaultValueExpression of that type" : string.Empty);
 
     /// <summary>
     /// Warning, not Info as for AtcXamlToolkit0027: the attribute never worked on such a field, so the

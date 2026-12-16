@@ -186,16 +186,27 @@ public sealed class FrameworkElementGeneratorTests_DefaultValueType : GeneratorT
         Assert.DoesNotContain(GetGeneratorDiagnosticsForAvaloniaConsumer(inputCode), x => x.Id == DiagnosticId);
     }
 
-    [Fact]
-    public void Message_NamesTheOptionTheMemberAndBothTypes()
+    /// <summary>
+    /// The generator fits a DefaultValue to the type where it can; one it cannot fit can be a DefaultValueExpression.
+    /// </summary>
+    /// <param name="member">The attributed field.</param>
+    /// <param name="expectedMessage">The message.</param>
+    [Theory]
+    [InlineData(
+        "[DependencyProperty(DefaultValue = 1)] private Shade shade;",
+        "DefaultValue = 1 on 'shade' is written as a value of type 'int', not 'Shade'. WPF throws when it registers the property, so the class fails the first time it is used. Give a value of type 'Shade', or a DefaultValueExpression of that type.")]
+    [InlineData(
+        "[DependencyProperty(DefaultValueExpression = \"5\")] private double width;",
+        "DefaultValueExpression = \"5\" on 'width' is written as a value of type 'int', not 'double'. WPF throws when it registers the property, so the class fails the first time it is used. Give a value of type 'double'.")]
+    public void Message_NamesTheOptionTheMemberAndBothTypes(
+        string member,
+        string expectedMessage)
     {
-        var inputCode = CreateInput("public partial class TestControl : UserControl { [DependencyProperty(DefaultValue = 1)] private Shade shade; }");
+        var inputCode = CreateInput("public partial class TestControl : UserControl { " + member + " }");
 
         var diagnostic = Assert.Single(GetDiagnostics(inputCode), x => x.Id == DiagnosticId);
 
-        Assert.Equal(
-            "DefaultValue = 1 on 'shade' is written as a value of type 'int', not 'Shade'. WPF throws when it registers the property, so the class fails the first time it is used. Give a value of type 'Shade', with DefaultValueExpression where DefaultValue cannot give one.",
-            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(expectedMessage, diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static string CreateInput(string declarations)
