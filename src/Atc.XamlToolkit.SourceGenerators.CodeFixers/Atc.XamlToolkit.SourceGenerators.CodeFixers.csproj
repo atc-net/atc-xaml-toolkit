@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The code fixes and refactorings of the source generators' diagnostics. They need Microsoft.CodeAnalysis.Workspaces,
+    which the compiler does not load, so they are an assembly of their own (RS1038): the generator assembly must not
+    reference it. The core package packs this assembly beside the generator, in analyzers/dotnet/cs; the compiler
+    finds no analyzer or generator in it and leaves it alone, and the IDE loads it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pinned to the Microsoft.CodeAnalysis.CSharp version of the generator project, for the same reason: an IDE with
+         an older Roslyn cannot load a newer one. Raise them together, and only with the minimum SDK -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Atc.XamlToolkit.SourceGenerators\Atc.XamlToolkit.SourceGenerators.csproj" />
+  </ItemGroup>
+
+</Project>

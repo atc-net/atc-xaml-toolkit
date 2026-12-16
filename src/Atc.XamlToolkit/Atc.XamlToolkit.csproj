@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <None Include="..\Atc.XamlToolkit.SourceGenerators\bin\$(Configuration)\netstandard2.0\Atc.XamlToolkit.SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <!-- The code fixes, which the IDE loads beside the generator; the compiler finds no analyzer in them -->
+    <None Include="..\Atc.XamlToolkit.SourceGenerators.CodeFixers\bin\$(Configuration)\netstandard2.0\Atc.XamlToolkit.SourceGenerators.CodeFixers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Remove="_._" />
     <None Update="buildTransitive\Atc.XamlToolkit.targets" Pack="true" PackagePath="buildTransitive/Atc.XamlToolkit.targets" />
   </ItemGroup>

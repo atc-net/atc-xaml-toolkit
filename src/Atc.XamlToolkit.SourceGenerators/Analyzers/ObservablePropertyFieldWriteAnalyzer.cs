@@ -12,6 +12,12 @@ namespace Atc.XamlToolkit.SourceGenerators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ObservablePropertyFieldWriteAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>
+    /// The key of the diagnostic property that names the property to set instead of the field. It is there only when
+    /// the property can take the write, and the code fix is offered only then.
+    /// </summary>
+    internal const string PropertyToSetKey = "PropertyToSet";
+
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         [DiagnosticFactory.ObservablePropertyFieldWrittenDescriptor];
@@ -49,96 +55,41 @@ public sealed class ObservablePropertyFieldWriteAnalyzer : DiagnosticAnalyzer
         var fieldSymbol = fieldReference.Field.OriginalDefinition;
 
         // This runs for every field reference, and most are reads, so the shape is checked before the attributes.
-        if (fieldSymbol.IsStatic ||
-            !IsWrite(fieldReference) ||
-            IsOnAnObjectUnderConstruction(fieldReference, context.ContainingSymbol) ||
-            !HasAttribute(fieldSymbol, attributeType) ||
+        if (fieldSymbol.IsStatic)
+        {
+            return;
+        }
+
+        var write = ObservablePropertyFieldReferences.GetWrite(fieldReference);
+        if (write == FieldWrite.None ||
+            ObservablePropertyFieldReferences.IsOnAnObjectUnderConstruction(fieldReference, context.ContainingSymbol) ||
+            GetAttribute(fieldSymbol, attributeType) is not { } attribute ||
             ViewModelGeneratorHelper.GetFrameworkElementPropertyAttributeName(fieldSymbol) is not null)
         {
             return;
         }
 
         var propertyName = ViewModelGeneratorHelper.GetGeneratedPropertyName(fieldSymbol);
-        if (!HasInstanceProperty(fieldSymbol.ContainingType, propertyName))
+        if (GetInstanceProperty(fieldSymbol.ContainingType, propertyName) is not { } property)
         {
             return;
         }
+
+        // The generator takes private fields only, so the write is in the class, where the setter is accessible
+        // whatever its SetterAccessModifier.
+        var canSetProperty = write == FieldWrite.Value &&
+                             property.SetMethod is not null &&
+                             !ObservablePropertyFieldReferences.RunsInTheSetter(context.ContainingSymbol, fieldSymbol.ContainingType, propertyName, attribute);
 
         context.ReportDiagnostic(
             DiagnosticFactory.CreateObservablePropertyFieldWritten(
                 fieldSymbol.Name,
                 propertyName,
+                canSetProperty,
                 fieldReference.Syntax.GetLocation()));
     }
 
-    /// <summary>
-    /// An assignment of any kind, an increment or decrement, a ref or out argument, or an element of a deconstruction:
-    /// of the field, or of a field or property of it when it is a struct, which changes the field in place
-    /// (margin.Left = 4). A method called on a struct field is not looked at: whether it changes the struct is not known.
-    /// </summary>
-    private static bool IsWrite(IFieldReferenceOperation fieldReference)
-    {
-        IOperation target = fieldReference;
-        while (target.Type is { IsValueType: true } &&
-               target.Parent is IMemberReferenceOperation member and (IFieldReferenceOperation or IPropertyReferenceOperation) &&
-               ReferenceEquals(member.Instance, target))
-        {
-            target = member;
-        }
-
-        IOperation operation = target;
-        while (operation.Parent is ITupleOperation tuple)
-        {
-            operation = tuple;
-        }
-
-        if (!ReferenceEquals(operation, target))
-        {
-            return operation.Parent is IDeconstructionAssignmentOperation deconstruction &&
-                   ReferenceEquals(deconstruction.Target, operation);
-        }
-
-        return target.Parent switch
-        {
-            IAssignmentOperation assignment => ReferenceEquals(assignment.Target, target),
-            IIncrementOrDecrementOperation increment => ReferenceEquals(increment.Target, target),
-            IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } => true,
-            _ => false,
-        };
-    }
-
-    /// <summary>
-    /// No binding or subscriber sees an object in its constructor or its object initializer yet, so there is nothing
-    /// to notify. A lambda or a local function in a constructor runs later, and another instance is not under
-    /// construction.
-    /// </summary>
-    private static bool IsOnAnObjectUnderConstruction(
-        IFieldReferenceOperation fieldReference,
-        ISymbol containingSymbol)
-    {
-        if (fieldReference.Instance is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ImplicitReceiver })
-        {
-            return true;
-        }
-
-        if (containingSymbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } ||
-            fieldReference.Instance is not IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance })
-        {
-            return false;
-        }
-
-        for (var parent = fieldReference.Parent; parent is not null; parent = parent.Parent)
-        {
-            if (parent is IAnonymousFunctionOperation or ILocalFunctionOperation)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool HasAttribute(
+    private static AttributeData? GetAttribute(
         IFieldSymbol fieldSymbol,
         INamedTypeSymbol attributeType)
     {
@@ -146,25 +97,25 @@ public sealed class ObservablePropertyFieldWriteAnalyzer : DiagnosticAnalyzer
         {
             if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeType))
             {
-                return true;
+                return attribute;
             }
         }
 
-        return false;
+        return null;
     }
 
-    private static bool HasInstanceProperty(
+    private static IPropertySymbol? GetInstanceProperty(
         INamedTypeSymbol typeSymbol,
         string propertyName)
     {
         foreach (var member in typeSymbol.GetMembers(propertyName))
         {
-            if (member is IPropertySymbol { IsStatic: false })
+            if (member is IPropertySymbol { IsStatic: false } property)
             {
-                return true;
+                return property;
             }
         }
 
-        return false;
+        return null;
     }
 }

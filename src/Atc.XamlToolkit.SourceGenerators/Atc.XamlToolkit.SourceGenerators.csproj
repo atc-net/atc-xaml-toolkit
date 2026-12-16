@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Atc.XamlToolkit.SourceGenerators.CodeFixers" />
     <InternalsVisibleTo Include="Atc.XamlToolkit.SourceGenerators.Tests" />
   </ItemGroup>
 
