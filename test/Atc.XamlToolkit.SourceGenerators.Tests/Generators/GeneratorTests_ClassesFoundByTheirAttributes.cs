@@ -171,6 +171,8 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
     [InlineData("public class Item : global::Avalonia.Controls.UserControl { [StyledProperty] private int count; }")]
     [InlineData("public class Item : global::Avalonia.Controls.UserControl { [StyledProperty] public partial int Count { get; set; } }")]
     [InlineData("[StyledProperty<int>(\"Count\")] public class Item : global::Avalonia.Controls.UserControl { }")]
+    [InlineData("public class Item : global::Avalonia.Controls.UserControl { [DirectProperty] private int count; }")]
+    [InlineData("public class Item : global::Avalonia.Controls.UserControl { [DirectProperty] public partial int Count { get; set; } }")]
     [InlineData("public class Item : global::Avalonia.Controls.UserControl { [AttachedProperty] private int count; }")]
     [InlineData("[AttachedProperty<int>(\"Count\")] public class Item : global::Avalonia.Controls.UserControl { }")]
     [InlineData("[DefaultStyleKey] public class Item : global::Avalonia.Controls.Primitives.TemplatedControl { }")]

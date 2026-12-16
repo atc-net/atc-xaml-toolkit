@@ -167,6 +167,32 @@ internal abstract record BaseFrameworkElementPropertyToGenerate(
     public bool UsesPropertyKey { get; init; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the <c>{Name}Property</c> identifier field hides an accessible member of a
+    /// base class, so it is declared with <c>new</c>. <see cref="UseNewKeyword"/> says the same of the CLR property of a
+    /// field; a partial property states <c>new</c> itself.
+    /// </summary>
+    public bool IdentifierHidesInherited { get; init; }
+
+    /// <summary>
+    /// Gets or sets the field an Avalonia direct property keeps its value in: the attributed field, or <c>field</c>
+    /// for a partial property; <c>null</c> for a property whose value the property system keeps.
+    /// </summary>
+    public string? DirectPropertyBackingField { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the property is an Avalonia direct property, registered with
+    /// <c>RegisterDirect</c> and kept in <see cref="DirectPropertyBackingField"/>.
+    /// </summary>
+    public bool IsDirect
+        => DirectPropertyBackingField is not null;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a direct property is registered without a setter, so bindings and
+    /// <c>SetValue</c> cannot set it.
+    /// </summary>
+    public bool IsReadOnlyDirectProperty { get; init; }
+
+    /// <summary>
     /// Gets or sets the C# modifier of the <c>{Name}PropertyKey</c> field.
     /// </summary>
     public string PropertyKeyAccessModifier { get; init; } = "private";

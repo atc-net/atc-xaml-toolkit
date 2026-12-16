@@ -151,6 +151,49 @@ public sealed class GeneratorTests_IncrementalCaching_PerClassOutput : Generator
         AssertOutputOfClass(result, "SecondControl", isRegenerated: true);
     }
 
+    [Fact]
+    public void FrameworkElementGenerator_DirectProperties_EditOfOneClass_OnlyRegeneratesThatClass()
+    {
+        const string first =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaObject { }
+            }
+
+            namespace Test
+            {
+                public partial class FirstControl : Avalonia.AvaloniaObject
+                {
+                    [DirectProperty(UnsetValue = -1)]
+                    private int selectedIndex = -1;
+
+                    [DirectProperty(IsReadOnly = true)]
+                    public partial bool IsPressed { get; private set; }
+                }
+            }
+            """;
+
+        const string second =
+            """
+            namespace Test;
+
+            public partial class SecondControl : Avalonia.AvaloniaObject
+            {
+                [DirectProperty]
+                private int depth;
+            }
+            """;
+
+        var result = RunGeneratorIncrementalAfterEdit<FrameworkElementGenerator>(
+            [first, second],
+            editedIndex: 1,
+            second.Replace("depth", "height", StringComparison.Ordinal));
+
+        AssertOutputOfClass(result, "FirstControl", isRegenerated: false);
+        AssertOutputOfClass(result, "SecondControl", isRegenerated: true);
+    }
+
     /// <summary>
     /// Finds the source output step that is fed with the model of the given class.
     /// </summary>

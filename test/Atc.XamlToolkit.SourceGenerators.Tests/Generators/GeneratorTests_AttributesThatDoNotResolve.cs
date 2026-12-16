@@ -240,6 +240,78 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
     }
 
     [Fact]
+    public void DirectProperty_Avalonia_GeneratesNothing()
+    {
+        const string inputCode =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaProperty { }
+
+                public class AvaloniaObject { }
+
+                public class AvaloniaPropertyChangedEventArgs { }
+            }
+
+            namespace Avalonia.Data
+            {
+                public enum BindingMode { Default, OneWay, TwoWay, OneTime, OneWayToSource }
+            }
+
+            namespace TestNamespace
+            {
+                using Avalonia.Data;
+
+                public partial class MyControl : Avalonia.AvaloniaObject
+                {
+                    [@DirectProperty(UnsetValue = -1, DefaultBindingMode = BindingMode.TwoWay, EnableDataValidation = true, PropertyChangedCallback = nameof(OnSelectedIndexChanged))]
+                    private int selectedIndex = -1;
+
+                    [@DirectProperty(IsReadOnly = true, GeneratePartialHooks = true)]
+                    public partial bool IsPressed { get; private set; }
+
+                    private static void OnSelectedIndexChanged(MyControl control, Avalonia.AvaloniaPropertyChangedEventArgs e)
+                    {
+                    }
+                }
+            }
+            """;
+
+        AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
+    }
+
+    [Fact]
+    public void DirectProperty_AttributeThatDoesNotResolve_BesideOneThatDoes_GeneratesNothing()
+    {
+        const string inputCode =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaProperty { }
+
+                public class AvaloniaObject { }
+            }
+
+            namespace TestNamespace
+            {
+                public partial class MyControl : Avalonia.AvaloniaObject
+                {
+                    [DirectProperty]
+                    private int count;
+
+                    [Missing.DirectProperty]
+                    private int size;
+                }
+            }
+            """;
+
+        var (code, _) = Generate<FrameworkElementGenerator>(inputCode);
+
+        code.Should().Contain("CountProperty");
+        code.Should().NotContain("SizeProperty");
+    }
+
+    [Fact]
     public void ObservableDtoViewModel_GeneratesNothing()
     {
         const string inputCode =

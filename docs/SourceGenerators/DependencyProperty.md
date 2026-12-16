@@ -4,7 +4,7 @@
 
 In WPF and WinUI 3, **dependency properties** are a specialized type of property that extends the functionality of standard CLR properties. In Avalonia, the equivalent is **styled properties**. These properties support features such as data binding, animation, and property value inheritance, which are integral to the XAML property system. However, defining these properties traditionally involves verbose boilerplate code. To streamline this process, source generators can automatically generate the necessary code, reducing errors and improving maintainability.
 
-> **Note:** For Avalonia, use the `[StyledProperty]` attribute instead of `[DependencyProperty]`. The source generator will automatically create `StyledProperty<T>` registrations with the appropriate Avalonia-specific code.
+> **Note:** For Avalonia, use the `[StyledProperty]` attribute instead of `[DependencyProperty]`. The source generator will automatically create `StyledProperty<T>` registrations with the appropriate Avalonia-specific code. For state the control owns and changes itself, Avalonia also has direct properties, which keep their value in a field: see [DirectProperty.md](DirectProperty.md).
 
 > **Note:** `[DependencyProperty]` and `[StyledProperty]` are picked up in any `partial` class, whatever it is called. (Earlier versions required a base class of `UserControl`, `DependencyObject` or `FrameworkElement`, or a class name ending with "Attach", "Behavior" or "Helper".) The generated CLR property calls `GetValue` / `SetValue`, so the class has to derive from `DependencyObject` (on Avalonia: `AvaloniaObject`) for the generated code to compile.
 

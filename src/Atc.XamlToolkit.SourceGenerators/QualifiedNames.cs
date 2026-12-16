@@ -71,6 +71,7 @@ internal static class QualifiedNames
     public const string AvaloniaProperty = "global::Avalonia.AvaloniaProperty";
     public const string AvaloniaObject = "global::Avalonia.AvaloniaObject";
     public const string AvaloniaStyledProperty = "global::Avalonia.StyledProperty";
+    public const string AvaloniaDirectProperty = "global::Avalonia.DirectProperty";
     public const string AvaloniaPropertyChangedEventArgs = "global::Avalonia.AvaloniaPropertyChangedEventArgs";
     public const string AvaloniaBindingMode = "global::Avalonia.Data.BindingMode";
 

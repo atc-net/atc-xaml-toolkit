@@ -15,7 +15,7 @@ internal sealed record FrameworkElementPropertyOptions
     /// <summary>Gets <c>PropertyName</c>; <c>null</c> when not set.</summary>
     public string? PropertyName { get; init; }
 
-    /// <summary>Gets a value indicating whether <c>DefaultValue</c> is set, also as <c>null</c>.</summary>
+    /// <summary>Gets a value indicating whether <c>DefaultValue</c>, or the <c>UnsetValue</c> of <c>[DirectProperty]</c>, is set, also as <c>null</c>.</summary>
     public bool IsDefaultValueSet { get; init; }
 
     /// <summary>
@@ -129,7 +129,14 @@ internal sealed record FrameworkElementPropertyOptions
     public static FrameworkElementPropertyOptions Read(AttributeData attribute)
     {
         var arguments = AttributeArguments.Of(attribute);
-        var defaultValue = ReadDefaultValue(arguments);
+
+        // [DirectProperty] has UnsetValue in place of DefaultValue: the value the property takes when it is cleared.
+        var defaultValue = ReadDefaultValue(arguments, NameConstants.DefaultValue);
+        if (!defaultValue.IsSet)
+        {
+            defaultValue = ReadDefaultValue(arguments, NameConstants.UnsetValue);
+        }
+
         var defaultValueExpression = arguments.GetString(NameConstants.DefaultValueExpression);
 
         return new FrameworkElementPropertyOptions
@@ -209,9 +216,10 @@ internal sealed record FrameworkElementPropertyOptions
     // enum value, a type or an array. A value that does not bind is a literal (also a negative number) or is
     // copied as written.
     private static (bool IsSet, string? Text, object? Value) ReadDefaultValue(
-        AttributeArguments arguments)
+        AttributeArguments arguments,
+        string argumentName)
     {
-        if (arguments.TryGetConstant(NameConstants.DefaultValue, out var constant))
+        if (arguments.TryGetConstant(argumentName, out var constant))
         {
             switch (constant.Kind)
             {
@@ -229,13 +237,13 @@ internal sealed record FrameworkElementPropertyOptions
                     // The name of the type alone is not a value: written as typeof.
                     return (true, constant.ToQualifiedArgument(), null);
                 case TypedConstantKind.Enum:
-                    return (true, arguments.GetText(NameConstants.DefaultValue), null);
+                    return (true, arguments.GetText(argumentName), null);
                 default:
                     return (true, AttributeArguments.ToInvariantString(constant.Value), constant.Value);
             }
         }
 
-        return arguments.FindExpression(NameConstants.DefaultValue) switch
+        return arguments.FindExpression(argumentName) switch
         {
             null => (false, null, null),
             LiteralExpressionSyntax literal when !literal.IsKind(SyntaxKind.DefaultLiteralExpression)

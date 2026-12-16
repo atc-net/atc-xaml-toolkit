@@ -11,7 +11,7 @@ public sealed class FrameworkElementGeneratorTests_PartialProperty : GeneratorTe
     /// The WPF types the generated code uses, declared here because the test project does not reference WPF. They are
     /// oblivious to nullability, as WPF is.
     /// </summary>
-    private const string WpfTypes =
+    internal const string WpfTypes =
         """
         #nullable disable
         namespace System.Windows

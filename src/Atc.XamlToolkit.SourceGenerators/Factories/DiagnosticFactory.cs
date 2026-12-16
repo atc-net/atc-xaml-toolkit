@@ -12,7 +12,7 @@ internal static class DiagnosticFactory
         new(
             id: "AtcXamlToolkit0002",
             title: "Class must be partial",
-            messageFormat: "Class '{0}' uses a source generator attribute, such as [ObservableProperty], [RelayCommand], [ObservableDtoViewModel], [INotifyPropertyChanged], [DependencyProperty], [StyledProperty] or [AttachedProperty], but is not declared 'partial'. Add the 'partial' keyword so the source generator can emit the corresponding members.",
+            messageFormat: "Class '{0}' uses a source generator attribute, such as [ObservableProperty], [RelayCommand], [ObservableDtoViewModel], [INotifyPropertyChanged], [DependencyProperty], [StyledProperty], [DirectProperty] or [AttachedProperty], but is not declared 'partial'. Add the 'partial' keyword so the source generator can emit the corresponding members.",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
@@ -28,7 +28,7 @@ internal static class DiagnosticFactory
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "[ObservableProperty], [DependencyProperty], [StyledProperty], [AttachedProperty] and [RoutedEvent] generate a public member from a private field. A field that is not private is skipped: the field and the generated member would both be visible, and could collide.");
+            description: "[ObservableProperty], [DependencyProperty], [StyledProperty], [DirectProperty], [AttachedProperty] and [RoutedEvent] generate a public member from a private field. A field that is not private is skipped: the field and the generated member would both be visible, and could collide.");
 
     private static readonly DiagnosticDescriptor FieldNameNotCamelCaseDescriptor =
         new(
@@ -343,14 +343,15 @@ internal static class DiagnosticFactory
         new(
             id: "AtcXamlToolkit0028",
             title: "DefaultValue names a constant the property type does not have",
-            messageFormat: "DefaultValue '{0}' of '{1}' names a constant that '{2}' does not have. Use one of its constants ({3}), or a number.",
+            messageFormat: "{4} '{0}' of '{1}' names a constant that '{2}' does not have. Use one of its constants ({3}), or a number.",
             category: "Usage",
             DiagnosticSeverity.Error,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "PropertyDefaultValueConstants names the constants of the numeric types, but not every type has every constant: only double and float have NaN, the infinities, E, Pi, Tau and Epsilon, and only decimal has MinusOne, One and Zero. The generated code would read the constant on the property type, such as uint.NaN, which does not compile. The generator writes the default of the type instead and reports this error.");
+            description: "PropertyDefaultValueConstants names the constants of the numeric types, but not every type has every constant: only double and float have NaN, the infinities, E, Pi, Tau and Epsilon, and only decimal has MinusOne, One and Zero. The generated code would read the constant on the property type, such as uint.NaN, which does not compile. The generator writes the default of the type instead and reports this error. The UnsetValue of [DirectProperty] takes the same constants.");
 
     public static Diagnostic CreateDefaultValueConstantNotOnType(
+        string optionName,
         string value,
         string memberName,
         string typeName,
@@ -362,7 +363,8 @@ internal static class DiagnosticFactory
             value,
             memberName,
             typeName,
-            constants);
+            constants,
+            optionName);
 
     /// <summary>
     /// Warning, not Info as for AtcXamlToolkit0027: the attribute never worked on such a field, so the
@@ -437,7 +439,7 @@ internal static class DiagnosticFactory
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "A [DependencyProperty], [StyledProperty] or [AttachedProperty] generates a property, its identifier field and its accessors, and a [RoutedEvent] an event and its identifier, all named after the generated name. When two attributes on the class, or two fields of the class or of the property templates it uses, generate the same name, only the first is generated: the class's own fields come before the templates' fields, in the order they are declared and the templates are listed. The others are left out. Members of different kinds that would generate the same member, such as an attached and a styled property of one name, or a dependency property and a routed event of one name, are checked too: attached properties come before dependency and styled properties, which come before routed events. Rename a field or set another PropertyName, or leave a template's member out with Exclude.");
+            description: "A [DependencyProperty], [StyledProperty], [DirectProperty] or [AttachedProperty] generates a property, its identifier field and its accessors, and a [RoutedEvent] an event and its identifier, all named after the generated name. When two attributes on the class, or two fields of the class or of the property templates it uses, generate the same name, only the first is generated: the class's own fields come before the templates' fields, in the order they are declared and the templates are listed. The others are left out. Members of different kinds that would generate the same member, such as an attached and a styled property of one name, or a dependency property and a routed event of one name, are checked too: attached properties come before dependency and styled properties, which come before routed events. Rename a field or set another PropertyName, or leave a template's member out with Exclude.");
 
     public static Diagnostic CreateDuplicateGeneratedName(
         string name,
@@ -455,7 +457,7 @@ internal static class DiagnosticFactory
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "A class marked [DependencyPropertyTemplate] gives the classes that use it the fields it declares with [DependencyProperty], [StyledProperty], [AttachedProperty] or [RoutedEvent]. Other generator attributes on the template, or on its members, are not carried over and generate nothing: put them on the classes that use the template.");
+            description: "A class marked [DependencyPropertyTemplate] gives the classes that use it the fields it declares with [DependencyProperty], [StyledProperty], [AttachedProperty] or [RoutedEvent]. Other generator attributes on the template, or on its members, are not carried over and generate nothing: put them on the classes that use the template. A [DirectProperty] field is one of them, as a direct property keeps its value in a field of the class itself.");
 
     public static Diagnostic CreateIgnoredInPropertyTemplate(
         string attributeName,
@@ -485,7 +487,7 @@ internal static class DiagnosticFactory
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "On a property, [ObservableProperty], [DependencyProperty] and [StyledProperty] ask the generator to write the implementation of a partial property: an instance property declared 'partial', with no bodies, that is not an indexer and does not return a reference. [ObservableProperty] needs a get and a set accessor; a dependency or styled property needs a get accessor, and a set accessor unless nothing but the property system sets it. The generator skips any other property.");
+            description: "On a property, [ObservableProperty], [DependencyProperty], [StyledProperty] and [DirectProperty] ask the generator to write the implementation of a partial property: an instance property declared 'partial', with no bodies, that is not an indexer and does not return a reference. [ObservableProperty] and [DirectProperty] need a get and a set accessor; a dependency or styled property needs a get accessor, and a set accessor unless nothing but the property system sets it. The generator skips any other property.");
 
     public static Diagnostic CreatePartialPropertyNotImplementable(
         string propertyName,
@@ -494,21 +496,47 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(PartialPropertyNotImplementableDescriptor, location, propertyName, attributeName, reason);
 
-    private static readonly DiagnosticDescriptor ObservablePartialPropertyNeedsCSharp14Descriptor =
+    private static readonly DiagnosticDescriptor PartialPropertyNeedsCSharp14Descriptor =
         new(
             id: "AtcXamlToolkit0031",
-            title: "An [ObservableProperty] partial property needs C# 14",
-            messageFormat: "Partial property '{0}' is decorated with [ObservableProperty], but its file is compiled with a C# version before 14. The generated implementation keeps the value in the backing field of the 'field' keyword, which C# 14 introduced, so none is generated. Set LangVersion to 14 or later, or put [ObservableProperty] on a private field.",
+            title: "An [ObservableProperty] or [DirectProperty] partial property needs C# 14",
+            messageFormat: "Partial property '{0}' is decorated with [{1}], but its file is compiled with a C# version before 14. The generated implementation keeps the value in the backing field of the 'field' keyword, which C# 14 introduced, so none is generated. Set LangVersion to 14 or later, or put [{1}] on a private field.",
             category: "Usage",
             DiagnosticSeverity.Error,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "The implementation of an [ObservableProperty] partial property reads and writes 'field', the backing field the compiler makes for the property. The 'field' keyword is part of C# 14; .NET 10 projects use it by default.");
+            description: "The implementation of an [ObservableProperty] or [DirectProperty] partial property reads and writes 'field', the backing field the compiler makes for the property. The 'field' keyword is part of C# 14; .NET 10 projects use it by default.");
 
-    public static Diagnostic CreateObservablePartialPropertyNeedsCSharp14(
+    /// <summary>
+    /// AtcXamlToolkit0031. The attribute name is a constant, so a pipeline that carries the diagnostic compares equal
+    /// on the next edit.
+    /// </summary>
+    /// <param name="propertyName">The name of the partial property.</param>
+    /// <param name="attributeName">The attribute, without the Attribute suffix: <c>ObservableProperty</c> or <c>DirectProperty</c>.</param>
+    /// <param name="location">The name of the property.</param>
+    /// <returns>The diagnostic.</returns>
+    public static Diagnostic CreatePartialPropertyNeedsCSharp14(
         string propertyName,
+        string attributeName,
         Location location)
-        => Diagnostic.Create(ObservablePartialPropertyNeedsCSharp14Descriptor, location, propertyName);
+        => Diagnostic.Create(PartialPropertyNeedsCSharp14Descriptor, location, propertyName, attributeName);
+
+    private static readonly DiagnosticDescriptor DirectPropertyOwnerNotAvaloniaObjectDescriptor =
+        new(
+            id: "AtcXamlToolkit0039",
+            title: "A [DirectProperty] needs a class that derives from AvaloniaObject",
+            messageFormat: "'{0}' is decorated with [DirectProperty], but '{1}' does not derive from AvaloniaObject, so no direct property is generated for it. Derive the class from AvaloniaObject, such as from Control, or remove [DirectProperty].",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "The setter of a direct property calls SetAndRaise, which AvaloniaObject declares, and only an AvaloniaObject has Avalonia properties. A class that does not derive from it gets no direct property: a field stays a field, and a partial property has no implementation, which the compiler reports.");
+
+    public static Diagnostic CreateDirectPropertyOwnerNotAvaloniaObject(
+        string memberName,
+        string className,
+        Location location)
+        => Diagnostic.Create(DirectPropertyOwnerNotAvaloniaObjectDescriptor, location, memberName, className);
 
     private static readonly DiagnosticDescriptor NotifyAttributeWithoutObservablePropertyDescriptor =
         new(
@@ -540,17 +568,45 @@ internal static class DiagnosticFactory
     internal static readonly DiagnosticDescriptor ObservablePropertyFieldWrittenDescriptor =
         new(
             id: "AtcXamlToolkit0033",
-            title: "The field of an [ObservableProperty] is written directly",
-            messageFormat: "Writing the field '{0}' skips the setter of the [ObservableProperty] '{1}': PropertyChanged is not raised, and no change callback, IsDirty, broadcast or validation runs. Set '{1}' instead.",
+            title: "The field of an [ObservableProperty] or [DirectProperty] is written directly",
+            messageFormat: "Writing the field '{0}' skips the setter of the {2} '{1}': {3}. Set '{1}' instead.",
             category: "Usage",
             DiagnosticSeverity.Warning,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "The setter the generator writes for an [ObservableProperty] field raises PropertyChanged and runs the change callbacks, the partial hooks, IsDirty, BroadcastOnChange and the validation of the property. Assigning the field, incrementing it, or passing it by ref or out skips all of that, so a binding keeps showing the old value. A constructor and an object initializer may write the field, as no binding or subscriber sees the object yet. Set the property instead, or suppress the warning where skipping the setter is intended.");
+            description: "The setter the generator writes for an [ObservableProperty] field raises PropertyChanged and runs the change callbacks, the partial hooks, IsDirty, BroadcastOnChange and the validation of the property. The setter of a [DirectProperty] field calls SetAndRaise, which tells Avalonia's property system, so bindings, PropertyChanged and the change callback see the new value. Assigning the field, incrementing it, or passing it by ref or out skips all of that, so a binding keeps showing the old value. A constructor and an object initializer may write the field, as no binding or subscriber sees the object yet, and the field of a [DirectProperty] may be passed to SetAndRaise. Set the property instead, or suppress the warning where skipping the setter is intended.");
 
     public static Diagnostic CreateObservablePropertyFieldWritten(
         string fieldName,
         string propertyName,
+        bool canSetProperty,
+        Location location)
+        => CreateFieldWritten(
+            fieldName,
+            propertyName,
+            "[ObservableProperty]",
+            "PropertyChanged is not raised, and no change callback, IsDirty, broadcast or validation runs",
+            canSetProperty,
+            location);
+
+    public static Diagnostic CreateDirectPropertyFieldWritten(
+        string fieldName,
+        string propertyName,
+        bool canSetProperty,
+        Location location)
+        => CreateFieldWritten(
+            fieldName,
+            propertyName,
+            "[DirectProperty]",
+            "SetAndRaise is not called, so PropertyChanged is not raised, and bindings and the change callback do not see the new value",
+            canSetProperty,
+            location);
+
+    private static Diagnostic CreateFieldWritten(
+        string fieldName,
+        string propertyName,
+        string attributeName,
+        string whatIsSkipped,
         bool canSetProperty,
         Location location)
     {
@@ -558,7 +614,7 @@ internal static class DiagnosticFactory
             ? ImmutableDictionary<string, string?>.Empty.Add(ObservablePropertyFieldWriteAnalyzer.PropertyToSetKey, propertyName)
             : ImmutableDictionary<string, string?>.Empty;
 
-        return Diagnostic.Create(ObservablePropertyFieldWrittenDescriptor, location, properties, fieldName, propertyName);
+        return Diagnostic.Create(ObservablePropertyFieldWrittenDescriptor, location, properties, fieldName, propertyName, attributeName, whatIsSkipped);
     }
 
     private static readonly DiagnosticDescriptor CanExecuteNotUsableDescriptor =

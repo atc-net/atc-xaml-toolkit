@@ -73,7 +73,8 @@ internal static class FrameworkElementDiagnosticHelper
 
                 spc.ReportDiagnostic(
                     DiagnosticFactory.CreateDefaultValueConstantNotOnType(
-                        problem!.Value,
+                        problem!.OptionName,
+                        problem.Value,
                         problem.MemberName,
                         problem.TypeName,
                         problem.Constants,
@@ -212,6 +213,14 @@ internal static class FrameworkElementDiagnosticHelper
                             NameConstants.TemplatePartField,
                             $"a template gives the classes that use it its property and routed event fields only. Put the field '{member.Name}' in the classes.");
                         break;
+                    case (IFieldSymbol or IPropertySymbol, NameConstants.DirectProperty or NameConstants.DirectPropertyAttribute):
+                        AddProblem(
+                            problems,
+                            templateSymbol,
+                            attribute,
+                            NameConstants.DirectProperty,
+                            $"a direct property keeps its value in a field of the class itself, which a template cannot give the classes that use it. Declare '{member.Name}' in the classes.");
+                        break;
                     case (IPropertySymbol, NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute or NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute):
                         AddProblem(
                             problems,
@@ -230,10 +239,13 @@ internal static class FrameworkElementDiagnosticHelper
             ? attributeClassName.Substring(0, attributeClassName.Length - NameConstants.Attribute.Length)
             : attributeClassName;
 
+    /// <summary>
+    /// The DefaultValue argument, or the UnsetValue of [DirectProperty], which takes the same values.
+    /// </summary>
     private static AttributeArgumentSyntax? GetDefaultValueArgument(
         AttributeSyntax attribute)
         => attribute.ArgumentList?.Arguments.FirstOrDefault(
-            static x => x.NameEquals?.Name.Identifier.ValueText == NameConstants.DefaultValue);
+            static x => x.NameEquals?.Name.Identifier.ValueText is NameConstants.DefaultValue or NameConstants.UnsetValue);
 
     /// <summary>
     /// Only a constant name can be missing: a number or any other text is the generator's
@@ -258,6 +270,7 @@ internal static class FrameworkElementDiagnosticHelper
         }
 
         return new DefaultValueProblemToReport(
+            argument.NameEquals!.Name.Identifier.ValueText == NameConstants.UnsetValue ? NameConstants.UnsetValue : NameConstants.DefaultValue,
             value,
             memberName,
             typeKeyword,
@@ -360,6 +373,8 @@ internal static class FrameworkElementDiagnosticHelper
                 problems.Add(new MemberProblemToReport(MemberProblem.NotCamelCase, fieldSymbol.Name, attributeName, className, Reason: null, location));
             }
 
+            AddDirectPropertyProblems(problems, fieldSymbol, attributeName, className, location, cancellationToken);
+
             if (attributeName != NameConstants.RoutedEvent)
             {
                 continue;
@@ -380,9 +395,11 @@ internal static class FrameworkElementDiagnosticHelper
     }
 
     /// <summary>
-    /// A [DependencyProperty] or [StyledProperty] property the generator cannot implement (AtcXamlToolkit0030), or the
-    /// initializer of one it implements (AtcXamlToolkit0013). The compiler refuses [AttachedProperty] and
-    /// [RoutedEvent] on a property.
+    /// A [DependencyProperty], [StyledProperty] or [DirectProperty] property the generator cannot implement
+    /// (AtcXamlToolkit0030), the initializer of a dependency or styled property it implements (AtcXamlToolkit0013), and
+    /// a direct property before C# 14 (AtcXamlToolkit0031), in a class that is not an AvaloniaObject
+    /// (AtcXamlToolkit0039), or beside another property attribute (AtcXamlToolkit0013). The compiler refuses
+    /// [AttachedProperty] and [RoutedEvent] on a property.
     /// </summary>
     private static EquatableArray<MemberProblemToReport> GetPropertyProblems(
         DeclarationContext context,
@@ -391,34 +408,100 @@ internal static class FrameworkElementDiagnosticHelper
         var declaration = (BasePropertyDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not IPropertySymbol propertySymbol ||
             GetFieldAttributeName(propertySymbol) is not { } attributeName ||
-            attributeName is not (NameConstants.DependencyProperty or NameConstants.StyledProperty))
+            attributeName is not (NameConstants.DependencyProperty or NameConstants.StyledProperty or NameConstants.DirectProperty))
         {
             return EquatableArray<MemberProblemToReport>.Empty;
         }
 
         var className = propertySymbol.ContainingType.Name;
+        var location = DiagnosticLocation.From(
+            declaration is IndexerDeclarationSyntax indexerDeclaration
+                ? indexerDeclaration.ThisKeyword.GetLocation()
+                : ((PropertyDeclarationSyntax)declaration).Identifier.GetLocation());
+
+        var problems = new List<MemberProblemToReport>();
+        AddDirectPropertyProblems(problems, propertySymbol, attributeName, className, location, cancellationToken);
+
+        if (attributeName == NameConstants.DirectProperty &&
+            PropertyTemplateInspector.IsTemplate(propertySymbol.ContainingType))
+        {
+            // The template's own report says that it does not give a direct property.
+            return EquatableArray<MemberProblemToReport>.Empty;
+        }
 
         if (GetNotImplementableReason(propertySymbol, attributeName) is { } reason)
         {
-            var location = declaration is IndexerDeclarationSyntax indexerDeclaration
-                ? indexerDeclaration.ThisKeyword.GetLocation()
-                : ((PropertyDeclarationSyntax)declaration).Identifier.GetLocation();
-
-            return new EquatableArray<MemberProblemToReport>(
-            [
-                new MemberProblemToReport(MemberProblem.PartialPropertyNotImplementable, propertySymbol.Name, attributeName, className, reason, DiagnosticLocation.From(location)),
-            ]);
+            problems.Add(new MemberProblemToReport(MemberProblem.PartialPropertyNotImplementable, propertySymbol.Name, attributeName, className, reason, location));
         }
-
-        if (declaration is PropertyDeclarationSyntax { Initializer: { } initializer })
+        else if (attributeName == NameConstants.DirectProperty)
         {
-            return new EquatableArray<MemberProblemToReport>(
-            [
-                new MemberProblemToReport(MemberProblem.PartialPropertyInitializer, propertySymbol.Name, attributeName, className, Reason: null, DiagnosticLocation.From(initializer.GetLocation())),
-            ]);
+            // The implementation keeps the value in the backing field of the 'field' keyword, which an initializer sets.
+            if (propertySymbol.GetDeclarationThatCanUseFieldKeyword() is null)
+            {
+                problems.Add(new MemberProblemToReport(MemberProblem.PartialPropertyNeedsCSharp14, propertySymbol.Name, attributeName, className, Reason: null, location));
+            }
+        }
+        else if (declaration is PropertyDeclarationSyntax { Initializer: { } initializer })
+        {
+            problems.Add(new MemberProblemToReport(MemberProblem.PartialPropertyInitializer, propertySymbol.Name, attributeName, className, Reason: null, DiagnosticLocation.From(initializer.GetLocation())));
         }
 
-        return EquatableArray<MemberProblemToReport>.Empty;
+        return new EquatableArray<MemberProblemToReport>(problems.ToArray());
+    }
+
+    /// <summary>
+    /// What leaves a [DirectProperty] member out: a class that is not an AvaloniaObject (AtcXamlToolkit0039), and a
+    /// field its setter cannot write (AtcXamlToolkit0013). [DirectProperty] beside another property attribute is left
+    /// out for that one (AtcXamlToolkit0013, at [DirectProperty]). A template's own report covers its members.
+    /// </summary>
+    private static void AddDirectPropertyProblems(
+        List<MemberProblemToReport> problems,
+        ISymbol memberSymbol,
+        string attributeName,
+        string className,
+        DiagnosticLocation? location,
+        CancellationToken cancellationToken)
+    {
+        if (attributeName != NameConstants.DirectProperty)
+        {
+            if (attributeName is not NameConstants.RoutedEvent &&
+                memberSymbol.GetAttributes().FirstOrDefault(static x => x.IsAttribute(AttributeMetadataNames.DirectProperty)) is { } directPropertyAttribute)
+            {
+                problems.Add(new MemberProblemToReport(
+                    MemberProblem.DirectPropertyLeftOut,
+                    memberSymbol.Name,
+                    NameConstants.DirectProperty,
+                    className,
+                    $"[{attributeName}] makes it {(attributeName == NameConstants.AttachedProperty ? "an attached" : attributeName == NameConstants.StyledProperty ? "a styled" : "a dependency")} property, and a member is one kind of property. Remove one of the attributes.",
+                    DiagnosticLocation.From(directPropertyAttribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ?? memberSymbol.Locations[0])));
+            }
+
+            return;
+        }
+
+        if (PropertyTemplateInspector.IsTemplate(memberSymbol.ContainingType))
+        {
+            return;
+        }
+
+        if (!FrameworkElementInspectorHelper.CanOwnDirectProperties(memberSymbol.ContainingType))
+        {
+            problems.Add(new MemberProblemToReport(MemberProblem.DirectPropertyOwnerNotAvaloniaObject, memberSymbol.Name, attributeName, className, Reason: null, location));
+        }
+
+        var reason = memberSymbol switch
+        {
+            IFieldSymbol { IsConst: true } => "a direct property keeps its value in the field, which the generated setter writes, so the field is left out. Declare it as an instance field, without 'const'.",
+            IFieldSymbol { IsStatic: true } => "a direct property belongs to an instance and keeps its value in the field, so the field is left out. Remove 'static'; for a value set on other objects, use [AttachedProperty].",
+            IFieldSymbol { IsReadOnly: true } => "the generated setter writes the field with SetAndRaise, so the field is left out. Remove 'readonly'.",
+            IFieldSymbol { IsVolatile: true } => "the generated setter passes the field by reference to SetAndRaise, which does not treat it as volatile (CS0420), so the field is left out. Remove 'volatile'.",
+            _ => null,
+        };
+
+        if (reason is not null)
+        {
+            problems.Add(new MemberProblemToReport(MemberProblem.DirectPropertyLeftOut, memberSymbol.Name, attributeName, className, reason, location));
+        }
     }
 
     /// <summary>
@@ -429,6 +512,11 @@ internal static class FrameworkElementDiagnosticHelper
         IPropertySymbol propertySymbol,
         string attributeName)
     {
+        if (attributeName == NameConstants.DirectProperty)
+        {
+            return GetNotImplementableDirectPropertyReason(propertySymbol);
+        }
+
         if (propertySymbol.IsImplementableWithoutBackingField())
         {
             return null;
@@ -451,11 +539,39 @@ internal static class FrameworkElementDiagnosticHelper
     }
 
     /// <summary>
+    /// Why the generator cannot write the implementation of a direct property, which keeps its value in the backing
+    /// field of the 'field' keyword, as an [ObservableProperty] partial property does; null for one it can implement.
+    /// </summary>
+    private static string? GetNotImplementableDirectPropertyReason(
+        IPropertySymbol propertySymbol)
+    {
+        if (propertySymbol.IsImplementablePartialDefinition())
+        {
+            return null;
+        }
+
+        return propertySymbol switch
+        {
+            { IsIndexer: true } => "it is an indexer",
+            { IsPartialDefinition: false, PartialDefinitionPart: null } => "it is not partial. Declare it 'partial', with a get and a set accessor and no bodies, and the generator writes its implementation",
+            { PartialImplementationPart: not null } or { PartialDefinitionPart: not null } => "its implementation is written in the class. Remove the implementation: the generator writes it",
+            { IsStatic: true } => "it is static, and a direct property belongs to an instance. For a value set on other objects, put [AttachedProperty] on a private static field",
+            { RefKind: not RefKind.None } => "it returns a reference",
+            { GetMethod: null } => "it has no get accessor",
+            { SetMethod: null } => "it has no set accessor, which the implementation sets the value with. Use 'private set', with IsReadOnly = true for a property that only the class sets",
+            _ => "its set accessor is 'init', but bindings and SetValue change a direct property at any time. Use 'set', or 'private set' with IsReadOnly = true for a property that only the class sets",
+        };
+    }
+
+    /// <summary>
     /// The toolkit attribute a property or a routed event is generated from, without the
-    /// Attribute suffix; null for none, or for an attribute of another library.
+    /// Attribute suffix; null for none, or for an attribute of another library. [DirectProperty] counts only on a
+    /// member without another property attribute, which wins.
     /// </summary>
     private static string? GetFieldAttributeName(ISymbol memberSymbol)
     {
+        string? directProperty = null;
+
         foreach (var attribute in memberSymbol.GetAttributes())
         {
             switch (attribute.GetToolkitAttributeName())
@@ -468,10 +584,13 @@ internal static class FrameworkElementDiagnosticHelper
                     return NameConstants.AttachedProperty;
                 case NameConstants.RoutedEvent or NameConstants.RoutedEventAttribute:
                     return NameConstants.RoutedEvent;
+                case NameConstants.DirectProperty or NameConstants.DirectPropertyAttribute:
+                    directProperty = NameConstants.DirectProperty;
+                    break;
             }
         }
 
-        return null;
+        return directProperty;
     }
 
     private static Diagnostic CreateDiagnostic(
@@ -506,6 +625,20 @@ internal static class FrameworkElementDiagnosticHelper
                 problem.MemberName,
                 problem.AttributeName,
                 problem.Reason ?? string.Empty,
+                location ?? Location.None),
+            MemberProblem.PartialPropertyNeedsCSharp14 => DiagnosticFactory.CreatePartialPropertyNeedsCSharp14(
+                problem.MemberName,
+                problem.AttributeName,
+                location ?? Location.None),
+            MemberProblem.DirectPropertyLeftOut => DiagnosticFactory.CreateIgnoredOption(
+                $"[{NameConstants.DirectProperty}]",
+                problem.MemberName,
+                problem.ClassName,
+                problem.Reason ?? string.Empty,
+                location),
+            MemberProblem.DirectPropertyOwnerNotAvaloniaObject => DiagnosticFactory.CreateDirectPropertyOwnerNotAvaloniaObject(
+                problem.MemberName,
+                problem.ClassName,
                 location ?? Location.None),
             _ => DiagnosticFactory.CreateIgnoredOption(
                 "initializer",

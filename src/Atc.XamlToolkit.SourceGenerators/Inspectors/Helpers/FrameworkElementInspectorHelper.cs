@@ -116,6 +116,7 @@ internal static class FrameworkElementInspectorHelper
 
             propertyToGenerate = propertyToGenerate with
             {
+                IdentifierHidesInherited = HasAccessibleBaseTypeMember(classSymbol, propertyName + "Property"),
                 IsNullableValueType = isNullableValueType,
                 GeneratePartialHooks = generatePartialHooks,
                 UserPropertyChangedCallback = generatePartialHooks ? userPropertyChangedCallback : null,
@@ -160,7 +161,8 @@ internal static class FrameworkElementInspectorHelper
     /// <summary>
     /// Gets a partial property of the class that the generator implements, with its declaration and its attribute:
     /// one the class declares itself (a property template carries fields only), that the generator can implement, and
-    /// that carries one of the attributes.
+    /// that carries one of the attributes. A direct property keeps its value in the backing field of the <c>field</c>
+    /// keyword, so it needs a <c>set</c> accessor and C# 14, as an <c>[ObservableProperty]</c> partial property does.
     /// </summary>
     /// <param name="memberSymbol">A member of the class, or of a property template it uses.</param>
     /// <param name="classSymbol">The class.</param>
@@ -175,7 +177,9 @@ internal static class FrameworkElementInspectorHelper
     {
         if (memberSymbol is not IPropertySymbol propertySymbol ||
             !SymbolEqualityComparer.Default.Equals(propertySymbol.ContainingType, classSymbol) ||
-            !propertySymbol.IsImplementableWithoutBackingField() ||
+            !(primaryAttributeName == NameConstants.DirectPropertyAttribute
+                ? propertySymbol.IsImplementablePartialDefinition() && propertySymbol.GetDeclarationThatCanUseFieldKeyword() is not null
+                : propertySymbol.IsImplementableWithoutBackingField()) ||
             propertySymbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not PropertyDeclarationSyntax declaration)
         {
             return null;
@@ -193,8 +197,8 @@ internal static class FrameworkElementInspectorHelper
     }
 
     /// <summary>
-    /// Reads <c>[DependencyProperty]</c> or <c>[StyledProperty]</c> on a partial property, whose implementation the
-    /// generator writes. The declaration gives the name, the modifiers and the accessors.
+    /// Reads <c>[DependencyProperty]</c>, <c>[StyledProperty]</c> or <c>[DirectProperty]</c> on a partial property,
+    /// whose implementation the generator writes. The declaration gives the name, the modifiers and the accessors.
     /// </summary>
     /// <param name="compilation">The compilation.</param>
     /// <param name="xamlPlatform">The platform.</param>
@@ -241,11 +245,10 @@ internal static class FrameworkElementInspectorHelper
         var type = memberType.ToGeneratedCodeTypeName();
         var qualifiedType = GetQualifiedTypeName(memberType, type);
 
-        // The identifier field hides one of a base class. A partial property states 'new' itself, so only its
-        // identifier field is looked at here.
-        var useNewKeyword = partialDeclaration is null
-            ? classSymbol.HasBaseTypeThePropertyName(propertyName)
-            : HasAccessibleBaseTypeMember(classSymbol, propertyName + "Property");
+        // The CLR property of a field hides one of a base class. A partial property states 'new' itself. The
+        // identifier field is looked at on its own: a base class may have the one and not the other.
+        var useNewKeyword = partialDeclaration is null &&
+                            classSymbol.HasBaseTypeThePropertyName(propertyName);
 
         object? defaultValue = null;
 
@@ -317,7 +320,11 @@ internal static class FrameworkElementInspectorHelper
             description,
             generateDocumentation);
 
-        propertyToGenerate = propertyToGenerate with { IsNullableValueType = memberType.IsNullableValueTypeOrUnknown() };
+        propertyToGenerate = propertyToGenerate with
+        {
+            IdentifierHidesInherited = HasAccessibleBaseTypeMember(classSymbol, propertyName + "Property"),
+            IsNullableValueType = memberType.IsNullableValueTypeOrUnknown(),
+        };
 
         if (!isPropertyNameUsable)
         {
@@ -337,6 +344,11 @@ internal static class FrameworkElementInspectorHelper
         ApplyAvaloniaRegistrationOptions(ref propertyToGenerate, options, xamlPlatform);
         ApplyAddOwner(ref propertyToGenerate, options, xamlPlatform);
         ApplyReadOnlyKey(ref propertyToGenerate, options, xamlPlatform);
+
+        if (propertyAttribute.IsAttribute(AttributeMetadataNames.DirectProperty))
+        {
+            ApplyDirectProperty(ref propertyToGenerate, options, memberSymbol, partialDeclaration is not null);
+        }
 
         if (partialDeclaration is null)
         {
@@ -377,6 +389,46 @@ internal static class FrameworkElementInspectorHelper
         propertyToGenerate = propertyToGenerate with { DocumentationComments = new EquatableArray<string>(documentationComments?.ToArray() ?? []) };
 
         return (T)propertyToGenerate;
+    }
+
+    /// <summary>
+    /// Tells whether a class can have direct properties: their setter calls <c>SetAndRaise</c>, which
+    /// <c>AvaloniaObject</c> declares. Any other class gets none (AtcXamlToolkit0039).
+    /// </summary>
+    /// <param name="classSymbol">The class.</param>
+    /// <returns><see langword="true"/> for a class that derives from <c>AvaloniaObject</c>.</returns>
+    public static bool CanOwnDirectProperties(INamedTypeSymbol classSymbol)
+        => classSymbol.InheritsFrom(NameConstants.AvaloniaObject);
+
+    /// <summary>
+    /// Tells whether a member with <c>[DirectProperty]</c> also carries <c>[StyledProperty]</c>,
+    /// <c>[AttachedProperty]</c> or <c>[DependencyProperty]</c>: a member is one kind of property, and the other
+    /// attribute wins, so <c>[DirectProperty]</c> is left out (AtcXamlToolkit0013).
+    /// </summary>
+    /// <param name="memberSymbol">The field or property.</param>
+    /// <returns><see langword="true"/> when the member carries another property attribute.</returns>
+    public static bool HasOtherPropertyAttributeThanDirectProperty(
+        ISymbol memberSymbol)
+        => memberSymbol.GetAttributes().Any(static x => x.GetToolkitAttributeName()
+            is NameConstants.StyledProperty or NameConstants.StyledPropertyAttribute
+            or NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute
+            or NameConstants.DependencyProperty or NameConstants.DependencyPropertyAttribute);
+
+    /// <summary>
+    /// The name of the property the generator makes from a field: <c>PropertyName</c> when it is an identifier, else
+    /// the field's name without a leading underscore, with a capital first letter.
+    /// </summary>
+    /// <param name="fieldSymbol">The field.</param>
+    /// <param name="propertyAttribute">The property attribute of the field.</param>
+    /// <returns>The name of the generated property.</returns>
+    public static string GetPropertyNameOfField(
+        IFieldSymbol fieldSymbol,
+        AttributeData propertyAttribute)
+    {
+        var statedPropertyName = FrameworkElementPropertyOptions.Read(propertyAttribute).PropertyName;
+        return statedPropertyName is not null && IsUsableIdentifier(statedPropertyName)
+            ? statedPropertyName
+            : GetPropertyNameOfField(fieldSymbol.Name);
     }
 
     private static string GetPropertyNameOfField(string fieldName)
@@ -433,12 +485,18 @@ internal static class FrameworkElementInspectorHelper
         var setterModifiers = declaration.GetAccessorModifiers(SyntaxKind.SetAccessorDeclaration);
 
         // A field's read-only property gets a private setter; a partial property's setter is as declared, and one as
-        // accessible as the property lets any code that reads it set it through the key.
-        if (propertyToGenerate.UsesPropertyKey &&
-            propertySymbol is { SetMethod: not null, DeclaredAccessibility: not Accessibility.Private } &&
+        // accessible as the property lets any code that reads it set it, through the key of a dependency property.
+        if (propertySymbol is { SetMethod: not null, DeclaredAccessibility: not Accessibility.Private } &&
             setterModifiers.Length == 0)
         {
-            AddIgnoredOption(ref propertyToGenerate, NameConstants.IsReadOnly, $"the set accessor is as accessible as the property and writes through the key, so any code that can read '{propertySymbol.Name}' can set it too; only bindings and styles are kept out. Declare 'private set', or another accessibility narrower than the property's, or leave the set accessor out");
+            if (propertyToGenerate.UsesPropertyKey)
+            {
+                AddIgnoredOption(ref propertyToGenerate, NameConstants.IsReadOnly, $"the set accessor is as accessible as the property and writes through the key, so any code that can read '{propertySymbol.Name}' can set it too; only bindings and styles are kept out. Declare 'private set', or another accessibility narrower than the property's, or leave the set accessor out");
+            }
+            else if (propertyToGenerate.IsReadOnlyDirectProperty)
+            {
+                AddIgnoredOption(ref propertyToGenerate, NameConstants.IsReadOnly, $"the set accessor is as accessible as the property, so any code that can read '{propertySymbol.Name}' can set it too; only bindings and SetValue are kept out. Declare 'private set', or another accessibility narrower than the property's");
+            }
         }
 
         propertyToGenerate = propertyToGenerate with
@@ -561,6 +619,33 @@ internal static class FrameworkElementInspectorHelper
         {
             GenerateClrAccessors = options.GenerateClrAccessors,
         };
+    }
+
+    /// <summary>
+    /// A direct property keeps its value in the attributed field, or in the backing field of a partial property. It is
+    /// registered with its unset value only when UnsetValue states one, and without a setter when it is read-only: the
+    /// CLR setter of a field's property is then private, unless SetterAccessModifier says otherwise, as for a read-only
+    /// dependency property.
+    /// </summary>
+    private static void ApplyDirectProperty(
+        ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
+        FrameworkElementPropertyOptions options,
+        ISymbol memberSymbol,
+        bool isPartialProperty)
+    {
+        propertyToGenerate = propertyToGenerate with
+        {
+            DirectPropertyBackingField = isPartialProperty ? "field" : memberSymbol.Name,
+            IsReadOnlyDirectProperty = options.IsReadOnly,
+            HasExplicitDefaultValue = options.IsDefaultValueSet,
+        };
+
+        if (options.IsReadOnly &&
+            !isPartialProperty &&
+            !options.IsSetterAccessModifierSet)
+        {
+            propertyToGenerate = propertyToGenerate with { SetterAccessModifier = "private" };
+        }
     }
 
     /// <summary>

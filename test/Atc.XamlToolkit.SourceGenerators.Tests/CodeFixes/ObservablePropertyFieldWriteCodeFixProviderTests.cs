@@ -36,6 +36,22 @@ public sealed class ObservablePropertyFieldWriteCodeFixProviderTests : Generator
         await AssertNothingReportedAsync(fixedSources);
     }
 
+    [Theory]
+    [InlineData("public void Select(int index) => selectedIndex = index;", "public void Select(int index) => SelectedIndex = index;")]
+    [InlineData("public void Next() => this.selectedIndex++;", "public void Next() => this.SelectedIndex++;")]
+    public async Task Fix_OfADirectPropertyField_SetsTheProperty(
+        string members,
+        string expectedMembers)
+    {
+        var fixedSources = await CodeActionTestRunner.ApplyCodeFixForAvaloniaConsumerAsync<ObservablePropertyFieldWriteAnalyzer, ObservablePropertyFieldWriteCodeFixProvider>(
+            Picker(members));
+
+        fixedSources.Should().Equal(Picker(expectedMembers));
+        var (diagnostics, errors) = await RunAnalyzerAfterGeneratorsForAvaloniaConsumerAsync<ObservablePropertyFieldWriteAnalyzer>(fixedSources);
+        errors.Should().BeEmpty();
+        diagnostics.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Fix_HasATitleThatNamesTheProperty()
     {
@@ -204,6 +220,22 @@ public sealed class ObservablePropertyFieldWriteCodeFixProviderTests : Generator
 
                  [ObservableProperty]
                  private Spot spot;
+
+                 {{members}}
+             }
+             """;
+
+    private static string Picker(string members)
+        => $$"""
+             using Atc.XamlToolkit.Controls.Attributes;
+             using Avalonia.Controls;
+
+             namespace TestNamespace;
+
+             public partial class Picker : Control
+             {
+                 [DirectProperty]
+                 private int selectedIndex = -1;
 
                  {{members}}
              }

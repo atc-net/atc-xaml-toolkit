@@ -693,6 +693,8 @@ internal static class NamedTypeSymbolExtensions
             or NameConstants.AttachedProperty
             or NameConstants.StyledPropertyAttribute
             or NameConstants.StyledProperty
+            or NameConstants.DirectPropertyAttribute
+            or NameConstants.DirectProperty
             or NameConstants.RoutedEventAttribute
             or NameConstants.RoutedEvent
             or NameConstants.DefaultStyleKeyAttribute

@@ -71,6 +71,59 @@ public sealed class GeneratorTests_IncrementalCaching_PipelineValues : Generator
         AssertTrackedStepIsCached(result, trackingName);
     }
 
+    [Theory]
+    [InlineData("FrameworkElementGenerator.MemberProblems")]
+    [InlineData("FrameworkElementGenerator.DefaultValueProblems")]
+    [InlineData("FrameworkElementGenerator.PropertyTemplateProblems")]
+    public void DirectPropertyProblems_AfterUnrelatedEdit_AreCached(
+        string trackingName)
+    {
+        const string source =
+            """
+            namespace Avalonia
+            {
+                public class AvaloniaObject { }
+            }
+
+            namespace Test
+            {
+                using Atc.XamlToolkit;
+
+                public partial class Settings
+                {
+                    [DirectProperty]
+                    private int count;
+                }
+
+                public partial class MyControl : Avalonia.AvaloniaObject
+                {
+                    [DirectProperty]
+                    private readonly int total;
+
+                    [DirectProperty(UnsetValue = PropertyDefaultValueConstants.NaN)]
+                    private int selectedIndex;
+
+                    [DirectProperty]
+                    public partial int Size { get; }
+                }
+
+                [DependencyPropertyTemplate]
+                public sealed class Members
+                {
+                    [DirectProperty]
+                    private int depth;
+                }
+            }
+            """;
+
+        var result = RunGeneratorIncrementalAfterUnrelatedEdit<FrameworkElementGenerator>(source);
+
+        // Each pipeline has something to report, so its values are compared.
+        result.Diagnostics.Select(x => x.Id).Should().Contain(
+            ["AtcXamlToolkit0039", "AtcXamlToolkit0013", "AtcXamlToolkit0028", "AtcXamlToolkit0030", "AtcXamlToolkit0020"]);
+        AssertTrackedStepIsCached(result, trackingName);
+    }
+
     [Fact]
     public void RoutedEventOnNonWpfDiagnostic_AfterUnrelatedEdit_IsCached()
     {
