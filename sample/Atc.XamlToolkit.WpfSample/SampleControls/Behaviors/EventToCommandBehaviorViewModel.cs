@@ -35,17 +35,15 @@ public partial class EventToCommandBehaviorViewModel : ViewModelBase
         ClickCount++;
     }
 
+    /// <summary>
+    /// Gets the item the selection added: the view converts the event args (EventArgsConverter), so the view model
+    /// knows nothing of the UI framework's SelectionChangedEventArgs.
+    /// </summary>
+    /// <param name="item">The item, or <see langword="null"/> when the selection added none.</param>
     [RelayCommand]
-    private void SelectionChanged(SelectionChangedEventArgs args)
+    private void SelectionChanged(object? item)
     {
-        if (args.AddedItems.Count > 0)
-        {
-            LastSelection = args.AddedItems[0]?.ToString() ?? "Unknown";
-        }
-        else
-        {
-            LastSelection = "None";
-        }
+        LastSelection = item?.ToString() ?? "None";
     }
 
     [RelayCommand]

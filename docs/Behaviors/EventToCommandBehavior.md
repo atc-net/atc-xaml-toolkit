@@ -31,8 +31,24 @@ Use `EventToCommandBehavior` in XAML:
 | `Command` | `ICommand` | Command to execute when the event is raised |
 | `CommandParameter` | `object` | Optional parameter to pass to the command |
 | `PassEventArgsToCommand` | `bool` | If `true`, passes the event arguments instead of `CommandParameter` |
+| `EventArgsConverter` | `IValueConverter` | Optional converter that turns the event arguments into the command parameter (see [Converting the event args](#converting-the-event-args)) |
+| `EventArgsConverterParameter` | `object` | Optional parameter passed to `EventArgsConverter` |
 
 `Command` is the content property on all three platforms, so the command can also be written as the element's content, for example `<atc:EventToCommandBehavior EventName="Click"><Binding Path="SaveCommand" /></atc:EventToCommandBehavior>`.
+
+### Which events
+
+Any public event of the element, whatever its handler type, on all three platforms: `EventHandler`, `EventHandler<T>` (also of a `T` that is not an `EventArgs`, or a struct), a platform handler such as WPF's `DependencyPropertyChangedEventHandler`, and a delegate such as `Action<T>`. The event arguments are the handler's second parameter, or its only parameter (the `T` of an `Action<T>`); an event whose handler has no parameter has none (`null`).
+
+### The command parameter
+
+The command gets, in this order:
+
+1. what `EventArgsConverter` returns, when it is set;
+2. the event arguments, when `PassEventArgsToCommand` is `true`;
+3. `CommandParameter`.
+
+The command runs only when `CanExecute` of that parameter is `true`.
 
 ## Platform-Specific Usage
 
@@ -104,6 +120,8 @@ public partial class MainViewModel : ViewModelBase
     }
 }
 ```
+
+To keep the event args type out of the view model, convert it with `EventArgsConverter` (see [Converting the event args](#converting-the-event-args)).
 
 #### Example 3: TextBox TextChanged with Custom Parameter
 
@@ -202,7 +220,8 @@ dotnet add package Atc.XamlToolkit.WinUI
 ```csharp
 public partial class MainViewModel : ViewModelBase
 {
-    [RelayCommandAsync]
+    // The command keeps the method's Async suffix unless it is named
+    [RelayCommand("LoadData")]
     private async Task LoadDataAsync()
     {
         // Load data asynchronously
@@ -241,6 +260,8 @@ public partial class MainViewModel : ViewModelBase
     }
 }
 ```
+
+To keep the event args type out of the view model, convert it with `EventArgsConverter` (see [Converting the event args](#converting-the-event-args)).
 
 #### Example 3: PointerEntered and PointerExited
 
@@ -354,6 +375,8 @@ public partial class MainViewModel : ViewModelBase
 }
 ```
 
+To keep the event args type out of the view model, convert it with `EventArgsConverter` (see [Converting the event args](#converting-the-event-args)).
+
 #### Example 3: TextBox with Custom Parameter
 
 ```xml
@@ -417,6 +440,46 @@ public partial class MainViewModel : ViewModelBase
 }
 ```
 
+## Converting the event args
+
+`PassEventArgsToCommand` hands the view model a platform type, such as `SelectionChangedEventArgs`, so the view model depends on one UI framework and is hard to test. `EventArgsConverter` turns the event args into a value of the view model's own kind instead. It is an ordinary value converter, called with the event args, `object` as the target type, `EventArgsConverterParameter` and `CultureInfo.CurrentCulture`; on WinUI the last argument is the language, `CultureInfo.CurrentCulture.Name`.
+
+A converter that gives the item a selection added (WPF; on WinUI it implements `Microsoft.UI.Xaml.Data.IValueConverter`, whose last parameter is `string language`, and on Avalonia `Avalonia.Data.Converters.IValueConverter`, with the same members as WPF's):
+
+```csharp
+public sealed class SelectedItemConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is SelectionChangedEventArgs { AddedItems.Count: > 0 } args
+            ? args.AddedItems[0]
+            : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+```
+
+```xml
+<ListBox ItemsSource="{Binding Items}">
+    <i:Interaction.Behaviors>
+        <behaviors:EventToCommandBehavior
+            Command="{Binding ItemSelectedCommand}"
+            EventArgsConverter="{StaticResource SelectedItemConverter}"
+            EventName="SelectionChanged" />
+    </i:Interaction.Behaviors>
+</ListBox>
+```
+
+```csharp
+[RelayCommand]
+private void ItemSelected(string? item)
+{
+    // A string, not SelectionChangedEventArgs: the view model knows nothing of the UI framework
+}
+```
+
+`PassEventArgsToCommand` is not needed with a converter, which comes first. There is no property path into the event args: reading a property by its name is reflection that trimming cannot see, which a converter avoids.
+
 ## Common Use Cases
 
 ### 1. Form Validation on Lost Focus
@@ -475,13 +538,13 @@ public partial class MainViewModel : ViewModelBase
 
 - **Use for any event** - Works with any routed event or standard .NET event
 - **Combine with source generators** - Use `[RelayCommand]` for clean command generation
-- **Pass event args when needed** - Set `PassEventArgsToCommand="True"` to access event details
+- **Convert event args for the view model** - Set `EventArgsConverter` so the command gets a value of its own instead of a platform event args type; `PassEventArgsToCommand="True"` passes the event args as they are
 - **Multiple behaviors** - Attach multiple behaviors to handle different events
 
 ### ❌ Don'ts
 
 - **Don't use for complex logic** - Keep command methods focused and simple
-- **Don't forget async commands** - Use `[RelayCommandAsync]` for async operations
+- **Don't forget async commands** - Put `[RelayCommand]` on a method that returns `Task` for async operations
 - **Don't ignore CanExecute** - Implement CanExecute logic when appropriate
 
 ## Comparison with Code-Behind
@@ -537,7 +600,7 @@ private bool CanSave() => !string.IsNullOrEmpty(UserName);
 
 **Problem:** InvalidCastException when using PassEventArgsToCommand
 
-**Solution:** Ensure command parameter type matches event args type
+**Solution:** Ensure command parameter type matches event args type, or turn the event args into the type the command takes with `EventArgsConverter` (see [Converting the event args](#converting-the-event-args))
 
 ```csharp
 // ❌ Wrong - parameter type doesn't match

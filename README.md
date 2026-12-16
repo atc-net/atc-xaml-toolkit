@@ -114,9 +114,9 @@ Attach declarative behaviors to UI elements without code-behind. All behaviors w
 
 Execute commands in response to any UI event, eliminating the need for code-behind event handlers.
 
-- Works with any routed or standard .NET event
+- Works with any routed or standard .NET event, whatever its handler type
 - Optional `CommandParameter` for passing custom data
-- `PassEventArgsToCommand` to access event details
+- `PassEventArgsToCommand` to access event details, or `EventArgsConverter` to turn them into a value of the view model's own
 - Perfect for maintaining clean MVVM architecture
 
 ```xml

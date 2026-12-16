@@ -138,6 +138,9 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | Avalonia `FocusBehavior`: an exception in the deferred focus or select-all | Ended in a task nobody observed | Surfaces on the UI thread, as on WPF and WinUI |
 | WinUI and Avalonia `KeyboardNavigationBehavior`: a key whose command can execute, pressed in a child such as a `TextBox` | The child got the key first. On WinUI the behavior then ran the command too, on Avalonia only when the child left the key unhandled | The behavior sees the key first (tunnelling, as on WPF), runs the command and marks the key as handled, so the child does not get it. Return `false` from `CanExecute` to leave a key to the child |
 | WPF `EventToCommandBehavior.Command` | `ICommand` | `ICommand?`, as on WinUI and Avalonia: it is `null` until it is bound. Code that reads it gets a nullable warning |
+| Avalonia `EventToCommandBehavior` on an event whose handler is not of the `(object, EventArgs)` shape, such as an `Action<T>` or an `EventHandler<T>` of a struct | `ArgumentException` when the behavior was attached | Attaches, as on WPF and WinUI |
+| `EventToCommandBehavior` with `PassEventArgsToCommand` on an event whose handler has one parameter, such as an `Action<T>` | The command got `null` on WPF and WinUI | The command gets the parameter's value |
+| `EventToCommandBehavior` on an event whose handler returns a value, such as a `Func<T, bool>` | An exception when the behavior was attached, on all three platforms | Attaches; the handler returns the type's default value (`false`, `null`) after it runs the command |
 
 ### `AnimationBehavior`
 
