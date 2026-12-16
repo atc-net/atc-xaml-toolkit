@@ -202,4 +202,16 @@ internal static class TypeSymbolExtensions
             .OfType<IMethodSymbol>()
             .Any();
     }
+
+    /// <summary>
+    /// Determines whether the type, as written, takes a <c>?</c> that makes a value of it nullable: a reference
+    /// type, or a type parameter not constrained to a value type, written without <c>?</c> where nullable
+    /// annotations are on. A value type would become <c>Nullable&lt;T&gt;</c>, another type.
+    /// </summary>
+    /// <param name="typeSymbol">The type to check.</param>
+    /// <returns><see langword="true"/> if <c>T?</c> is the nullable form of the type; otherwise <see langword="false"/>.</returns>
+    public static bool CanTakeNullableAnnotation(this ITypeSymbol typeSymbol)
+        => typeSymbol.NullableAnnotation == NullableAnnotation.NotAnnotated &&
+           (typeSymbol.IsReferenceType ||
+            typeSymbol is ITypeParameterSymbol { HasValueTypeConstraint: false, HasUnmanagedTypeConstraint: false });
 }

@@ -205,6 +205,7 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
                             note = value;
                             IsDirty = true;
                             OnNoteChanged(value);
+                            OnNoteChanged(__oldValue, value);
                             OnPropertyChanged(NoteChangedArgs);
                 """.ReplaceLineEndings());
     }

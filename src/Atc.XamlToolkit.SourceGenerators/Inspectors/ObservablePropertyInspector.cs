@@ -225,6 +225,7 @@ internal static class ObservablePropertyInspector
                 BroadcastOnChange = broadcastOnChange,
                 UseIsDirty = useIsDirty,
                 GeneratePartialHooks = options.GeneratePartialHooks,
+                OldValueIsNullable = options.GeneratePartialHooks && memberType.CanTakeNullableAnnotation(),
                 ValidatesOnChange = validatesOnChange,
                 UseEqualityComparer = !memberType.SupportsEqualityOperator(),
                 RequiredNamespaces = new EquatableArray<string>(requiredNamespaces.ToArray()),

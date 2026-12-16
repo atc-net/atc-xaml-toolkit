@@ -163,17 +163,25 @@ public sealed class ObservablePropertyAttribute : Attribute
 
     /// <summary>
     /// Gets or sets a value indicating whether the source generator should emit
-    /// <c>partial void On{PropertyName}Changing({Type} value);</c> and
-    /// <c>partial void On{PropertyName}Changed({Type} value);</c> declarations and call them from the
-    /// generated setter — a compile-time-safe alternative to the string-named
+    /// <c>partial void On{PropertyName}Changing({Type} value);</c>,
+    /// <c>partial void On{PropertyName}Changed({Type} value);</c>,
+    /// <c>partial void On{PropertyName}Changing({Type} oldValue, {Type} newValue);</c> and
+    /// <c>partial void On{PropertyName}Changed({Type} oldValue, {Type} newValue);</c> declarations and call them
+    /// from the generated setter — a compile-time-safe alternative to the string-named
     /// <see cref="BeforeChangedCallback"/> and <see cref="AfterChangedCallback"/>.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// When <see langword="true"/>, the generator emits two partial method <i>declarations</i>
-    /// and unconditional calls to them inside the setter. If the consumer does not implement either
-    /// partial method, the C# compiler elides the call entirely — so the feature has zero runtime
-    /// cost when unused, but full type-safety and rename refactoring when used.
+    /// When <see langword="true"/>, the generator emits four partial method <i>declarations</i>
+    /// and unconditional calls to them inside the setter: the Changing hooks before the property takes the
+    /// new value, the Changed hooks after it, each hook with the new value first and then with the old and
+    /// the new value. If the consumer does not implement a partial method, the C# compiler elides its call
+    /// entirely — so the feature has zero runtime cost when unused, but full type-safety and rename
+    /// refactoring when used.
+    /// </para>
+    /// <para>
+    /// The old value of a reference type is nullable (<c>{Type}?</c>) where nullable annotations are on, as the
+    /// backing field may not be set yet. The signatures are those of CommunityToolkit.Mvvm.
     /// </para>
     /// <para>
     /// Composes with <see cref="BeforeChangedCallback"/> / <see cref="AfterChangedCallback"/> if both
@@ -187,9 +195,26 @@ public sealed class ObservablePropertyAttribute : Attribute
     ///     [ObservableProperty(GeneratePartialHooks = true)]
     ///     private string firstName = string.Empty;
     ///
+    ///     [ObservableProperty(GeneratePartialHooks = true)]
+    ///     private AddressViewModel? address;
+    ///
     ///     // Optional — implement only the hooks you need.
     ///     partial void OnFirstNameChanged(string value)
     ///         => System.Diagnostics.Debug.WriteLine($"FirstName -> {value}");
+    ///
+    ///     // Stop listening to the old object and start listening to the new one.
+    ///     partial void OnAddressChanged(AddressViewModel? oldValue, AddressViewModel? newValue)
+    ///     {
+    ///         if (oldValue is not null)
+    ///         {
+    ///             oldValue.PropertyChanged -= OnAddressPropertyChanged;
+    ///         }
+    ///
+    ///         if (newValue is not null)
+    ///         {
+    ///             newValue.PropertyChanged += OnAddressPropertyChanged;
+    ///         }
+    ///     }
     /// }
     /// </code>
     /// </para>

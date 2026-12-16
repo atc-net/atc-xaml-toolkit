@@ -3,6 +3,11 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.Builder;
 [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
 internal static class ViewModelBuilderExtensions
 {
+    /// <summary>
+    /// The local a setter keeps the old value in, for the two-value partial hooks and <c>Broadcast</c>.
+    /// </summary>
+    private const string OldValueLocalName = "__oldValue";
+
     public static void GenerateStart(
         this ViewModelBuilder builder,
         ViewModelToGenerate viewModelToGenerate)
@@ -120,12 +125,18 @@ internal static class ViewModelBuilderExtensions
         // the property's setter can call into them. Partial methods without a
         // user-supplied implementation are elided by the C# compiler — zero
         // runtime cost when unused, full type-safety when used.
+        // The two-value hooks are CommunityToolkit.Mvvm's: the old value is T? for a reference type.
         if (p.GeneratePartialHooks && !p.IsReadOnly)
         {
+            var oldValueType = p.OldValueIsNullable ? p.Type + "?" : p.Type;
             builder.AppendLineBeforeMember();
             builder.AppendLine($"partial void On{p.Name}Changing({p.Type} value);");
             builder.AppendLineBeforeMember();
             builder.AppendLine($"partial void On{p.Name}Changed({p.Type} value);");
+            builder.AppendLineBeforeMember();
+            builder.AppendLine($"partial void On{p.Name}Changing({oldValueType} oldValue, {p.Type} newValue);");
+            builder.AppendLineBeforeMember();
+            builder.AppendLine($"partial void On{p.Name}Changed({oldValueType} oldValue, {p.Type} newValue);");
         }
 
         builder.AppendLineBeforeMember();
@@ -187,20 +198,22 @@ internal static class ViewModelBuilderExtensions
         builder.AppendLine("}");
         builder.AppendLine();
 
+        // Named as no field realistically is: a local named like the backing field would take its place in the setter.
+        if (p.GeneratePartialHooks || p.BroadcastOnChange)
+        {
+            builder.AppendLine($"var {OldValueLocalName} = {p.BackingFieldName};");
+        }
+
         if (p.GeneratePartialHooks)
         {
             builder.AppendLine($"On{p.Name}Changing(value);");
+            builder.AppendLine($"On{p.Name}Changing({OldValueLocalName}, value);");
         }
 
         if (p.BeforeChangedCallback is not null)
         {
             GenerateCallbackInlineCode(builder, p.BeforeChangedCallback);
             builder.AppendLine();
-        }
-
-        if (p.BroadcastOnChange)
-        {
-            builder.AppendLine($"var oldValue = {p.BackingFieldName};");
         }
 
         var nameofName = p.Name.EnsureNameofContent();
@@ -226,6 +239,7 @@ internal static class ViewModelBuilderExtensions
         if (p.GeneratePartialHooks)
         {
             builder.AppendLine($"On{p.Name}Changed(value);");
+            builder.AppendLine($"On{p.Name}Changed({OldValueLocalName}, value);");
         }
 
         // Only the property's own setter may name an [Obsolete] or [Experimental] member without a diagnostic.
@@ -259,7 +273,7 @@ internal static class ViewModelBuilderExtensions
 
         if (p.BroadcastOnChange)
         {
-            builder.AppendLine($"Broadcast({nameofName}, oldValue, value);");
+            builder.AppendLine($"Broadcast({nameofName}, {OldValueLocalName}, value);");
         }
 
         if (p.AfterChangedCallback is not null)
