@@ -242,7 +242,7 @@ public sealed class ElementFormattingTests
 
         foreach (var name in new[] { "Span", "Bold", "Italic", "Underline", "Hyperlink" })
         {
-            data.Add(name, "a<Run Text=\"b\" />", $"    <TextBlock><{name}>|            a<Run Text=\"b\" /></{name}></TextBlock>");
+            data.Add(name, "a<Run Text=\"b\" />", $"    <TextBlock><{name}>a<Run Text=\"b\" /></{name}></TextBlock>");
             data.Add(name, "<Run Text=\"a\" />b", $"    <TextBlock><{name}><Run Text=\"a\" />b</{name}></TextBlock>");
             data.Add(name, "<Run Text=\"a\" /><Run Text=\"b\" />", $"    <TextBlock><{name}><Run Text=\"a\" /><Run Text=\"b\" /></{name}></TextBlock>");
         }
@@ -267,6 +267,79 @@ public sealed class ElementFormattingTests
         StyleWith(result).Should().Be(result, "formatting should be idempotent");
         XamlContentGuard.FindDifference(xaml, result, new XamlStylerOptions()).Should().BeNull("the content guard should accept the result");
     }
+
+    /// <summary>
+    /// An inline element in an inline collection keeps text written on one line on the line of its start tag, also
+    /// when it holds another inline element: a space between its parts is kept as one space, not made a line break.
+    /// </summary>
+    /// <returns>The content of the <c>TextBlock</c> and the lines expected inside the root element of each case.</returns>
+    public static TheoryData<string, string> NestedInlineContent()
+        => new()
+        {
+            {
+                "Hello <Run Text=\"name\" />, you have <Bold>3 <Italic>new</Italic> messages</Bold>&#160;today.",
+                "    <TextBlock>|        Hello <Run Text=\"name\" />, you have <Bold>3 <Italic>new</Italic> messages</Bold>&#160;today.</TextBlock>"
+            },
+            {
+                "<Bold>3 <Italic>new</Italic> messages</Bold>",
+                "    <TextBlock><Bold>3 <Italic>new</Italic> messages</Bold></TextBlock>"
+            },
+            {
+                "a <Span>b <Bold>c <Italic>d</Italic></Bold> e</Span> f",
+                "    <TextBlock>|        a <Span>b <Bold>c <Italic>d</Italic></Bold> e</Span>|        f</TextBlock>"
+            },
+            {
+                "a <Bold>b<LineBreak />c</Bold> d",
+                "    <TextBlock>|        a <Bold>b<LineBreak />c</Bold>|        d</TextBlock>"
+            },
+            {
+                "a <Hyperlink>see <Underline>this</Underline> page</Hyperlink>.",
+                "    <TextBlock>|        a <Hyperlink>see <Underline>this</Underline> page</Hyperlink>.</TextBlock>"
+            },
+        };
+
+    /// <summary>
+    /// Text on one line in an inline element stays on the line of the element, nested inline elements included
+    /// (before, the text of a Bold went on lines of its own, around an Italic in it); text over several lines and the
+    /// content of a start tag broken over lines keep their lines.
+    /// </summary>
+    /// <param name="content">The content of the <c>TextBlock</c>.</param>
+    /// <param name="expectedLines">The lines expected inside the root element, separated by '|'.</param>
+    [Theory]
+    [MemberData(nameof(NestedInlineContent))]
+    [MemberData(nameof(InlineContentThatKeepsItsLines))]
+    public void InlineContent_OfAnInlineElement_StaysOnItsLineWhenWrittenOnOne(
+        string content,
+        string expectedLines)
+    {
+        ArgumentNullException.ThrowIfNull(expectedLines);
+
+        var xaml = WrapXaml($"\n    <TextBlock>{content}</TextBlock>\n");
+
+        var result = StyleWith(xaml);
+
+        result.Should().Be(ExpectedDocument(expectedLines));
+        StyleWith(result).Should().Be(result, "formatting should be idempotent");
+        XamlContentGuard.FindDifference(xaml, result, new XamlStylerOptions()).Should().BeNull("the content guard should accept the result");
+    }
+
+    /// <summary>
+    /// Text written over several lines, and the content of an inline element whose start tag is broken over lines,
+    /// keep the layout they had: only text on one line joins the line of its element.
+    /// </summary>
+    /// <returns>The content of the <c>TextBlock</c> and the lines expected inside the root element of each case.</returns>
+    public static TheoryData<string, string> InlineContentThatKeepsItsLines()
+        => new()
+        {
+            {
+                "\n        <Span>\n            first line\n            <Bold>x</Bold> more\n        </Span>\n    ",
+                "    <TextBlock>|        <Span>|            first line <Bold>x</Bold>|            more</Span>|    </TextBlock>"
+            },
+            {
+                "b <Bold Foreground=\"Red\" FontSize=\"12\" FontStyle=\"Italic\">x <Italic>y</Italic> z</Bold>",
+                "    <TextBlock>|        b <Bold|            FontSize=\"12\"|            FontStyle=\"Italic\"|            Foreground=\"Red\">|            x <Italic>y</Italic>|            z</Bold></TextBlock>"
+            },
+        };
 
     /// <summary>
     /// The documents of these tests are written with "\n", and the result keeps the line break of the document.
