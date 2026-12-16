@@ -182,21 +182,9 @@ internal static class ObservablePropertyInspector
                 : commandNamesToInvalidate.Concat(extraCommandNames).Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        // [NotifyDataErrorInfo] — companion attribute that opts the setter
-        // into inline validation. The generator emits a ValidateProperty(...)
-        // call after the value is stored in the setter.
-        var validatesOnChange = false;
-
-        foreach (var attr in memberAttributes)
-        {
-            if (attr.GetToolkitAttributeName()
-                is NameConstants.NotifyDataErrorInfoAttribute
-                or NameConstants.NotifyDataErrorInfo)
-            {
-                validatesOnChange = true;
-                break;
-            }
-        }
+        // [NotifyDataErrorInfo] on the member, or on the class for a member with a validation attribute,
+        // makes the setter call ValidateProperty(...) after the value is stored.
+        var validatesOnChange = ViewModelGeneratorHelper.ValidatesOnChange(memberSymbol);
 
         var requiredNamespaces = new SortedSet<string>(StringComparer.Ordinal);
 

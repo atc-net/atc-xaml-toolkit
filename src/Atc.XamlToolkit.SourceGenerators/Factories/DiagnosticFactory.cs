@@ -89,12 +89,12 @@ internal static class DiagnosticFactory
         new(
             id: "AtcXamlToolkit0009",
             title: "[NotifyDataErrorInfo] requires ObservableValidator inheritance",
-            messageFormat: "'{0}' is decorated with [NotifyDataErrorInfo] but its containing class '{1}' does not inherit from ObservableValidator (directly or via ViewModelBase). The generated setter will fail to compile because ValidateProperty is not available. Change the base class to ObservableValidator or ViewModelBase, or remove [NotifyDataErrorInfo].",
+            messageFormat: "'{0}' is decorated with [NotifyDataErrorInfo] but {1}'{2}' does not inherit from ObservableValidator (directly or via ViewModelBase). {3} Change the base class to ObservableValidator or ViewModelBase, or remove [NotifyDataErrorInfo].",
             category: "Usage",
             DiagnosticSeverity.Error,
             isEnabledByDefault: true,
             helpLinkUri: HelpLinkUri,
-            description: "[NotifyDataErrorInfo] makes the generated property setter call ObservableValidator.ValidateProperty(...) inline. ValidateProperty is a protected member of ObservableValidator (and is inherited by ViewModelBase). Classes that derive from ObservableObject directly, or that use the [INotifyPropertyChanged] class-level attribute without ObservableValidator inheritance, do not have ValidateProperty in scope and will produce a confusing CS0103 inside the generated file.");
+            description: "[NotifyDataErrorInfo] makes the generated property setter call ObservableValidator.ValidateProperty(...) inline. ValidateProperty is a protected member of ObservableValidator (and is inherited by ViewModelBase). Classes that derive from ObservableObject directly, or that use the [INotifyPropertyChanged] class-level attribute without ObservableValidator inheritance, do not have ValidateProperty in scope and will produce a confusing CS0103 inside the generated file. On a class, the attribute has no effect there: no setter of the class validates.");
 
     private static readonly DiagnosticDescriptor RoutedEventOnNonWpfDescriptor =
         new(
@@ -723,6 +723,15 @@ internal static class DiagnosticFactory
             propertyName,
             cyclePath);
 
+    /// <summary>
+    /// <c>[NotifyDataErrorInfo]</c> on a member of a class that cannot validate. A diagnostic compares its message
+    /// arguments by reference, so the pipeline that reports it stays cached only with literals and names, which come
+    /// from the syntax tree of a file that was not edited, as arguments: no text built here.
+    /// </summary>
+    /// <param name="memberName">The name of the member.</param>
+    /// <param name="className">The name of the class.</param>
+    /// <param name="location">The location of the member's name.</param>
+    /// <returns>The diagnostic.</returns>
     public static Diagnostic CreateNotifyDataErrorInfoRequiresObservableValidator(
         string memberName,
         string className,
@@ -731,7 +740,26 @@ internal static class DiagnosticFactory
             NotifyDataErrorInfoRequiresObservableValidatorDescriptor,
             location,
             memberName,
-            className);
+            "its containing class ",
+            className,
+            "The generated setter will fail to compile because ValidateProperty is not available.");
+
+    /// <summary>
+    /// <c>[NotifyDataErrorInfo]</c> on a class that cannot validate: none of its setters validates.
+    /// </summary>
+    /// <param name="className">The name of the class.</param>
+    /// <param name="location">The location of the attribute.</param>
+    /// <returns>The diagnostic.</returns>
+    public static Diagnostic CreateClassNotifyDataErrorInfoRequiresObservableValidator(
+        string className,
+        Location location)
+        => Diagnostic.Create(
+            NotifyDataErrorInfoRequiresObservableValidatorDescriptor,
+            location,
+            className,
+            "the class ",
+            className,
+            "ValidateProperty is not available, so no setter of the class validates.");
 
     public static Diagnostic CreateRoutedEventOnNonWpf(
         string fieldName,

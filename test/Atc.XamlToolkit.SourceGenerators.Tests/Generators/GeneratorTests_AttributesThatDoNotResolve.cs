@@ -323,6 +323,44 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
         diagnosticIds.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A <c>[NotifyDataErrorInfo]</c> that does not resolve, on the class or on a member, validates nothing, and in a
+    /// class that cannot validate is not reported.
+    /// </summary>
+    [Fact]
+    public void NotifyDataErrorInfo_ThatDoesNotResolve_ValidatesNothing_AndReportsNothing()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            [Missing.NotifyDataErrorInfo]
+            public partial class PersonViewModel : ObservableObject
+            {
+                [ObservableProperty]
+                [System.ComponentModel.DataAnnotations.Required]
+                private string name = string.Empty;
+
+                [ObservableProperty]
+                [Missing.NotifyDataErrorInfo]
+                private int age;
+            }
+            """;
+
+        var (code, diagnosticIds) = Generate<ViewModelGenerator>(inputCode);
+
+        code.Should().Contain("public string Name");
+        code.Should().Contain("public int Age");
+        code.Should().NotContain("ValidateProperty");
+        diagnosticIds.Should().BeEmpty();
+
+        // Resolved, both are reported: the class and the member cannot validate.
+        Generate<ViewModelGenerator>(inputCode.Replace("Missing.", string.Empty, StringComparison.Ordinal))
+            .DiagnosticIds
+            .Should()
+            .Equal("AtcXamlToolkit0009", "AtcXamlToolkit0009");
+    }
+
     [Fact]
     public void StyledProperty_AttributeThatDoesNotResolve_BesideOneThatDoes_GeneratesNothing()
     {

@@ -266,6 +266,39 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
     }
 
     /// <summary>
+    /// <c>[NotifyDataErrorInfo]</c> on the class makes the setter of a field with a validation attribute validate, so a
+    /// constructor that writes such a field would validate an object under construction; the setter of a field without
+    /// one only notifies.
+    /// </summary>
+    /// <param name="field">The field.</param>
+    /// <param name="isOffered">Whether the conversion is offered.</param>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
+    [Theory]
+    [InlineData("[ObservableProperty]\n    [Range(1, 10)]\n    private int $$count;", false)]
+    [InlineData("[ObservableProperty]\n    private int $$count;", true)]
+    public async Task Convert_OfAFieldAConstructorWritesInAClassWithNotifyDataErrorInfo_IsOfferedWhereTheSetterDoesNotValidate(
+        string field,
+        bool isOffered)
+    {
+        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(
+            $$"""
+              using System.ComponentModel.DataAnnotations;
+
+              namespace TestNamespace;
+
+              [NotifyDataErrorInfo]
+              public partial class TestViewModel : ViewModelBase
+              {
+                  {{field}}
+
+                  public TestViewModel() => count = 2;
+              }
+              """);
+
+        titles.Should().HaveCount(isOffered ? 1 : 0);
+    }
+
+    /// <summary>
     /// A <c>CanExecute</c> that names the field in a string is copied into the command, where a partial property has
     /// no field of that name.
     /// </summary>

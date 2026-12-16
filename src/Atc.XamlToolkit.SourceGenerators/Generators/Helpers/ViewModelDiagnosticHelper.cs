@@ -969,9 +969,12 @@ internal static class ViewModelDiagnosticHelper
         // A property template need not be partial; what it carries besides its fields is
         // reported as AtcXamlToolkit0020. A class with a framework-element attribute is reported by
         // FrameworkElementGenerator, so a class with both kinds of attributes is reported once.
+        // [NotifyDataErrorInfo] on the class adds nothing to it: the members it validates are generated
+        // where they are declared, in the class or in a derived class.
         if (context.SemanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is { } classSymbol &&
             (PropertyTemplateInspector.IsTemplate(classSymbol) ||
-             classSymbol.HasFrameworkElementAttribute()))
+             classSymbol.HasFrameworkElementAttribute() ||
+             !CarriesAnAttributeThatNeedsPartial(classSymbol, context.AttributeMetadataNames)))
         {
             return null;
         }
@@ -979,6 +982,25 @@ internal static class ViewModelDiagnosticHelper
         return DiagnosticFactory.CreateMissingPartialKeyword(
             classDeclaration.Identifier.Text,
             classDeclaration.Identifier.GetLocation());
+    }
+
+    private static bool CarriesAnAttributeThatNeedsPartial(
+        INamedTypeSymbol classSymbol,
+        ImmutableArray<string> attributeMetadataNames)
+    {
+        foreach (var symbol in GeneratorPipelineHelper.GetClassAndMembers(classSymbol))
+        {
+            foreach (var attribute in symbol.GetAttributes())
+            {
+                if (GeneratorPipelineHelper.IsOneOf(attribute, attributeMetadataNames) &&
+                    !(symbol is INamedTypeSymbol && attribute.IsAttribute(AttributeMetadataNames.NotifyDataErrorInfo)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static List<Diagnostic>? GetObservablePropertyFieldDiagnostics(
@@ -1878,13 +1900,23 @@ internal static class ViewModelDiagnosticHelper
         // framework's own type names — the user's compilation may not have a metadata
         // reference to the runtime assembly, in which case the symbol's BaseType.BaseType
         // chain is not walkable past the first hop.
-        var canValidate = classSymbol.InheritsFrom(
-            NameConstants.ObservableValidator,
-            NameConstants.ViewModelBase,
-            NameConstants.MainWindowViewModelBase,
-            NameConstants.ViewModelDialogBase);
+        var canValidate = ViewModelGeneratorHelper.CanValidate(classSymbol);
 
         List<Diagnostic>? diagnostics = null;
+
+        // On the class, the attribute validates the members with a validation attribute; in a class that cannot
+        // validate it does nothing, so it is reported once, where this declaration of the class carries it.
+        if (!canValidate &&
+            classSymbol
+                .GetAttributes()
+                .FirstOrDefault(x => x.IsAttribute(AttributeMetadataNames.NotifyDataErrorInfo))?
+                .GetSyntaxIn(classDeclaration, cancellationToken) is { } classAttributeSyntax)
+        {
+            diagnostics = [];
+            diagnostics.Add(DiagnosticFactory.CreateClassNotifyDataErrorInfoRequiresObservableValidator(
+                classSymbol.Name,
+                classAttributeSyntax.GetLocation()));
+        }
 
         foreach (var member in classDeclaration.Members)
         {

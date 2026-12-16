@@ -163,6 +163,7 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
     [InlineData("public class Item : ViewModelBase { [NotifyPropertyChangedFor(\"Other\")] private int count; public int Other => 1; }")]
     [InlineData("public class Item : ViewModelBase { [NotifyCanExecuteChangedFor(\"SaveCommand\")] private int count; }")]
     [InlineData("public class Item : ViewModelBase { [NotifyDataErrorInfo] private int count; }")]
+    [InlineData("[NotifyDataErrorInfo] public class Item : ViewModelBase { [ObservableProperty] private int count; }")]
     [InlineData("public class Item : ViewModelBase { [NotifyOnCultureChange] public string Title => \"x\"; }")]
     [InlineData("[NotifyOnCultureChange] public class Item : ViewModelBase { }")]
     [InlineData("[INotifyPropertyChanged] public class Item { }")]

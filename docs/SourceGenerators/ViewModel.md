@@ -783,7 +783,7 @@ The generated setter sets `IsDirty` right after the field, before it raises `Pro
 
 ### ✅ Inline Validation with `[NotifyDataErrorInfo]`
 
-`[NotifyDataErrorInfo]` is a **companion attribute** for `[ObservableProperty]`, on the same field or partial property; on a member without `[ObservableProperty]` it has no effect and is reported as `AtcXamlToolkit0032`, as are `[NotifyPropertyChangedFor]` and `[NotifyCanExecuteChangedFor]` there. When present, the generator emits a call to `ValidateProperty(value, nameof(PropertyName))` inside the setter, **right after the field assignment and before `RaisePropertyChanged` fires**. The result: any listener that reacts to the property-changed event sees `HasErrors` already updated.
+`[NotifyDataErrorInfo]` is a **companion attribute** for `[ObservableProperty]`, on the same field or partial property, or [on the class](#on-the-class); on a member without `[ObservableProperty]` it has no effect and is reported as `AtcXamlToolkit0032`, as are `[NotifyPropertyChangedFor]` and `[NotifyCanExecuteChangedFor]` there. When present, the generator emits a call to `ValidateProperty(value, nameof(PropertyName))` inside the setter, **right after the field assignment and before `RaisePropertyChanged` fires**. The result: any listener that reacts to the property-changed event sees `HasErrors` already updated.
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -826,6 +826,38 @@ public string FirstName
 **Combining with `InitializeValidation(validateOnPropertyChanged: true)`.** Supported, but each setter validates twice (once inline from `[NotifyDataErrorInfo]`, once from the `PropertyChanged` handler). The behaviour is correct; the cost is negligible (cached metadata lookup). Pick one or the other if you prefer minimal work per setter.
 
 **Why the inline call.** Without `[NotifyDataErrorInfo]`, code that listens to `PropertyChanged` and immediately reads `HasErrors` may see *stale* error state — the validator hasn't seen the new value yet. With `[NotifyDataErrorInfo]`, the validation runs *before* the change notification, so listeners always see the post-change error state.
+
+#### On the class
+
+On a class, `[NotifyDataErrorInfo]` validates every `[ObservableProperty]` field or partial property of the class, and of the classes derived from it, that has a validation attribute (one derived from `ValidationAttribute`, your own included):
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+using Atc.XamlToolkit.Mvvm;
+
+[NotifyDataErrorInfo]
+public partial class SignUpViewModel : ViewModelBase
+{
+    [ObservableProperty]
+    [Required]
+    [EmailAddress]
+    private string email = string.Empty;   // validates
+
+    [ObservableProperty]
+    [Required]
+    [MinLength(8)]
+    public partial string Password { get; set; }   // validates
+
+    [ObservableProperty]
+    private string notes = string.Empty;   // has no validation attribute: does not validate
+}
+```
+
+- **A member without a validation attribute is left out.** It has nothing to check, and `ValidateProperty` would clear the errors your code set on it with `AddError`, for example from a server check. `[NotifyDataErrorInfo]` on such a member still validates it, as before.
+- **Derived classes.** The attribute on a base class, also one in another assembly, applies to the members of every class derived from it. A base class that has the attribute and no generated member need not be `partial`.
+- **Compared with `InitializeValidation(validateOnPropertyChanged: true)`.** For its `[ObservableProperty]` members, the attribute on the class runs the same check, but in the setter, before `PropertyChanged`. A hand-written property with a validation attribute is not covered by it.
+- **A class that cannot validate.** On a class that does not derive from `ObservableValidator`, the attribute is [`AtcXamlToolkit0009`](Readme.md#diagnostics) at the attribute, and no setter validates.
+- **DTO view models.** In an `[ObservableDtoViewModel]` class, the attribute applies to its own `[ObservableProperty]` members; the properties it wraps validate with `EnableValidationOnPropertyChanged`.
 
 ### 🌍 Texts that follow the culture with `[NotifyOnCultureChange]`
 
