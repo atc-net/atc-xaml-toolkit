@@ -246,6 +246,6 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
 
         string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode))
             .Should()
-            .Contain("Broadcast(nameof(Name), oldValue, value);");
+            .Contain("Broadcast(nameof(Name), __oldValue, value);");
     }
 }

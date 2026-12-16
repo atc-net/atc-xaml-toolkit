@@ -79,7 +79,7 @@ The `ObservableProperty` attribute automatically generates properties from priva
 - `UseIsDirty` automatically sets `IsDirty = true` when the property changes.
 - `SetterAccessModifier` gives the generated setter another accessibility than `public` (see [Non-public setters](#-non-public-setters)). A field only: a partial property declares its accessors.
 - `IsRequired` emits the C# 11+ `required` modifier on the generated property — forces callers to set it via an object initializer (see [Required properties](#-required-properties)). A field only: a partial property is declared `required`.
-- `GeneratePartialHooks` emits `partial void On{PropertyName}Changing/Changed({Type} value)` declarations and calls — a compile-time-safe alternative to the string-named callbacks (see [Partial-method hooks](#-partial-method-hooks)).
+- `GeneratePartialHooks` emits `partial void On{PropertyName}Changing/Changed({Type} value)` and `On{PropertyName}Changing/Changed({Type} oldValue, {Type} newValue)` declarations and calls — a compile-time-safe alternative to the string-named callbacks (see [Partial-method hooks](#-partial-method-hooks)).
 - `GenerateDocumentation` emits a default `/// <summary>Gets or sets the {PropertyName}.</summary>` block above the generated property when the field or partial property has no XML doc comments of its own (see [XML documentation generation](#-xml-documentation-generation)).
 
 ### 🛠 Quick Start: Using `ObservableProperty`
@@ -486,13 +486,22 @@ The partial property gets the same setter, with `field` for `name`.
 
 ### 🪝 Partial-method hooks
 
-`GeneratePartialHooks = true` emits compile-time-safe partial-method declarations for change notifications instead of the string-named `BeforeChangedCallback` / `AfterChangedCallback`. The generator emits **declarations** of `partial void On{PropertyName}Changing({Type} value)` and `partial void On{PropertyName}Changed({Type} value)` plus unconditional calls to them in the setter. Implementing the partial methods is optional — when no implementation exists, the C# compiler **elides the call entirely**, so the feature has zero runtime cost when unused.
+`GeneratePartialHooks = true` emits compile-time-safe partial-method declarations for change notifications instead of the string-named `BeforeChangedCallback` / `AfterChangedCallback`. The generator emits **declarations** of four partial methods plus unconditional calls to them in the setter:
+
+| Hook | Called |
+|---|---|
+| `partial void On{PropertyName}Changing({Type} value)` | Before the property takes the new value |
+| `partial void On{PropertyName}Changing({Type} oldValue, {Type} newValue)` | Right after it, with the value the property still has |
+| `partial void On{PropertyName}Changed({Type} value)` | After the property has the new value, before `PropertyChanged` |
+| `partial void On{PropertyName}Changed({Type} oldValue, {Type} newValue)` | Right after it, with the value the property had |
+
+The old value of a reference type is nullable (`{Type}?`) where nullable annotations are on, as the backing field may not be set yet; a value type keeps its type. These are the same signatures as in CommunityToolkit.Mvvm, so hooks written for it compile as they are. Implementing the partial methods is optional — when no implementation exists, the C# compiler **elides the call entirely**, so the feature has zero runtime cost when unused.
 
 **Why use this over `BeforeChangedCallback` / `AfterChangedCallback`?**
 
 | Aspect | String-named callbacks | Partial-method hooks |
 |---|---|---|
-| Type-safety on parameters | ❌ — callbacks take no args | ✅ — receives the new `value` |
+| Type-safety on parameters | ❌ — callbacks take no args | ✅ — receives the new value, or the old and the new value |
 | Refactor-safe rename | ❌ — string lookup | ✅ — IDE rename works |
 | Catches typos at compile time | ❌ | ✅ |
 | Unused calls are free | n/a | ✅ — compiler elides |
@@ -509,14 +518,42 @@ public partial class CustomerViewModel : ViewModelBase
     // Optional — implement only the hooks you need.
     partial void OnFirstNameChanging(string value)
     {
-        // Fires before the field assignment; you can still observe the
-        // current backing field value here for old/new comparisons.
+        // Fires before the field assignment.
     }
 
     partial void OnFirstNameChanged(string value)
     {
         System.Diagnostics.Debug.WriteLine($"FirstName -> {value}");
     }
+}
+```
+
+**With the old value:** the common use is a child object that the view model listens to, and has to stop listening to when it is replaced:
+
+```csharp
+public partial class OrderViewModel : ViewModelBase
+{
+    [ObservableProperty(GeneratePartialHooks = true)]
+    [NotifyPropertyChangedFor(nameof(Summary))]
+    private CustomerViewModel? customer;
+
+    public string Summary => Customer is null ? "No customer" : $"Order for {Customer.Name}";
+
+    partial void OnCustomerChanged(CustomerViewModel? oldValue, CustomerViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnCustomerPropertyChanged;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.PropertyChanged += OnCustomerPropertyChanged;
+        }
+    }
+
+    private void OnCustomerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        => RaisePropertyChanged(nameof(Summary));
 }
 ```
 

@@ -129,6 +129,8 @@ public sealed class ObservablePropertyFieldWriteCodeFixProviderTests : Generator
     [Theory]
     [InlineData("[ObservableProperty(GeneratePartialHooks = true)]", "partial void OnCountChanged(int value) => count = count + 1;")]
     [InlineData("[ObservableProperty(GeneratePartialHooks = true)]", "partial void OnCountChanging(int value) => count = 0;")]
+    [InlineData("[ObservableProperty(GeneratePartialHooks = true)]", "partial void OnCountChanged(int oldValue, int newValue) => count = oldValue + 1;")]
+    [InlineData("[ObservableProperty(GeneratePartialHooks = true)]", "partial void OnCountChanging(int oldValue, int newValue) => count = 0;")]
     [InlineData("[ObservableProperty(AfterChangedCallback = nameof(Bump))]", "private void Bump() => count = count + 1;")]
     [InlineData("[ObservableProperty(BeforeChangedCallback = \"Bump\")]", "private void Bump() => count++;")]
     [InlineData("[ObservableProperty(AfterChangedCallback = \"Log(); Bump();\")]", "private void Log() { } private void Bump() => count++;")]

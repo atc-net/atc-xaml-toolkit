@@ -30,6 +30,10 @@ public sealed partial class ViewModelGeneratorTests
 
                 partial void OnNameChanged(string value);
 
+                partial void OnNameChanging(string oldValue, string newValue);
+
+                partial void OnNameChanged(string oldValue, string newValue);
+
                 public string Name
                 {
                     get => name;
@@ -40,9 +44,12 @@ public sealed partial class ViewModelGeneratorTests
                             return;
                         }
 
+                        var __oldValue = name;
                         OnNameChanging(value);
+                        OnNameChanging(__oldValue, value);
                         name = value;
                         OnNameChanged(value);
+                        OnNameChanged(__oldValue, value);
                         OnPropertyChanged(NameChangedArgs);
                     }
                 }
@@ -85,6 +92,7 @@ public sealed partial class ViewModelGeneratorTests
         generated.Should().NotContain("partial void OnNameChanged");
         generated.Should().NotContain("OnNameChanging(value)");
         generated.Should().NotContain("OnNameChanged(value)");
+        generated.Should().NotContain("oldValue");
     }
 
     [Fact]
@@ -130,5 +138,186 @@ public sealed partial class ViewModelGeneratorTests
         logIncomingIdx.Should().BeGreaterThan(changingIdx, "partial-hook calls must fire before the string-named BeforeChangedCallback");
         changedIdx.Should().BeGreaterThan(0);
         logOutgoingIdx.Should().BeGreaterThan(changedIdx, "partial-hook calls must fire before the string-named AfterChangedCallback");
+    }
+
+    /// <summary>
+    /// The old value of the two-value hooks is <c>T?</c> where <c>T</c> is a reference type written without <c>?</c>, as
+    /// in CommunityToolkit.Mvvm: the backing field may not be set yet. A value type keeps its type, as <c>int?</c>
+    /// would be another type.
+    /// </summary>
+    /// <param name="field">The field with the hooks.</param>
+    /// <param name="oldValueType">The type of the old value in the two-value hooks.</param>
+    /// <param name="newValueType">The type of the new value in the two-value hooks.</param>
+    [Theory]
+    [InlineData("private string name = string.Empty;", "string?", "string")]
+    [InlineData("private string? name;", "string?", "string?")]
+    [InlineData("private int name;", "int", "int")]
+    [InlineData("private int? name;", "int?", "int?")]
+    [InlineData("private global::System.Collections.Generic.List<string> name = [];", "global::System.Collections.Generic.List<string>?", "global::System.Collections.Generic.List<string>")]
+    [InlineData("#nullable disable\n    private string name;\n#nullable restore", "string", "string")]
+    public void ObservableProperty_GeneratePartialHooks_TwoValueHooks_TakeANullableOldValueOfAReferenceType(
+        string field,
+        string oldValueType,
+        string newValueType)
+    {
+        var inputCode =
+            $$"""
+              namespace TestNamespace;
+
+              public partial class TestViewModel : ViewModelBase
+              {
+                  [ObservableProperty(GeneratePartialHooks = true)]
+                  {{field}}
+              }
+              """;
+
+        var generated = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
+
+        generated.Should().Contain($"partial void OnNameChanging({oldValueType} oldValue, {newValueType} newValue);");
+        generated.Should().Contain($"partial void OnNameChanged({oldValueType} oldValue, {newValueType} newValue);");
+    }
+
+    /// <summary>
+    /// The old value of a type parameter is <c>T?</c> unless the parameter is a value type, where <c>T?</c> would
+    /// be <c>Nullable&lt;T&gt;</c>.
+    /// </summary>
+    /// <param name="constraint">The constraint of the class's type parameter.</param>
+    /// <param name="expectedOldValueType">The type of the old value in the two-value hooks.</param>
+    [Theory]
+    [InlineData("", "T?")]
+    [InlineData("where T : class", "T?")]
+    [InlineData("where T : notnull", "T?")]
+    [InlineData("where T : struct", "T")]
+    [InlineData("where T : unmanaged", "T")]
+    public void ObservableProperty_GeneratePartialHooks_TwoValueHooks_OfATypeParameter(
+        string constraint,
+        string expectedOldValueType)
+    {
+        var inputCode =
+            $$"""
+              namespace TestNamespace;
+
+              public partial class TestViewModel<T> : ViewModelBase
+                  {{constraint}}
+              {
+                  [ObservableProperty(GeneratePartialHooks = true)]
+                  private T item = default!;
+
+                  partial void OnItemChanged({{expectedOldValueType}} oldValue, T newValue)
+                  {
+                  }
+              }
+              """;
+
+        GetEveryWarningWithAllGenerators(withPlatformPackage: true, inputCode).Should().BeEmpty();
+
+        string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode))
+            .Should()
+            .Contain($"partial void OnItemChanging({expectedOldValueType} oldValue, T newValue);");
+    }
+
+    /// <summary>
+    /// Hooks written for CommunityToolkit.Mvvm compile as they are, without a warning: on a field and on a partial
+    /// property, with a broadcast that reads the same old value, and on a field named <c>oldValue</c>, which the
+    /// setter's own local must not hide.
+    /// </summary>
+    [Fact]
+    public void ObservableProperty_GeneratePartialHooks_HooksWrittenForCommunityToolkit_CompileWithoutAWarning()
+    {
+        const string inputCode =
+            """
+            namespace TestNamespace;
+
+            public sealed class ChildViewModel : ViewModelBase
+            {
+            }
+
+            public partial class TestViewModel : ViewModelBase
+            {
+                [ObservableProperty(GeneratePartialHooks = true)]
+                private ChildViewModel selectedChild = new();
+
+                [ObservableProperty(GeneratePartialHooks = true)]
+                private ChildViewModel? optionalChild;
+
+                [ObservableProperty(GeneratePartialHooks = true, BroadcastOnChange = true)]
+                private int count;
+
+                [ObservableProperty(GeneratePartialHooks = true, BroadcastOnChange = true)]
+                private int oldValue;
+
+                public TestViewModel()
+                    => Title = string.Empty;
+
+                [ObservableProperty(GeneratePartialHooks = true)]
+                public partial string Title { get; set; }
+
+                partial void OnSelectedChildChanging(ChildViewModel? oldValue, ChildViewModel newValue)
+                {
+                    if (oldValue is not null)
+                    {
+                        oldValue.IsSelected = false;
+                    }
+
+                    newValue.IsSelected = true;
+                }
+
+                partial void OnOptionalChildChanged(ChildViewModel? oldValue, ChildViewModel? newValue)
+                {
+                }
+
+                partial void OnCountChanged(int oldValue, int newValue)
+                {
+                }
+
+                partial void OnOldValueChanged(int oldValue, int newValue)
+                {
+                }
+
+                partial void OnTitleChanged(string? oldValue, string newValue)
+                {
+                }
+            }
+            """;
+
+        GetEveryWarningWithAllGenerators(withPlatformPackage: true, inputCode).Should().BeEmpty();
+
+        var generated = string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
+        generated.Should().Contain("var __oldValue = field;");
+        generated.Should().Contain("var __oldValue = oldValue;");
+        generated.Should().Contain("Broadcast(nameof(Count), __oldValue, value);");
+    }
+
+    /// <summary>
+    /// Hooks in a <c>#nullable disable</c> region, as code written before nullable reference types has them,
+    /// compile without a warning.
+    /// </summary>
+    [Fact]
+    public void ObservableProperty_GeneratePartialHooks_TwoValueHooksWhereNullableAnnotationsAreOff_CompileWithoutAWarning()
+    {
+        const string inputCode =
+            """
+            #nullable disable
+            namespace TestNamespace;
+
+            public partial class TestViewModel : ViewModelBase
+            {
+                [ObservableProperty(GeneratePartialHooks = true)]
+                private string name;
+
+                [ObservableProperty(GeneratePartialHooks = true)]
+                public partial string Title { get; set; }
+
+                partial void OnNameChanging(string oldValue, string newValue)
+                {
+                }
+
+                partial void OnTitleChanged(string oldValue, string newValue)
+                {
+                }
+            }
+            """;
+
+        GetEveryWarningWithAllGenerators(withPlatformPackage: true, inputCode).Should().BeEmpty();
     }
 }

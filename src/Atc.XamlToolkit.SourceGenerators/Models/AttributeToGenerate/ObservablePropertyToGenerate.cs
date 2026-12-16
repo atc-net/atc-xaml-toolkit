@@ -23,6 +23,13 @@ internal sealed record ObservablePropertyToGenerate(
 
     public bool GeneratePartialHooks { get; init; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the old value of the two-value partial hooks is written <c>T?</c>, as in
+    /// CommunityToolkit.Mvvm: the type is a reference type, or a type parameter that may be one, written without
+    /// <c>?</c> where nullable annotations are on, and the backing field may not be set yet.
+    /// </summary>
+    public bool OldValueIsNullable { get; init; }
+
     public bool GenerateDocumentation { get; init; }
 
     public bool ValidatesOnChange { get; init; }

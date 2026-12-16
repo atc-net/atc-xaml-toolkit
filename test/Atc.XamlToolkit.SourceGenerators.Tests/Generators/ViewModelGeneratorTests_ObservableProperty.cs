@@ -867,10 +867,10 @@ public sealed partial class ViewModelGeneratorTests
                             return;
                         }
 
-                        var oldValue = name;
+                        var __oldValue = name;
                         name = value;
                         OnPropertyChanged(NameChangedArgs);
-                        Broadcast(nameof(Name), oldValue, value);
+                        Broadcast(nameof(Name), __oldValue, value);
                     }
                 }
 
