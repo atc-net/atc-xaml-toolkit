@@ -761,7 +761,10 @@ internal static class FrameworkElementInspectorHelper
     /// The type as the generated code writes it: with global:: and its namespace, or as written
     /// when it cannot be resolved. The default value is worked out from the short name.
     /// </summary>
-    private static string GetQualifiedTypeName(
+    /// <param name="typeSymbol">The type; <c>null</c> when it is not known.</param>
+    /// <param name="typeName">The short name of the type.</param>
+    /// <returns>The type as the generated code writes it.</returns>
+    public static string GetQualifiedTypeName(
         ITypeSymbol? typeSymbol,
         string typeName)
         => typeSymbol is null or { TypeKind: TypeKind.Error }
@@ -1024,11 +1027,6 @@ internal static class FrameworkElementInspectorHelper
         out bool generateDocumentation,
         ref object? defaultValue)
     {
-        if (options.IsDefaultValueSet)
-        {
-            defaultValue = options.GetDefaultValue(type);
-        }
-
         // A callback written as null is not set.
         propertyChangedCallback = options.PropertyChangedCallback;
         coerceValueCallback = options.CoerceValueCallback;
@@ -1044,8 +1042,32 @@ internal static class FrameworkElementInspectorHelper
         // [GenerateDocumentationDefault].
         generateDocumentation = options.GenerateDocumentation ?? generateDocumentationDefault;
 
-        defaultValue = defaultValue is null && type.IsKnownValueType()
-            ? SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform, qualifiedType)
+        defaultValue = options.IsDefaultValueSet
+            ? GetStatedDefaultValueAsWritten(options, type, qualifiedType, xamlPlatform)
             : defaultValue?.TransformDefaultValueIfNeeded(type, xamlPlatform, qualifiedType);
+
+        defaultValue ??= type.IsKnownValueType()
+            ? SimpleTypeFactory.CreateDefaultValueAsStrForType(type, xamlPlatform, qualifiedType)
+            : null;
     }
+
+    /// <summary>
+    /// The <c>DefaultValue</c> the attribute states, or the <c>UnsetValue</c> of <c>[DirectProperty]</c>, as the
+    /// generated code writes it for the type: <c>5</c> on a double is <c>5d</c>, <c>Red</c> on a brush is
+    /// <c>Brushes.Red</c>. The check of its type (<c>AtcXamlToolkit0040</c>) looks at this text, so the two cannot
+    /// differ.
+    /// </summary>
+    /// <param name="options">The options of the attribute.</param>
+    /// <param name="type">The property type as the default value is worked out from: the short name.</param>
+    /// <param name="qualifiedType">The property type as the generated code writes it.</param>
+    /// <param name="xamlPlatform">The platform.</param>
+    /// <returns>The text; <c>null</c> when the attribute states no default value, or states <c>null</c>.</returns>
+    public static string? GetStatedDefaultValueAsWritten(
+        FrameworkElementPropertyOptions options,
+        string type,
+        string qualifiedType,
+        XamlPlatform xamlPlatform)
+        => options.IsDefaultValueSet
+            ? options.GetDefaultValue(type)?.TransformDefaultValueIfNeeded(type, xamlPlatform, qualifiedType)
+            : null;
 }
