@@ -16,6 +16,17 @@ internal sealed class ViewModelInspectorResult(
     /// </summary>
     public List<DuplicateCommandToReport> DuplicateCommands { get; init; } = [];
 
+    /// <summary>
+    /// Gets each <c>[RelayCommand]</c> whose members have the names of members of a base class; it is generated with
+    /// <c>new</c>, or left out.
+    /// </summary>
+    public List<InheritedCommandToReport> InheritedCommands { get; init; } = [];
+
+    /// <summary>
+    /// Gets the <c>DisposeCommands()</c> method to generate; null without one.
+    /// </summary>
+    public DisposeCommandsToGenerate? DisposeCommands { get; init; }
+
     public bool FoundAnythingToGenerate
         => PropertiesToGenerate.Count > 0 ||
            RelayCommandsToGenerate.Count > 0;

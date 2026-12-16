@@ -616,6 +616,25 @@ internal static class DiagnosticFactory
         Location location)
         => Diagnostic.Create(AsyncVoidRelayCommandDescriptor, location, methodName);
 
+    private static readonly DiagnosticDescriptor CommandHidesInheritedMemberDescriptor =
+        new(
+            id: "AtcXamlToolkit0038",
+            title: "A [RelayCommand] member hides a member of a base class",
+            messageFormat: "Command '{0}' of method '{1}' hides {2}, {3}",
+            category: "Usage",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "A [RelayCommand] generates a command property and, with SupportsCancellation, a cancel command and a cancel method. When a base class has a member of one of those names, the generated member is declared with 'new': a binding to the class finds it, but code that uses the base class gets the base class's member. When the method overrides a method whose [RelayCommand] makes a command of the same name, no command is generated, as that command calls the override; and none is generated over an abstract member, which a generated member cannot implement.");
+
+    public static Diagnostic CreateCommandHidesInheritedMember(
+        string commandName,
+        string methodName,
+        string hiddenMembers,
+        string outcome,
+        Location? location)
+        => Diagnostic.Create(CommandHidesInheritedMemberDescriptor, location ?? Location.None, commandName, methodName, hiddenMembers, outcome);
+
     public static Diagnostic CreateFieldNotPrivate(
         string fieldName,
         string attributeName,

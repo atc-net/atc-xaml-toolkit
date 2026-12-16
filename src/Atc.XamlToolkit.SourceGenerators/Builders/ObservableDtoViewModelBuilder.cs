@@ -222,7 +222,7 @@ internal sealed class ObservableDtoViewModelBuilder : CommandBuilderBase
 
     public void GenerateCustomCommandMethods(
         ObservableDtoViewModelToGenerate viewModelToGenerate)
-        => GenerateRelayCommandMethods(this, viewModelToGenerate.CustomCommands);
+        => GenerateRelayCommandMethods(this, viewModelToGenerate.CustomCommands, viewModelToGenerate.DisposeCommands);
 
     public void GenerateCustomProperties(
         ObservableDtoViewModelToGenerate viewModelToGenerate)

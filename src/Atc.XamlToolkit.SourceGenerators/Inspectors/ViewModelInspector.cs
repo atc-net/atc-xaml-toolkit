@@ -20,12 +20,10 @@ internal static class ViewModelInspector
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        var duplicateCommands = new List<DuplicateCommandToReport>();
-        var relayCommandsToGenerate = RelayCommandInspector.Inspect(
+        var relayCommands = RelayCommandInspector.Inspect(
             compilation,
             viewModelClassSymbol,
-            memberSymbols,
-            duplicateCommands);
+            memberSymbols);
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -36,10 +34,12 @@ internal static class ViewModelInspector
 
         return new ViewModelInspectorResult(
             propertiesToGenerate,
-            relayCommandsToGenerate,
+            relayCommands.Commands,
             computedPropertiesToGenerate)
         {
-            DuplicateCommands = duplicateCommands,
+            DuplicateCommands = relayCommands.DuplicateCommands,
+            InheritedCommands = relayCommands.InheritedCommands,
+            DisposeCommands = relayCommands.DisposeCommands,
         };
     }
 }

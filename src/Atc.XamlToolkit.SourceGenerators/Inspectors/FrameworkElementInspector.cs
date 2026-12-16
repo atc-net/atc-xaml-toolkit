@@ -41,22 +41,22 @@ internal static class FrameworkElementInspector
             name => generatedNames.FindClash(GeneratedNames.OfRoutedEvent(name)));
 
         cancellationToken.ThrowIfCancellationRequested();
-        var duplicateCommands = new List<DuplicateCommandToReport>();
-        var relayCommandsToGenerate = RelayCommandInspector.Inspect(
+        var relayCommands = RelayCommandInspector.Inspect(
             compilation,
             classSymbol,
-            memberSymbols,
-            duplicateCommands);
+            memberSymbols);
 
         return new FrameworkElementInspectorResult(
             classSymbol.IsStatic,
             attachedPropertiesToGenerate,
             dependencyPropertiesToGenerate,
             routedEventsToGenerate,
-            relayCommandsToGenerate)
+            relayCommands.Commands)
         {
             DuplicateMembers = duplicates,
-            DuplicateCommands = duplicateCommands,
+            DuplicateCommands = relayCommands.DuplicateCommands,
+            InheritedCommands = relayCommands.InheritedCommands,
+            DisposeCommands = relayCommands.DisposeCommands,
         };
     }
 

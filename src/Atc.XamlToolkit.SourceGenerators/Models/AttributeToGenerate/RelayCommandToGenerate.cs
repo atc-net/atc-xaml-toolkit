@@ -50,6 +50,22 @@ internal sealed record RelayCommandToGenerate(
     public string? CancelFieldName { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the command property hides a member of a base class, so it is declared with
+    /// <c>new</c>.
+    /// </summary>
+    public bool HidesInheritedCommand { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the cancel command property hides a member of a base class.
+    /// </summary>
+    public bool HidesInheritedCancelCommand { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the cancel method hides a member of a base class.
+    /// </summary>
+    public bool HidesInheritedCancelMethod { get; init; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the method of a command that is not asynchronous
     /// returns a value. The command then calls it from a lambda, because a method group that
     /// returns a value does not convert to the command's <c>Action</c>.

@@ -83,9 +83,12 @@ internal static class ViewModelGeneratorHelper
         cancellationToken.ThrowIfCancellationRequested();
         var cultureChange = CultureChangeInspector.Inspect(compilation, classSymbol);
 
+        // A class whose only command is left out for a base class's member keeps its model, which reports it
+        // (AtcXamlToolkit0038) and generates nothing.
         if (allObservableProperties.Count == 0 &&
             allRelayCommands.Count == 0 &&
-            cultureChange is null)
+            cultureChange is null &&
+            (result.InheritedCommands.Count == 0 || compilation.LacksRelayCommandTypes()))
         {
             return null;
         }
@@ -122,6 +125,14 @@ internal static class ViewModelGeneratorHelper
                 ? null
                 : DiagnosticLocation.From(classSymbol.Locations[0]),
             DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(result.DuplicateCommands.ToArray()),
+
+            // Without command types no command is generated, so none hides anything.
+            InheritedCommands = compilation.LacksRelayCommandTypes()
+                ? EquatableArray<InheritedCommandToReport>.Empty
+                : new EquatableArray<InheritedCommandToReport>(result.InheritedCommands.ToArray()),
+            DisposeCommands = allRelayCommands.Count > 0
+                ? result.DisposeCommands
+                : null,
             CultureChange = cultureChange,
             BaseList = cultureChange is { OverridesBase: false }
                 ? QualifiedNames.ICultureChangeListener

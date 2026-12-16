@@ -38,6 +38,7 @@ internal static class NameConstants
     public const string DependentCommandNames = nameof(DependentCommandNames);
     public const string DependentPropertyNames = nameof(DependentPropertyNames);
     public const string Description = nameof(Description);
+    public const string DisposeCommands = nameof(DisposeCommands);
     public const string DocumentationValues = nameof(DocumentationValues);
     public const string DtoType = nameof(DtoType);
     public const string ElementParameterName = nameof(ElementParameterName);

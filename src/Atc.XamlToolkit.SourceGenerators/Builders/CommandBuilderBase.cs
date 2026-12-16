@@ -43,7 +43,8 @@ internal abstract class CommandBuilderBase : BuilderBase
 
     public virtual void GenerateRelayCommandMethods(
         CommandBuilderBase builder,
-        EquatableArray<RelayCommandToGenerate> relayCommandsToGenerate)
+        EquatableArray<RelayCommandToGenerate> relayCommandsToGenerate,
+        DisposeCommandsToGenerate? disposeCommands)
     {
         if (relayCommandsToGenerate.IsEmpty)
         {
@@ -52,7 +53,7 @@ internal abstract class CommandBuilderBase : BuilderBase
 
         AppendCancelMethods(builder, relayCommandsToGenerate);
 
-        AppendDisposeCommandsMethod(builder, relayCommandsToGenerate);
+        AppendDisposeCommandsMethod(builder, relayCommandsToGenerate, disposeCommands);
     }
 
     // Returns the namespaces the generated command code refers to by simple names. The portable commands
@@ -175,6 +176,9 @@ internal abstract class CommandBuilderBase : BuilderBase
                                     cmd.ExecuteOnBackgroundThread ||
                                     cmd.AutoSetIsBusy;
 
+            // A member of a base class with the name is hidden (AtcXamlToolkit0038).
+            var modifiers = cmd.HidesInheritedCommand ? "public new" : "public";
+
             builder.AppendDocumentation(cmd.DocumentationComments, cmd.GenerateDocumentation, $"Gets the {propName}.");
 
             // For WinUI async commands, generate full properties with PropertyChanged subscription
@@ -189,7 +193,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             if (needsPropertyChangedSubscription)
             {
                 // Generate full property with getter
-                builder.AppendLine($"public {interfaceType}{generic} {propName}");
+                builder.AppendLine($"{modifiers} {interfaceType}{generic} {propName}");
                 builder.AppendLine("{");
                 builder.IncreaseIndent();
                 builder.AppendLine("get");
@@ -259,7 +263,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             }
             else if (appendAsMultiLine)
             {
-                builder.AppendLine($"public {interfaceType}{generic} {propName} => {fieldName} ??= new {implementationType}{generic}(");
+                builder.AppendLine($"{modifiers} {interfaceType}{generic} {propName} => {fieldName} ??= new {implementationType}{generic}(");
                 builder.IncreaseIndent();
 
                 if (cmd.AutoSetIsBusy)
@@ -285,7 +289,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             }
             else
             {
-                builder.AppendLine($"public {interfaceType}{generic} {propName} => {fieldName} ??= new {implementationType}{generic}({execExpr});");
+                builder.AppendLine($"{modifiers} {interfaceType}{generic} {propName} => {fieldName} ??= new {implementationType}{generic}({execExpr});");
             }
 
             // If this command supports cancellation, append the cancel command property immediately after
@@ -307,7 +311,8 @@ internal abstract class CommandBuilderBase : BuilderBase
                     ? QualifiedNames.PortableRelayCommand
                     : QualifiedNames.RelayCommand;
 
-                builder.AppendLine($"public {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {cancelCommandFieldName} ??= new {cancelCommandType}({cancelMethodName});");
+                var cancelCommandModifiers = cmd.HidesInheritedCancelCommand ? "public new" : "public";
+                builder.AppendLine($"{cancelCommandModifiers} {QualifiedNames.IRelayCommand} {cancelCommandPropName} => {cancelCommandFieldName} ??= new {cancelCommandType}({cancelMethodName});");
             }
 
             if (i < commands.Count - 1)
@@ -351,7 +356,9 @@ internal abstract class CommandBuilderBase : BuilderBase
                 builder.AppendLine("/// </summary>");
             }
 
-            builder.AppendLine($"public void {cancelMethodName}()");
+            builder.AppendLine(cmd.HidesInheritedCancelMethod
+                ? $"public new void {cancelMethodName}()"
+                : $"public void {cancelMethodName}()");
             builder.AppendLine("{");
             builder.IncreaseIndent();
             builder.AppendLine($"{propName}.Cancel();");
@@ -360,24 +367,15 @@ internal abstract class CommandBuilderBase : BuilderBase
         }
     }
 
+    // All async commands (IRelayCommandAsync) implement IDisposable, and DisposeCommands() disposes them. It is null
+    // without async commands, or when the class declares a member of the name; it overrides or hides the one of a base
+    // class, and calls it.
     private static void AppendDisposeCommandsMethod(
         CommandBuilderBase builder,
-        EquatableArray<RelayCommandToGenerate> commands)
+        EquatableArray<RelayCommandToGenerate> commands,
+        DisposeCommandsToGenerate? disposeCommands)
     {
-        // All async commands (IRelayCommandAsync) implement IDisposable,
-        // so we need to generate DisposeCommands() for all of them
-        var hasAsyncCommands = false;
-
-        foreach (var cmd in commands)
-        {
-            if (cmd.UseTask)
-            {
-                hasAsyncCommands = true;
-                break;
-            }
-        }
-
-        if (!hasAsyncCommands)
+        if (disposeCommands is null)
         {
             return;
         }
@@ -402,7 +400,7 @@ internal abstract class CommandBuilderBase : BuilderBase
             builder.AppendSummary("Disposes the async commands and releases their cancellation resources.");
         }
 
-        builder.AppendLine("public void DisposeCommands()");
+        builder.AppendLine($"{disposeCommands.Modifiers} void {NameConstants.DisposeCommands}()");
         builder.AppendLine("{");
         builder.IncreaseIndent();
 
@@ -415,6 +413,11 @@ internal abstract class CommandBuilderBase : BuilderBase
 
             var propName = cmd.GetCommandAsPropertyName();
             builder.AppendLine($"{propName}.Dispose();");
+        }
+
+        if (disposeCommands.CallsBase)
+        {
+            builder.AppendLine($"base.{NameConstants.DisposeCommands}();");
         }
 
         builder.DecreaseIndent();

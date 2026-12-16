@@ -227,7 +227,7 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
                 /// <summary>
                 /// Disposes the async commands and releases their cancellation resources.
                 /// </summary>
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     LoadCommand.Dispose();
                 }
@@ -278,7 +278,7 @@ public class ViewModelGeneratorTests_RelayCommand_GenerateDocumentation : Genera
                 /// <summary>
                 /// Disposes the async commands and releases their cancellation resources.
                 /// </summary>
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     LoadCommand.Dispose();
                 }

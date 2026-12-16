@@ -98,6 +98,14 @@ internal static class ObservableDtoViewModelGeneratorHelper
             MembersNotWrapped = new EquatableArray<DtoMemberNotWrapped>(result.MembersNotWrapped.ToArray()),
             IgnoredOptions = new EquatableArray<DtoIgnoredOption>(result.IgnoredOptions.ToArray()),
             DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(result.DuplicateCommands.ToArray()),
+
+            // Without command types no command is generated, so none hides anything.
+            InheritedCommands = compilation.LacksRelayCommandTypes()
+                ? EquatableArray<InheritedCommandToReport>.Empty
+                : new EquatableArray<InheritedCommandToReport>(result.InheritedCommands.ToArray()),
+            DisposeCommands = customCommands.Length > 0
+                ? result.DisposeCommands
+                : null,
         };
     }
 }

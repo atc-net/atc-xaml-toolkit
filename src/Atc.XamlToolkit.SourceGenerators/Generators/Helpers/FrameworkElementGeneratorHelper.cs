@@ -129,7 +129,8 @@ internal static class FrameworkElementGeneratorHelper
             defaultStyleKey is null &&
             templateParts.Count == 0 &&
             unusableTemplates.Count == 0 &&
-            ignoredTemplateOptions.Count == 0)
+            ignoredTemplateOptions.Count == 0 &&
+            (result.InheritedCommands.Count == 0 || compilation.LacksRelayCommandTypes()))
         {
             return null;
         }
@@ -156,6 +157,14 @@ internal static class FrameworkElementGeneratorHelper
             UnusablePropertyTemplates = new EquatableArray<UnusableTemplateToReport>(unusableTemplates.ToArray()),
             DuplicateMembers = new EquatableArray<DuplicateMemberToReport>(duplicateMembers.ToArray()),
             DuplicateCommands = new EquatableArray<DuplicateCommandToReport>(duplicateCommands.ToArray()),
+
+            // Without command types no command is generated, so none hides anything.
+            InheritedCommands = compilation.LacksRelayCommandTypes()
+                ? EquatableArray<InheritedCommandToReport>.Empty
+                : new EquatableArray<InheritedCommandToReport>(result.InheritedCommands.ToArray()),
+            DisposeCommands = allRelayCommands.Count > 0
+                ? result.DisposeCommands
+                : null,
             IgnoredTemplateOptions = new EquatableArray<IgnoredOptionToReport>(ignoredTemplateOptions.ToArray()),
             ClassAttributes = new EquatableArray<string>(
                 TemplatePartInspector.GetClassAttributes(xamlPlatform, classSymbol, templateParts).ToArray()),

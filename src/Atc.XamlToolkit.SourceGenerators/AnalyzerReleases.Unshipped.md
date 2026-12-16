@@ -13,3 +13,4 @@ AtcXamlToolkit0034 | Usage | Error | DiagnosticFactory
 AtcXamlToolkit0035 | Usage | Error | DiagnosticFactory
 AtcXamlToolkit0036 | Usage | Error | DiagnosticFactory
 AtcXamlToolkit0037 | Usage | Warning | DiagnosticFactory
+AtcXamlToolkit0038 | Usage | Warning | DiagnosticFactory

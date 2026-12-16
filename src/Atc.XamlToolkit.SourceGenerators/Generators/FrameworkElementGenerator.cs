@@ -101,7 +101,7 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
             frameworkElementBuilder.GenerateRelayCommands(frameworkElementBuilder, frameworkElementToGenerate.RelayCommandsToGenerate);
 
             // The cancel methods the cancel commands call, and DisposeCommands().
-            frameworkElementBuilder.GenerateRelayCommandMethods(frameworkElementBuilder, frameworkElementToGenerate.RelayCommandsToGenerate);
+            frameworkElementBuilder.GenerateRelayCommandMethods(frameworkElementBuilder, frameworkElementToGenerate.RelayCommandsToGenerate, frameworkElementToGenerate.DisposeCommands);
         }
 
         frameworkElementBuilder.GenerateTemplateParts(frameworkElementToGenerate);
@@ -163,14 +163,12 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
                     duplicate.Location?.ToLocation(compilation)));
         }
 
-        foreach (var duplicateCommand in frameworkElementToGenerate.DuplicateCommands)
-        {
-            context.ReportDiagnostic(
-                DiagnosticFactory.CreateDuplicateRelayCommandName(
-                    duplicateCommand.CommandName,
-                    className,
-                    duplicateCommand.Location?.ToLocation(compilation)));
-        }
+        RelayCommandReportHelper.ReportCommandProblems(
+            context,
+            className,
+            frameworkElementToGenerate.DuplicateCommands,
+            frameworkElementToGenerate.InheritedCommands,
+            compilation);
 
         ReportIgnoredMemberOptions(context, frameworkElementToGenerate, compilation);
     }

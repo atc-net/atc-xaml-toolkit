@@ -175,6 +175,8 @@ internal static class ObservableDtoViewModelInspector
             MembersNotWrapped = membersNotWrapped,
             IgnoredOptions = ignoredOptions,
             DuplicateCommands = viewModelInspectorResult.DuplicateCommands,
+            InheritedCommands = viewModelInspectorResult.InheritedCommands,
+            DisposeCommands = viewModelInspectorResult.DisposeCommands,
         };
     }
 

@@ -190,7 +190,7 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
                         }
                     });
 
-                public void DisposeCommands()
+                public virtual void DisposeCommands()
                 {
                     LoadAsyncCommand.Dispose();
                 }
