@@ -299,6 +299,7 @@ public static readonly DependencyProperty GridBrushProperty = DependencyProperty
 - The value is **shared by every instance** of the control. Use something immutable: a frozen brush, an empty array, a value type. A mutable default such as `new List<string>()` or an unfrozen brush would be one object shared by all controls.
 - When both `DefaultValue` and `DefaultValueExpression` are set, the expression is used.
 - Works on WPF, WinUI and Avalonia (`[StyledProperty]`), and for `[AttachedProperty]`.
+- **On WPF the value must be of the property type itself.** The metadata takes it as an `object`, and WPF checks it when it registers the property: `5` is an `int`, which is not a `double`, and `1` is not an enum value, though C# converts both. WPF throws, and the class fails the first time it is used. The generator reports such a value as the error `AtcXamlToolkit0040`. Write `5d`, `Orientation.Vertical`, or a `DefaultValue`, which the generator fits to the type.
 
 ## 🏷️ Which metadata class is generated (WPF)
 

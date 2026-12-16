@@ -50,7 +50,8 @@ internal static class FrameworkElementDiagnosticHelper
     /// <summary>
     /// Registers the report of a <c>DefaultValue</c> that names a <c>PropertyDefaultValueConstants</c>
     /// constant the property type does not have, on a field and on a class attribute such as
-    /// <c>[StyledProperty&lt;uint&gt;]</c>. It is reported once, where it is written.
+    /// <c>[StyledProperty&lt;uint&gt;]</c>, and on WPF of a default value the generated code writes as a
+    /// value of another type. It is reported once, where it is written.
     /// </summary>
     /// <param name="context">The initialization context.</param>
     public static void RegisterDefaultValueDiagnostics(
@@ -59,7 +60,8 @@ internal static class FrameworkElementDiagnosticHelper
         var defaultValueProblems = context
             .ForApplicationsOfAttributes(
                 AttributeMetadataNames.FrameworkElementProperty,
-                isWanted: static attribute => GetDefaultValueArgument(attribute) is not null,
+                isWanted: static attribute => GetDefaultValueArgument(attribute) is not null ||
+                                              GetDefaultValueExpressionArgument(attribute) is not null,
                 transform: static (application, cancellationToken) => GetDefaultValueProblem(application, cancellationToken))
             .Where(static problem => problem is not null)
             .WithTrackingName("FrameworkElementGenerator.DefaultValueProblems")
@@ -70,15 +72,24 @@ internal static class FrameworkElementDiagnosticHelper
             static (spc, pair) =>
             {
                 var (problem, compilation) = pair;
+                var location = problem!.Location?.ToLocation(compilation);
 
                 spc.ReportDiagnostic(
-                    DiagnosticFactory.CreateDefaultValueConstantNotOnType(
-                        problem!.OptionName,
-                        problem.Value,
-                        problem.MemberName,
-                        problem.TypeName,
-                        problem.Constants,
-                        problem.Location?.ToLocation(compilation)));
+                    problem.Problem == DefaultValueProblem.ConstantNotOnType
+                        ? DiagnosticFactory.CreateDefaultValueConstantNotOnType(
+                            problem.OptionName,
+                            problem.Value,
+                            problem.MemberName,
+                            problem.TypeName,
+                            problem.Constants!,
+                            location)
+                        : DiagnosticFactory.CreateDefaultValueNotOfThePropertyType(
+                            problem.OptionName,
+                            problem.Value,
+                            problem.MemberName,
+                            problem.ValueTypeName!,
+                            problem.TypeName,
+                            location));
             });
     }
 
@@ -247,9 +258,14 @@ internal static class FrameworkElementDiagnosticHelper
         => attribute.ArgumentList?.Arguments.FirstOrDefault(
             static x => x.NameEquals?.Name.Identifier.ValueText is NameConstants.DefaultValue or NameConstants.UnsetValue);
 
+    private static AttributeArgumentSyntax? GetDefaultValueExpressionArgument(
+        AttributeSyntax attribute)
+        => attribute.ArgumentList?.Arguments.FirstOrDefault(
+            static x => x.NameEquals?.Name.Identifier.ValueText is NameConstants.DefaultValueExpression);
+
     /// <summary>
-    /// Only a constant name can be missing: a number or any other text is the generator's
-    /// business elsewhere.
+    /// A constant name the type does not have; else, on WPF, a value of another type. The generated code takes
+    /// the default of the type for a missing constant, so a value of another type is looked for only without one.
     /// </summary>
     private static DefaultValueProblemToReport? GetDefaultValueProblem(
         DeclarationContext context,
@@ -258,24 +274,136 @@ internal static class FrameworkElementDiagnosticHelper
         var attribute = (AttributeSyntax)context.Node;
         var semanticModel = context.SemanticModel;
 
-        if (GetDefaultValueArgument(attribute) is not { } argument ||
-            semanticModel.GetConstantValue(argument.Expression, cancellationToken) is not { HasValue: true, Value: string value } ||
+        // Only a string can name a constant, and only WPF checks the type of the value: on another platform any
+        // other default value is left before the attribute is bound. The transform runs again on every edit.
+        var constantArgument = GetDefaultValueArgument(attribute);
+        var constantName = GetStringConstant(constantArgument, semanticModel, cancellationToken);
+        var isWpf = semanticModel.Compilation.GetXamlPlatform() == XamlPlatform.Wpf;
+
+        if ((constantName is null && !isWpf) ||
             semanticModel.GetSymbolInfo(attribute, cancellationToken).Symbol is not IMethodSymbol { ContainingType: { TypeKind: not TypeKind.Error } attributeClass } ||
             !attributeClass.IsToolkitTypeOrUnresolved() ||
-            GetPropertyTypeAndMemberName(attribute, attributeClass, semanticModel, cancellationToken) is not var (propertyType, memberName) ||
-            GetNumericTypeKeyword(propertyType) is not { } typeKeyword ||
+            GetPropertyTypeAndMemberName(attribute, attributeClass, semanticModel, cancellationToken) is not var (propertyType, memberName))
+        {
+            return null;
+        }
+
+        var constantNotOnType = constantName is null
+            ? null
+            : GetConstantNotOnTypeProblem(constantArgument!, constantName, propertyType, memberName);
+
+        return constantNotOnType ??
+               (isWpf ? GetNotOfThePropertyTypeProblem(attribute, propertyType, memberName, semanticModel, cancellationToken) : null);
+    }
+
+    private static string? GetStringConstant(
+        AttributeArgumentSyntax? argument,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        if (argument is null ||
+            semanticModel.GetConstantValue(argument.Expression, cancellationToken) is not { HasValue: true, Value: string value })
+        {
+            return null;
+        }
+
+        return value;
+    }
+
+    /// <summary>
+    /// Only a constant name can be missing: a number or any other text is checked as the generated code writes it.
+    /// </summary>
+    private static DefaultValueProblemToReport? GetConstantNotOnTypeProblem(
+        AttributeArgumentSyntax argument,
+        string value,
+        ITypeSymbol propertyType,
+        string memberName)
+    {
+        if (GetNumericTypeKeyword(propertyType) is not { } typeKeyword ||
             !DefaultValueConstants.IsMissingOn(typeKeyword, value))
         {
             return null;
         }
 
         return new DefaultValueProblemToReport(
+            DefaultValueProblem.ConstantNotOnType,
             argument.NameEquals!.Name.Identifier.ValueText == NameConstants.UnsetValue ? NameConstants.UnsetValue : NameConstants.DefaultValue,
             value,
             memberName,
             typeKeyword,
             DefaultValueConstants.DescribeConstantsOf(typeKeyword),
+            ValueTypeName: null,
             DiagnosticLocation.From(argument.Expression.GetLocation()));
+    }
+
+    /// <summary>
+    /// WPF only: there the default value is boxed into the metadata, and WPF checks its type when it registers
+    /// the property. Avalonia takes a value of the property type, which the compiler checks. The text is the one the
+    /// generated code writes, so a number fitted to the type (5d on a double) is not reported.
+    /// </summary>
+    private static DefaultValueProblemToReport? GetNotOfThePropertyTypeProblem(
+        AttributeSyntax attribute,
+        ITypeSymbol propertyType,
+        string memberName,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        if (propertyType.SpecialType == SpecialType.System_Object ||
+            FindAttributeData(attribute, semanticModel, cancellationToken) is not { } attributeData)
+        {
+            return null;
+        }
+
+        var options = FrameworkElementPropertyOptions.Read(attributeData);
+        var type = propertyType.ToGeneratedCodeTypeName();
+        var argument = options.DefaultValueExpression is null
+            ? GetDefaultValueArgument(attribute)
+            : GetDefaultValueExpressionArgument(attribute);
+        var text = options.DefaultValueExpression ??
+                   FrameworkElementInspectorHelper.GetStatedDefaultValueAsWritten(
+                       options,
+                       type,
+                       FrameworkElementInspectorHelper.GetQualifiedTypeName(propertyType, type),
+                       XamlPlatform.Wpf);
+
+        if (argument is null ||
+            text is null ||
+            DefaultValueTypeInspector.GetValueTypeThePropertyCannotHold(semanticModel, attribute, text, propertyType, cancellationToken) is not { } valueType)
+        {
+            return null;
+        }
+
+        return new DefaultValueProblemToReport(
+            DefaultValueProblem.NotOfThePropertyType,
+            argument.NameEquals!.Name.Identifier.ValueText,
+            argument.Expression.ToString(),
+            memberName,
+            propertyType.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat),
+            Constants: null,
+            valueType.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat),
+            DiagnosticLocation.From(argument.Expression.GetLocation()));
+    }
+
+    /// <summary>
+    /// The attribute as the compiler binds it, from the field, partial property or class it is on.
+    /// </summary>
+    private static AttributeData? FindAttributeData(
+        AttributeSyntax attribute,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
+        var owner = attribute.Parent?.Parent switch
+        {
+            FieldDeclarationSyntax { Declaration.Variables.Count: > 0 } field => semanticModel.GetDeclaredSymbol(field.Declaration.Variables[0], cancellationToken),
+            MemberDeclarationSyntax member => semanticModel.GetDeclaredSymbol(member, cancellationToken),
+            _ => null,
+        };
+
+        return owner?
+            .GetAttributes()
+            .FirstOrDefault(x => x.ApplicationSyntaxReference is { } reference &&
+                                 reference.SyntaxTree == attribute.SyntaxTree &&
+                                 reference.Span == attribute.Span);
     }
 
     /// <summary>

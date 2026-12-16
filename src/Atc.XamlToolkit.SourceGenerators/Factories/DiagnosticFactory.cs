@@ -366,6 +366,44 @@ internal static class DiagnosticFactory
             constants,
             optionName);
 
+    private static readonly DiagnosticDescriptor DefaultValueNotOfThePropertyTypeDescriptor =
+        new(
+            id: "AtcXamlToolkit0040",
+            title: "The default value is not of the property type",
+            messageFormat: "{0} = {1} on '{2}' is written as a value of type '{3}', not '{4}'. WPF throws when it registers the property, so the class fails the first time it is used. Give a value of type '{4}', with DefaultValueExpression where DefaultValue cannot give one.",
+            category: "Usage",
+            DiagnosticSeverity.Error,
+            isEnabledByDefault: true,
+            helpLinkUri: HelpLinkUri,
+            description: "WPF checks the default value of a dependency or attached property when it registers the property: the value, boxed, must be an instance of the property type ('Default value type does not match type of property'). C# converts more than that, so the generated code compiles and the static initializer of the class throws: an int is not a double, a long, a long?, a bool or an enum, a string is not a Brush. The generator writes DefaultValue as code for the property type where it can, such as 5d on a double; this is reported where the value it writes, or the DefaultValueExpression, is of another type. A value whose type is not known where the attribute is, or that may be of a derived type, is not reported. Avalonia's registration takes a value of the property type, so the compiler converts the value or reports it there.");
+
+    /// <summary>
+    /// AtcXamlToolkit0040: a default value the generated code writes as a value of another type than the
+    /// property's, which WPF rejects when it registers the property.
+    /// </summary>
+    /// <param name="optionName">The option that gives the value: <c>DefaultValue</c> or <c>DefaultValueExpression</c>.</param>
+    /// <param name="value">The argument as written.</param>
+    /// <param name="memberName">The field, or the property name an attribute on the class gives.</param>
+    /// <param name="valueTypeName">The type of the value the generated code writes.</param>
+    /// <param name="propertyTypeName">The property type.</param>
+    /// <param name="location">The argument.</param>
+    /// <returns>The diagnostic.</returns>
+    public static Diagnostic CreateDefaultValueNotOfThePropertyType(
+        string optionName,
+        string value,
+        string memberName,
+        string valueTypeName,
+        string propertyTypeName,
+        Location? location)
+        => Diagnostic.Create(
+            DefaultValueNotOfThePropertyTypeDescriptor,
+            location ?? Location.None,
+            optionName,
+            value,
+            memberName,
+            valueTypeName,
+            propertyTypeName);
+
     /// <summary>
     /// Warning, not Info as for AtcXamlToolkit0027: the attribute never worked on such a field, so the
     /// property was missing from the editor without a word. A project that treats warnings as errors

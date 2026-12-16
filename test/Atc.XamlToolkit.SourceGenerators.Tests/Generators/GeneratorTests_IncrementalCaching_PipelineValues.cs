@@ -125,6 +125,35 @@ public sealed class GeneratorTests_IncrementalCaching_PipelineValues : Generator
     }
 
     [Fact]
+    public void DefaultValueOfAnotherType_AfterUnrelatedEdit_IsCached()
+    {
+        const string source =
+            """
+            namespace Test;
+
+            public enum Shade
+            {
+                None,
+                Dark,
+            }
+
+            public partial class MyControl
+            {
+                [DependencyProperty(DefaultValue = 1)]
+                private Shade shade;
+
+                [DependencyProperty(DefaultValueExpression = "5")]
+                private double width;
+            }
+            """;
+
+        var result = RunGeneratorIncrementalAfterUnrelatedEdit<FrameworkElementGenerator>(source);
+
+        result.Diagnostics.Count(x => x.Id == "AtcXamlToolkit0040").Should().Be(2);
+        AssertTrackedStepIsCached(result, "FrameworkElementGenerator.DefaultValueProblems");
+    }
+
+    [Fact]
     public void RoutedEventOnNonWpfDiagnostic_AfterUnrelatedEdit_IsCached()
     {
         // An Avalonia type in the compilation selects a platform without routed events.

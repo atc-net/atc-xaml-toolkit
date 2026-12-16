@@ -131,6 +131,7 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | `InvertCanExecute = true` without a `CanExecute`, or `CanExecute = ""` | Had no effect, without a warning | Reported as `AtcXamlToolkit0013`, a warning |
 | The messages of `AtcXamlToolkit0005`, `0006`, `0009` and `0014` | Began with `Field 'name'`, or named it as `on field 'name'` | Name the member without the word field (`'name'`, `on 'name'`), as it can also be a partial property. A test that matches the text needs the new one |
 | The `{Name}Property` identifier generated for a `[DependencyProperty]`, `[StyledProperty]` or `[AttachedProperty]` field or class attribute | Was declared `new` when a base class had a property named like the generated CLR property (CS0109, as the base class has no such identifier), and not when a base class had only a member named like the identifier (CS0108) | Is declared `new` when a base class has an accessible member of the identifier's own name; the CLR property is declared `new` for a base class property of its name, as before |
+| On WPF, a `DefaultValue` or `DefaultValueExpression` the generated code writes as a value of another type than the property's, such as `DefaultValue = 1` on an enum or `DefaultValueExpression = "5"` on a `double` | Compiled; WPF threw `ArgumentException` when it registered the property, so the class failed the first time it was used | The error `AtcXamlToolkit0040` at the argument. Write a value of the property type (`Orientation.Vertical`, `5d`) |
 
 ### Value converters
 
