@@ -65,6 +65,7 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
                 && inlineTypes.Any(t => IsNameOfType(elementName, t)))
             {
                 parent.IsSignificantWhiteSpace = true;
+                elementProcessContext.Current.IsInlineElement = true;
 
                 if (output.Length == 0 || output.IsNewLine())
                 {
