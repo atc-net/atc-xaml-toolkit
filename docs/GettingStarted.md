@@ -478,6 +478,19 @@ public partial class ColorPickerControl : UserControl
 }
 ```
 
+For state the control owns and changes itself, such as a selected index, use `[DirectProperty]`: the value is kept in the field, and the generated setter raises the change with `SetAndRaise`. Styles and animations do not set a direct property. See [DirectProperty.md](SourceGenerators/DirectProperty.md).
+
+```csharp
+public partial class Picker : Control
+{
+    [DirectProperty(UnsetValue = -1)]
+    private int selectedIndex = -1;
+
+    [DirectProperty(IsReadOnly = true)]
+    public partial bool IsOpen { get; private set; }
+}
+```
+
 ### Attached Properties (WPF, WinUI 3 & Avalonia)
 
 ```csharp

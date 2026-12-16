@@ -149,7 +149,9 @@ internal static class DependencyPropertyInspector<T>
         foreach (var memberSymbol in memberSymbols)
         {
             if (FrameworkElementInspectorHelper.GetImplementedPartialProperty(memberSymbol, classSymbol, primaryAttributeName, secondaryAttributeName)
-                is not var (propertySymbol, declaration, propertyAttribute))
+                is not var (propertySymbol, declaration, propertyAttribute) ||
+                (primaryAttributeName == NameConstants.DirectPropertyAttribute &&
+                 FrameworkElementInspectorHelper.HasOtherPropertyAttributeThanDirectProperty(propertySymbol)))
             {
                 continue;
             }
@@ -195,6 +197,12 @@ internal static class DependencyPropertyInspector<T>
                 continue;
             }
 
+            if (primaryAttributeName == NameConstants.DirectPropertyAttribute &&
+                !CanKeepADirectPropertyValue(fieldSymbol, classSymbol))
+            {
+                continue;
+            }
+
             var fieldAttributes = fieldSymbol.GetAttributes();
             var fieldPropertyAttribute = fieldAttributes
                 .FirstOrDefault(x =>
@@ -218,4 +226,16 @@ internal static class DependencyPropertyInspector<T>
 
         return properties;
     }
+
+    /// <summary>
+    /// A direct property keeps its value in the field, which the generated setter passes by reference to
+    /// <c>SetAndRaise</c>: a field of the class itself, of an instance, that is neither <c>readonly</c> nor
+    /// <c>volatile</c>, and that carries no other property attribute. AtcXamlToolkit0013 says why another is left out.
+    /// </summary>
+    private static bool CanKeepADirectPropertyValue(
+        IFieldSymbol fieldSymbol,
+        INamedTypeSymbol classSymbol)
+        => fieldSymbol is { IsStatic: false, IsReadOnly: false, IsVolatile: false } &&
+           SymbolEqualityComparer.Default.Equals(fieldSymbol.ContainingType, classSymbol) &&
+           !FrameworkElementInspectorHelper.HasOtherPropertyAttributeThanDirectProperty(fieldSymbol);
 }

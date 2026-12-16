@@ -35,6 +35,15 @@ public sealed partial class ShadowedNamesControl : global::Avalonia.Controls.Use
     [StyledProperty]
     public partial bool IsEdited { get; private set; }
 
+    /// <summary>
+    /// Direct properties: the registration names DirectProperty and BindingMode.
+    /// </summary>
+    [DirectProperty(UnsetValue = -1, DefaultBindingMode = global::Avalonia.Data.BindingMode.TwoWay, GeneratePartialHooks = true)]
+    private int selectedIndex = -1;
+
+    [DirectProperty(IsReadOnly = true, PropertyChangedCallback = nameof(OnIsPressedChanged))]
+    public partial bool IsPressed { get; private set; }
+
     [AttachedProperty]
     private static bool isHighlighted;
 
@@ -43,6 +52,8 @@ public sealed partial class ShadowedNamesControl : global::Avalonia.Controls.Use
     {
         Level = 0;
         IsEdited = false;
+        SelectedIndex = -1;
+        IsPressed = false;
     }
 
     private static void OnLevelChanged(
@@ -52,6 +63,17 @@ public sealed partial class ShadowedNamesControl : global::Avalonia.Controls.Use
         if (d is ShadowedNamesControl control)
         {
             control.Count = e.GetNewValue<int>();
+        }
+    }
+
+    private static void OnIsPressedChanged(
+        global::Avalonia.AvaloniaObject d,
+        global::Avalonia.AvaloniaPropertyChangedEventArgs e)
+    {
+        if (d is ShadowedNamesControl control &&
+            e.GetNewValue<bool>())
+        {
+            control.Level++;
         }
     }
 }

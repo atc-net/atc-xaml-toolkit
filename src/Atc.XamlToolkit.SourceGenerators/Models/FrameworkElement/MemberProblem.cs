@@ -25,4 +25,22 @@ internal enum MemberProblem
     /// value of its own. Reported as <c>AtcXamlToolkit0013</c>, with the option that sets the initial value.
     /// </summary>
     PartialPropertyInitializer,
+
+    /// <summary>
+    /// A partial property that keeps its value in the backing field of the <c>field</c> keyword, as a direct property
+    /// does, is declared before C# 14. Reported as <c>AtcXamlToolkit0031</c>.
+    /// </summary>
+    PartialPropertyNeedsCSharp14,
+
+    /// <summary>
+    /// A <c>[DirectProperty]</c> field the generated setter cannot write, or a member that carries another property
+    /// attribute too. Reported as <c>AtcXamlToolkit0013</c>, with the reason.
+    /// </summary>
+    DirectPropertyLeftOut,
+
+    /// <summary>
+    /// A <c>[DirectProperty]</c> in a class that does not derive from <c>AvaloniaObject</c>. Reported as
+    /// <c>AtcXamlToolkit0039</c>.
+    /// </summary>
+    DirectPropertyOwnerNotAvaloniaObject,
 }

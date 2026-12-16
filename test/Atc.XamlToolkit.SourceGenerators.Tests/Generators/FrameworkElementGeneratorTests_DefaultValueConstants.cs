@@ -36,6 +36,7 @@ public sealed class FrameworkElementGeneratorTests_DefaultValueConstants : Gener
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         diagnostic.Location.Kind.Should().Be(LocationKind.SourceFile);
         inputCode.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length).Should().Be(expectedLocatedText);
+        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().StartWith("DefaultValue '");
     }
 
     [Theory]

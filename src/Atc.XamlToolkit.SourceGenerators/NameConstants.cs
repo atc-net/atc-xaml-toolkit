@@ -10,6 +10,7 @@ internal static class NameConstants
     public const string AttachedPropertyAttribute = nameof(AttachedPropertyAttribute);
     public const string Attribute = nameof(Attribute);
     public const string AutoSetIsBusy = nameof(AutoSetIsBusy);
+    public const string Avalonia = "Avalonia";
     public const string AvaloniaObject = nameof(AvaloniaObject);
     public const string BeforeChangedCallback = nameof(BeforeChangedCallback);
     public const string Behavior = nameof(Behavior);
@@ -38,6 +39,8 @@ internal static class NameConstants
     public const string DependentCommandNames = nameof(DependentCommandNames);
     public const string DependentPropertyNames = nameof(DependentPropertyNames);
     public const string Description = nameof(Description);
+    public const string DirectProperty = nameof(DirectProperty);
+    public const string DirectPropertyAttribute = nameof(DirectPropertyAttribute);
     public const string DisposeCommands = nameof(DisposeCommands);
     public const string DocumentationValues = nameof(DocumentationValues);
     public const string DtoType = nameof(DtoType);
@@ -113,6 +116,7 @@ internal static class NameConstants
     public const string RefreshCultureDependentStateCore = nameof(RefreshCultureDependentStateCore);
     public const string Register = nameof(Register);
     public const string RegisterAttached = nameof(RegisterAttached);
+    public const string RegisterDirect = nameof(RegisterDirect);
     public const string RelayCommand = nameof(RelayCommand);
     public const string RelayCommandAttribute = nameof(RelayCommandAttribute);
     public const string ResolveTemplateParts = nameof(ResolveTemplateParts);
@@ -121,6 +125,7 @@ internal static class NameConstants
     public const string RoutedEventHandler = nameof(RoutedEventHandler);
     public const string RoutingStrategy = nameof(RoutingStrategy);
     public const string Set = nameof(Set);
+    public const string SetAndRaise = nameof(SetAndRaise);
     public const string SetterAccessModifier = nameof(SetterAccessModifier);
     public const string StyledProperty = nameof(StyledProperty);
     public const string StyledPropertyAttribute = nameof(StyledPropertyAttribute);
@@ -131,6 +136,7 @@ internal static class NameConstants
     public const string TemplatePartFieldAttribute = nameof(TemplatePartFieldAttribute);
     public const string ThrowArgumentNullException = nameof(ThrowArgumentNullException);
     public const string UIPropertyMetadata = nameof(UIPropertyMetadata);
+    public const string UnsetValue = nameof(UnsetValue);
     public const string UseDependencyPropertyTemplate = nameof(UseDependencyPropertyTemplate);
     public const string UseDependencyPropertyTemplateAttribute = nameof(UseDependencyPropertyTemplateAttribute);
     public const string UseIsDirty = nameof(UseIsDirty);

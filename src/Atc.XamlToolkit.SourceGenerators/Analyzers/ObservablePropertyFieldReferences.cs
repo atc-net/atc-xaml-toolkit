@@ -66,6 +66,29 @@ internal static class ObservablePropertyFieldReferences
         string propertyName,
         AttributeData attribute)
     {
+        var options = ObservablePropertyOptions.Read(attribute);
+        return RunsInTheSetter(containingSymbol, containingType, propertyName, options.BeforeChangedCallback, options.AfterChangedCallback);
+    }
+
+    /// <summary>
+    /// The partial hooks of the property and the methods its callbacks name run in its setter, as
+    /// <see cref="RunsInTheSetter(ISymbol, INamedTypeSymbol, string, AttributeData)"/> says; here with the callbacks
+    /// read already, such as the <c>PropertyChangedCallback</c> of a <c>[DirectProperty]</c>, which runs in
+    /// <c>SetAndRaise</c>.
+    /// </summary>
+    /// <param name="containingSymbol">The member the code is in.</param>
+    /// <param name="containingType">The class of the field.</param>
+    /// <param name="propertyName">The name of the generated property.</param>
+    /// <param name="firstCallback">A callback of the property, or <see langword="null"/>.</param>
+    /// <param name="secondCallback">Another callback of the property, or <see langword="null"/>.</param>
+    /// <returns>True when the member runs in the setter of the property.</returns>
+    public static bool RunsInTheSetter(
+        ISymbol containingSymbol,
+        INamedTypeSymbol containingType,
+        string propertyName,
+        string? firstCallback,
+        string? secondCallback)
+    {
         if (containingSymbol is not IMethodSymbol method ||
             !SymbolEqualityComparer.Default.Equals(method.ContainingType, containingType))
         {
@@ -79,10 +102,25 @@ internal static class ObservablePropertyFieldReferences
             return true;
         }
 
-        var options = ObservablePropertyOptions.Read(attribute);
-        return NamesTheMethod(options.BeforeChangedCallback, method.Name) ||
-               NamesTheMethod(options.AfterChangedCallback, method.Name);
+        return NamesTheMethod(firstCallback, method.Name) ||
+               NamesTheMethod(secondCallback, method.Name);
     }
+
+    /// <summary>
+    /// The field is passed by <c>ref</c> to <c>AvaloniaObject.SetAndRaise</c>, which sets it and raises the change:
+    /// what the generated setter of a <c>[DirectProperty]</c> does, so code may do it too.
+    /// </summary>
+    /// <param name="fieldReference">The reference to the field.</param>
+    /// <returns>True when the reference is the <c>ref</c> argument of <c>SetAndRaise</c>.</returns>
+    public static bool IsPassedToSetAndRaise(
+        IFieldReferenceOperation fieldReference)
+        => fieldReference.Parent is IArgumentOperation { Parameter.RefKind: RefKind.Ref, Parent: IInvocationOperation invocation } &&
+           string.Equals(invocation.TargetMethod.Name, NameConstants.SetAndRaise, StringComparison.Ordinal) &&
+           invocation.TargetMethod.ContainingType is
+           {
+               Name: NameConstants.AvaloniaObject,
+               ContainingNamespace: { Name: NameConstants.Avalonia, ContainingNamespace.IsGlobalNamespace: true },
+           };
 
     /// <summary>
     /// The callback, a method name, <c>nameof</c> of one or statements, names the method: the generator calls a

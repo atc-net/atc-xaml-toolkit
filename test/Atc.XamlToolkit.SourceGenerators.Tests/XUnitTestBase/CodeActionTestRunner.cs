@@ -94,13 +94,34 @@ internal static class CodeActionTestRunner
     /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
     /// <param name="sources">The C# sources of the consumer project.</param>
     /// <returns>The sources after the fix, in the order given.</returns>
-    public static async Task<string[]> ApplyCodeFixAsync<TAnalyzer, TCodeFix>(
+    public static Task<string[]> ApplyCodeFixAsync<TAnalyzer, TCodeFix>(
         params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+        => ApplyCodeFixAsync<TAnalyzer, TCodeFix>(GeneratorTestBase.CreateCompilation(sources), sources.Length);
+
+    /// <summary>
+    /// Applies the code fix of the one diagnostic that has a fix, in an Avalonia consumer project with the real
+    /// Avalonia (<see cref="GeneratorTestBase.CreateAvaloniaConsumerCompilation"/>).
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The sources after the fix, in the order given.</returns>
+    public static Task<string[]> ApplyCodeFixForAvaloniaConsumerAsync<TAnalyzer, TCodeFix>(
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+        => ApplyCodeFixAsync<TAnalyzer, TCodeFix>(GeneratorTestBase.CreateAvaloniaConsumerCompilation(sources), sources.Length);
+
+    private static async Task<string[]> ApplyCodeFixAsync<TAnalyzer, TCodeFix>(
+        Compilation compilation,
+        int sourceCount)
         where TAnalyzer : DiagnosticAnalyzer, new()
         where TCodeFix : CodeFixProvider, new()
     {
         using var workspace = new AdhocWorkspace();
-        var project = CreateProject(workspace, sources);
+        var project = CreateProject(workspace, compilation);
         var diagnostics = await GetDiagnosticsAsync<TAnalyzer>(project);
 
         var actions = new List<CodeAction>();
@@ -111,7 +132,7 @@ internal static class CodeActionTestRunner
         }
 
         var action = actions.Should().ContainSingle("one diagnostic has one fix").Which;
-        return await GetSourcesAsync(await ApplyAsync(action), sources.Length);
+        return await GetSourcesAsync(await ApplyAsync(action), sourceCount);
     }
 
     /// <summary>
@@ -209,8 +230,12 @@ internal static class CodeActionTestRunner
     private static Project CreateProject(
         AdhocWorkspace workspace,
         string[] sources)
+        => CreateProject(workspace, GeneratorTestBase.CreateCompilation(sources));
+
+    private static Project CreateProject(
+        AdhocWorkspace workspace,
+        Compilation compilation)
     {
-        var compilation = GeneratorTestBase.CreateCompilation(sources);
         var projectId = ProjectId.CreateNewId();
         var solution = workspace.CurrentSolution.AddProject(
             ProjectInfo.Create(

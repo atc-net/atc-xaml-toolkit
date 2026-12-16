@@ -57,6 +57,15 @@ public sealed class StyledProperty<T>
     public T? Value { get; set; }
 }
 
+public sealed class DirectProperty<TOwner, TValue>
+{
+    public TOwner? Owner { get; set; }
+
+    public TValue? Value { get; set; }
+}
+
+public sealed class BindingMode;
+
 /// <summary>
 /// Its constants are written with the full name, which starts with Atc: the namespace
 /// ShadowedNames.Atc takes that name over in this namespace.

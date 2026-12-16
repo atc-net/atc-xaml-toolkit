@@ -23,6 +23,7 @@ internal static class AttributeMetadataNames
     public const string AttachedPropertyOfT = ControlsNamespace + "AttachedPropertyAttribute`1";
     public const string StyledProperty = ControlsNamespace + "StyledPropertyAttribute";
     public const string StyledPropertyOfT = ControlsNamespace + "StyledPropertyAttribute`1";
+    public const string DirectProperty = ControlsNamespace + "DirectPropertyAttribute";
     public const string RoutedEvent = ControlsNamespace + "RoutedEventAttribute";
     public const string DefaultStyleKey = ControlsNamespace + "DefaultStyleKeyAttribute";
     public const string TemplatePartField = ControlsNamespace + "TemplatePartFieldAttribute";
@@ -66,6 +67,7 @@ internal static class AttributeMetadataNames
         AttachedPropertyOfT,
         StyledProperty,
         StyledPropertyOfT,
+        DirectProperty,
         RoutedEvent,
         DefaultStyleKey,
         TemplatePartField,
@@ -110,6 +112,7 @@ internal static class AttributeMetadataNames
         AttachedPropertyOfT,
         StyledProperty,
         StyledPropertyOfT,
+        DirectProperty,
         RoutedEvent,
         DefaultStyleKey,
         TemplatePartField,
@@ -117,18 +120,19 @@ internal static class AttributeMetadataNames
     ];
 
     /// <summary>
-    /// Gets the attributes of a field that becomes a dependency, styled or attached property, or a routed event.
+    /// Gets the attributes of a field that becomes a dependency, styled, direct or attached property, or a routed event.
     /// </summary>
     public static ImmutableArray<string> FrameworkElementField { get; } =
     [
         DependencyProperty,
         AttachedProperty,
         StyledProperty,
+        DirectProperty,
         RoutedEvent,
     ];
 
     /// <summary>
-    /// Gets the attributes that declare a dependency, styled or attached property, on a field or on the class.
+    /// Gets the attributes that declare a dependency, styled, direct or attached property, on a field or on the class.
     /// </summary>
     public static ImmutableArray<string> FrameworkElementProperty { get; } =
     [
@@ -138,6 +142,7 @@ internal static class AttributeMetadataNames
         AttachedPropertyOfT,
         StyledProperty,
         StyledPropertyOfT,
+        DirectProperty,
     ];
 
     /// <summary>

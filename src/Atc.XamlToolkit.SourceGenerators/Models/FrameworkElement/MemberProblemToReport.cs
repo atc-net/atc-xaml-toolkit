@@ -8,7 +8,10 @@ namespace Atc.XamlToolkit.SourceGenerators.Models.FrameworkElement;
 /// <param name="MemberName">The name of the field or property.</param>
 /// <param name="AttributeName">The name of the attribute, without the Attribute suffix.</param>
 /// <param name="ClassName">The name of the class that declares the member.</param>
-/// <param name="Reason">Why the property cannot be implemented, for <see cref="MemberProblem.PartialPropertyNotImplementable"/>.</param>
+/// <param name="Reason">
+/// Why the property cannot be implemented, for <see cref="MemberProblem.PartialPropertyNotImplementable"/>, or why a
+/// direct property is left out, for <see cref="MemberProblem.DirectPropertyLeftOut"/>.
+/// </param>
 /// <param name="Location">Where the diagnostic points: the name of the member, or the initializer.</param>
 internal sealed record MemberProblemToReport(
     MemberProblem Problem,

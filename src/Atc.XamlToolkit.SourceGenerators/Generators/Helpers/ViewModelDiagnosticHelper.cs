@@ -1089,7 +1089,7 @@ internal static class ViewModelDiagnosticHelper
 
         if (propertySymbol.GetDeclarationThatCanUseFieldKeyword() is null)
         {
-            return [DiagnosticFactory.CreateObservablePartialPropertyNeedsCSharp14(propertySymbol.Name, location)];
+            return [DiagnosticFactory.CreatePartialPropertyNeedsCSharp14(propertySymbol.Name, NameConstants.ObservableProperty, location)];
         }
 
         List<Diagnostic>? diagnostics = GetClassThatCannotRaisePropertyChanged(propertySymbol, cancellationToken) is { } className
@@ -1158,6 +1158,7 @@ internal static class ViewModelDiagnosticHelper
         var kind = attributeName switch
         {
             NameConstants.StyledProperty => "a styled property",
+            NameConstants.DirectProperty => "a direct property",
             NameConstants.AttachedProperty => "an attached property",
             _ => "a dependency property",
         };

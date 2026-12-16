@@ -290,9 +290,16 @@ internal static class FrameworkElementBuilderExtensions
         XamlPlatform xamlPlatform,
         bool subscribesInFieldInitializer)
     {
-        GenerateDependencyPropertyHeader(builder, p, isAttached: false, xamlPlatform);
-        GenerateDependencyPropertyBody(builder, p, xamlPlatform);
-        GeneratePropertyIdentifierFromKey(builder, p, isAttached: false, xamlPlatform);
+        if (p.IsDirect)
+        {
+            GenerateDirectPropertyRegistration(builder, p);
+        }
+        else
+        {
+            GenerateDependencyPropertyHeader(builder, p, isAttached: false, xamlPlatform);
+            GenerateDependencyPropertyBody(builder, p, xamlPlatform);
+            GeneratePropertyIdentifierFromKey(builder, p, isAttached: false, xamlPlatform);
+        }
 
         if (subscribesInFieldInitializer &&
             !string.IsNullOrEmpty(p.PropertyChangedCallback))
@@ -302,7 +309,14 @@ internal static class FrameworkElementBuilderExtensions
             builder.AppendLine($"private static readonly {QualifiedNames.IDisposable} {builder.TakeSubscriptionFieldName(p.Name)} = {p.Name}Property.Changed.AddClassHandler<{p.OwnerType}>({p.PropertyChangedCallback});");
         }
 
-        GenerateClrDependencyProperty(builder, p, xamlPlatform);
+        if (p.IsDirect)
+        {
+            GenerateDirectClrProperty(builder, p);
+        }
+        else
+        {
+            GenerateClrDependencyProperty(builder, p, xamlPlatform);
+        }
 
         // In a static class there is no instance to call: the hooks take the target object,
         // like those of an attached property.
@@ -393,7 +407,7 @@ internal static class FrameworkElementBuilderExtensions
 
         AppendPropertyIdentifierDocumentation(builder, p, isAttached, xamlPlatform);
 
-        var newModifier = p.UseNewKeyword ? "new " : string.Empty;
+        var newModifier = p.IdentifierHidesInherited ? "new " : string.Empty;
         builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly {QualifiedNames.WpfDependencyProperty} {p.Name}Property = {p.Name}PropertyKey.DependencyProperty;");
     }
 
@@ -507,7 +521,7 @@ internal static class FrameworkElementBuilderExtensions
             // An existing property is shared: no name and no property type are passed.
             AppendPropertyIdentifierDocumentation(builder, p, isAttached, xamlPlatform);
 
-            var newModifier = p.UseNewKeyword ? "new " : string.Empty;
+            var newModifier = p.IdentifierHidesInherited ? "new " : string.Empty;
             builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly {QualifiedNames.WpfDependencyProperty} {p.Name}Property = {p.AddOwnerOf}.{p.Name}Property.AddOwner(");
             builder.IncreaseIndent();
             return;
@@ -539,14 +553,14 @@ internal static class FrameworkElementBuilderExtensions
             const string registrationClass = QualifiedNames.AvaloniaProperty;
 
             builder.AppendLine(
-                p.UseNewKeyword
+                p.IdentifierHidesInherited
                     ? $"{p.MemberAccessModifier} static new readonly {dependencyPropertyType} {p.Name}Property = {registrationClass}.{registerMethod}{genericParams}("
                     : $"{p.MemberAccessModifier} static readonly {dependencyPropertyType} {p.Name}Property = {registrationClass}.{registerMethod}{genericParams}(");
         }
         else
         {
             builder.AppendLine(
-                p.UseNewKeyword
+                p.IdentifierHidesInherited
                     ? $"{p.MemberAccessModifier} static new readonly {dependencyPropertyType} {p.Name}Property = {dependencyPropertyType}.{registerMethod}("
                     : $"{p.MemberAccessModifier} static readonly {dependencyPropertyType} {p.Name}Property = {dependencyPropertyType}.{registerMethod}(");
         }
@@ -571,6 +585,131 @@ internal static class FrameworkElementBuilderExtensions
         if (xamlPlatform != XamlPlatform.Avalonia)
         {
             builder.AppendLine($"typeof({GetTypeForRegistration(p)}),");
+        }
+    }
+
+    /// <summary>
+    /// The identifier of an Avalonia direct property:
+    /// RegisterDirect&lt;TOwner, TValue&gt;(name, getter, setter, unsetValue, defaultBindingMode, enableDataValidation),
+    /// without the setter for a read-only property, and with the options that are set as named arguments. The getter
+    /// and setter go through the CLR property, whose setter calls SetAndRaise.
+    /// </summary>
+    private static void GenerateDirectPropertyRegistration(
+        FrameworkElementBuilder builder,
+        BaseFrameworkElementPropertyToGenerate p)
+    {
+        builder.AppendLineBeforeMember();
+        AppendPropertyIdentifierDocumentation(builder, p, isAttached: false, XamlPlatform.Avalonia);
+
+        var ownerType = p.OwnerType.RemoveNullableSuffix();
+        var newModifier = p.IdentifierHidesInherited ? "new " : string.Empty;
+        builder.AppendLine($"{p.MemberAccessModifier} static {newModifier}readonly {QualifiedNames.AvaloniaDirectProperty}<{ownerType}, {p.Type}> {p.Name}Property = {QualifiedNames.AvaloniaProperty}.{NameConstants.RegisterDirect}<{ownerType}, {p.Type}>(");
+        builder.IncreaseIndent();
+
+        var arguments = new List<string>
+        {
+            p.Name.EnsureNameofContent(),
+            $"static o => o.{p.Name}",
+        };
+
+        if (!p.IsReadOnlyDirectProperty)
+        {
+            arguments.Add($"static (o, v) => o.{p.Name} = v");
+        }
+
+        // An unset value of null is the default the registration takes anyway.
+        if (p.HasExplicitDefaultValue &&
+            p.DefaultValue is not null &&
+            !"null".Equals(p.DefaultValue))
+        {
+            arguments.Add($"unsetValue: {p.DefaultValue}");
+        }
+
+        if (p.DefaultBindingMode is not null)
+        {
+            arguments.Add($"defaultBindingMode: {QualifiedNames.AvaloniaBindingMode}.{p.DefaultBindingMode}");
+        }
+
+        if (p.EnableDataValidation)
+        {
+            arguments.Add("enableDataValidation: true");
+        }
+
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            builder.AppendLine(i == arguments.Count - 1
+                ? $"{arguments[i]});"
+                : $"{arguments[i]},");
+        }
+
+        builder.DecreaseIndent();
+    }
+
+    /// <summary>
+    /// The CLR property of an Avalonia direct property, which keeps the value in its field and sets it with
+    /// SetAndRaise, which raises the change when the value is another. The attributed field is written as
+    /// <c>this.name</c>, so that a field named <c>field</c> or <c>value</c> is not taken for the keyword or the
+    /// setter's parameter. A partial property keeps its value in the backing field of the <c>field</c> keyword.
+    /// </summary>
+    private static void GenerateDirectClrProperty(
+        FrameworkElementBuilder builder,
+        DependencyPropertyToGenerate p)
+    {
+        var partialPropertyModifiers = p.PartialPropertyModifiers;
+
+        builder.AppendLine();
+        builder.AppendDocumentation(
+            partialPropertyModifiers is null ? p.DocumentationComments : EquatableArray<string>.Empty,
+            p.GenerateDocumentation && (partialPropertyModifiers is null || p.DocumentationComments.IsEmpty),
+            $"Gets or sets the {p.Name}.");
+
+        if (!string.IsNullOrEmpty(p.Category))
+        {
+            builder.AppendLine($"[{QualifiedNames.Category}(\"{p.Category}\")]");
+        }
+
+        if (!string.IsNullOrEmpty(p.Description))
+        {
+            builder.AppendLine($"[{QualifiedNames.Description}(\"{p.Description}\")]");
+        }
+
+        if (p.NullableAnnotationsDisabled)
+        {
+            builder.AppendLine("#nullable disable");
+        }
+
+        string backingField;
+        string getter;
+        string setter;
+
+        if (partialPropertyModifiers is not null)
+        {
+            builder.AppendLine($"{partialPropertyModifiers}partial {p.Type} {p.Name}");
+            backingField = "field";
+            getter = p.GetterAccessModifier.Length == 0 ? "get" : $"{p.GetterAccessModifier} get";
+            setter = p.SetterAccessModifier.Length == 0 ? "set" : $"{p.SetterAccessModifier} set";
+        }
+        else
+        {
+            builder.AppendLine(
+                p.UseNewKeyword
+                    ? $"{p.MemberAccessModifier} new {p.Type} {p.Name}"
+                    : $"{p.MemberAccessModifier} {p.Type} {p.Name}");
+            backingField = "this." + p.DirectPropertyBackingField!.EscapeKeyword();
+            getter = "get";
+            setter = p.SetterKeyword;
+        }
+
+        builder.AppendLine("{");
+        builder.IncreaseIndent();
+        builder.AppendLine($"{getter} => {backingField};");
+        builder.AppendLine($"{setter} => {NameConstants.SetAndRaise}({p.Name}Property, ref {backingField}, value);");
+        builder.DecreaseIndent();
+        builder.AppendLine("}");
+
+        if (p.NullableAnnotationsDisabled)
+        {
+            builder.AppendLine("#nullable enable");
         }
     }
 
@@ -610,16 +749,13 @@ internal static class FrameworkElementBuilderExtensions
             return $"Identifies the {p.Name} attached property.";
         }
 
-        if (!p.GenerateClrAccessors)
-        {
-            return xamlPlatform == XamlPlatform.Avalonia
-                ? $"Identifies the {p.Name} styled property."
-                : $"Identifies the {p.Name} dependency property.";
-        }
+        var kind = p.IsDirect
+            ? "direct"
+            : xamlPlatform == XamlPlatform.Avalonia ? "styled" : "dependency";
 
-        return xamlPlatform == XamlPlatform.Avalonia
-            ? $"Identifies the <see cref=\"{p.Name}\"/> styled property."
-            : $"Identifies the <see cref=\"{p.Name}\"/> dependency property.";
+        return p.GenerateClrAccessors
+            ? $"Identifies the <see cref=\"{p.Name}\"/> {kind} property."
+            : $"Identifies the {p.Name} {kind} property.";
     }
 
     private static void GenerateDependencyPropertyBody(

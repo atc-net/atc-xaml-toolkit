@@ -620,6 +620,37 @@ public abstract class GeneratorTestBase
     }
 
     /// <summary>
+    /// Runs the three generators in the Avalonia consumer compilation of <see cref="CreateAvaloniaConsumerCompilation"/>,
+    /// with the real Avalonia, then the analyzer on the compilation they return, as
+    /// <see cref="RunAnalyzerAfterGeneratorsAsync{TAnalyzer}"/> does with platform stubs.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer.</typeparam>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The analyzer's diagnostics and the compile errors.</returns>
+    internal static async Task<(ImmutableArray<Diagnostic> Diagnostics, IReadOnlyList<string> Errors)> RunAnalyzerAfterGeneratorsForAvaloniaConsumerAsync<TAnalyzer>(
+        params string[] inputCodes)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            new ViewModelGenerator(),
+            new FrameworkElementGenerator(),
+            new ObservableDtoViewModelGenerator());
+        driver.RunGeneratorsAndUpdateCompilation(CreateAvaloniaConsumerCompilation(inputCodes), out var outputCompilation, out _);
+
+        var errors = outputCompilation
+            .GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(x => x.Severity == DiagnosticSeverity.Error)
+            .Select(x => $"{x.Id} {x.GetMessage(System.Globalization.CultureInfo.InvariantCulture)} @ {x.Location.GetLineSpan()}")
+            .ToList();
+
+        var diagnostics = await outputCompilation
+            .WithAnalyzers([new TAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        return (diagnostics, errors);
+    }
+
+    /// <summary>
     /// Runs the three generators on the input (see <see cref="CreateCompilation"/>), then the analyzers and
     /// suppressors given on the compilation they return, as a build does, and returns the warnings in the input files,
     /// the suppressed ones included (<see cref="Diagnostic.IsSuppressed"/>), and every analyzer exception (AD0001).
@@ -871,6 +902,42 @@ public abstract class GeneratorTestBase
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
             .ToArray();
+    }
+
+    /// <summary>
+    /// The compilation of an Avalonia consumer project with the real Avalonia, the toolkit and its Avalonia package, as
+    /// <see cref="GetSourcesGeneratedForAvaloniaConsumer"/> compiles one: the sources are <c>Input0.cs</c>,
+    /// <c>Input1.cs</c> and so on, and the global usings of a consumer come last.
+    /// </summary>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The compilation of the sources and the global usings.</returns>
+    internal static Compilation CreateAvaloniaConsumerCompilation(
+        params string[] sources)
+    {
+        const string consumerGlobalUsings =
+            """
+            global using System;
+            global using System.Collections.Generic;
+            global using System.IO;
+            global using System.Linq;
+            global using System.Threading;
+            global using System.Threading.Tasks;
+            global using Atc.XamlToolkit.Command;
+            global using Atc.XamlToolkit.Mvvm;
+            """;
+
+        var syntaxTrees = sources
+            .Select((source, index) => CSharpSyntaxTree.ParseText(source, path: $"Input{index}.cs"))
+            .Append(CSharpSyntaxTree.ParseText(consumerGlobalUsings, path: "ConsumerGlobalUsings.cs"))
+            .ToArray();
+
+        return CSharpCompilation.Create(
+            "compilation",
+            syntaxTrees,
+            ConsumerMetadataReferences.Value,
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: NullableContextOptions.Enable));
     }
 
     /// <summary>

@@ -473,7 +473,7 @@ internal static class ViewModelGeneratorHelper
 
     /// <summary>
     /// Gets the framework-element property attribute on a field or property, without the Attribute suffix:
-    /// <c>DependencyProperty</c>, <c>StyledProperty</c> or <c>AttachedProperty</c>. FrameworkElementGenerator
+    /// <c>DependencyProperty</c>, <c>StyledProperty</c>, <c>AttachedProperty</c> or <c>DirectProperty</c>. FrameworkElementGenerator
     /// generates such a member, so ViewModelGenerator leaves out an <c>[ObservableProperty]</c> beside it.
     /// </summary>
     /// <param name="memberSymbol">The field or property symbol to inspect.</param>
@@ -491,6 +491,8 @@ internal static class ViewModelGeneratorHelper
                     return NameConstants.StyledProperty;
                 case NameConstants.AttachedProperty or NameConstants.AttachedPropertyAttribute:
                     return NameConstants.AttachedProperty;
+                case NameConstants.DirectProperty or NameConstants.DirectPropertyAttribute:
+                    return NameConstants.DirectProperty;
             }
         }
 

@@ -266,13 +266,14 @@ Eliminate boilerplate with powerful code generation:
   - Support for `[ComputedProperty]` with automatic dependency tracking
 - **[DependencyProperty]** (WPF & WinUI 3) - Auto-generate dependency properties, from a private field, an attribute on the class, or as the implementation of a partial property
 - **[StyledProperty]** (Avalonia) - Auto-generate styled properties, in the same three forms
+- **[DirectProperty]** (Avalonia) - Auto-generate direct properties, which keep their value in a field of the control, from a private field or as the implementation of a partial property, read-only if wanted
 - **[AttachedProperty]** (WPF, WinUI 3 & Avalonia) - Auto-generate attached properties
 - **[RoutedEvent]** (WPF only) - Auto-generate routed events
 - **[DefaultStyleKey]** (WPF & Avalonia) - Auto-generate the default style key override of a custom control
 - **[TemplatePartField]** (WPF, WinUI 3 & Avalonia) - Declare a template part once, on its field, and auto-generate the lookup
 - **[DependencyPropertyTemplate]** / **[UseDependencyPropertyTemplate]** (WPF, WinUI 3 & Avalonia) - Declare a set of properties and routed events once and generate it in several controls
 
-> **Note:** Any `partial` class that uses `[DependencyProperty]`, `[AttachedProperty]`, `[StyledProperty]`, `[RoutedEvent]`, `[DefaultStyleKey]`, `[TemplatePartField]` or `[UseDependencyPropertyTemplate]` is picked up, whatever it is called and whatever it derives from. A class that is not `partial` is reported as `AtcXamlToolkit0002`. For `[RelayCommand]` in a control, behavior or helper, the class must inherit from `UserControl`/`DependencyObject`/`FrameworkElement` or have a name ending with **"Attach"**, **"Behavior"**, or **"Helper"** (e.g., `DragBehavior`, `CheckBoxHelper`); otherwise the command is treated as a view model command.
+> **Note:** Any `partial` class that uses `[DependencyProperty]`, `[AttachedProperty]`, `[StyledProperty]`, `[DirectProperty]`, `[RoutedEvent]`, `[DefaultStyleKey]`, `[TemplatePartField]` or `[UseDependencyPropertyTemplate]` is picked up, whatever it is called and whatever it derives from. A class that is not `partial` is reported as `AtcXamlToolkit0002`. For `[RelayCommand]` in a control, behavior or helper, the class must inherit from `UserControl`/`DependencyObject`/`FrameworkElement` or have a name ending with **"Attach"**, **"Behavior"**, or **"Helper"** (e.g., `DragBehavior`, `CheckBoxHelper`); otherwise the command is treated as a view model command.
 
 Learn more about each generator:
 
@@ -281,6 +282,7 @@ Learn more about each generator:
 - [SourceGenerators for template parts](docs/SourceGenerators/TemplatePartField.md)
 - [SourceGenerators for property templates](docs/SourceGenerators/PropertyTemplate.md)
 - [SourceGenerators for DependencyProperties](docs/SourceGenerators/DependencyProperty.md)
+- [SourceGenerators for direct properties (Avalonia)](docs/SourceGenerators/DirectProperty.md)
 - [SourceGenerators for RoutedEvents](docs/SourceGenerators/RoutedEvents.md)
 - [SourceGenerators for ViewModel](docs/SourceGenerators/ViewModel.md)
 
@@ -417,6 +419,7 @@ The source generators are not a package of their own: `Atc.XamlToolkit` carries 
 ### Platform-Specific (Framework Elements)
 
 - [Dependency Properties](docs/SourceGenerators/DependencyProperty.md) - Auto-generate dependency properties (WPF & WinUI)
+- [Direct Properties](docs/SourceGenerators/DirectProperty.md) - Auto-generate direct properties, kept in a field of the control (Avalonia)
 - [Attached Properties](docs/SourceGenerators/AttachedProperty.md) - Auto-generate attached properties (WPF, WinUI & Avalonia)
 - [Routed Events](docs/SourceGenerators/RoutedEvents.md) - Auto-generate routed events (WPF only)
 
@@ -494,6 +497,7 @@ All commands support:
 | `[RelayCommand]` | WPF, WinUI, Avalonia | Auto-generate command properties |
 | `[DependencyProperty]` | WPF, WinUI | Auto-generate dependency properties, also as the implementation of a partial property |
 | `[StyledProperty]` | Avalonia | Auto-generate styled properties (Avalonia's equivalent to DependencyProperty), also as the implementation of a partial property |
+| `[DirectProperty]` | Avalonia | Auto-generate direct properties, whose value is kept in a field of the control and set with `SetAndRaise`, also as the implementation of a partial property |
 | `[AttachedProperty]` | WPF, WinUI, Avalonia | Auto-generate attached properties |
 | `[RoutedEvent]` | WPF only | Auto-generate routed events (WPF's EventManager pattern not available in WinUI/Avalonia) |
 | `[DefaultStyleKey]` | WPF, Avalonia | Auto-generate the default style key override of a custom control |

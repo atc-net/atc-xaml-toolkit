@@ -79,6 +79,8 @@ public sealed class ViewModelGeneratorTests_PartialProperty_Diagnostics : Genera
         var diagnostic = diagnostics.Should().ContainSingle(x => x.Id == "AtcXamlToolkit0031").Subject;
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
         GetText(diagnostic).Should().Be("Count");
+        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().Be(
+            "Partial property 'Count' is decorated with [ObservableProperty], but its file is compiled with a C# version before 14. The generated implementation keeps the value in the backing field of the 'field' keyword, which C# 14 introduced, so none is generated. Set LangVersion to 14 or later, or put [ObservableProperty] on a private field.");
         generatorResult.GeneratedSources.Should().BeEmpty();
     }
 
