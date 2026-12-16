@@ -47,7 +47,25 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
             typeof(EventToCommandBehavior),
             new PropertyMetadata(BooleanBoxes.FalseBox));
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<EventToCommandBehavior, Delegate>> AdapterFactories = new();
+    /// <summary>
+    /// Dependency property for the converter of the event args.
+    /// </summary>
+    public static readonly DependencyProperty EventArgsConverterProperty =
+        DependencyProperty.Register(
+            nameof(EventArgsConverter),
+            typeof(Microsoft.UI.Xaml.Data.IValueConverter),
+            typeof(EventToCommandBehavior),
+            new PropertyMetadata(defaultValue: null));
+
+    /// <summary>
+    /// Dependency property for the parameter of the event args converter.
+    /// </summary>
+    public static readonly DependencyProperty EventArgsConverterParameterProperty =
+        DependencyProperty.Register(
+            nameof(EventArgsConverterParameter),
+            typeof(object),
+            typeof(EventToCommandBehavior),
+            new PropertyMetadata(defaultValue: null));
 
     private Delegate? eventHandler;
     private System.Reflection.EventInfo? eventInfo;
@@ -80,12 +98,34 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether to pass the event arguments to the command parameter.
+    /// Gets or sets a value indicating whether to pass the event arguments to the command, instead of
+    /// <see cref="CommandParameter"/>. <see cref="EventArgsConverter"/>, when set, comes first.
     /// </summary>
     public bool PassEventArgsToCommand
     {
         get => (bool)GetValue(PassEventArgsToCommandProperty);
         set => SetValue(PassEventArgsToCommandProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the converter that turns the event args into the command parameter, so the view model gets a value
+    /// of its own instead of a platform event args type. When set, its result is the parameter, instead of the event
+    /// args (<see cref="PassEventArgsToCommand"/>) or <see cref="CommandParameter"/>. It is called with the event args,
+    /// <see cref="object"/> as the target type, <see cref="EventArgsConverterParameter"/> and the name of <see cref="CultureInfo.CurrentCulture"/> as the language.
+    /// </summary>
+    public Microsoft.UI.Xaml.Data.IValueConverter? EventArgsConverter
+    {
+        get => (Microsoft.UI.Xaml.Data.IValueConverter?)GetValue(EventArgsConverterProperty);
+        set => SetValue(EventArgsConverterProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the parameter passed to <see cref="EventArgsConverter"/>.
+    /// </summary>
+    public object? EventArgsConverterParameter
+    {
+        get => GetValue(EventArgsConverterParameterProperty);
+        set => SetValue(EventArgsConverterParameterProperty, value);
     }
 
     /// <inheritdoc/>
@@ -132,46 +172,9 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
             throw new InvalidOperationException($"Event '{EventName}' not found on type '{AssociatedObject.GetType().Name}'");
         }
 
-        // Create a dynamic event handler that matches the event signature
-        var handlerType = eventInfo.EventHandlerType!;
-
-        // The adapter is compiled once per handler type; the behavior is re-attached on every Loaded
-        eventHandler = AdapterFactories.GetOrAdd(handlerType, CreateAdapterFactory)(this);
+        // Any handler type: a WinUI event handler is rarely an EventHandler<T>
+        eventHandler = EventHandlerAdapter.Create(eventInfo.EventHandlerType!, OnEventRaised);
         eventInfo.AddEventHandler(AssociatedObject, eventHandler);
-    }
-
-    [SuppressMessage("Design", "S3011:Make sure this accessibility bypass is safe here", Justification = "Intended.")]
-    private static Func<EventToCommandBehavior, Delegate> CreateAdapterFactory(
-        Type handlerType)
-    {
-        var invokeMethod = handlerType.GetMethod("Invoke")!;
-        var parameters = invokeMethod.GetParameters();
-
-        // Create parameters for the lambda expression
-        var parameterExpressions = parameters
-            .Select(p => System.Linq.Expressions.Expression.Parameter(p.ParameterType, p.Name))
-            .ToArray();
-
-        // Get the method to call. It is private, so it is looked up on this type - not on the type of a derived behavior
-        var targetMethod = typeof(EventToCommandBehavior).GetMethod(nameof(OnEventRaised), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-
-        // Create the method call expression
-        // Pass the second parameter (event args) if it exists, otherwise null
-        System.Linq.Expressions.Expression eventArgsExpression = parameterExpressions.Length > 1
-            ? System.Linq.Expressions.Expression.Convert(parameterExpressions[1], typeof(object))
-            : System.Linq.Expressions.Expression.Constant(null, typeof(object));
-
-        var behaviorParameter = System.Linq.Expressions.Expression.Parameter(typeof(EventToCommandBehavior), "behavior");
-        var callExpression = System.Linq.Expressions.Expression.Call(
-            behaviorParameter,
-            targetMethod,
-            eventArgsExpression);
-
-        // Create and compile a factory that returns the handler for a given behavior
-        var handler = System.Linq.Expressions.Expression.Lambda(handlerType, callExpression, parameterExpressions);
-        return System.Linq.Expressions.Expression
-            .Lambda<Func<EventToCommandBehavior, Delegate>>(handler, behaviorParameter)
-            .Compile();
     }
 
     private void DetachHandler()
@@ -202,7 +205,14 @@ public class EventToCommandBehavior : Microsoft.Xaml.Interactivity.Behavior<Fram
     }
 
     private object? GetCommandParameter(object? eventArgs)
-        => PassEventArgsToCommand
+    {
+        if (EventArgsConverter is { } converter)
+        {
+            return converter.Convert(eventArgs, typeof(object), EventArgsConverterParameter, CultureInfo.CurrentCulture.Name);
+        }
+
+        return PassEventArgsToCommand
             ? eventArgs
             : CommandParameter;
+    }
 }

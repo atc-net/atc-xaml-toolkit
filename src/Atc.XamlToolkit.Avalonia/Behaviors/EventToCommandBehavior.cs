@@ -32,6 +32,18 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
     public static readonly StyledProperty<bool> PassEventArgsToCommandProperty =
         AvaloniaProperty.Register<EventToCommandBehavior, bool>(nameof(PassEventArgsToCommand), defaultValue: false);
 
+    /// <summary>
+    /// Styled property for the converter of the event args.
+    /// </summary>
+    public static readonly StyledProperty<Avalonia.Data.Converters.IValueConverter?> EventArgsConverterProperty =
+        AvaloniaProperty.Register<EventToCommandBehavior, Avalonia.Data.Converters.IValueConverter?>(nameof(EventArgsConverter));
+
+    /// <summary>
+    /// Styled property for the parameter of the event args converter.
+    /// </summary>
+    public static readonly StyledProperty<object?> EventArgsConverterParameterProperty =
+        AvaloniaProperty.Register<EventToCommandBehavior, object?>(nameof(EventArgsConverterParameter));
+
     private Delegate? eventHandler;
     private System.Reflection.EventInfo? eventInfo;
 
@@ -64,12 +76,34 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether to pass the event arguments to the command parameter.
+    /// Gets or sets a value indicating whether to pass the event arguments to the command, instead of
+    /// <see cref="CommandParameter"/>. <see cref="EventArgsConverter"/>, when set, comes first.
     /// </summary>
     public bool PassEventArgsToCommand
     {
         get => GetValue(PassEventArgsToCommandProperty);
         set => SetValue(PassEventArgsToCommandProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the converter that turns the event args into the command parameter, so the view model gets a value
+    /// of its own instead of a platform event args type. When set, its result is the parameter, instead of the event
+    /// args (<see cref="PassEventArgsToCommand"/>) or <see cref="CommandParameter"/>. It is called with the event args,
+    /// <see cref="object"/> as the target type, <see cref="EventArgsConverterParameter"/> and <see cref="CultureInfo.CurrentCulture"/>.
+    /// </summary>
+    public Avalonia.Data.Converters.IValueConverter? EventArgsConverter
+    {
+        get => GetValue(EventArgsConverterProperty);
+        set => SetValue(EventArgsConverterProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the parameter passed to <see cref="EventArgsConverter"/>.
+    /// </summary>
+    public object? EventArgsConverterParameter
+    {
+        get => GetValue(EventArgsConverterParameterProperty);
+        set => SetValue(EventArgsConverterParameterProperty, value);
     }
 
     /// <inheritdoc/>
@@ -120,9 +154,8 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
             throw new InvalidOperationException($"Event '{EventName}' not found on type '{AssociatedObject.GetType().Name}'");
         }
 
-        // The handler is private, so it is looked up on this type - not on the type of a derived behavior
-        var methodInfo = typeof(EventToCommandBehavior).GetMethod(nameof(OnEventRaised), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        eventHandler = Delegate.CreateDelegate(eventInfo.EventHandlerType!, this, methodInfo!);
+        // Any handler type, not only one of the (object, EventArgs) shape
+        eventHandler = EventHandlerAdapter.Create(eventInfo.EventHandlerType!, OnEventRaised);
         eventInfo.AddEventHandler(AssociatedObject, eventHandler);
     }
 
@@ -138,9 +171,7 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
         }
     }
 
-    private void OnEventRaised(
-        object? sender,
-        EventArgs e)
+    private void OnEventRaised(object? e)
     {
         var command = Command;
         if (command is null)
@@ -155,8 +186,15 @@ public class EventToCommandBehavior : Avalonia.Xaml.Interactivity.Behavior<Avalo
         }
     }
 
-    private object? GetCommandParameter(EventArgs e)
-        => PassEventArgsToCommand
+    private object? GetCommandParameter(object? e)
+    {
+        if (EventArgsConverter is { } converter)
+        {
+            return converter.Convert(e, typeof(object), EventArgsConverterParameter, CultureInfo.CurrentCulture);
+        }
+
+        return PassEventArgsToCommand
             ? e
             : CommandParameter;
+    }
 }

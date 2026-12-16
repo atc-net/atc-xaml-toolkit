@@ -40,4 +40,9 @@
     <ProjectReference Include="..\Atc.XamlToolkit\Atc.XamlToolkit.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Shared with the other platform packages as source, so no package depends on another's internals -->
+    <Compile Include="..\Shared\Behaviors\EventHandlerAdapter.cs" Link="Behaviors\EventHandlerAdapter.cs" />
+  </ItemGroup>
+
 </Project>

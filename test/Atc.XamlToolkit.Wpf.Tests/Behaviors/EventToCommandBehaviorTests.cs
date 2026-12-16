@@ -117,6 +117,79 @@ public sealed class EventToCommandBehaviorTests
             Assert.Equal(1, executed);
         });
 
+    /// <summary>
+    /// An event of any handler shape attaches, and passes its event args: the second parameter of the handler, or its
+    /// only one.
+    /// </summary>
+    /// <param name="eventName">The name of the event.</param>
+    /// <param name="value">The value the event is raised with.</param>
+    [Theory]
+    [InlineData(nameof(EventShapesElement.ValueReported), 5)]
+    [InlineData(nameof(EventShapesElement.Pinged), null)]
+    [InlineData(nameof(EventShapesElement.Counted), 7)]
+    [InlineData(nameof(EventShapesElement.Named), "name")]
+    [InlineData(nameof(EventShapesElement.Asked), "question")]
+    public void Attach_EventOfAnyHandlerShape_PassesItsEventArgs(
+        string eventName,
+        object? value)
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var parameters = new List<object?>();
+            var element = new EventShapesElement();
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = eventName,
+                Command = new RelayCommand<object?>(parameters.Add),
+                PassEventArgsToCommand = true,
+            };
+
+            behavior.Attach(element);
+
+            // Act
+            element.Signal(eventName, value);
+
+            // Assert
+            Assert.Equal([value], parameters);
+        });
+
+    /// <summary>
+    /// The converter turns the event args into the parameter, before <c>PassEventArgsToCommand</c> and
+    /// <c>CommandParameter</c>.
+    /// </summary>
+    [Fact]
+    public void EventArgsConverter_ExecutesCommandWithTheConvertedEventArgs()
+        => StaThreadRunner.Run(() =>
+        {
+            // Arrange
+            var parameters = new List<object?>();
+            var converter = new RecordingEventArgsConverter();
+            var button = new System.Windows.Controls.Button();
+            var behavior = new Atc.XamlToolkit.Behaviors.EventToCommandBehavior
+            {
+                EventName = nameof(System.Windows.Controls.Button.Click),
+                Command = new RelayCommand<object?>(parameters.Add),
+                CommandParameter = "parameter",
+                PassEventArgsToCommand = true,
+                EventArgsConverter = converter,
+                EventArgsConverterParameter = "converter parameter",
+            };
+
+            behavior.Attach(button);
+            var eventArgs = new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent);
+
+            // Act
+            button.RaiseEvent(eventArgs);
+
+            // Assert
+            Assert.Equal(["converted"], parameters);
+            var call = Assert.Single(converter.Calls);
+            Assert.Same(eventArgs, call.Value);
+            Assert.Equal(typeof(object), call.TargetType);
+            Assert.Equal("converter parameter", call.Parameter);
+            Assert.Equal(System.Globalization.CultureInfo.CurrentCulture, call.Culture);
+        });
+
     [Fact]
     public void Xaml_CommandWrittenAsContent_SetsCommand()
         => StaThreadRunner.Run(() =>
@@ -141,7 +214,4 @@ public sealed class EventToCommandBehaviorTests
                 Atc.XamlToolkit.Behaviors.EventToCommandBehavior.CommandProperty);
             Assert.Equal("SaveCommand", binding?.Path.Path);
         });
-
-    [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "The test verifies that a derived behavior works.")]
-    private sealed class DerivedEventToCommandBehavior : Atc.XamlToolkit.Behaviors.EventToCommandBehavior;
 }

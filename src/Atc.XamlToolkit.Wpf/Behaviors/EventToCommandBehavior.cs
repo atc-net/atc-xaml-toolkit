@@ -49,7 +49,25 @@ public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<Framewor
             typeof(EventToCommandBehavior),
             new PropertyMetadata(BooleanBoxes.FalseBox));
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<EventToCommandBehavior, Delegate>> AdapterFactories = new();
+    /// <summary>
+    /// Dependency property for the converter of the event args.
+    /// </summary>
+    public static readonly DependencyProperty EventArgsConverterProperty =
+        DependencyProperty.Register(
+            nameof(EventArgsConverter),
+            typeof(System.Windows.Data.IValueConverter),
+            typeof(EventToCommandBehavior),
+            new PropertyMetadata(default(System.Windows.Data.IValueConverter)));
+
+    /// <summary>
+    /// Dependency property for the parameter of the event args converter.
+    /// </summary>
+    public static readonly DependencyProperty EventArgsConverterParameterProperty =
+        DependencyProperty.Register(
+            nameof(EventArgsConverterParameter),
+            typeof(object),
+            typeof(EventToCommandBehavior),
+            new PropertyMetadata(default(object)));
 
     private Delegate? eventHandler;
     private System.Reflection.EventInfo? eventInfo;
@@ -82,12 +100,34 @@ public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<Framewor
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether to pass the event arguments to the command parameter.
+    /// Gets or sets a value indicating whether to pass the event arguments to the command, instead of
+    /// <see cref="CommandParameter"/>. <see cref="EventArgsConverter"/>, when set, comes first.
     /// </summary>
     public bool PassEventArgsToCommand
     {
         get => (bool)GetValue(PassEventArgsToCommandProperty);
         set => SetValue(PassEventArgsToCommandProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the converter that turns the event args into the command parameter, so the view model gets a value
+    /// of its own instead of a platform event args type. When set, its result is the parameter, instead of the event
+    /// args (<see cref="PassEventArgsToCommand"/>) or <see cref="CommandParameter"/>. It is called with the event args,
+    /// <see cref="object"/> as the target type, <see cref="EventArgsConverterParameter"/> and <see cref="CultureInfo.CurrentCulture"/>.
+    /// </summary>
+    public System.Windows.Data.IValueConverter? EventArgsConverter
+    {
+        get => (System.Windows.Data.IValueConverter?)GetValue(EventArgsConverterProperty);
+        set => SetValue(EventArgsConverterProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the parameter passed to <see cref="EventArgsConverter"/>.
+    /// </summary>
+    public object? EventArgsConverterParameter
+    {
+        get => GetValue(EventArgsConverterParameterProperty);
+        set => SetValue(EventArgsConverterParameterProperty, value);
     }
 
     /// <inheritdoc/>
@@ -135,53 +175,9 @@ public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<Framewor
             throw new InvalidOperationException($"Event '{EventName}' not found on type '{AssociatedObject.GetType().Name}'");
         }
 
-        eventHandler = CreateEventHandler(eventInfo.EventHandlerType!);
+        // Any handler type: DependencyPropertyChangedEventHandler, for example, has a struct as its event args
+        eventHandler = EventHandlerAdapter.Create(eventInfo.EventHandlerType!, OnEventRaised);
         eventInfo.AddEventHandler(AssociatedObject, eventHandler);
-    }
-
-    [SuppressMessage("Design", "S3011:Make sure this accessibility bypass is safe here", Justification = "Intended.")]
-    private Delegate CreateEventHandler(Type handlerType)
-    {
-        var parameters = handlerType.GetMethod(nameof(Action.Invoke))!.GetParameters();
-        if (parameters.Length == 2 &&
-            !parameters[0].ParameterType.IsValueType &&
-            typeof(EventArgs).IsAssignableFrom(parameters[1].ParameterType))
-        {
-            // The handler is private, so it is looked up on this type - not on the type of a derived behavior
-            var methodInfo = typeof(EventToCommandBehavior).GetMethod(nameof(OnEventRaised), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            return Delegate.CreateDelegate(handlerType, this, methodInfo!);
-        }
-
-        // The handler does not have an (object, EventArgs) shape - for example DependencyPropertyChangedEventHandler,
-        // whose event args is a struct - so it is bridged with a compiled adapter, created once per handler type.
-        return AdapterFactories.GetOrAdd(handlerType, CreateAdapterFactory)(this);
-    }
-
-    [SuppressMessage("Design", "S3011:Make sure this accessibility bypass is safe here", Justification = "Intended.")]
-    private static Func<EventToCommandBehavior, Delegate> CreateAdapterFactory(
-        Type handlerType)
-    {
-        var handlerParameters = handlerType
-            .GetMethod(nameof(Action.Invoke))!
-            .GetParameters()
-            .Select(p => System.Linq.Expressions.Expression.Parameter(p.ParameterType, p.Name))
-            .ToArray();
-
-        // Pass the second parameter (event args) if it exists, otherwise null
-        System.Linq.Expressions.Expression eventArgsExpression = handlerParameters.Length > 1
-            ? System.Linq.Expressions.Expression.Convert(handlerParameters[1], typeof(object))
-            : System.Linq.Expressions.Expression.Constant(null, typeof(object));
-
-        var targetMethod = typeof(EventToCommandBehavior).GetMethod(nameof(OnAdaptedEventRaised), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        var behaviorParameter = System.Linq.Expressions.Expression.Parameter(typeof(EventToCommandBehavior), "behavior");
-        var handler = System.Linq.Expressions.Expression.Lambda(
-            handlerType,
-            System.Linq.Expressions.Expression.Call(behaviorParameter, targetMethod, eventArgsExpression),
-            handlerParameters);
-
-        return System.Linq.Expressions.Expression
-            .Lambda<Func<EventToCommandBehavior, Delegate>>(handler, behaviorParameter)
-            .Compile();
     }
 
     private void DetachHandler()
@@ -196,12 +192,7 @@ public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<Framewor
         eventInfo = null;
     }
 
-    private void OnEventRaised(
-        object? sender,
-        EventArgs e)
-        => OnAdaptedEventRaised(e);
-
-    private void OnAdaptedEventRaised(object? e)
+    private void OnEventRaised(object? e)
     {
         var command = Command;
         if (command is null)
@@ -217,7 +208,14 @@ public class EventToCommandBehavior : Microsoft.Xaml.Behaviors.Behavior<Framewor
     }
 
     private object? GetCommandParameter(object? e)
-        => PassEventArgsToCommand
+    {
+        if (EventArgsConverter is { } converter)
+        {
+            return converter.Convert(e, typeof(object), EventArgsConverterParameter, CultureInfo.CurrentCulture);
+        }
+
+        return PassEventArgsToCommand
             ? e
             : CommandParameter;
+    }
 }

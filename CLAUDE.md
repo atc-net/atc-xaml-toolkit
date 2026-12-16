@@ -66,7 +66,7 @@ The repository is organized into distinct platform-specific and shared packages:
 
 - **Atc.XamlToolkit.Wpf** - WPF-specific implementation:
   - WPF command implementations (RelayCommand, RelayCommandAsync)
-  - WPF-specific behaviors (EventToCommandBehavior, AnimationBehavior, FocusBehavior, KeyboardNavigationBehavior)
+  - WPF-specific behaviors (EventToCommandBehavior, AnimationBehavior, FocusBehavior, KeyboardNavigationBehavior). `EventToCommandBehavior` takes an event of any handler type on all three platforms, and its command gets what `EventArgsConverter` returns, else the event args (`PassEventArgsToCommand`), else `CommandParameter`
   - WPF value converters
   - MainWindowViewModelBase for WPF lifecycle management
   - `WpfUiDispatcher`
@@ -103,6 +103,9 @@ The repository is organized into distinct platform-specific and shared packages:
   - `Processing/` - `XamlFileFormatter` and `XamlStylerSettingsResolver`: settings per file from `Settings.XamlStyler` and `.editorconfig`, a result per file instead of exceptions, a content guard, writes through a temporary file and leaves a file another program saved meanwhile (`Error`); used by the atc-auto-formatter CLI. `Options/SettingsFileKeys` knows the keys of a `Settings.XamlStyler` (setting names, the C# names that differ, the keys only the Visual Studio extension uses): a key that is no setting, or a C# name, is a note in `XamlStylerSettings.ConfigFileWarnings`, not an error
   - Test input under `test/Atc.XamlToolkit.XamlStyler.Tests/TestData` is left unformatted on purpose; exclude it when formatting the repository
   - The sample XAML is formatted with the repository's `Settings.XamlStyler`: `SampleCorpusTests` checks each sample file as a check run would (`FormatFile(path, write: false)` is `Unchanged`), so a new or changed sample view is formatted with those settings
+
+- **`src/Shared/`** - source files compiled into each platform package as an internal type of its own (a linked `Compile` item in each `.csproj`), so the packages share code without one depending on another's internals, which a consumer may update apart:
+  - `Behaviors/EventHandlerAdapter.cs` - the handler `EventToCommandBehavior` adds to the event it finds by name, for any delegate type: a `(reference, reference)` handler binds to a method without compiled code, any other shape (a struct, one or no parameter, a return value) through an expression compiled once per handler type. The event args are the second parameter, or the only one
 
 ### Test Projects (`./test/`)
 

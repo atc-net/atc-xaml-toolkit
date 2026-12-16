@@ -204,6 +204,77 @@ public sealed class EventToCommandBehaviorTests(XamlUiThread ui)
         Assert.Single(command.Parameters);
     }
 
+    /// <summary>
+    /// The converter turns the event args into the parameter, before <c>PassEventArgsToCommand</c> and
+    /// <c>CommandParameter</c>; WinUI passes a language instead of a culture.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
+    [Fact]
+    public async Task EventArgsConverter_ExecutesCommandWithTheConvertedEventArgs()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var command = new RecordingCommand();
+        var converter = new RecordingEventArgsConverter();
+        var button = await ShowButtonAsync(host);
+
+        host.Run(() =>
+        {
+            var behavior = new EventToCommandBehavior
+            {
+                EventName = nameof(Button.Click),
+                Command = command,
+                CommandParameter = "parameter",
+                PassEventArgsToCommand = true,
+                EventArgsConverter = converter,
+                EventArgsConverterParameter = "converter parameter",
+            };
+
+            behavior.Attach(button);
+        });
+
+        // Act
+        host.Run(() => Click(button));
+
+        // Assert
+        Assert.Equal((object?[])["converted"], command.Parameters);
+        var call = Assert.Single(converter.Calls);
+        Assert.IsType<RoutedEventArgs>(call.Value);
+        Assert.Equal(typeof(object), call.TargetType);
+        Assert.Equal("converter parameter", call.Parameter);
+        Assert.Equal(System.Globalization.CultureInfo.CurrentCulture.Name, call.Language);
+    }
+
+    /// <summary>
+    /// An event whose handler has one parameter passes it as the event args.
+    /// </summary>
+    [Fact]
+    public void Attach_EventWithOneParameter_PassesItAsTheEventArgs()
+    {
+        // Arrange
+        using var host = new XamlWindowHost(ui);
+        var command = new RecordingCommand();
+        var control = host.Run(() => new EventShapesControl());
+
+        host.Run(() =>
+        {
+            var behavior = new EventToCommandBehavior
+            {
+                EventName = nameof(EventShapesControl.ValueReported),
+                Command = command,
+                PassEventArgsToCommand = true,
+            };
+
+            behavior.Attach(control);
+        });
+
+        // Act
+        host.Run(() => control.Signal(nameof(EventShapesControl.ValueReported), 5));
+
+        // Assert
+        Assert.Equal((object?[])[5], command.Parameters);
+    }
+
     [Fact]
     public async Task Attach_UnknownEventName_ThrowsInvalidOperationException()
     {
@@ -268,7 +339,4 @@ public sealed class EventToCommandBehaviorTests(XamlUiThread ui)
         // Assert
         Assert.Equal(nameof(EventToCommandBehavior.Command), attribute?.Name);
     }
-
-    [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "The test verifies that a derived behavior works.")]
-    private sealed class DerivedEventToCommandBehavior : EventToCommandBehavior;
 }
