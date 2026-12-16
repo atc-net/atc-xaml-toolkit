@@ -48,7 +48,9 @@ public sealed class MainWindowViewModelBaseTests
         Assert.Equal([nameof(IMainWindowViewModelBase.OnLoaded)], viewModel.Calls);
     }
 
-    // A window that sizes to its content declares no Width or Height; what counts is the size it got.
+    /// <summary>
+    /// A window that sizes to its content declares no Width or Height; what counts is the size it got.
+    /// </summary>
     [Fact]
     public void OnLoaded_ElementWithoutADeclaredSizeThatFillsTheWorkArea_Maximizes()
         => StaThreadRunner.Run(() =>

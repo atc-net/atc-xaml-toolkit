@@ -80,7 +80,11 @@ public sealed class MarkerFieldDiagnosticSuppressorTests : GeneratorTestBase
         warnings.Should().OnlyContain(x => x.IsSuppressed);
     }
 
-    // The required property sets the field: every object initializer has to set the property.
+    /// <summary>
+    /// The required property sets the field: every object initializer has to set the property.
+    /// </summary>
+    /// <param name="constructor">The constructor the view model declares; empty for none.</param>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Theory]
     [InlineData("")]
     [InlineData("public TestViewModel() { }")]
@@ -130,7 +134,9 @@ public sealed class MarkerFieldDiagnosticSuppressorTests : GeneratorTestBase
             .Which.IsSuppressed.Should().BeFalse();
     }
 
-    // CS8618 is reported at the constructor when the class has one, with the field as its additional location.
+    /// <summary>
+    /// CS8618 is reported at the constructor when the class has one, with the field as its additional location.
+    /// </summary>
     private static string FieldOf(Diagnostic diagnostic)
     {
         var location = diagnostic.Id == "CS8618" && diagnostic.AdditionalLocations.Count > 0

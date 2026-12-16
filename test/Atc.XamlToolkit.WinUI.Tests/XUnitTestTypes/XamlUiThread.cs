@@ -24,8 +24,13 @@ public sealed class XamlUiThread : IDisposable
 
     internal DispatcherQueue Queue => ui.Queue;
 
-    // Runs the function on the UI thread and returns its result. A UI thread that does not run it
-    // in time fails the test with a TimeoutException, instead of blocking the tests after it.
+    /// <summary>
+    /// Runs the function on the UI thread and returns its result. A UI thread that does not run it
+    /// in time fails the test with a TimeoutException, instead of blocking the tests after it.
+    /// </summary>
+    /// <typeparam name="T">The type of the function's result.</typeparam>
+    /// <param name="func">The function to run on the UI thread.</param>
+    /// <returns>The result of the function.</returns>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The exception is rethrown on the calling thread.")]
     internal T Run<T>(Func<T> func)
     {

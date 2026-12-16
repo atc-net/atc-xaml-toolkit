@@ -36,8 +36,11 @@ public sealed class NullableIntToStringValueConverterTests
     public void ConvertBack_Typed_TextThatIsNotAWholeNumber_GivesNull()
         => Assert.Null(NullableIntToStringValueConverter.Instance.ConvertBack("12a", parameter: null, CultureInfo.InvariantCulture));
 
-    // Text that is not a whole number is a conversion error, as in a binding to an int? without a converter.
-    // Before, the characters other than digits and '-' were dropped, so "12.5" became 125 and "1e3" became 13.
+    /// <summary>
+    /// Text that is not a whole number is a conversion error, as in a binding to an int? without a converter.
+    /// Before, the characters other than digits and '-' were dropped, so "12.5" became 125 and "1e3" became 13.
+    /// </summary>
+    /// <param name="input">The text to convert back, which is not a whole number.</param>
     [Theory]
     [InlineData("12.5")]
     [InlineData("1e3")]

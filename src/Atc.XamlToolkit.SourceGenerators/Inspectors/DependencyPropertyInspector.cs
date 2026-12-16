@@ -127,8 +127,10 @@ internal static class DependencyPropertyInspector<T>
         return properties;
     }
 
-    // The partial properties the class declares. A property template carries fields only, and an attached property has
-    // accessor methods instead of a property.
+    /// <summary>
+    /// The partial properties the class declares. A property template carries fields only, and an attached property has
+    /// accessor methods instead of a property.
+    /// </summary>
     private static List<(ISymbol Symbol, T Member)> InspectFromPartialProperties(
         Compilation compilation,
         XamlPlatform xamlPlatform,

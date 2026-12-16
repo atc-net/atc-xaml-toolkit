@@ -46,7 +46,9 @@ public sealed class EventToCommandBehaviorTests
             Assert.Equal(1, executed);
         });
 
-    // The test project compiles no XAML, so the attribute the Avalonia XAML compiler reads is checked instead.
+    /// <summary>
+    /// The test project compiles no XAML, so the attribute the Avalonia XAML compiler reads is checked instead.
+    /// </summary>
     [Fact]
     public void Command_IsTheContentProperty()
     {

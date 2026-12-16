@@ -171,9 +171,11 @@ internal static class FrameworkElementGeneratorHelper
         };
     }
 
-    // The names a generated subscription field must not take: those that contain its suffix among
-    // the members of the class and the members of its base classes it can use. Only Avalonia
-    // generates such a field, for a property with a changed handler.
+    /// <summary>
+    /// The names a generated subscription field must not take: those that contain its suffix among
+    /// the members of the class and the members of its base classes it can use. Only Avalonia
+    /// generates such a field, for a property with a changed handler.
+    /// </summary>
     private static EquatableArray<string> GetTakenSubscriptionFieldNames(
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,
@@ -211,9 +213,11 @@ internal static class FrameworkElementGeneratorHelper
         }
     }
 
-    // Reads [DefaultStyleKey] from the class. WinUI sets the style key in the instance
-    // constructor, which generated code cannot add to, so the attribute only exists for
-    // WPF and Avalonia.
+    /// <summary>
+    /// Reads [DefaultStyleKey] from the class. WinUI sets the style key in the instance
+    /// constructor, which generated code cannot add to, so the attribute only exists for
+    /// WPF and Avalonia.
+    /// </summary>
     private static DefaultStyleKeyToGenerate? GetDefaultStyleKey(
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol)

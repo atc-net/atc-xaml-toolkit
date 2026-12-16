@@ -1,6 +1,8 @@
 namespace Atc.XamlToolkit.Wpf.Tests.XUnitTestTypes;
 
-// Runs everything inline, like InlineUiDispatcher, and counts the calls.
+/// <summary>
+/// Runs everything inline, like InlineUiDispatcher, and counts the calls.
+/// </summary>
 internal sealed class RecordingUiDispatcher : IUiDispatcher
 {
     private readonly InlineUiDispatcher inline = new();

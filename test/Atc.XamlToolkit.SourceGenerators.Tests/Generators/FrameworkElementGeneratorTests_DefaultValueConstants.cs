@@ -67,7 +67,9 @@ public sealed class FrameworkElementGeneratorTests_DefaultValueConstants : Gener
         AssertCompilesWithAllGenerators(inputCode);
     }
 
-    // The generated code takes the default of the type instead, so the error above is the only one.
+    /// <summary>
+    /// The generated code takes the default of the type instead, so the error above is the only one.
+    /// </summary>
     [Fact]
     public void ConstantTheTypeDoesNotHave_GeneratesCodeThatCompiles()
     {

@@ -7,8 +7,10 @@ namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 /// </summary>
 public sealed class GeneratorTests_ShadowedNames : GeneratorTestBase
 {
-    // Every type the consumer code itself names is written with global::, so that only the
-    // generated code is put to the test by a type or namespace that takes over a name.
+    /// <summary>
+    /// Every type the consumer code itself names is written with global::, so that only the
+    /// generated code is put to the test by a type or namespace that takes over a name.
+    /// </summary>
     private const string ConsumerCode =
         """
         using Atc.XamlToolkit.Controls.Attributes;
@@ -174,8 +176,12 @@ public sealed class GeneratorTests_ShadowedNames : GeneratorTestBase
         AssertCompilesWithAllGenerators(inputCode);
     }
 
-    // An enum constant given to a command is written with the enum's name, here inside a
-    // namespace that has a namespace named like the enum's root namespace.
+    /// <summary>
+    /// An enum constant given to a command is written with the enum's name, here inside a
+    /// namespace that has a namespace named like the enum's root namespace.
+    /// </summary>
+    /// <param name="parameterArgument">The ParameterValue or ParameterValues argument of the <c>[RelayCommand]</c>.</param>
+    /// <param name="parameters">The parameters of the command method, which take the values.</param>
     [Theory]
     [InlineData("ParameterValue = global::Contoso.Models.Direction.Left", "global::Contoso.Models.Direction direction")]
     [InlineData("ParameterValues = [global::Contoso.Models.Direction.Right, 2]", "global::Contoso.Models.Direction direction, int steps")]
@@ -217,8 +223,11 @@ public sealed class GeneratorTests_ShadowedNames : GeneratorTestBase
             """,
             "namespace Contoso.App.Contoso;\r\n\r\npublic sealed class Marker { }");
 
-    // The default value of a FontFamily property is written as a new FontFamily, so it names
-    // the property's own type.
+    /// <summary>
+    /// The default value of a FontFamily property is written as a new FontFamily, so it names
+    /// the property's own type.
+    /// </summary>
+    /// <param name="fieldType">The type of the field: Avalonia's FontFamily, nullable or not.</param>
     [Theory]
     [InlineData("global::Avalonia.Media.FontFamily")]
     [InlineData("global::Avalonia.Media.FontFamily?")]

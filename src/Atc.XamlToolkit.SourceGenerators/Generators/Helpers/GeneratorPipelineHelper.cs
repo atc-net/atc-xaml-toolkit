@@ -103,7 +103,11 @@ internal static class GeneratorPipelineHelper
         return classSymbol;
     }
 
-    // The class and the members declared in it, not the classes nested in it: they are classes of their own.
+    /// <summary>
+    /// The class and the members declared in it, not the classes nested in it: they are classes of their own.
+    /// </summary>
+    /// <param name="classSymbol">The class whose attributes and members' attributes are looked at.</param>
+    /// <returns>The class, followed by its members other than nested types.</returns>
     internal static IEnumerable<ISymbol> GetClassAndMembers(
         INamedTypeSymbol classSymbol)
         => classSymbol
@@ -111,8 +115,10 @@ internal static class GeneratorPipelineHelper
             .Where(static member => member is not INamedTypeSymbol)
             .Prepend(classSymbol);
 
-    // Where an attribute is written: the index of the class's declaration it is in, then its place in the file.
-    // An attribute the compiler made, with no syntax, comes last.
+    /// <summary>
+    /// Where an attribute is written: the index of the class's declaration it is in, then its place in the file.
+    /// An attribute the compiler made, with no syntax, comes last.
+    /// </summary>
     private static (int DeclarationIndex, int Position) GetPosition(
         AttributeData attribute,
         ImmutableArray<SyntaxReference> declarations)
@@ -203,8 +209,10 @@ internal static class GeneratorPipelineHelper
                     : new EquatableArray<T>(values.ToArray());
             });
 
-    // The values of each application of the attributes, of one registration per attribute name. The predicate only
-    // reads syntax, and a node it turns down is not bound.
+    /// <summary>
+    /// The values of each application of the attributes, of one registration per attribute name. The predicate only
+    /// reads syntax, and a node it turns down is not bound.
+    /// </summary>
     private static IncrementalValuesProvider<T> ForEachApplication<T>(
         this IncrementalGeneratorInitializationContext context,
         ImmutableArray<string> attributeMetadataNames,
@@ -239,13 +247,17 @@ internal static class GeneratorPipelineHelper
             ?? throw new ArgumentException("No attribute names given.", nameof(attributeMetadataNames));
     }
 
-    // A field of several variables is one declaration, with its attributes on each variable.
+    /// <summary>
+    /// A field of several variables is one declaration, with its attributes on each variable.
+    /// </summary>
     private static bool IsFirstVariable(SyntaxNode targetNode)
         => targetNode is not VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax variableDeclaration } ||
            variableDeclaration.Variables[0] == targetNode;
 
-    // Whether the application at hand is the first, in the declaration, of the attributes of the names, so that a
-    // declaration that carries several is looked at once.
+    /// <summary>
+    /// Whether the application at hand is the first, in the declaration, of the attributes of the names, so that a
+    /// declaration that carries several is looked at once.
+    /// </summary>
     private static bool IsFirstApplicationIn(
         SyntaxNode declaration,
         GeneratorAttributeSyntaxContext context,

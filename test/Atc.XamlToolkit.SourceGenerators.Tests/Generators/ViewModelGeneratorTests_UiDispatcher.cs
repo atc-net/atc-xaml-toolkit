@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 
-// Generated AutoSetIsBusy code sets IsBusy through the view model's IUiDispatcher when it has
-// exactly one: a field first, else a property, else a primary-constructor parameter.
+/// <summary>
+/// Generated AutoSetIsBusy code sets IsBusy through the view model's IUiDispatcher when it has
+/// exactly one: a field first, else a property, else a primary-constructor parameter.
+/// </summary>
 public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
 {
     [Fact]
@@ -678,7 +680,11 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
         Assert.Contains("global::Avalonia.Threading.Dispatcher.UIThread", generatedCode, StringComparison.Ordinal);
     }
 
-    // A member typed as a type parameter is an IUiDispatcher when one of its constraints is.
+    /// <summary>
+    /// A member typed as a type parameter is an IUiDispatcher when one of its constraints is.
+    /// </summary>
+    /// <param name="typeParameters">The type parameter list of the view model, as written after its name.</param>
+    /// <param name="constraints">The constraints of the type parameters, through which <c>TDispatcher</c> is an <c>IUiDispatcher</c>.</param>
     [Theory]
     [InlineData("<TDispatcher>", "where TDispatcher : IUiDispatcher")]
     [InlineData("<TDispatcher>", "where TDispatcher : class, IUiDispatcher")]
@@ -744,8 +750,12 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
         Assert.Contains("IUiDispatcher? uiDispatcher0 = this.dispatcher;", generatedCode, StringComparison.Ordinal);
     }
 
-    // A type parameter without such a constraint is not one, also when its constraints name
-    // each other, which does not compile.
+    /// <summary>
+    /// A type parameter without such a constraint is not one, also when its constraints name
+    /// each other, which does not compile.
+    /// </summary>
+    /// <param name="typeParameters">The type parameter list of the view model, as written after its name.</param>
+    /// <param name="constraints">The constraints of the type parameters, none of which makes <c>TDispatcher</c> an <c>IUiDispatcher</c>.</param>
     [Theory]
     [InlineData("<TDispatcher>", "where TDispatcher : class")]
     [InlineData("<TDispatcher, TOther>", "where TDispatcher : TOther where TOther : TDispatcher")]
@@ -777,7 +787,9 @@ public sealed class ViewModelGeneratorTests_UiDispatcher : GeneratorTestBase
         Assert.Contains("global::System.Windows.Application.Current?.Dispatcher", generatedCode, StringComparison.Ordinal);
     }
 
-    // It counts with the other fields: two are a conflict.
+    /// <summary>
+    /// It counts with the other fields: two are a conflict.
+    /// </summary>
     [Fact]
     public void AutoSetIsBusy_WithAFieldOfATypeParameterAndAnotherField_ReportsAtcXamlToolkit0015()
     {

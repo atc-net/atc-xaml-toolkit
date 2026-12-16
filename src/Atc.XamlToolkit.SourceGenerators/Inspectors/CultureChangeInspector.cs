@@ -131,9 +131,11 @@ internal static class CultureChangeInspector
         return null;
     }
 
-    // The nearest base class that implements ICultureChangeListener itself. A base class in this
-    // compilation that follows the culture gets the interface from generated code, which the
-    // compilation the generator reads does not contain.
+    /// <summary>
+    /// The nearest base class that implements ICultureChangeListener itself. A base class in this
+    /// compilation that follows the culture gets the interface from generated code, which the
+    /// compilation the generator reads does not contain.
+    /// </summary>
     private static INamedTypeSymbol? FindListenerBase(
         INamedTypeSymbol classSymbol)
     {
@@ -181,9 +183,11 @@ internal static class CultureChangeInspector
         return false;
     }
 
-    // A base class in this compilation gets the methods from this generator, which the compilation
-    // the generator reads does not contain yet. The conditions are those under which
-    // ViewModelGeneratorHelper.GetSemanticTarget generates the culture code for the class.
+    /// <summary>
+    /// A base class in this compilation gets the methods from this generator, which the compilation
+    /// the generator reads does not contain yet. The conditions are those under which
+    /// ViewModelGeneratorHelper.GetSemanticTarget generates the culture code for the class.
+    /// </summary>
     private static bool GetsGeneratedCore(
         Compilation compilation,
         INamedTypeSymbol type)

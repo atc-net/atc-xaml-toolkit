@@ -243,8 +243,10 @@ public sealed class KeyboardNavigationBehaviorTests(XamlUiThread ui)
             return (panel, button, target);
         });
 
-    // Shows a focused target with the behavior attached, and records for every key down whether
-    // it was handled when it reached the root.
+    /// <summary>
+    /// Shows a focused target with the behavior attached, and records for every key down whether
+    /// it was handled when it reached the root.
+    /// </summary>
     private static async Task<(ContentControl Target, List<bool> Handled)> ShowTargetAsync(
         XamlWindowHost host,
         Action<KeyboardNavigationBehavior> configure)
@@ -266,8 +268,10 @@ public sealed class KeyboardNavigationBehaviorTests(XamlUiThread ui)
         return (target, handled);
     }
 
-    // Shows a focused child that handles every key, as a TextBox does with the arrow keys, in a panel
-    // that has the behavior. A TextBox itself needs the control resources, which the test application lacks.
+    /// <summary>
+    /// Shows a focused child that handles every key, as a TextBox does with the arrow keys, in a panel
+    /// that has the behavior. A TextBox itself needs the control resources, which the test application lacks.
+    /// </summary>
     private static async Task<KeyHandlingControl> ShowKeyHandlingChildInBehaviorPanelAsync(
         XamlWindowHost host,
         Action<KeyboardNavigationBehavior> configure)

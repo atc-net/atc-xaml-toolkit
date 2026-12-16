@@ -2,7 +2,9 @@ namespace Atc.XamlToolkit.XamlStyler.MarkupExtensions.Formatter;
 
 internal sealed class AttributeInfoFormatter
 {
-    // Empty, so every reserved character of an attribute value is escaped (null would escape none).
+    /// <summary>
+    /// Empty, so every reserved character of an attribute value is escaped (null would escape none).
+    /// </summary>
     private static readonly HashSet<char> NoUnescapedCharacters = [];
 
     private readonly MarkupExtensionFormatter formatter;

@@ -247,7 +247,9 @@ internal sealed record FrameworkElementPropertyOptions
         };
     }
 
-    // The content of a string literal for the text, without its quotes.
+    /// <summary>
+    /// The content of a string literal for the text, without its quotes.
+    /// </summary>
     private static string? ToStringLiteralContent(string? text)
     {
         if (text is null)

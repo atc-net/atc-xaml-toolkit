@@ -11,19 +11,25 @@ public sealed partial class ShadowedNamesControl : global::Microsoft.UI.Xaml.Con
     [DependencyProperty]
     private bool isActive;
 
-    // Without a default value, the default is a member of the property type.
+    /// <summary>
+    /// Without a default value, the default is a member of the property type.
+    /// </summary>
     [DependencyProperty]
     private global::Microsoft.UI.Xaml.Controls.Orientation direction;
 
     [DependencyProperty(GeneratePartialHooks = true)]
     private int count;
 
-    // The default value is written as a new FontFamily.
+    /// <summary>
+    /// The default value is written as a new FontFamily.
+    /// </summary>
     [DependencyProperty(DefaultValue = "Consolas")]
     private global::Microsoft.UI.Xaml.Media.FontFamily? codeFont;
 
-    // The default values are members of Colors and FontWeights, which on WinUI are not in
-    // the namespaces of Color and FontWeight, and of the FontStyle and FontStretch enums.
+    /// <summary>
+    /// The default values are members of Colors and FontWeights, which on WinUI are not in
+    /// the namespaces of Color and FontWeight, and of the FontStyle and FontStretch enums.
+    /// </summary>
     [DependencyProperty(GeneratePartialHooks = true)]
     private global::Windows.UI.Color tint;
 
@@ -42,7 +48,9 @@ public sealed partial class ShadowedNamesControl : global::Microsoft.UI.Xaml.Con
     [DependencyProperty]
     private global::Windows.UI.Text.FontStretch stretch;
 
-    // Partial properties: the generator writes their implementations.
+    /// <summary>
+    /// Partial properties: the generator writes their implementations.
+    /// </summary>
     [DependencyProperty(DefaultValue = "Untitled")]
     public partial string Caption { get; set; }
 

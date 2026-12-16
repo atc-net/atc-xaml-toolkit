@@ -225,7 +225,9 @@ internal static class AttributeMetadataNames
         return end == 0;
     }
 
-    // Whether the name, up to end, ends with the part; if so, end moves to where the part starts.
+    /// <summary>
+    /// Whether the name, up to end, ends with the part; if so, end moves to where the part starts.
+    /// </summary>
     private static bool EndsWithPart(
         string name,
         ref int end,

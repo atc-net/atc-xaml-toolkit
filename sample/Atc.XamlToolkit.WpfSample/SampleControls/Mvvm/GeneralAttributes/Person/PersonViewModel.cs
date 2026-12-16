@@ -10,9 +10,11 @@ public partial class PersonViewModel : ViewModelBase
             validateAllPropertiesOnInit: false);
     }
 
-    // A partial property: the generator writes its implementation, which keeps the value in the
-    // backing field of the property (the field keyword). The validation attributes are on the
-    // property itself, where the validator reads them.
+    /// <summary>
+    /// A partial property: the generator writes its implementation, which keeps the value in the
+    /// backing field of the property (the field keyword). The validation attributes are on the
+    /// property itself, where the validator reads them.
+    /// </summary>
     [ObservableProperty]
     [Required(ErrorMessage = "First name is required")]
     [MinLength(2, ErrorMessage = "First name must be at least 2 characters long")]

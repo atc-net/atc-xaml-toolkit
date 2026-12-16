@@ -84,8 +84,10 @@ public sealed class GeneratorTests_IncrementalCaching_PerClassOutput : Generator
         AssertOutputOfClass(result, "SecondViewModel", isRegenerated: true);
     }
 
-    // Where a diagnostic points is only kept when there is something to report, so a line
-    // added above the class does not regenerate it.
+    /// <summary>
+    /// Where a diagnostic points is only kept when there is something to report, so a line
+    /// added above the class does not regenerate it.
+    /// </summary>
     [Fact]
     public void ObservableDtoViewModelGenerator_EditAboveTheClass_DoesNotRegenerateIt()
     {
@@ -149,7 +151,9 @@ public sealed class GeneratorTests_IncrementalCaching_PerClassOutput : Generator
         AssertOutputOfClass(result, "SecondControl", isRegenerated: true);
     }
 
-    // Finds the source output step that is fed with the model of the given class.
+    /// <summary>
+    /// Finds the source output step that is fed with the model of the given class.
+    /// </summary>
     private static void AssertOutputOfClass(
         GeneratorRunResult result,
         string className,

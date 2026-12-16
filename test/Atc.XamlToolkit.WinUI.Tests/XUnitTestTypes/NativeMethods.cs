@@ -5,7 +5,10 @@ internal static class NativeMethods
     public const uint WmKeyDown = 0x0100;
     public const uint WmKeyUp = 0x0101;
 
-    // Returns the window that has the keyboard focus on the calling thread.
+    /// <summary>
+    /// Returns the window that has the keyboard focus on the calling thread.
+    /// </summary>
+    /// <returns>The handle of the window, or zero when no window of the calling thread has the focus.</returns>
     [DllImport("user32.dll")]
     public static extern nint GetFocus();
 

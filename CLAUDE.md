@@ -264,6 +264,7 @@ This repository uses the **ATC coding rules** (v1.0.0) defined in `.editorconfig
 - **Generic type parameters** prefixed with 'T'
 - **No public/protected fields** except const/static readonly
 - **4 spaces** indentation (except for specific file types)
+- **A comment directly above a member is a `///` XML doc comment** (`ATC240` of Atc.Analyzer): once a member has one, StyleCop asks for its `<param>`, `<typeparam>` and `<returns>` (SA1611, SA1618, SA1615), test methods included. A note that is not about the member goes inside its body (a blank line under the comment is SA1512)
 
 **Analyzer Configuration:**
 - Warnings are treated as errors in Release builds

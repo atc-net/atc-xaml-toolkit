@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.Wpf.Tests.Mvvm;
 
-// A listener of a generated property's PropertyChanged, such as the CanExecute of a command
-// refreshed by [NotifyCanExecuteChangedFor], must see IsDirty already set.
+/// <summary>
+/// A listener of a generated property's PropertyChanged, such as the CanExecute of a command
+/// refreshed by [NotifyCanExecuteChangedFor], must see IsDirty already set.
+/// </summary>
 public sealed class UseIsDirtyTests
 {
     [Fact]

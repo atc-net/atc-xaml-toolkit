@@ -57,8 +57,10 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().Be(formatted);
     }
 
-    // A formatted document whose line breaks are mixed is formatted already, but its line breaks still become
-    // those of its first line.
+    /// <summary>
+    /// A formatted document whose line breaks are mixed is formatted already, but its line breaks still become
+    /// those of its first line.
+    /// </summary>
     [Fact]
     public void FormatText_FormattedTextWithMixedLineBreaks_GetsTheLineBreakOfItsFirstLine()
     {
@@ -77,8 +79,10 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().Be(formatted);
     }
 
-    // The styler puts a comment on a line of its own, which in xml:space="preserve" content adds
-    // text that is shown, once more on every run.
+    /// <summary>
+    /// The styler puts a comment on a line of its own, which in xml:space="preserve" content adds
+    /// text that is shown, once more on every run.
+    /// </summary>
     [Fact]
     public void FormatText_CommentInPreservedContent_ReturnsErrorAndNoText()
     {
@@ -127,8 +131,12 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().BeNull();
     }
 
-    // The styler masks entity references and xmlns prefixes before it parses; an error after one
-    // on the same line must still point at the column of the file, and quote the file's text.
+    /// <summary>
+    /// The styler masks entity references and xmlns prefixes before it parses; an error after one
+    /// on the same line must still point at the column of the file, and quote the file's text.
+    /// </summary>
+    /// <param name="xaml">The invalid XAML, with an entity reference or an xmlns prefix before the error.</param>
+    /// <param name="sameLengthWithoutMaskedText">The same XAML with that text replaced by text of the same length, which gives the expected position.</param>
     [Theory]
     [InlineData("<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"a &amp; b\" Tag=x />\n</Grid>", "<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"a XXXXX b\" Tag=x />\n</Grid>")]
     [InlineData("<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"&#x2014;&lt;&gt;\" Tag=x />\n</Grid>", "<Grid xmlns=\"urn:a\">\n  <TextBlock Text=\"XXXXXXXXXXXXXXXX\" Tag=x />\n</Grid>")]
@@ -165,8 +173,10 @@ public sealed class XamlFileFormatterTests
         result.ErrorMessage.Should().Contain("a&amp;b").And.NotContain("__amp__").And.NotContain("__scln__");
     }
 
-    // The styler formats an undeclared entity reference as text, but the content guard cannot
-    // read the original to check the result, so nothing is written.
+    /// <summary>
+    /// The styler formats an undeclared entity reference as text, but the content guard cannot
+    /// read the original to check the result, so nothing is written.
+    /// </summary>
     [Fact]
     public void FormatText_UndeclaredEntityReference_ReturnsErrorAndNoText()
     {
@@ -183,8 +193,11 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().BeNull();
     }
 
-    // The styler puts a comment on a line of its own; next to inline content without white space that
-    // adds a space that is shown. (An element that is not inline stays where it is, as text does.)
+    /// <summary>
+    /// The styler puts a comment on a line of its own; next to inline content without white space that
+    /// adds a space that is shown. (An element that is not inline stays where it is, as text does.)
+    /// </summary>
+    /// <param name="content">The content of the TextBlock, with a comment next to inline content.</param>
     [Theory]
     [InlineData("<Run Text=\"x\" /><!-- c -->world")]
     public void FormatText_LineBreakAddedInInlineContent_ReturnsErrorAndNoText(
@@ -203,7 +216,10 @@ public sealed class XamlFileFormatterTests
         result.FormattedText.Should().BeNull();
     }
 
-    // Before, the styler put the Button on a line of its own and the content check stopped the file.
+    /// <summary>
+    /// Before, the styler put the Button on a line of its own and the content check stopped the file.
+    /// </summary>
+    /// <param name="content">The content of the TextBlock, inline content with a Button in it.</param>
     [Theory]
     [InlineData("a<Run Text=\"x\" />b<Button />c")]
     [InlineData("<Run Text=\"x\" /><Button /><Button />")]

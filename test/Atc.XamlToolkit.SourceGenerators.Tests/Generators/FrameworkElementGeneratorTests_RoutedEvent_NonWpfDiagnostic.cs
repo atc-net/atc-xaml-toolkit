@@ -108,9 +108,11 @@ public sealed partial class FrameworkElementGeneratorTests
             generatorResult);
     }
 
-    // The other pipelines find an attribute by its full name, so one that does not resolve is not
-    // seen. This one finds [RoutedEvent] by the name it is written with: in an Avalonia project the
-    // attribute does not exist, and that is what the warning explains next to the compiler's error.
+    /// <summary>
+    /// The other pipelines find an attribute by its full name, so one that does not resolve is not
+    /// seen. This one finds [RoutedEvent] by the name it is written with: in an Avalonia project the
+    /// attribute does not exist, and that is what the warning explains next to the compiler's error.
+    /// </summary>
     [Fact]
     public void RoutedEvent_AvaloniaConsumerWithoutTheAttribute_IsStillReportedAsWpfOnly()
     {

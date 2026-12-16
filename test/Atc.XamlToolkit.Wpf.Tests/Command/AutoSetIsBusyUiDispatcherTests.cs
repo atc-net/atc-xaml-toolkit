@@ -1,6 +1,8 @@
 namespace Atc.XamlToolkit.Wpf.Tests.Command;
 
-// Generated AutoSetIsBusy code sets IsBusy through the view model's IUiDispatcher when it has one.
+/// <summary>
+/// Generated AutoSetIsBusy code sets IsBusy through the view model's IUiDispatcher when it has one.
+/// </summary>
 public sealed class AutoSetIsBusyUiDispatcherTests
 {
     [Fact]

@@ -67,8 +67,10 @@ public sealed class KeyboardNavigationBehaviorTests
             }
         });
 
-    // When the associated object itself gets focus, the behavior focuses it again, which changes
-    // nothing on Avalonia; what can be observed is the focus it sets when the element is shown.
+    /// <summary>
+    /// When the associated object itself gets focus, the behavior focuses it again, which changes
+    /// nothing on Avalonia; what can be observed is the focus it sets when the element is shown.
+    /// </summary>
     [Fact]
     public void ShowingTheAssociatedObject_FocusesIt()
         => HeadlessRunner.Run(() =>
@@ -155,7 +157,9 @@ public sealed class KeyboardNavigationBehaviorTests
             }
         });
 
-    // A TextBox only handles keys with its template, so the window brings a theme, added before the content.
+    /// <summary>
+    /// A TextBox only handles keys with its template, so the window brings a theme, added before the content.
+    /// </summary>
     private static (global::Avalonia.Controls.Window Window, global::Avalonia.Controls.TextBox TextBox) ShowTextBoxInBehaviorPanel(
         Atc.XamlToolkit.Behaviors.KeyboardNavigationBehavior behavior)
     {

@@ -21,13 +21,17 @@ internal static class SettingsFileKeys
     private static readonly Dictionary<string, PropertyInfo> PropertyBySettingKey = SettingProperties
         .ToDictionary(GetSettingKey, StringComparer.OrdinalIgnoreCase);
 
-    // The properties named otherwise than their setting, such as ThicknessStyle (ThicknessSeparator).
+    /// <summary>
+    /// The properties named otherwise than their setting, such as ThicknessStyle (ThicknessSeparator).
+    /// </summary>
     private static readonly Dictionary<string, PropertyInfo> PropertyByOtherName = SettingProperties
         .Where(property => !string.Equals(property.Name, GetSettingKey(property), StringComparison.OrdinalIgnoreCase))
         .ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);
 
-    // The extension reads these as well. They matter only inside Visual Studio (FormatOnSave,
-    // SaveAndCloseOnFormat), or are an option of XamlStylerSettingsResolver here (SearchToDriveRoot).
+    /// <summary>
+    /// The extension reads these as well. They matter only inside Visual Studio (FormatOnSave,
+    /// SaveAndCloseOnFormat), or are an option of XamlStylerSettingsResolver here (SearchToDriveRoot).
+    /// </summary>
     private static readonly HashSet<string> ExtensionOnlyKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "FormatOnSave",

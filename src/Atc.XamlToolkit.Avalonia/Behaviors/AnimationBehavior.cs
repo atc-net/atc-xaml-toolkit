@@ -14,8 +14,10 @@ namespace Atc.XamlToolkit.Behaviors;
 [SuppressMessage("", "MA0015:The expression does not match a parameter", Justification = "OK")]
 public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 {
-    // The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
-    // which every AnimationBehavior on it shares.
+    /// <summary>
+    /// The transforms of the slide and scale animations of an element (AnimationTransforms): one set per element,
+    /// which every AnimationBehavior on it shares.
+    /// </summary>
     private static readonly AttachedProperty<object?> AnimationTransformsProperty =
         AvaloniaProperty.RegisterAttached<AnimationBehavior, Control, object?>(nameof(AnimationTransforms));
 
@@ -45,7 +47,9 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
 
     private object? lastTrigger;
 
-    // The run of each kind that is still playing or still holds its end value (FillMode.Forward).
+    /// <summary>
+    /// The run of each kind that is still playing or still holds its end value (FillMode.Forward).
+    /// </summary>
     private CancellationTokenSource? fadeRun;
     private CancellationTokenSource? slideRun;
     private CancellationTokenSource? scaleRun;
@@ -187,9 +191,11 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         }
     }
 
-    // Stops the run of the same kind before the next starts, as WPF does when an animation of the same property
-    // begins; runs of the other kinds go on. Without it, every run would hold its end value for as long as the
-    // element lives, and the newest would not always win.
+    /// <summary>
+    /// Stops the run of the same kind before the next starts, as WPF does when an animation of the same property
+    /// begins; runs of the other kinds go on. Without it, every run would hold its end value for as long as the
+    /// element lives, and the newest would not always win.
+    /// </summary>
     private static CancellationToken Replace(ref CancellationTokenSource? run)
     {
         run?.Cancel();
@@ -398,13 +404,15 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
             },
         };
 
-    // The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
-    // animations' translation, in that order: the element grows from RenderTransformOrigin, and a slide moves it as a
-    // whole. The animations run on the element, where Avalonia animates the first ScaleTransform or TranslateTransform
-    // of the group, so the element's own transform is in a group of its own, where it is not found, and is never
-    // changed. A transform that is no Transform (TransformOperations, which RenderTransform="rotate(45deg)" gives) is
-    // immutable, so a MatrixTransform of its value takes its place. The group is reused while it is the
-    // RenderTransform; when something else has taken its place, a new group takes that transform in.
+    /// <summary>
+    /// The element's RenderTransform becomes a group of the animations' scale, the element's own transform and the
+    /// animations' translation, in that order: the element grows from RenderTransformOrigin, and a slide moves it as a
+    /// whole. The animations run on the element, where Avalonia animates the first ScaleTransform or TranslateTransform
+    /// of the group, so the element's own transform is in a group of its own, where it is not found, and is never
+    /// changed. A transform that is no Transform (TransformOperations, which RenderTransform="rotate(45deg)" gives) is
+    /// immutable, so a MatrixTransform of its value takes its place. The group is reused while it is the
+    /// RenderTransform; when something else has taken its place, a new group takes that transform in.
+    /// </summary>
     private static AnimationTransforms GetTransforms(Control element)
     {
         if (element.GetValue(AnimationTransformsProperty) is AnimationTransforms current &&
@@ -428,7 +436,9 @@ public class AnimationBehavior : Avalonia.Xaml.Interactivity.Behavior<Control>
         return transforms;
     }
 
-    // The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    /// <summary>
+    /// The transforms of the slide and scale animations of one element, in the group that is its RenderTransform.
+    /// </summary>
     private sealed class AnimationTransforms
     {
         public AnimationTransforms()

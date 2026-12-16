@@ -19,9 +19,11 @@ namespace Atc.XamlToolkit.Threading;
 /// </remarks>
 public sealed class AvaloniaUiDispatcher : IUiDispatcher
 {
-    // Avalonia's HasShutdownStarted is internal: shutdown is tracked through ShutdownStarted and
-    // ShutdownFinished, with one subscription per dispatcher however many AvaloniaUiDispatcher
-    // instances use it.
+    /// <summary>
+    /// Avalonia's HasShutdownStarted is internal: shutdown is tracked through ShutdownStarted and
+    /// ShutdownFinished, with one subscription per dispatcher however many AvaloniaUiDispatcher
+    /// instances use it.
+    /// </summary>
     private static readonly ConditionalWeakTable<Dispatcher, ShutdownFlag> ShutdownFlags = new();
     private static readonly Lock ShutdownFlagsLock = new();
 
@@ -250,8 +252,10 @@ public sealed class AvaloniaUiDispatcher : IUiDispatcher
             _ => DispatcherPriority.Normal,
         };
 
-    // The task of the queued work; when the dispatcher shut down before the work ran (the
-    // operation is aborted, not cancelled by the caller), the work runs inline instead.
+    /// <summary>
+    /// The task of the queued work; when the dispatcher shut down before the work ran (the
+    /// operation is aborted, not cancelled by the caller), the work runs inline instead.
+    /// </summary>
     private static async Task WhenRunAsync(
         DispatcherOperation operation,
         Task queued,
@@ -338,8 +342,10 @@ public sealed class AvaloniaUiDispatcher : IUiDispatcher
             : ui;
     }
 
-    // The dispatcher to queue work on, or null when the work runs inline: on the UI thread, or
-    // without a UI.
+    /// <summary>
+    /// The dispatcher to queue work on, or null when the work runs inline: on the UI thread, or
+    /// without a UI.
+    /// </summary>
     private Dispatcher? GetDispatcherToQueueOn()
         => GetUiDispatcher() is { } ui && !ui.CheckAccess()
             ? ui

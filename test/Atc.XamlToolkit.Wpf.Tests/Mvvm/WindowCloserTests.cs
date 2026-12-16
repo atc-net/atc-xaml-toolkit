@@ -339,8 +339,10 @@ public sealed class WindowCloserTests
             Assert.True(result);
         });
 
-    // A Closing handler that cancels every close and requests one makes the window try to close
-    // again and again; input runs in between, and the tries come about every 100 milliseconds.
+    /// <summary>
+    /// A Closing handler that cancels every close and requests one makes the window try to close
+    /// again and again; input runs in between, and the tries come about every 100 milliseconds.
+    /// </summary>
     [Fact]
     public void Show_ClosingHandlerThatCancelsEveryCloseAndRequestsOne_LetsInputRunInBetween()
         => StaThreadRunner.Run(() =>
@@ -594,8 +596,10 @@ public sealed class WindowCloserTests
             Assert.True(closed);
         });
 
-    // A window whose handle was created before it is shown, as WindowInteropHelper.EnsureHandle does
-    // for an owner or a hook, is still not shown.
+    /// <summary>
+    /// A window whose handle was created before it is shown, as WindowInteropHelper.EnsureHandle does
+    /// for an owner or a hook, is still not shown.
+    /// </summary>
     [Fact]
     public void ShowDialog_RequestBeforeTheWindowIsShownAfterEnsureHandle_ClosesWhenShownAndReturnsTheResult()
         => StaThreadRunner.Run(() =>
@@ -659,12 +663,16 @@ public sealed class WindowCloserTests
             Assert.True(closed);
         });
 
-    // About as long as a message box shown from a Closing handler stays open in a test: longer than
-    // the closer waits between tries.
+    /// <summary>
+    /// About as long as a message box shown from a Closing handler stays open in a test: longer than
+    /// the closer waits between tries.
+    /// </summary>
     private static readonly TimeSpan MessageBoxTime = TimeSpan.FromMilliseconds(300);
 
-    // Runs the dispatcher until the condition holds, for at most ten seconds, and tells whether it
-    // holds. Timers run meanwhile.
+    /// <summary>
+    /// Runs the dispatcher until the condition holds, for at most ten seconds, and tells whether it
+    /// holds. Timers run meanwhile.
+    /// </summary>
     private static bool PumpUntil(Func<bool> condition)
     {
         var frame = new DispatcherFrame();
@@ -686,7 +694,9 @@ public sealed class WindowCloserTests
         return condition();
     }
 
-    // Runs the dispatcher for the given time in a nested message loop, as a message box does.
+    /// <summary>
+    /// Runs the dispatcher for the given time in a nested message loop, as a message box does.
+    /// </summary>
     private static void PumpFor(TimeSpan duration)
     {
         var frame = new DispatcherFrame();
@@ -700,12 +710,14 @@ public sealed class WindowCloserTests
         timer.Stop();
     }
 
-    // An exception from a Closing handler leaves the window procedure that WPF runs the handler in.
-    // Whether it then reaches the caller of Close depends on the machine: with a pen or touch device
-    // WPF hooks the thread's window messages, Windows sends WM_CLOSE through the kernel, and an
-    // exception that leaves the window procedure ends the process (0xC000041D). The dispatcher
-    // raises UnhandledException first on every machine, so the tests take the exception there, as
-    // an app does with Application.DispatcherUnhandledException.
+    /// <summary>
+    /// An exception from a Closing handler leaves the window procedure that WPF runs the handler in.
+    /// Whether it then reaches the caller of Close depends on the machine: with a pen or touch device
+    /// WPF hooks the thread's window messages, Windows sends WM_CLOSE through the kernel, and an
+    /// exception that leaves the window procedure ends the process (0xC000041D). The dispatcher
+    /// raises UnhandledException first on every machine, so the tests take the exception there, as
+    /// an app does with Application.DispatcherUnhandledException.
+    /// </summary>
     private static List<Exception> HandleDispatcherExceptions(
         Dispatcher dispatcher)
     {
@@ -729,7 +741,9 @@ public sealed class WindowCloserTests
         };
     }
 
-    // Fails the test instead of hanging it when the window is not closed on request.
+    /// <summary>
+    /// Fails the test instead of hanging it when the window is not closed on request.
+    /// </summary>
     private static bool? ShowDialogWithTimeout(Window window)
     {
         var timedOut = false;

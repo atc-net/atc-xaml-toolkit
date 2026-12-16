@@ -240,8 +240,10 @@ public sealed class DispatcherQueueExtensionsTests
         Assert.False(ran);
     }
 
-    // Awaits the task as a caller without a synchronization context does, and tells which thread
-    // the caller went on on.
+    /// <summary>
+    /// Awaits the task as a caller without a synchronization context does, and tells which thread
+    /// the caller went on on.
+    /// </summary>
     private static async Task<Thread> AwaitAndGetThreadAsync(Task task)
     {
         await task;
@@ -252,8 +254,10 @@ public sealed class DispatcherQueueExtensionsTests
         return thread;
     }
 
-    // A task that completes on the UI thread, such as the shutdown, resumes an awaiting caller
-    // without a synchronization context there; disposing the queue thread there would deadlock.
+    /// <summary>
+    /// A task that completes on the UI thread, such as the shutdown, resumes an awaiting caller
+    /// without a synchronization context there; disposing the queue thread there would deadlock.
+    /// </summary>
     private static async Task WaitOffTheUiThreadAsync(
         Task task,
         CancellationToken cancellationToken)
@@ -269,7 +273,9 @@ public sealed class DispatcherQueueExtensionsTests
         }
     }
 
-    // The shutdown completes on the queue thread, where HasThreadAccess stays true afterwards.
+    /// <summary>
+    /// The shutdown completes on the queue thread, where HasThreadAccess stays true afterwards.
+    /// </summary>
     private static Task ShutDownAsync(DispatcherQueueThread ui)
         => WaitOffTheUiThreadAsync(ui.ShutdownAsync(), TestContext.Current.CancellationToken);
 }

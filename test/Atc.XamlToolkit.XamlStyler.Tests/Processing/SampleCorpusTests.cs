@@ -74,9 +74,12 @@ public sealed class SampleCorpusTests
         second.Status.Should().Be(XamlFormatStatus.Unchanged);
     }
 
-    // What a check run over the repository reports: the samples are formatted with the repository's settings, so a
-    // check of a formatted repository reports no file, also for its encoding and line endings. A sample that
-    // fails here is formatted with the XAML Styler extension or the formatter, with the repository's settings.
+    /// <summary>
+    /// What a check run over the repository reports: the samples are formatted with the repository's settings, so a
+    /// check of a formatted repository reports no file, also for its encoding and line endings. A sample that
+    /// fails here is formatted with the XAML Styler extension or the formatter, with the repository's settings.
+    /// </summary>
+    /// <param name="relativePath">The path of the sample XAML file, relative to the sample folder.</param>
     [Theory]
     [MemberData(nameof(SampleFiles))]
     public void SampleFile_CheckedWithTheRepositorySettings_IsUnchanged(

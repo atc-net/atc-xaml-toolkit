@@ -23,8 +23,10 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
              }
              """;
 
-    // A method that takes a CancellationToken gets SupportsCancellation, so its command passes its own token
-    // (without it, AtcXamlToolkit0027 notes that the token is never cancelled).
+    /// <summary>
+    /// A method that takes a CancellationToken gets SupportsCancellation, so its command passes its own token
+    /// (without it, AtcXamlToolkit0027 notes that the token is never cancelled).
+    /// </summary>
     private static string Command(
         string arguments,
         string method)
@@ -35,7 +37,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
     private static string GeneratedCode(params string[] inputCodes)
         => string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCodes));
 
-    // The expression that creates SaveCommand, which can span lines.
+    /// <summary>
+    /// The expression that creates SaveCommand, which can span lines.
+    /// </summary>
     private static string CommandExpression(
         string generatedCode,
         string commandName = "SaveCommand")
@@ -51,7 +55,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
     private static string Message(Diagnostic diagnostic)
         => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
 
-    // A bare name is a method group, the last argument of the command; anything else is found in the expression.
+    /// <summary>
+    /// A bare name is a method group, the last argument of the command; anything else is found in the expression.
+    /// </summary>
     private static void AssertCanExecute(
         string expected,
         string commandExpression)
@@ -110,7 +116,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.DoesNotContain("CanSave", CommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
     }
 
-    // CanExecute is called with the fixed values the command passes to its method.
+    /// <summary>
+    /// CanExecute is called with the fixed values the command passes to its method.
+    /// </summary>
     [Fact]
     public void CanExecute_ThatDoesNotTakeTheParameterValue_IsReportedAndLeftOut()
     {
@@ -145,8 +153,13 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.DoesNotContain("CanSave", CommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
     }
 
-    // The CanExecute method is called in a lambda where its parameters or result convert from the command's,
-    // and passed as a method group where they are exactly the command's.
+    /// <summary>
+    /// The CanExecute method is called in a lambda where its parameters or result convert from the command's,
+    /// and passed as a method group where they are exactly the command's.
+    /// </summary>
+    /// <param name="method">The command's method <c>Save</c>, whose parameters CanSave is matched against.</param>
+    /// <param name="member">The member <c>CanSave</c> that CanExecute names, or the field it is generated from.</param>
+    /// <param name="expectedCanExecute">The CanExecute the generated command passes: a bare name for a method group, else a lambda.</param>
     [Theory]
     [InlineData("private void Save(string text) { }", "private bool CanSave() => true;", "_ => CanSave()")]
     [InlineData("private void Save(string text) { }", "private bool CanSave(string text) => true;", "CanSave")]
@@ -194,7 +207,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.Contains("!CanSave", CommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
     }
 
-    // A property another generator adds is not in the compilation, but its type is known where it comes from.
+    /// <summary>
+    /// A property another generator adds is not in the compilation, but its type is known where it comes from.
+    /// </summary>
     [Fact]
     public void CanExecute_ObservablePropertyOfABaseClass_IsNotReported()
     {
@@ -220,8 +235,10 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.Contains("() => CanSave", CommandExpression(GeneratedCode(inputCode)), StringComparison.Ordinal);
     }
 
-    // A property another of the toolkit's generators adds, here the CLR property of a styled property, is not in
-    // the compilation the generators look at; it is taken as a property, unchecked.
+    /// <summary>
+    /// A property another of the toolkit's generators adds, here the CLR property of a styled property, is not in
+    /// the compilation the generators look at; it is taken as a property, unchecked.
+    /// </summary>
     [Fact]
     public void CanExecute_PropertyOfAStyledProperty_IsNotReported()
     {
@@ -358,8 +375,12 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.Contains(reason, Message(diagnostic), StringComparison.Ordinal);
     }
 
-    // A value is checked as the generated code writes it: (byte)1 and 1L are the int constant 1, and an int constant
-    // converts to a smaller type, an enum (0) or a nullable type when it fits.
+    /// <summary>
+    /// A value is checked as the generated code writes it: (byte)1 and 1L are the int constant 1, and an int constant
+    /// converts to a smaller type, an enum (0) or a nullable type when it fits.
+    /// </summary>
+    /// <param name="argument">The ParameterValue or ParameterValues argument as written in the attribute.</param>
+    /// <param name="method">The command's method <c>Save</c>, whose parameters the values fit.</param>
     [Theory]
     [InlineData("ParameterValue = (byte)1", "private void Save(sbyte level) { }")]
     [InlineData("ParameterValue = 1L", "private void Save(int id) { }")]
@@ -444,7 +465,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.DoesNotContain("void CancelSave()", generatedCode, StringComparison.Ordinal);
     }
 
-    // An overload of the cancel method with parameters does not clash with it.
+    /// <summary>
+    /// An overload of the cancel method with parameters does not clash with it.
+    /// </summary>
     [Fact]
     public void CancelMethodOverloadWithParameters_IsNotReported()
     {
@@ -455,7 +478,12 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.Contains("void CancelSave()", GeneratedCode(inputCode), StringComparison.Ordinal);
     }
 
-    // The backing fields and the ValueTask adapter are not seen from outside, so a name the class has gets a number.
+    /// <summary>
+    /// The backing fields and the ValueTask adapter are not seen from outside, so a name the class has gets a number.
+    /// </summary>
+    /// <param name="methods">The <c>[RelayCommand]</c> methods of the view model.</param>
+    /// <param name="member">A member of the view model with the name of a private member the generator adds.</param>
+    /// <param name="expected">The text of the generated code that uses the numbered name.</param>
     [Theory]
     [InlineData("[RelayCommand] private void Save() { }", "private int saveCommand;", "saveCommand2 ??=")]
     [InlineData("[RelayCommand(SupportsCancellation = true)] private Task Save(CancellationToken cancellationToken) => Task.CompletedTask;", "private int saveCancelCommand;", "saveCancelCommand2 ??=")]
@@ -473,7 +501,9 @@ public sealed class ViewModelGeneratorTests_RelayCommand_Arguments : GeneratorTe
         Assert.Contains(expected, GeneratedCode(inputCode), StringComparison.Ordinal);
     }
 
-    // A field of a base class the class can use would be hidden, which is a warning in the generated code.
+    /// <summary>
+    /// A field of a base class the class can use would be hidden, which is a warning in the generated code.
+    /// </summary>
     [Fact]
     public void GeneratedFieldName_ThatABaseClassUses_GetsANumber()
     {

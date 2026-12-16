@@ -150,8 +150,12 @@ public sealed class AttributeFormattingTests
             .Should().Be(result, "formatting should be idempotent");
     }
 
-    // XAML skips only spaces, tabs and line breaks around a markup extension value; a no-break
-    // space is part of it.
+    /// <summary>
+    /// XAML skips only spaces, tabs and line breaks around a markup extension value; a no-break
+    /// space is part of it.
+    /// </summary>
+    /// <param name="parameter">The <c>ConverterParameter</c> value as written in the XAML, with a no-break space at each end.</param>
+    /// <param name="formatMarkupExtension">Whether the styler formats markup extensions.</param>
     [Theory]
     [InlineData("\u00A0x\u00A0", true)]
     [InlineData("\u00A0x\u00A0", false)]
@@ -171,8 +175,12 @@ public sealed class AttributeFormattingTests
             .Should().Be(result, "formatting should be idempotent");
     }
 
-    // XAML reads a value with spaces before the '{' as text, and WPF refuses one with spaces
-    // after the '}'; formatting it as a markup extension would turn text into a binding.
+    /// <summary>
+    /// XAML reads a value with spaces before the '{' as text, and WPF refuses one with spaces
+    /// after the '}'; formatting it as a markup extension would turn text into a binding.
+    /// </summary>
+    /// <param name="value">The <c>Text</c> value, a markup extension with spaces before or after it.</param>
+    /// <param name="formatMarkupExtension">Whether the styler formats markup extensions.</param>
     [Theory]
     [InlineData("  {Binding Name}", true)]
     [InlineData("  {Binding Name}", false)]

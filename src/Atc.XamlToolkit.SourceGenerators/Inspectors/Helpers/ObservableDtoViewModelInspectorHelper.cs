@@ -210,7 +210,9 @@ internal static class ObservableDtoViewModelInspectorHelper
         takenNamesOfMember.Add(new TakenName(signatureKey, reason));
     }
 
-    // A method can be declared next to another method of the same name; any other member cannot.
+    /// <summary>
+    /// A method can be declared next to another method of the same name; any other member cannot.
+    /// </summary>
     private static string? GetSignatureKey(ISymbol member)
         => member is IMethodSymbol { MethodKind: MethodKind.Ordinary } methodSymbol
             ? methodSymbol.GetSignatureKey()

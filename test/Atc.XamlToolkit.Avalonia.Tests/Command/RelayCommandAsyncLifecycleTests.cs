@@ -222,8 +222,11 @@ public sealed class RelayCommandAsyncLifecycleTests
         Assert.False(command.IsExecuting);
     }
 
-    // A guard rather than a reproduction: the window between the count and the flag is a few
-    // instructions wide, so the race this covers shows only now and then without the fix.
+    /// <summary>
+    /// A guard rather than a reproduction: the window between the count and the flag is a few
+    /// instructions wide, so the race this covers shows only now and then without the fix.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
     [Fact]
     public async Task IsExecuting_IsTrueWhileARunIsInProgress_WhenRunsStartAndEndOnSeveralThreads()
     {

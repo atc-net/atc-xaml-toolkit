@@ -111,7 +111,9 @@ internal sealed class AttributeRemovalService : IProcessElementService
         return removedAttributeList;
     }
 
-    // The element goes with the white space before it; a parent left with only white space is emptied.
+    /// <summary>
+    /// The element goes with the white space before it; a parent left with only white space is emptied.
+    /// </summary>
     private static void RemoveElement(
         XElement parent,
         XElement element)

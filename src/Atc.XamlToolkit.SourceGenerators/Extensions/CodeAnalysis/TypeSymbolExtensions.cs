@@ -2,16 +2,20 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 
 internal static class TypeSymbolExtensions
 {
-    // The short name of the type: C# keywords for the built-in types, no namespace, but
-    // containing types kept. The default value of a property is worked out from it.
+    /// <summary>
+    /// The short name of the type: C# keywords for the built-in types, no namespace, but
+    /// containing types kept. The default value of a property is worked out from it.
+    /// </summary>
     private static readonly SymbolDisplayFormat GeneratedCodeTypeNameFormat = new(
         globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes | SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
-    // The type with global:: and its full namespace, so that no type or namespace of the
-    // consumer can take its place; C# keywords for the built-in types.
+    /// <summary>
+    /// The type with global:: and its full namespace, so that no type or namespace of the
+    /// consumer can take its place; C# keywords for the built-in types.
+    /// </summary>
     private static readonly SymbolDisplayFormat FullyQualifiedTypeNameFormat =
         SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(
             SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -74,9 +78,11 @@ internal static class TypeSymbolExtensions
         namespaces.Add(containingNamespace.ToDisplayString());
     }
 
-    // Only some of the compiler's special types have a C# keyword. The others, such as
-    // DateTime, IEnumerable, IList<T> and IDisposable, are written by name and need their
-    // namespace like any other type.
+    /// <summary>
+    /// Only some of the compiler's special types have a C# keyword. The others, such as
+    /// DateTime, IEnumerable, IList&lt;T&gt; and IDisposable, are written by name and need their
+    /// namespace like any other type.
+    /// </summary>
     private static bool IsWrittenWithAKeyword(SpecialType specialType)
         => specialType
             is SpecialType.System_Object

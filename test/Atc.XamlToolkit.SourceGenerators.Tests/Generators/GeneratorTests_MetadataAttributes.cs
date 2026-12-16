@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 
-// The Metadata attributes allow fields so that they can go on an [ObservableProperty] field:
-// PropertyMetadataDescriptor reads properties, so the generated property must carry them.
+/// <summary>
+/// The Metadata attributes allow fields so that they can go on an [ObservableProperty] field:
+/// PropertyMetadataDescriptor reads properties, so the generated property must carry them.
+/// </summary>
 public sealed class GeneratorTests_MetadataAttributes : GeneratorTestBase
 {
     [Fact]
@@ -30,7 +32,11 @@ public sealed class GeneratorTests_MetadataAttributes : GeneratorTestBase
         Assert.Contains("[global::Atc.XamlToolkit.Metadata.PropertyEditorHintAttribute(global::Atc.XamlToolkit.Metadata.EditorHint.Slider)]", generatedCode, StringComparison.Ordinal);
     }
 
-    // On any other field nothing reads them, so they are reported where they are written.
+    /// <summary>
+    /// On any other field nothing reads them, so they are reported where they are written.
+    /// </summary>
+    /// <param name="declarations">The class with a Metadata attribute on a field without <c>[ObservableProperty]</c>.</param>
+    /// <param name="expectedLocatedText">The text the diagnostic points to: the Metadata attribute.</param>
     [Theory]
     [InlineData("public partial class SettingsViewModel : ViewModelBase { [Atc.XamlToolkit.Metadata.PropertyDisplay(\"Volume\")] private int volume; }", "Atc.XamlToolkit.Metadata.PropertyDisplay(\"Volume\")")]
     [InlineData("public partial class SettingsViewModel : ViewModelBase { [Atc.XamlToolkit.Metadata.PropertyRange(0, 100)] private int volume; }", "Atc.XamlToolkit.Metadata.PropertyRange(0, 100)")]

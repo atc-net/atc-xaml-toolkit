@@ -179,7 +179,11 @@ public sealed class FrameworkElementGeneratorTests_PartialProperty_Diagnostics :
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().Contain("'Count'");
     }
 
-    // A partial property left out would have no implementation, so the member of the other kind is left out.
+    /// <summary>
+    /// A partial property left out would have no implementation, so the member of the other kind is left out.
+    /// </summary>
+    /// <param name="declarations">The Avalonia classes, with a partial styled property and a member of another kind of the same name.</param>
+    /// <param name="expectedReason">The reason the AtcXamlToolkit0019 message gives for the member left out.</param>
     [Theory]
     [InlineData(
         "public partial class Item : global::Avalonia.Controls.UserControl { [AttachedProperty] private static bool isOpen; [StyledProperty] public partial bool IsOpen { get; set; } }",

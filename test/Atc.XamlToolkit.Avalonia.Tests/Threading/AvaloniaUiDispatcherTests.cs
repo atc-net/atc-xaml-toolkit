@@ -249,8 +249,10 @@ public sealed class AvaloniaUiDispatcherTests
         Assert.Equal(1, runs);
     }
 
-    // The headless test session makes Application.Current visible only to code it runs, so the
-    // test's own thread sees no Application.
+    /// <summary>
+    /// The headless test session makes Application.Current visible only to code it runs, so the
+    /// test's own thread sees no Application.
+    /// </summary>
     [Fact]
     public void WithoutAnApplication_RunsOnTheCallingThread()
     {

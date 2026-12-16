@@ -137,7 +137,9 @@ public sealed class MarkerFieldDiagnosticSuppressor : DiagnosticSuppressor
         return false;
     }
 
-    // The generated property is looked up, as the field keeps its warning when the generator makes no property of it.
+    /// <summary>
+    /// The generated property is looked up, as the field keeps its warning when the generator makes no property of it.
+    /// </summary>
     private static bool HasRequiredObservableProperty(IFieldSymbol fieldSymbol)
     {
         var isRequired = false;

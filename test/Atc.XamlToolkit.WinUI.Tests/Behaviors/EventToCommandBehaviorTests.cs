@@ -251,7 +251,9 @@ public sealed class EventToCommandBehaviorTests(XamlUiThread ui)
         return (other, button);
     }
 
-    // Raises Click as a click by the user does.
+    /// <summary>
+    /// Raises Click as a click by the user does.
+    /// </summary>
     private static void Click(Button button)
         => new ButtonAutomationPeer(button).Invoke();
 

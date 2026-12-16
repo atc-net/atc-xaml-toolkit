@@ -7,13 +7,20 @@ public sealed partial class UiDispatcherViewModel : ViewModelBase
     [ObservableProperty]
     private string statusMessage = "Ready.";
 
-    // The view creates the view model in XAML; an application would inject the dispatcher.
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UiDispatcherViewModel"/> class.
+    /// The view creates the view model in XAML; an application would inject the dispatcher.
+    /// </summary>
     public UiDispatcherViewModel()
         : this(new WpfUiDispatcher())
     {
     }
 
-    // Unit tests pass an InlineUiDispatcher.
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UiDispatcherViewModel"/> class.
+    /// Unit tests pass an InlineUiDispatcher.
+    /// </summary>
+    /// <param name="uiDispatcher">The dispatcher that adds the loaded items and sets IsBusy on the UI thread.</param>
     public UiDispatcherViewModel(IUiDispatcher uiDispatcher)
     {
         this.uiDispatcher = uiDispatcher;
@@ -24,7 +31,9 @@ public sealed partial class UiDispatcherViewModel : ViewModelBase
 
     public ObservableCollection<string> Items { get; } = [];
 
-    // AutoSetIsBusy sets IsBusy through the uiDispatcher field.
+    /// <summary>
+    /// AutoSetIsBusy sets IsBusy through the uiDispatcher field.
+    /// </summary>
     [RelayCommand(AutoSetIsBusy = true, SupportsCancellation = true)]
     private async Task Load(CancellationToken cancellationToken)
     {

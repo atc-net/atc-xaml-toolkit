@@ -126,8 +126,10 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
         AssertGeneratesNothing<FrameworkElementGenerator>(inputCode);
     }
 
-    // A type in an attribute that does not resolve is copied as written, so the handler type is written with
-    // the name the generated code gives it.
+    /// <summary>
+    /// A type in an attribute that does not resolve is copied as written, so the handler type is written with
+    /// the name the generated code gives it.
+    /// </summary>
     [Fact]
     public void RoutedEvent_Wpf_GeneratesNothing()
     {
@@ -287,8 +289,10 @@ public sealed class GeneratorTests_AttributesThatDoNotResolve : GeneratorTestBas
         AssertGeneratesNothing<ObservableDtoViewModelGenerator>(inputCode);
     }
 
-    // The class is found by the attribute that resolves; the one beside it that does not resolve
-    // generates nothing there either.
+    /// <summary>
+    /// The class is found by the attribute that resolves; the one beside it that does not resolve
+    /// generates nothing there either.
+    /// </summary>
     [Fact]
     public void ViewModel_AttributeThatDoesNotResolve_BesideOneThatDoes_GeneratesNothing()
     {

@@ -10,7 +10,9 @@ public partial class RoutedEventView : UserControl
         InitializeComponent();
     }
 
-    // Example 1: Simple routed event handlers
+    /// <summary>
+    /// Example 1: Simple routed event handlers
+    /// </summary>
     private void OnItemClickedAtBorder(
         object sender,
         RoutedEventArgs e)
@@ -30,7 +32,9 @@ public partial class RoutedEventView : UserControl
                                $"Source: {e.Source?.GetType().Name}";
     }
 
-    // Example 2: Custom event handler type
+    /// <summary>
+    /// Example 2: Custom event handler type
+    /// </summary>
     private void OnValueIncremented(
         object sender,
         RoutedEventComponents.ValueChangedRoutedEventArgs e)
@@ -69,7 +73,9 @@ public partial class RoutedEventView : UserControl
         NumericControl.Decrement();
     }
 
-    // Example 3: Tunneling event handlers
+    /// <summary>
+    /// Example 3: Tunneling event handlers
+    /// </summary>
     private void OnPreviewItemClicked_Outer(
         object sender,
         RoutedEventArgs e)

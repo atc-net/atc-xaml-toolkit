@@ -96,8 +96,10 @@ internal static class CopiedTextImportsInspector
         imports.AddTo(requiredNamespaces, usingDirectives, declaringNamespaces);
     }
 
-    // The names a lookup starts with, neither after a dot nor declared in the text, and the names after a dot,
-    // which an extension member can stand for.
+    /// <summary>
+    /// The names a lookup starts with, neither after a dot nor declared in the text, and the names after a dot,
+    /// which an extension member can stand for.
+    /// </summary>
     private static void CollectNames(
         string text,
         ISet<string> names,
@@ -195,9 +197,11 @@ internal static class CopiedTextImportsInspector
                importedNamespaces.Exists(x => !x.GetTypeMembers(name).IsEmpty);
     }
 
-    // The namespaces that enclose the type, innermost first, without the global namespace. Each is the namespace of
-    // the compilation, which also holds what references declare in it; the namespace of a symbol holds only what its
-    // own assembly declares.
+    /// <summary>
+    /// The namespaces that enclose the type, innermost first, without the global namespace. Each is the namespace of
+    /// the compilation, which also holds what references declare in it; the namespace of a symbol holds only what its
+    /// own assembly declares.
+    /// </summary>
     private static List<INamespaceSymbol> GetContainingNamespaces(
         Compilation compilation,
         INamedTypeSymbol type)
@@ -217,7 +221,9 @@ internal static class CopiedTextImportsInspector
         return namespaces;
     }
 
-    // The namespaces whose extension members the generated file sees without the imports of the attribute's file.
+    /// <summary>
+    /// The namespaces whose extension members the generated file sees without the imports of the attribute's file.
+    /// </summary>
     private static HashSet<string> GetReachableNamespaceNames(
         Compilation compilation,
         INamedTypeSymbol classSymbol,
@@ -267,7 +273,9 @@ internal static class CopiedTextImportsInspector
         public IEnumerable<string> GlobalNamespaceNames
             => globalNamespaces.Select(x => x.ToDisplayString());
 
-        // The scopes come innermost first, so an alias in a namespace comes before one of the same name outside it.
+        /// <summary>
+        /// The scopes come innermost first, so an alias in a namespace comes before one of the same name outside it.
+        /// </summary>
         public static FileImports Read(
             ImmutableArray<IImportScope> importScopes)
         {
@@ -312,8 +320,10 @@ internal static class CopiedTextImportsInspector
             return imports;
         }
 
-        // The namespaces and directives of the file, and the namespaces that enclose the type that declares the
-        // attribute, as a property template elsewhere sees the names in them.
+        /// <summary>
+        /// The namespaces and directives of the file, and the namespaces that enclose the type that declares the
+        /// attribute, as a property template elsewhere sees the names in them.
+        /// </summary>
         public void AddTo(
             ISet<string> requiredNamespaces,
             ISet<string> usingDirectives,
@@ -347,8 +357,10 @@ internal static class CopiedTextImportsInspector
                globalNamespaces.Exists(x => !x.GetTypeMembers(name).IsEmpty) ||
                globalStaticTypes.Exists(x => !x.GetMembers(name).IsEmpty);
 
-        // An extension member of one of the names, in a static class this file imports (or that encloses the type
-        // that declares the attribute) and the generated file does not reach otherwise.
+        /// <summary>
+        /// An extension member of one of the names, in a static class this file imports (or that encloses the type
+        /// that declares the attribute) and the generated file does not reach otherwise.
+        /// </summary>
         public bool BringsExtensionMember(
             ISet<string> memberNames,
             IEnumerable<INamespaceSymbol> declaringNamespaces,
@@ -370,7 +382,9 @@ internal static class CopiedTextImportsInspector
                 .Any(x => x.GetTypeMembers().Any(type => HasExtensionMember(type, memberNames)));
         }
 
-        // A classic extension method, or a member of an extension block, which is a type nested in the static class.
+        /// <summary>
+        /// A classic extension method, or a member of an extension block, which is a type nested in the static class.
+        /// </summary>
         private static bool HasExtensionMember(
             INamedTypeSymbol type,
             ISet<string> memberNames)
@@ -379,12 +393,16 @@ internal static class CopiedTextImportsInspector
                    type.GetMembers(name).OfType<IMethodSymbol>().Any(x => x.IsExtensionMethod) ||
                    type.GetTypeMembers().Any(x => !x.GetMembers(name).IsEmpty));
 
-        // A global using, or a using that is not written in a file, is in scope in the generated file already.
+        /// <summary>
+        /// A global using, or a using that is not written in a file, is in scope in the generated file already.
+        /// </summary>
         private static bool IsGlobal(UsingDirectiveSyntax? directive)
             => directive is null ||
                directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword);
 
-        // A directive that names an extern alias, or needs unsafe, is not copied.
+        /// <summary>
+        /// A directive that names an extern alias, or needs unsafe, is not copied.
+        /// </summary>
         private static bool CanCopy(UsingDirectiveSyntax directive)
             => !directive.UnsafeKeyword.IsKind(SyntaxKind.UnsafeKeyword) &&
                !directive.NamespaceOrType

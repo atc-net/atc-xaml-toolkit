@@ -235,8 +235,10 @@ internal static class FrameworkElementDiagnosticHelper
         => attribute.ArgumentList?.Arguments.FirstOrDefault(
             static x => x.NameEquals?.Name.Identifier.ValueText == NameConstants.DefaultValue);
 
-    // Only a constant name can be missing: a number or any other text is the generator's
-    // business elsewhere.
+    /// <summary>
+    /// Only a constant name can be missing: a number or any other text is the generator's
+    /// business elsewhere.
+    /// </summary>
     private static DefaultValueProblemToReport? GetDefaultValueProblem(
         DeclarationContext context,
         CancellationToken cancellationToken)
@@ -263,8 +265,10 @@ internal static class FrameworkElementDiagnosticHelper
             DiagnosticLocation.From(argument.Expression.GetLocation()));
     }
 
-    // The type argument of an attribute on the class, such as [StyledProperty<uint>("Count")],
-    // or else the type of the field or partial property the attribute is on.
+    /// <summary>
+    /// The type argument of an attribute on the class, such as [StyledProperty&lt;uint&gt;("Count")],
+    /// or else the type of the field or partial property the attribute is on.
+    /// </summary>
     private static (ITypeSymbol PropertyType, string MemberName)? GetPropertyTypeAndMemberName(
         AttributeSyntax attribute,
         INamedTypeSymbol attributeClass,
@@ -296,7 +300,9 @@ internal static class FrameworkElementDiagnosticHelper
         return null;
     }
 
-    // The C# keyword of a numeric type, also inside Nullable<T>; null for any other type.
+    /// <summary>
+    /// The C# keyword of a numeric type, also inside Nullable&lt;T&gt;; null for any other type.
+    /// </summary>
     private static string? GetNumericTypeKeyword(ITypeSymbol type)
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } nullableType)
@@ -323,7 +329,9 @@ internal static class FrameworkElementDiagnosticHelper
         };
     }
 
-    // The rules are the ones the inspectors skip a field by.
+    /// <summary>
+    /// The rules are the ones the inspectors skip a field by.
+    /// </summary>
     private static EquatableArray<MemberProblemToReport> GetFieldProblems(
         DeclarationContext context,
         CancellationToken cancellationToken)
@@ -371,9 +379,11 @@ internal static class FrameworkElementDiagnosticHelper
         return new EquatableArray<MemberProblemToReport>(problems.ToArray());
     }
 
-    // A [DependencyProperty] or [StyledProperty] property the generator cannot implement (AtcXamlToolkit0030), or the
-    // initializer of one it implements (AtcXamlToolkit0013). The compiler refuses [AttachedProperty] and
-    // [RoutedEvent] on a property.
+    /// <summary>
+    /// A [DependencyProperty] or [StyledProperty] property the generator cannot implement (AtcXamlToolkit0030), or the
+    /// initializer of one it implements (AtcXamlToolkit0013). The compiler refuses [AttachedProperty] and
+    /// [RoutedEvent] on a property.
+    /// </summary>
     private static EquatableArray<MemberProblemToReport> GetPropertyProblems(
         DeclarationContext context,
         CancellationToken cancellationToken)
@@ -411,8 +421,10 @@ internal static class FrameworkElementDiagnosticHelper
         return EquatableArray<MemberProblemToReport>.Empty;
     }
 
-    // Why the generator cannot write the implementation of a dependency or styled property; null for a partial
-    // property it can implement.
+    /// <summary>
+    /// Why the generator cannot write the implementation of a dependency or styled property; null for a partial
+    /// property it can implement.
+    /// </summary>
     private static string? GetNotImplementableReason(
         IPropertySymbol propertySymbol,
         string attributeName)
@@ -438,8 +450,10 @@ internal static class FrameworkElementDiagnosticHelper
         };
     }
 
-    // The toolkit attribute a property or a routed event is generated from, without the
-    // Attribute suffix; null for none, or for an attribute of another library.
+    /// <summary>
+    /// The toolkit attribute a property or a routed event is generated from, without the
+    /// Attribute suffix; null for none, or for an attribute of another library.
+    /// </summary>
     private static string? GetFieldAttributeName(ISymbol memberSymbol)
     {
         foreach (var attribute in memberSymbol.GetAttributes())

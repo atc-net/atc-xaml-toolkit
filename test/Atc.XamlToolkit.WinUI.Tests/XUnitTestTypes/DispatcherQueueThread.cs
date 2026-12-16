@@ -47,7 +47,10 @@ internal sealed class DispatcherQueueThread : IDisposable
         return result.Task.GetAwaiter().GetResult();
     }
 
-    // Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
+    /// <summary>
+    /// Keeps the UI thread busy until the returned gate is set, so work queued meanwhile waits.
+    /// </summary>
+    /// <returns>The gate to set to release the UI thread.</returns>
     public ManualResetEventSlim Block()
     {
         var gate = new ManualResetEventSlim();
@@ -63,7 +66,10 @@ internal sealed class DispatcherQueueThread : IDisposable
         return gate;
     }
 
-    // A queue can be shut down once; later calls return the same task.
+    /// <summary>
+    /// A queue can be shut down once; later calls return the same task.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that completes when the queue has shut down.</returns>
     public Task ShutdownAsync()
         => shutdown ??= controller.ShutdownQueueAsync().AsTask();
 

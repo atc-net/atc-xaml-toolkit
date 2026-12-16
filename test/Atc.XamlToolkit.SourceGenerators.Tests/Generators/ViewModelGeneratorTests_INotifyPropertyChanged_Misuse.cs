@@ -26,8 +26,11 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
         => GetSourcesGeneratedForAvaloniaConsumer(inputCodes)
             .Any(x => x.Contains($"partial class {className} : global::System.ComponentModel.INotifyPropertyChanged", StringComparison.Ordinal));
 
-    // A base class that is known to have PropertyChanged, RaisePropertyChanged,
-    // OnPropertyChanged and Set: the class uses them, instead of hiding them.
+    /// <summary>
+    /// A base class that is known to have PropertyChanged, RaisePropertyChanged,
+    /// OnPropertyChanged and Set: the class uses them, instead of hiding them.
+    /// </summary>
+    /// <param name="declarations">The <c>[INotifyPropertyChanged]</c> class <c>Item</c>, whose base class provides those members, and that base class when the input declares it.</param>
     [Theory]
     [InlineData("[INotifyPropertyChanged] public partial class Item : ObservableObject { [ObservableProperty] private string name = string.Empty; }")]
     [InlineData("[INotifyPropertyChanged] public partial class Item : ViewModelBase { [ObservableProperty] private string name = string.Empty; }")]
@@ -51,8 +54,12 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
         ImplementsINotifyPropertyChangedInGeneratedCode("Item", inputCode).Should().BeFalse();
     }
 
-    // A class that derives from an [INotifyPropertyChanged] class can raise PropertyChanged
-    // through it, without the attribute of its own.
+    /// <summary>
+    /// A class that derives from an [INotifyPropertyChanged] class can raise PropertyChanged
+    /// through it, without the attribute of its own.
+    /// </summary>
+    /// <param name="declarations">The <c>[INotifyPropertyChanged]</c> base class and the classes derived from it, without the attribute.</param>
+    /// <param name="expectedMember">The text of a member generated in the derived class.</param>
     [Theory]
     [InlineData("[INotifyPropertyChanged] public partial class ItemBase { } public partial class Item : ItemBase { [ObservableProperty] private string name = string.Empty; }", "public string Name")]
     [InlineData("[INotifyPropertyChanged] public partial class ItemBase { } public partial class MiddleBase : ItemBase { } public partial class Item : MiddleBase { [ObservableProperty] private string name = string.Empty; }", "public string Name")]
@@ -74,8 +81,10 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
             .Contain(expectedMember);
     }
 
-    // A base class that implements the interface in its own way may lack the members the class
-    // calls, so the class still gets them, and the hiding event is reported.
+    /// <summary>
+    /// A base class that implements the interface in its own way may lack the members the class
+    /// calls, so the class still gets them, and the hiding event is reported.
+    /// </summary>
     [Fact]
     public void INotifyPropertyChanged_OnAClassWhoseBaseImplementsItByHand_IsReportedAndStillGenerated()
     {
@@ -105,9 +114,12 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
         ImplementsINotifyPropertyChangedInGeneratedCode("Item", inputCode).Should().BeTrue();
     }
 
-    // A generated member that hides a member of the base class is declared with 'new', so the
-    // generated code has no warning (CS0108, CS0114); one that hides nothing is declared without
-    // it (CS0109).
+    /// <summary>
+    /// A generated member that hides a member of the base class is declared with 'new', so the
+    /// generated code has no warning (CS0108, CS0114); one that hides nothing is declared without
+    /// it (CS0109).
+    /// </summary>
+    /// <param name="baseMembers">The members of <c>ItemBase</c>, which implements <c>INotifyPropertyChanged</c> by hand.</param>
     [Theory]
     [InlineData("public event PropertyChangedEventHandler? PropertyChanged;")]
     [InlineData("public virtual event PropertyChangedEventHandler? PropertyChanged;")]
@@ -180,7 +192,10 @@ public sealed class ViewModelGeneratorTests_INotifyPropertyChanged_Misuse : Gene
             .NotContain(INotifyPropertyChangedNotAppliedDiagnosticId);
     }
 
-    // Broadcast is a method of ViewModelBase: without it, the option has nothing to call.
+    /// <summary>
+    /// Broadcast is a method of ViewModelBase: without it, the option has nothing to call.
+    /// </summary>
+    /// <param name="declarations">The class <c>Item</c> with <c>BroadcastOnChange = true</c>, which has no <c>Broadcast</c> method the generated code can call.</param>
     [Theory]
     [InlineData("[INotifyPropertyChanged] public partial class Item { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]
     [InlineData("public partial class Item : ObservableObject { [ObservableProperty(BroadcastOnChange = true)] private string name = string.Empty; }")]

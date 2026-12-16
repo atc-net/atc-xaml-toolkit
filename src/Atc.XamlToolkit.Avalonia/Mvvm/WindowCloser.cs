@@ -126,9 +126,11 @@ public static class WindowCloser
             window.Closed -= OnWindowClosed;
         }
 
-        // Always queued, also on the UI thread: Avalonia raises Closing again for a close made inside a
-        // Closing handler, and closes the window even when the outer close is then cancelled. Queued, the
-        // request runs after that close, when the window has either closed or stayed open.
+        /// <summary>
+        /// Always queued, also on the UI thread: Avalonia raises Closing again for a close made inside a
+        /// Closing handler, and closes the window even when the outer close is then cancelled. Queued, the
+        /// request runs after that close, when the window has either closed or stayed open.
+        /// </summary>
         private void OnCloseRequested(
             object? sender,
             CloseRequestedEventArgs e)

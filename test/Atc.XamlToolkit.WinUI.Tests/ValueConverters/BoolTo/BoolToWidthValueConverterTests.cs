@@ -47,7 +47,10 @@ public sealed class BoolToWidthValueConverterTests
         }
     }
 
-    // Only a plain number is read here; units such as 1in are WPF only.
+    /// <summary>
+    /// Only a plain number is read here; units such as 1in are WPF only.
+    /// </summary>
+    /// <param name="parameter">The converter parameter, text that is not a plain number.</param>
     [Theory]
     [InlineData("abc")]
     [InlineData("1in")]

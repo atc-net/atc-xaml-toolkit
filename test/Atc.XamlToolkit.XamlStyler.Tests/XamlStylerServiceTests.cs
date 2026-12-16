@@ -365,8 +365,10 @@ public sealed class XamlStylerServiceTests
         result.Should().Contain("xmlns:b=\"urn:same\"");
     }
 
-    // A design-time element (d:...) needs the d namespace and mc:Ignorable="d": removing them
-    // while the element stays gives XAML that no longer compiles. The element goes too.
+    /// <summary>
+    /// A design-time element (d:...) needs the d namespace and mc:Ignorable="d": removing them
+    /// while the element stays gives XAML that no longer compiles. The element goes too.
+    /// </summary>
     [Fact]
     public void StyleDocument_RemoveDesignTimeReferences_RemovesDesignTimeElements()
     {
@@ -394,7 +396,9 @@ public sealed class XamlStylerServiceTests
         result.Should().Contain("<ListView />");
     }
 
-    // An mc: element carries content, so it stays, and so must the declaration of its prefix.
+    /// <summary>
+    /// An mc: element carries content, so it stays, and so must the declaration of its prefix.
+    /// </summary>
     [Fact]
     public void StyleDocument_RemoveDesignTimeReferences_KeepsMarkupCompatibilityElementsAndTheirPrefix()
     {
@@ -500,7 +504,11 @@ public sealed class XamlStylerServiceTests
         service.StyleDocument(first).Should().Be(expectedTagFirst);
     }
 
-    // A rule is a name (compared as text), "*" (any name), or a pattern with * or ? (any run of characters, any one).
+    /// <summary>
+    /// A rule is a name (compared as text), "*" (any name), or a pattern with * or ? (any run of characters, any one).
+    /// </summary>
+    /// <param name="firstRule">The first attribute ordering rule group, before "*".</param>
+    /// <param name="expected">The formatted Grid, with the attributes the rule matches first.</param>
     [Theory]
     [InlineData("Tag", "<Grid Tag=\"t\" Height=\"2\" Margin=\"3\" Width=\"1\" />")]
     [InlineData("Ta", "<Grid Height=\"2\" Margin=\"3\" Tag=\"t\" Width=\"1\" />")]

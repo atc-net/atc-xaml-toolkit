@@ -18,7 +18,11 @@ public sealed class InlineContentAndXmlnsMentionTests
         result.Should().Contain(expectedPart);
     }
 
-    // Nothing separates these children in the source; a line break between them would be shown as a space.
+    /// <summary>
+    /// Nothing separates these children in the source; a line break between them would be shown as a space.
+    /// </summary>
+    /// <param name="xaml">The TextBlock to format, with children that nothing separates.</param>
+    /// <param name="expectedPart">The children as they must stay, on one line.</param>
     [Theory]
     [InlineData("<TextBlock>a<Button /></TextBlock>", "a<Button />")]
     [InlineData("<TextBlock><Run>a</Run><Button /></TextBlock>", "<Run>a</Run><Button />")]
@@ -44,7 +48,10 @@ public sealed class InlineContentAndXmlnsMentionTests
         result.Should().MatchRegex(@"\n\s*<Button />");
     }
 
-    // Figure and Floater are inline elements (AnchoredBlock), like Run or Span.
+    /// <summary>
+    /// Figure and Floater are inline elements (AnchoredBlock), like Run or Span.
+    /// </summary>
+    /// <param name="elementName">The name of the anchored block placed between the texts of the Paragraph.</param>
     [Theory]
     [InlineData("Figure")]
     [InlineData("Floater")]
@@ -58,7 +65,9 @@ public sealed class InlineContentAndXmlnsMentionTests
         result.Should().Contain($"a<{elementName}>").And.Contain($"</{elementName}>c");
     }
 
-    // TimeSpan is not a Span: its children are not inline content.
+    /// <summary>
+    /// TimeSpan is not a Span: its children are not inline content.
+    /// </summary>
     [Fact]
     public void TimeSpan_IsNotTakenForASpan()
     {

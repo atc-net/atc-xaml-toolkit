@@ -291,7 +291,9 @@ public sealed class WindowCloserTests
             Assert.Equal(1, maxDepth);
         });
 
-    // Avalonia keeps the result of a cancelled Close(result) on the window; the request's own result wins.
+    /// <summary>
+    /// Avalonia keeps the result of a cancelled Close(result) on the window; the request's own result wins.
+    /// </summary>
     [Fact]
     public void ShowDialog_RequestAfterACancelledCloseWithAResult_ReturnsTheRequestsResult()
         => HeadlessRunner.Run(() =>
@@ -442,8 +444,10 @@ public sealed class WindowCloserTests
         return window;
     }
 
-    // A dialog needs an owner that is shown. The owner is closed after the dialog: closed from the
-    // dialog's Closed handler, it would raise Closing on the dialog again.
+    /// <summary>
+    /// A dialog needs an owner that is shown. The owner is closed after the dialog: closed from the
+    /// dialog's Closed handler, it would raise Closing on the dialog again.
+    /// </summary>
     private static Task<TResult> ShowDialog<TResult>(
         global::Avalonia.Controls.Window dialog)
     {

@@ -84,7 +84,9 @@ public sealed class ViewModelGeneratorTests_GeneratedNames : GeneratorTestBase
         }
     }
 
-    // The generators match attributes by simple name, so one behind a namespace that does not exist is still theirs.
+    /// <summary>
+    /// The generators match attributes by simple name, so one behind a namespace that does not exist is still theirs.
+    /// </summary>
     private static string AttributePrefix(bool attributeResolves)
         => attributeResolves
             ? string.Empty

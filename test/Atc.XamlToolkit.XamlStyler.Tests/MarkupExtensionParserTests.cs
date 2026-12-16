@@ -286,7 +286,11 @@ public sealed class MarkupExtensionParserTests
         graph.Should().BeNull();
     }
 
-    // XAML skips only spaces, tabs and line breaks around a value; a no-break space is part of it.
+    /// <summary>
+    /// XAML skips only spaces, tabs and line breaks around a value; a no-break space is part of it.
+    /// </summary>
+    /// <param name="sourceText">The markup extension to parse, whose last value has a no-break space at each end.</param>
+    /// <param name="expectedValue">The last value as the parser must give it, with its no-break spaces.</param>
     [Theory]
     [InlineData("{Binding Name, ConverterParameter=\u00A0x\u00A0}", "\u00A0x\u00A0")]
     [InlineData("{Binding Name, ConverterParameter= \u00A0x\u00A0 }", "\u00A0x\u00A0")]

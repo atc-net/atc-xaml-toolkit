@@ -115,7 +115,9 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
             sourceText);
     }
 
-    // Reports what was asked for but cannot be generated.
+    /// <summary>
+    /// Reports what was asked for but cannot be generated.
+    /// </summary>
     private static void ReportProblems(
         SourceProductionContext context,
         FrameworkElementToGenerate frameworkElementToGenerate,
@@ -173,7 +175,9 @@ public sealed class FrameworkElementGenerator : IIncrementalGenerator
         ReportIgnoredMemberOptions(context, frameworkElementToGenerate, compilation);
     }
 
-    // Reports the options of the members' attributes that have no effect.
+    /// <summary>
+    /// Reports the options of the members' attributes that have no effect.
+    /// </summary>
     private static void ReportIgnoredMemberOptions(
         SourceProductionContext context,
         FrameworkElementToGenerate frameworkElementToGenerate,

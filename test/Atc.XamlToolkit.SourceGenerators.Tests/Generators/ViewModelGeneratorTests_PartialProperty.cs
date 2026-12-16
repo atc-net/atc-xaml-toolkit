@@ -407,7 +407,9 @@ public sealed class ViewModelGeneratorTests_PartialProperty : GeneratorTestBase
     private static string GetGeneratedSource(string inputCode)
         => string.Join(Environment.NewLine, GetSourcesGeneratedForAvaloniaConsumer(inputCode));
 
-    // A view model with a base class, so that the declaration can override and hide; generic, so that it can use T.
+    /// <summary>
+    /// A view model with a base class, so that the declaration can override and hide; generic, so that it can use T.
+    /// </summary>
     private static string ToDeclarationInput(string declaration)
         => $$"""
              using System.Diagnostics.CodeAnalysis;

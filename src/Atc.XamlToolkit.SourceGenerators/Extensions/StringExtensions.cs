@@ -297,8 +297,10 @@ public static class StringExtensions
         return EnsureCSharpAliasIfNeededSimplifyToken(typeName);
     }
 
-    // Splits a type argument list on the commas that are not nested in another
-    // type argument list, tuple or array rank specifier.
+    /// <summary>
+    /// Splits a type argument list on the commas that are not nested in another
+    /// type argument list, tuple or array rank specifier.
+    /// </summary>
     private static List<string> SplitTypeArguments(string value)
     {
         var args = new List<string>();

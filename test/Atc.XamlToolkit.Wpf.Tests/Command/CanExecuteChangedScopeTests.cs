@@ -176,7 +176,9 @@ public sealed class CanExecuteChangedScopeTests
         Assert.Equal(1, count);
     }
 
-    // Runs what is queued at Background priority, which is where the event is raised.
+    /// <summary>
+    /// Runs what is queued at Background priority, which is where the event is raised.
+    /// </summary>
     private static async Task Flush(DispatcherThread ui)
         => await ui.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
 }

@@ -16,7 +16,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
         }
         """;
 
-    // UseIsDirty = false, so the DTO view model sets IsDirty only where a view model would.
+    /// <summary>
+    /// UseIsDirty = false, so the DTO view model sets IsDirty only where a view model would.
+    /// </summary>
     private static string DtoViewModel(string members)
         => $$"""
              using System.ComponentModel.DataAnnotations;
@@ -56,7 +58,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
              }
              """;
 
-    // The members a generated file declares: the text between the braces of the class.
+    /// <summary>
+    /// The members a generated file declares: the text between the braces of the class.
+    /// </summary>
     private static string GeneratedMembers(string generatedSource)
     {
         var classStart = generatedSource.IndexOf("public partial class NoteViewModel", StringComparison.Ordinal);
@@ -174,7 +178,9 @@ public sealed class ViewModelGeneratorTests_ObservableDtoToViewModel_PropertyOpt
             .Contain(viewModelMembers, $"the {option} property is generated as in a view model");
     }
 
-    // The DTO view model sets IsDirty for its own properties too, as it does for the DTO's.
+    /// <summary>
+    /// The DTO view model sets IsDirty for its own properties too, as it does for the DTO's.
+    /// </summary>
     [Fact]
     public void ObservableProperty_InADtoViewModelWithIsDirty_SetsIsDirty()
     {

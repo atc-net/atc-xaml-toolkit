@@ -1,7 +1,10 @@
 namespace Atc.XamlToolkit.WinUI.Tests.Behaviors;
 
-// SelectAllOnFocus is not tested: it needs a TextBox, which cannot be loaded without an
-// Application, and the test process has none.
+/// <summary>
+/// SelectAllOnFocus is not tested: it needs a TextBox, which cannot be loaded without an
+/// Application, and the test process has none.
+/// </summary>
+/// <param name="ui">The UI thread with XAML that the test windows open on.</param>
 [Collection(nameof(XamlWindowGroup))]
 public sealed class FocusBehaviorTests(XamlUiThread ui)
 {

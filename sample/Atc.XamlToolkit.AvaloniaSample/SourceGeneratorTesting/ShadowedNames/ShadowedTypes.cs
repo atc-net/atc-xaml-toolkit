@@ -5,9 +5,11 @@
 #pragma warning disable CA1711 // Identifiers should not have incorrect suffix
 namespace Atc.XamlToolkit.AvaloniaSample.SourceGeneratorTesting.ShadowedNames;
 
-// Types named like the types generated code uses. A type in the namespace of the code wins
-// over a using directive, so the code generated for the classes in this namespace only builds
-// when it names every type it uses with global:: and its namespace.
+/// <summary>
+/// Types named like the types generated code uses. A type in the namespace of the code wins
+/// over a using directive, so the code generated for the classes in this namespace only builds
+/// when it names every type it uses with global:: and its namespace.
+/// </summary>
 public sealed class Task;
 
 public sealed class CancellationToken;
@@ -55,8 +57,10 @@ public sealed class StyledProperty<T>
     public T? Value { get; set; }
 }
 
-// Its constants are written with the full name, which starts with Atc: the namespace
-// ShadowedNames.Atc takes that name over in this namespace.
+/// <summary>
+/// Its constants are written with the full name, which starts with Atc: the namespace
+/// ShadowedNames.Atc takes that name over in this namespace.
+/// </summary>
 public enum TurnDirection
 {
     Left,

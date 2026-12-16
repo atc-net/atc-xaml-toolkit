@@ -97,7 +97,9 @@ internal static class PropertyTemplateInspector
         return result.ToImmutable();
     }
 
-    // A name in Exclude that no field of the template generates leaves nothing out.
+    /// <summary>
+    /// A name in Exclude that no field of the template generates leaves nothing out.
+    /// </summary>
     private static void AddExcludedNamesThatAreNotMembers(
         AttributeData attribute,
         INamedTypeSymbol templateType,
@@ -198,14 +200,18 @@ internal static class PropertyTemplateInspector
         return new EquatableArray<string>(result);
     }
 
-    // A field a property or a routed event is generated from: private, not upper case, with
-    // one of the attributes, as the inspectors take them.
+    /// <summary>
+    /// A field a property or a routed event is generated from: private, not upper case, with
+    /// one of the attributes, as the inspectors take them.
+    /// </summary>
     private static bool GeneratesAMember(ISymbol member)
         => member is IFieldSymbol { IsImplicitlyDeclared: false, DeclaredAccessibility: Accessibility.Private } field &&
            !char.IsUpper(field.Name[0]) &&
            HasMemberAttribute(field);
 
-    // A field with one of the attributes a property or a routed event is generated from.
+    /// <summary>
+    /// A field with one of the attributes a property or a routed event is generated from.
+    /// </summary>
     private static bool HasMemberAttribute(ISymbol member)
         => member.GetAttributes().Any(x => x.GetToolkitAttributeName()
             is NameConstants.DependencyPropertyAttribute or NameConstants.DependencyProperty
@@ -213,8 +219,10 @@ internal static class PropertyTemplateInspector
             or NameConstants.AttachedPropertyAttribute or NameConstants.AttachedProperty
             or NameConstants.RoutedEventAttribute or NameConstants.RoutedEvent);
 
-    // The name of the member generated from a template field: the PropertyName its
-    // attribute states, otherwise the name derived from the field.
+    /// <summary>
+    /// The name of the member generated from a template field: the PropertyName its
+    /// attribute states, otherwise the name derived from the field.
+    /// </summary>
     private static string GetGeneratedName(ISymbol member)
     {
         foreach (var attribute in member.GetAttributes())
@@ -230,8 +238,10 @@ internal static class PropertyTemplateInspector
         return GetGeneratedName(member.Name);
     }
 
-    // The name of the property or event generated from a field: no leading underscore,
-    // first letter in upper case.
+    /// <summary>
+    /// The name of the property or event generated from a field: no leading underscore,
+    /// first letter in upper case.
+    /// </summary>
     private static string GetGeneratedName(string fieldName)
         => fieldName.TrimStart('_').EnsureFirstCharacterToUpper();
 }

@@ -173,9 +173,11 @@ public sealed class MainWindowViewModelBaseWindowTests(XamlUiThread ui)
     private static Windows.Graphics.RectInt32 GetWorkArea(Window window)
         => DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
 
-    // Shows a focused element that passes its key downs (and key ups) and the window to
-    // onKeyDown (and onKeyUp), as the KeyDown and KeyUp handlers of a main window do, and records
-    // whether each key down was handled.
+    /// <summary>
+    /// Shows a focused element that passes its key downs (and key ups) and the window to
+    /// onKeyDown (and onKeyUp), as the KeyDown and KeyUp handlers of a main window do, and records
+    /// whether each key down was handled.
+    /// </summary>
     private static async Task<List<bool>> ShowWithKeyDownAsync(
         XamlWindowHost host,
         Action<Window, KeyRoutedEventArgs> onKeyDown,

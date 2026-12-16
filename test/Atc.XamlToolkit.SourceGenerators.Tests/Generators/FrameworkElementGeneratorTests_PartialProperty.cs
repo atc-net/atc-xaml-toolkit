@@ -7,8 +7,10 @@ namespace Atc.XamlToolkit.SourceGenerators.Tests.Generators;
 [SuppressMessage("Design", "MA0051:Method is too long", Justification = "OK.")]
 public sealed class FrameworkElementGeneratorTests_PartialProperty : GeneratorTestBase
 {
-    // The WPF types the generated code uses, declared here because the test project does not reference WPF. They are
-    // oblivious to nullability, as WPF is.
+    /// <summary>
+    /// The WPF types the generated code uses, declared here because the test project does not reference WPF. They are
+    /// oblivious to nullability, as WPF is.
+    /// </summary>
     private const string WpfTypes =
         """
         #nullable disable
@@ -155,7 +157,9 @@ public sealed class FrameworkElementGeneratorTests_PartialProperty : GeneratorTe
     public void Declaration_Wpf_IsImplementedWithoutAWarning(string declaration)
         => AssertNoWarning(GetEveryWarning<FrameworkElementGenerator>(WpfTypes, WpfInput("[DependencyProperty]", declaration)));
 
-    // The implementation keeps no value of its own, so it needs no 'field' keyword: C# 13 has partial properties.
+    /// <summary>
+    /// The implementation keeps no value of its own, so it needs no 'field' keyword: C# 13 has partial properties.
+    /// </summary>
     [Fact]
     public void PartialProperty_CSharp13_IsImplementedWithoutAWarning()
         => AssertNoWarning(

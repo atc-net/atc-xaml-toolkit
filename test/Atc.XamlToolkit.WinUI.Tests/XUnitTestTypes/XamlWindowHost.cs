@@ -34,7 +34,11 @@ internal sealed class XamlWindowHost : IDisposable
             return true;
         });
 
-    // Shows the content in the window and waits until it is loaded.
+    /// <summary>
+    /// Shows the content in the window and waits until it is loaded.
+    /// </summary>
+    /// <param name="content">The element shown as the content of the window.</param>
+    /// <returns>A <see cref="Task"/> that completes when the content is loaded.</returns>
     public Task ShowAsync(FrameworkElement content)
     {
         var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -49,8 +53,12 @@ internal sealed class XamlWindowHost : IDisposable
         return loaded.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
     }
 
-    // Waits until the condition, checked on the UI thread, is true. Returns false when it is
-    // still false after the timeout.
+    /// <summary>
+    /// Waits until the condition, checked on the UI thread, is true. Returns false when it is
+    /// still false after the timeout.
+    /// </summary>
+    /// <param name="condition">The condition to check on the UI thread.</param>
+    /// <returns>A task that gives true when the condition became true; false when it timed out.</returns>
     public async Task<bool> WaitUntilAsync(Func<bool> condition)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -68,7 +76,10 @@ internal sealed class XamlWindowHost : IDisposable
         return true;
     }
 
-    // Waits until the work queued on the UI thread so far has run.
+    /// <summary>
+    /// Waits until the work queued on the UI thread so far has run.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that completes when the queued work has run.</returns>
     public Task WaitForQueuedWorkAsync()
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -76,8 +87,12 @@ internal sealed class XamlWindowHost : IDisposable
         return done.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
     }
 
-    // Presses and releases the key in the window, and waits until the window has handled both.
-    // The key goes to the element that has the focus.
+    /// <summary>
+    /// Presses and releases the key in the window, and waits until the window has handled both.
+    /// The key goes to the element that has the focus.
+    /// </summary>
+    /// <param name="key">The key to press and release.</param>
+    /// <returns>A <see cref="Task"/> that completes when the window has handled the key up.</returns>
     public async Task PressKeyAsync(Windows.System.VirtualKey key)
     {
         var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

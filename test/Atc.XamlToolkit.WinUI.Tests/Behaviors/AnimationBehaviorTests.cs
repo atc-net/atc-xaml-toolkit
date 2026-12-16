@@ -65,7 +65,9 @@ public sealed class AnimationBehaviorTests(XamlUiThread ui)
         Assert.Equal(new Windows.Foundation.Point(0, 0), host.Run(() => border.RenderTransformOrigin));
     }
 
-    // The behavior's group: its scale first and its translation last.
+    /// <summary>
+    /// The behavior's group: its scale first and its translation last.
+    /// </summary>
     private static Microsoft.UI.Xaml.Media.TransformGroup GetAnimationGroup(
         UIElement element)
     {

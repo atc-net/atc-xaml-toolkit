@@ -12,8 +12,10 @@ namespace Atc.XamlToolkit.SourceGenerators.Inspectors;
 /// </remarks>
 internal sealed class InheritedCommandsInspector
 {
-    // What the generators give a base class for its commands depends on the compilation alone, so the transforms of
-    // one compilation share it: a base class is inspected once per edit, not once for each class derived from it.
+    /// <summary>
+    /// What the generators give a base class for its commands depends on the compilation alone, so the transforms of
+    /// one compilation share it: a base class is inspected once per edit, not once for each class derived from it.
+    /// </summary>
     private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<INamedTypeSymbol, GeneratedMembers>> GeneratedMembersByCompilation = new();
 
     private readonly Compilation compilation;
@@ -151,8 +153,10 @@ internal sealed class InheritedCommandsInspector
             CallsBase: false);
     }
 
-    // A command that would hide an abstract member is left out, as a generated member cannot implement it; so is one
-    // whose method overrides the method of the hidden command.
+    /// <summary>
+    /// A command that would hide an abstract member is left out, as a generated member cannot implement it; so is one
+    /// whose method overrides the method of the hidden command.
+    /// </summary>
     private static string? GetLeftOutReason(
         IMethodSymbol method,
         string commandName,
@@ -173,12 +177,16 @@ internal sealed class InheritedCommandsInspector
     private static bool DeclaresDisposeCommands(INamedTypeSymbol type)
         => type.GetMembers(NameConstants.DisposeCommands).Any(static x => !IsOverloadOfParameterlessMethod(x));
 
-    // A method with parameters or type parameters has another signature than a parameterless one.
+    /// <summary>
+    /// A method with parameters or type parameters has another signature than a parameterless one.
+    /// </summary>
     private static bool IsOverloadOfParameterlessMethod(ISymbol member)
         => member is IMethodSymbol { Parameters.Length: > 0 } or IMethodSymbol { IsGenericMethod: true };
 
-    // An override has the accessibility of the method it overrides; a protected internal method of another assembly is
-    // overridden as protected.
+    /// <summary>
+    /// An override has the accessibility of the method it overrides; a protected internal method of another assembly is
+    /// overridden as protected.
+    /// </summary>
     private static string GetOverrideAccessModifier(
         IMethodSymbol method,
         IAssemblySymbol assembly)
@@ -193,8 +201,10 @@ internal sealed class InheritedCommandsInspector
             _ => "public",
         };
 
-    // A command whose method overrides one with a [RelayCommand] of the same command name: the base class's command
-    // calls the method, so the override runs.
+    /// <summary>
+    /// A command whose method overrides one with a [RelayCommand] of the same command name: the base class's command
+    /// calls the method, so the override runs.
+    /// </summary>
     private static bool OverridesTheMethodOfACommandNamed(
         IMethodSymbol method,
         string commandName)
@@ -222,9 +232,11 @@ internal sealed class InheritedCommandsInspector
             : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
     }
 
-    // The members of the nearest base class that has any with the name: a member it declares that the class can see
-    // (any member for a property; for a parameterless method a parameterless method or any member that is no method),
-    // and a member the generators give it for its commands.
+    /// <summary>
+    /// The members of the nearest base class that has any with the name: a member it declares that the class can see
+    /// (any member for a property; for a parameterless method a parameterless method or any member that is no method),
+    /// and a member the generators give it for its commands.
+    /// </summary>
     private List<HiddenMember> FindHiddenMembers(
         INamedTypeSymbol classSymbol,
         string name,
@@ -261,9 +273,11 @@ internal sealed class InheritedCommandsInspector
         return hidden;
     }
 
-    // What the generators give a base class in this compilation for its commands, worked out as its generator works it
-    // out: for a partial class one of them handles, the public members of each command (the command, and its cancel
-    // command and cancel method, true for a method), and DisposeCommands() for async commands.
+    /// <summary>
+    /// What the generators give a base class in this compilation for its commands, worked out as its generator works it
+    /// out: for a partial class one of them handles, the public members of each command (the command, and its cancel
+    /// command and cancel method, true for a method), and DisposeCommands() for async commands.
+    /// </summary>
     private GeneratedMembers GetGeneratedMembers(INamedTypeSymbol type)
     {
         var definition = type.OriginalDefinition;

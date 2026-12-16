@@ -42,12 +42,16 @@ internal static class QualifiedNames
     public const string WpfApplication = "global::System.Windows.Application";
     public const string WinUIDispatcherQueue = "global::Microsoft.UI.Dispatching.DispatcherQueue";
 
-    // On WinUI they are not in the namespace of Color and FontWeight (Windows.UI, Windows.UI.Text).
+    /// <summary>
+    /// On WinUI they are not in the namespace of Color and FontWeight (Windows.UI, Windows.UI.Text).
+    /// </summary>
     public const string WinUIColors = "global::Microsoft.UI.Colors";
     public const string WinUIFontWeights = "global::Microsoft.UI.Text.FontWeights";
     public const string AvaloniaDispatcher = "global::Avalonia.Threading.Dispatcher";
 
-    // The property system and routed event types of WPF, for the code only WPF gets.
+    /// <summary>
+    /// The property system and routed event types of WPF, for the code only WPF gets.
+    /// </summary>
     public const string WpfNamespace = "global::System.Windows";
     public const string WpfDependencyProperty = WpfNamespace + ".DependencyProperty";
     public const string WpfDependencyPropertyKey = WpfNamespace + ".DependencyPropertyKey";

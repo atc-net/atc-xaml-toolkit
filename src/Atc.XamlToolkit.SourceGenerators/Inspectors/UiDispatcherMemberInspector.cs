@@ -10,15 +10,25 @@ internal static class UiDispatcherMemberInspector
 {
     private const string UiDispatcherInterfaceName = "Atc.XamlToolkit.Threading.IUiDispatcher";
 
-    // The parameter names of the lambdas the generated command code declares, besides the
-    // parameter names of the command methods.
+    /// <summary>
+    /// The parameter names of the lambdas the generated command code declares, besides the
+    /// parameter names of the command methods.
+    /// </summary>
     private static readonly string[] GeneratedLambdaParameterNames = ["x", "cancellationToken"];
 
-    // The prefixes of the locals the generated AutoSetIsBusy code declares, each followed by a number.
+    /// <summary>
+    /// The prefixes of the locals the generated AutoSetIsBusy code declares, each followed by a number.
+    /// </summary>
     private static readonly string[] GeneratedLocalPrefixes = ["dispatcher", "dispatcherQueue", "uiDispatcher"];
 
-    // commandParameterNames are the parameter names of the view model's AutoSetIsBusy command
-    // methods, escaped as the generated code writes them (@event).
+    /// <summary>
+    /// commandParameterNames are the parameter names of the view model's AutoSetIsBusy command
+    /// methods, escaped as the generated code writes them (@event).
+    /// </summary>
+    /// <param name="classSymbol">The view model whose members are inspected.</param>
+    /// <param name="compilation">The compilation that resolves the <c>IUiDispatcher</c> type and member accessibility.</param>
+    /// <param name="commandParameterNames">The escaped parameter names of the view model's AutoSetIsBusy command methods.</param>
+    /// <returns>The expression that reads the member, the names of the members when more than one qualifies, or <see cref="UiDispatcherMemberInspectorResult.None"/> when none does.</returns>
     internal static UiDispatcherMemberInspectorResult Inspect(
         INamedTypeSymbol classSymbol,
         Compilation compilation,
@@ -54,8 +64,10 @@ internal static class UiDispatcherMemberInspector
         };
     }
 
-    // The fields and properties of the type the class can read, its own and those of its base
-    // classes, without the compiler's backing fields.
+    /// <summary>
+    /// The fields and properties of the type the class can read, its own and those of its base
+    /// classes, without the compiler's backing fields.
+    /// </summary>
     private static void CollectFieldsAndProperties(
         INamedTypeSymbol classSymbol,
         Compilation compilation,
@@ -119,7 +131,9 @@ internal static class UiDispatcherMemberInspector
             EquatableArray<string>.Empty);
     }
 
-    // A type parameter has no interfaces of its own: it is one when a constraint is.
+    /// <summary>
+    /// A type parameter has no interfaces of its own: it is one when a constraint is.
+    /// </summary>
     private static bool IsUiDispatcher(
         ITypeSymbol type,
         INamedTypeSymbol uiDispatcherType)
@@ -128,8 +142,10 @@ internal static class UiDispatcherMemberInspector
             : SymbolEqualityComparer.Default.Equals(type, uiDispatcherType) ||
               type.AllInterfaces.Any(x => SymbolEqualityComparer.Default.Equals(x, uiDispatcherType));
 
-    // A constraint can be another type parameter; in code that does not compile, they can name
-    // each other, so each is looked at once.
+    /// <summary>
+    /// A constraint can be another type parameter; in code that does not compile, they can name
+    /// each other, so each is looked at once.
+    /// </summary>
     private static bool IsConstrainedToUiDispatcher(
         ITypeParameterSymbol typeParameter,
         INamedTypeSymbol uiDispatcherType,
@@ -146,11 +162,13 @@ internal static class UiDispatcherMemberInspector
         => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, classSymbol) ||
            compilation.IsSymbolAccessibleWithin(symbol, classSymbol, symbol.IsStatic ? null : classSymbol);
 
-    // A parameter is read by its plain name. One that is also passed to the base class or read in
-    // a field or property initializer is left out, because reading it in the generated code as
-    // well would make the compiler capture it and warn about that. One with the name of a
-    // parameter or local of the generated command code is left out too, because there the name
-    // means that parameter or local.
+    /// <summary>
+    /// A parameter is read by its plain name. One that is also passed to the base class or read in
+    /// a field or property initializer is left out, because reading it in the generated code as
+    /// well would make the compiler capture it and warn about that. One with the name of a
+    /// parameter or local of the generated command code is left out too, because there the name
+    /// means that parameter or local.
+    /// </summary>
     private static List<IParameterSymbol> GetPrimaryConstructorParameters(
         INamedTypeSymbol classSymbol,
         INamedTypeSymbol uiDispatcherType,

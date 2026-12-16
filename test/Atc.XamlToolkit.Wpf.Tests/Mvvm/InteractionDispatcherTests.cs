@@ -1,7 +1,9 @@
 namespace Atc.XamlToolkit.Wpf.Tests.Mvvm;
 
-// Interaction<TInput, TOutput> with a real WPF dispatcher: a handler the view registers on the UI thread runs there,
-// also when the view model asks from another thread.
+/// <summary>
+/// Interaction&lt;TInput, TOutput&gt; with a real WPF dispatcher: a handler the view registers on the UI thread runs there,
+/// also when the view model asks from another thread.
+/// </summary>
 public sealed class InteractionDispatcherTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);

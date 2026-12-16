@@ -110,8 +110,10 @@ public sealed class AnimationBehaviorTests
             GetAnimationGroup(border);
         });
 
-    // Avalonia animates the first transform of the type in the RenderTransform group, so the element's own transform
-    // is in a group of its own, where the animation does not find it.
+    /// <summary>
+    /// Avalonia animates the first transform of the type in the RenderTransform group, so the element's own transform
+    /// is in a group of its own, where the animation does not find it.
+    /// </summary>
     [Fact]
     public void Slide_PutsTheElementsOwnTransformInAGroupOfItsOwn()
         => HeadlessRunner.Run(() =>
@@ -135,7 +137,9 @@ public sealed class AnimationBehaviorTests
             Assert.Equal(-100, ((global::Avalonia.Media.TranslateTransform)group.Children[2]).X);
         });
 
-    // RenderTransform="rotate(45deg)" gives TransformOperations, which is no Transform and cannot be in a group.
+    /// <summary>
+    /// RenderTransform="rotate(45deg)" gives TransformOperations, which is no Transform and cannot be in a group.
+    /// </summary>
     [Fact]
     public void Scale_KeepsATransformThatIsNoTransform_AsAMatrixTransform()
         => HeadlessRunner.Run(() =>
@@ -196,7 +200,9 @@ public sealed class AnimationBehaviorTests
             Assert.Equal(global::Avalonia.RelativePoint.TopLeft, border.RenderTransformOrigin);
         });
 
-    // The behavior's group: its scale first and its translation last.
+    /// <summary>
+    /// The behavior's group: its scale first and its translation last.
+    /// </summary>
     private static global::Avalonia.Media.TransformGroup GetAnimationGroup(
         global::Avalonia.Visual element)
     {

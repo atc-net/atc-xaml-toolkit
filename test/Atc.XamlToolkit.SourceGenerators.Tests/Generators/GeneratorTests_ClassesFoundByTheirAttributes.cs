@@ -150,8 +150,11 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         generatorResult.GeneratedSources.Should().BeEmpty();
     }
 
-    // The missing partial keyword is found by the attributes that need it: one case per attribute,
-    // so an attribute left out of the list the pipeline is built from fails here.
+    /// <summary>
+    /// The missing partial keyword is found by the attributes that need it: one case per attribute,
+    /// so an attribute left out of the list the pipeline is built from fails here.
+    /// </summary>
+    /// <param name="declarations">The class that is not partial, with an attribute that needs it.</param>
     [Theory]
     [InlineData("public class Item : ViewModelBase { [ObservableProperty] private int count; }")]
     [InlineData("public class Item : ViewModelBase { [ObservableProperty] public partial int Count { get; set; } }")]
@@ -181,7 +184,10 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         ids.Count(x => x == "AtcXamlToolkit0002").Should().Be(1);
     }
 
-    // The attributes of WPF only, in the WPF compilation.
+    /// <summary>
+    /// The attributes of WPF only, in the WPF compilation.
+    /// </summary>
+    /// <param name="declarations">The class that is not partial, with a WPF attribute that needs it.</param>
     [Theory]
     [InlineData("public class Item { [DependencyProperty] private int count; }")]
     [InlineData("public class Item { [DependencyProperty] public partial int Count { get; set; } }")]
@@ -197,8 +203,10 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         diagnostics.Count(x => x.Id == "AtcXamlToolkit0002").Should().Be(1);
     }
 
-    // A declaration is looked at once, for the first application of the attributes in it: here a class with
-    // several, of several names, and a field reached through two of the names.
+    /// <summary>
+    /// A declaration is looked at once, for the first application of the attributes in it: here a class with
+    /// several, of several names, and a field reached through two of the names.
+    /// </summary>
     [Fact]
     public void ClassThatIsNotPartial_WithSeveralAttributesThatNeedIt_IsReportedOnce()
     {
@@ -227,7 +235,9 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         ids.Count(x => x == "AtcXamlToolkit0002").Should().Be(1);
     }
 
-    // The class is looked at once, for its first [NotifyPropertyChangedFor]: each wrong name is reported once.
+    /// <summary>
+    /// The class is looked at once, for its first [NotifyPropertyChangedFor]: each wrong name is reported once.
+    /// </summary>
     [Fact]
     public void NotifyPropertyChangedFor_TwoFieldsNamingWhatIsNotThere_AreReportedOnceEach()
     {
@@ -250,7 +260,9 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         ids.Count(x => x == "AtcXamlToolkit0005").Should().Be(2);
     }
 
-    // An attribute on a field of several variables is on each of them, and reported once.
+    /// <summary>
+    /// An attribute on a field of several variables is on each of them, and reported once.
+    /// </summary>
     [Fact]
     public void DefaultValue_OnAFieldOfTwoVariables_IsReportedOnce()
     {
@@ -263,7 +275,9 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         ids.Count(x => x == "AtcXamlToolkit0028").Should().Be(1);
     }
 
-    // A class declared in parts is reported once, at the first part that carries the attribute.
+    /// <summary>
+    /// A class declared in parts is reported once, at the first part that carries the attribute.
+    /// </summary>
     [Fact]
     public void NotifyOnCultureChange_InAClassOfTwoPartsThatCannotFollowTheCulture_IsReportedOnce()
     {
@@ -292,7 +306,9 @@ public sealed class GeneratorTests_ClassesFoundByTheirAttributes : GeneratorTest
         diagnostic.Location.SourceSpan.Start.Should().BeLessThan(inputCode.LastIndexOf("public partial class Item", StringComparison.Ordinal));
     }
 
-    // How often the transform of a pipeline the generators build for the attributes is called, per class.
+    /// <summary>
+    /// How often the transform of a pipeline the generators build for the attributes is called, per class.
+    /// </summary>
     private static Dictionary<string, int> CountTransformCalls(
         ImmutableArray<string> attributeMetadataNames,
         params string[] inputCodes)

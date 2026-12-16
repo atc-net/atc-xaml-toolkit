@@ -9,8 +9,10 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
 
     private const string AvaloniaHead = "using Atc.XamlToolkit.Controls.Attributes;\r\n\r\nnamespace Contoso.App;\r\n\r\n";
 
-    // The WinUI types the generated code is written for, declared here because the test
-    // project does not reference WinUI.
+    /// <summary>
+    /// The WinUI types the generated code is written for, declared here because the test
+    /// project does not reference WinUI.
+    /// </summary>
     private const string WinUITypes =
         """
         namespace Microsoft.UI.Xaml
@@ -65,7 +67,10 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
             .SourceText
             .ToString();
 
-    // Avalonia's FontWeight, FontStyle and FontStretch are enums: there is no FontWeights class.
+    /// <summary>
+    /// Avalonia's FontWeight, FontStyle and FontStretch are enums: there is no FontWeights class.
+    /// </summary>
+    /// <param name="member">The styled property of the Avalonia control, of a type with a platform default value.</param>
     [Theory]
     [InlineData("[StyledProperty] private global::Avalonia.Media.FontWeight weight;")]
     [InlineData("[StyledProperty] private global::Avalonia.Media.FontStyle style;")]
@@ -76,8 +81,12 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
         => AssertCompilesWithAllGenerators(
             AvaloniaHead + "public partial class MyControl : global::Avalonia.Controls.UserControl\r\n{\r\n    " + member + "\r\n}");
 
-    // On WinUI, Colors and FontWeights are in Microsoft.UI and Microsoft.UI.Text, not in the
-    // namespaces of Color and FontWeight; FontStyle and FontStretch are enums.
+    /// <summary>
+    /// On WinUI, Colors and FontWeights are in Microsoft.UI and Microsoft.UI.Text, not in the
+    /// namespaces of Color and FontWeight; FontStyle and FontStretch are enums.
+    /// </summary>
+    /// <param name="member">The dependency property of the WinUI control.</param>
+    /// <param name="expectedDefaultValue">The default value the generated code registers, with its namespace.</param>
     [Theory]
     [InlineData("[DependencyProperty] private Windows.UI.Color tint;", "global::Microsoft.UI.Colors.Transparent")]
     [InlineData("[DependencyProperty(GeneratePartialHooks = true)] private Windows.UI.Color tint;", "global::Microsoft.UI.Colors.Transparent")]
@@ -93,7 +102,11 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
             .Should()
             .Contain(expectedDefaultValue);
 
-    // BooleanBoxes.Box takes a bool or a bool?, not an array of them.
+    /// <summary>
+    /// BooleanBoxes.Box takes a bool or a bool?, not an array of them.
+    /// </summary>
+    /// <param name="declarations">The WPF class with a property of type <c>bool[]</c> or <c>bool?</c>.</param>
+    /// <param name="expectedSetter">The setter the generated code has for the property.</param>
     [Theory]
     [InlineData("public partial class MyControl { [DependencyProperty] private bool[] flags; }", "set => SetValue(FlagsProperty, value);")]
     [InlineData("public static partial class MyHelper { [AttachedProperty] private static bool[] flags; }", "=> element?.SetValue(FlagsProperty, value);")]
@@ -105,7 +118,10 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
             .Should()
             .Contain(expectedSetter);
 
-    // typeof cannot be used on dynamic: a dynamic property is registered as an object.
+    /// <summary>
+    /// typeof cannot be used on dynamic: a dynamic property is registered as an object.
+    /// </summary>
+    /// <param name="declarations">The WPF class with a dynamic dependency or attached property.</param>
     [Theory]
     [InlineData("public partial class MyControl { [DependencyProperty] private dynamic data; }")]
     [InlineData("public partial class MyControl { [DependencyProperty] private dynamic? data; }")]
@@ -130,8 +146,11 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
         string declarations)
         => AssertCompilesWithAllGenerators(AvaloniaHead + declarations);
 
-    // A class can only have one static constructor: with one of its own, the handlers are
-    // subscribed by static field initializers, which run before it.
+    /// <summary>
+    /// A class can only have one static constructor: with one of its own, the handlers are
+    /// subscribed by static field initializers, which run before it.
+    /// </summary>
+    /// <param name="members">The members of the Avalonia control: its static constructor and the styled properties with a handler.</param>
     [Theory]
     [InlineData("static MyControl() { } [StyledProperty(PropertyChangedCallback = nameof(OnCountChanged))] private int count; private static void OnCountChanged(global::Avalonia.AvaloniaObject d, global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }")]
     [InlineData("static MyControl() { } [StyledProperty(GeneratePartialHooks = true)] private int count;")]
@@ -160,8 +179,10 @@ public sealed class FrameworkElementGeneratorTests_InputsThatDidNotCompile : Gen
         generated.Should().NotContain("PropertyChangedSubscription");
     }
 
-    // On Avalonia a static field keeps the subscription of a changed handler; a member of the
-    // class, or of a base class, with its name must not make the generated code fail to compile.
+    /// <summary>
+    /// On Avalonia a static field keeps the subscription of a changed handler; a member of the
+    /// class, or of a base class, with its name must not make the generated code fail to compile.
+    /// </summary>
     [Fact]
     public void StyledPropertyWithACallback_InAClassWithAMemberNamedLikeTheSubscriptionField_Avalonia_TakesAnotherName()
     {

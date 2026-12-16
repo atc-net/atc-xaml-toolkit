@@ -2,7 +2,9 @@ namespace Atc.XamlToolkit.SourceGenerators.Factories;
 
 internal static class DiagnosticFactory
 {
-    // Every diagnostic has a row in this table, with when it fires and what to fix.
+    /// <summary>
+    /// Every diagnostic has a row in this table, with when it fires and what to fix.
+    /// </summary>
     [SuppressMessage("Major Code Smell", "S1075:URIs should not be hardcoded", Justification = "The help link of every diagnostic; it must be a constant.")]
     private const string HelpLinkUri = "https://github.com/atc-net/atc-xaml-toolkit/blob/main/docs/SourceGenerators/Readme.md#diagnostics";
 
@@ -362,9 +364,11 @@ internal static class DiagnosticFactory
             typeName,
             constants);
 
-    // Warning, not Info as for AtcXamlToolkit0027: the attribute never worked on such a field, so the
-    // property was missing from the editor without a word. A project that treats warnings as errors
-    // can lower it with dotnet_diagnostic.AtcXamlToolkit0029.severity in .editorconfig.
+    /// <summary>
+    /// Warning, not Info as for AtcXamlToolkit0027: the attribute never worked on such a field, so the
+    /// property was missing from the editor without a word. A project that treats warnings as errors
+    /// can lower it with dotnet_diagnostic.AtcXamlToolkit0029.severity in .editorconfig.
+    /// </summary>
     private static readonly DiagnosticDescriptor MetadataAttributeOnFieldDescriptor =
         new(
             id: "AtcXamlToolkit0029",
@@ -386,8 +390,10 @@ internal static class DiagnosticFactory
             attributeName,
             fieldName);
 
-    // Info, not Warning: commands like this were generated without a word up to 4.2.0, and a new
-    // warning would break the builds of projects that treat warnings as errors.
+    /// <summary>
+    /// Info, not Warning: commands like this were generated without a word up to 4.2.0, and a new
+    /// warning would break the builds of projects that treat warnings as errors.
+    /// </summary>
     private static readonly DiagnosticDescriptor CancellationTokenNeverCancelledDescriptor =
         new(
             id: "AtcXamlToolkit0027",
@@ -528,7 +534,9 @@ internal static class DiagnosticFactory
         return Diagnostic.Create(NotifyAttributeWithoutObservablePropertyDescriptor, location, attributeName, memberName, reason);
     }
 
-    // The analyzer lists it as a supported diagnostic.
+    /// <summary>
+    /// The analyzer lists it as a supported diagnostic.
+    /// </summary>
     internal static readonly DiagnosticDescriptor ObservablePropertyFieldWrittenDescriptor =
         new(
             id: "AtcXamlToolkit0033",

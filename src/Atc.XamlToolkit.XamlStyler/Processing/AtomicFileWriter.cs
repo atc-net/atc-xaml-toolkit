@@ -6,15 +6,21 @@ namespace Atc.XamlToolkit.XamlStyler.Processing;
 /// </summary>
 internal static class AtomicFileWriter
 {
-    // HRESULTs of the Win32 errors File.Replace reports while another process has the file open.
+    /// <summary>
+    /// HRESULTs of the Win32 errors File.Replace reports while another process has the file open.
+    /// </summary>
     private const int SharingViolation = unchecked((int)0x80070020);
     private const int UnableToRemoveReplaced = unchecked((int)0x80070497);
 
-    // ReplaceFile errors after which the original is gone and the text is only in the temporary file.
+    /// <summary>
+    /// ReplaceFile errors after which the original is gone and the text is only in the temporary file.
+    /// </summary>
     private const int UnableToMoveReplacement = unchecked((int)0x80070498);
     private const int UnableToMoveReplacement2 = unchecked((int)0x80070499);
 
-    // How long to wait before each new attempt to replace a file that another program has open.
+    /// <summary>
+    /// How long to wait before each new attempt to replace a file that another program has open.
+    /// </summary>
     internal static readonly int[] DefaultReplaceRetryDelaysInMilliseconds = [50, 100, 200, 400];
 
     /// <summary>
@@ -87,8 +93,10 @@ internal static class AtomicFileWriter
         return ReplaceIfUnchanged(tempPath, path, bytesRead);
     }
 
-    // The check runs right before each attempt, so a save made while the formatter waited for the
-    // file is kept. A save in the moment between the check and the replace is not seen.
+    /// <summary>
+    /// The check runs right before each attempt, so a save made while the formatter waited for the
+    /// file is kept. A save in the moment between the check and the replace is not seen.
+    /// </summary>
     private static bool ReplaceIfUnchanged(
         string tempPath,
         string path,

@@ -166,9 +166,11 @@ public sealed class FocusBehaviorTests
             }
         });
 
-    // Raises the events of a left mouse button press the way WPF's input does: the preview event
-    // first, and the bubbling event only when no preview handler handled the press. The TextBox's
-    // own MouseDown handler focuses it and moves the caret to the click point.
+    /// <summary>
+    /// Raises the events of a left mouse button press the way WPF's input does: the preview event
+    /// first, and the bubbling event only when no preview handler handled the press. The TextBox's
+    /// own MouseDown handler focuses it and moves the caret to the click point.
+    /// </summary>
     private static void Click(UIElement element)
     {
         var preview = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)

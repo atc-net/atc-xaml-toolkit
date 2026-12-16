@@ -211,8 +211,10 @@ public static class PropertyMetadataDescriptor
         }
     }
 
-    // A RangeAttribute holds int or double bounds, or - for [Range(typeof(T), "min", "max")] -
-    // the bounds as text to be read as T. Only numeric bounds can be expressed as a range.
+    /// <summary>
+    /// A RangeAttribute holds int or double bounds, or - for [Range(typeof(T), "min", "max")] -
+    /// the bounds as text to be read as T. Only numeric bounds can be expressed as a range.
+    /// </summary>
     private static double? ToRangeBound(
         object? bound,
         Type operandType)

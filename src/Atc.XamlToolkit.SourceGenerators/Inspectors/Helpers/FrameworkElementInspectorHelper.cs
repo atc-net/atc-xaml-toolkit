@@ -397,9 +397,11 @@ internal static class FrameworkElementInspectorHelper
         return false;
     }
 
-    // The declaration of a partial property says what PropertyName, AccessModifier, SetterAccessModifier and
-    // GenerateClrAccessors say for a field, so those options are ignored. The identifier field takes the property's
-    // accessibility, and the implementation repeats the declaration's modifiers, as the compiler requires.
+    /// <summary>
+    /// The declaration of a partial property says what PropertyName, AccessModifier, SetterAccessModifier and
+    /// GenerateClrAccessors say for a field, so those options are ignored. The identifier field takes the property's
+    /// accessibility, and the implementation repeats the declaration's modifiers, as the compiler requires.
+    /// </summary>
     private static void ApplyPartialPropertyDeclaration(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         FrameworkElementPropertyOptions options,
@@ -455,7 +457,9 @@ internal static class FrameworkElementInspectorHelper
         };
     }
 
-    // The C# modifier of an accessibility; empty for public, as the options give it.
+    /// <summary>
+    /// The C# modifier of an accessibility; empty for public, as the options give it.
+    /// </summary>
     private static string GetAccessModifier(Accessibility accessibility)
         => accessibility switch
         {
@@ -467,7 +471,9 @@ internal static class FrameworkElementInspectorHelper
             _ => string.Empty,
         };
 
-    // The default value and the callbacks are copied as written, so they may need the usings of the attribute's file.
+    /// <summary>
+    /// The default value and the callbacks are copied as written, so they may need the usings of the attribute's file.
+    /// </summary>
     private static EquatableArray<string> AddImportsForCopiedText(
         Compilation compilation,
         AttributeData propertyAttribute,
@@ -490,8 +496,10 @@ internal static class FrameworkElementInspectorHelper
         return new EquatableArray<string>(usingDirectives.ToArray());
     }
 
-    // Inherits, DefaultBindingMode and EnableDataValidation are arguments of the Avalonia
-    // registration. Only the Avalonia attributes have them.
+    /// <summary>
+    /// Inherits, DefaultBindingMode and EnableDataValidation are arguments of the Avalonia
+    /// registration. Only the Avalonia attributes have them.
+    /// </summary>
     private static void ApplyAvaloniaRegistrationOptions(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         FrameworkElementPropertyOptions options,
@@ -510,8 +518,10 @@ internal static class FrameworkElementInspectorHelper
         };
     }
 
-    // AccessModifier, GenerateClrAccessors and TargetType decide how the generated members
-    // are declared; they do not change the registration.
+    /// <summary>
+    /// AccessModifier, GenerateClrAccessors and TargetType decide how the generated members
+    /// are declared; they do not change the registration.
+    /// </summary>
     private static void ApplyAccessOptions(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         FrameworkElementPropertyOptions options)
@@ -553,8 +563,10 @@ internal static class FrameworkElementInspectorHelper
         };
     }
 
-    // AddOwnerOf = typeof(X) shares the existing property of X instead of registering a new
-    // one. Only WPF has AddOwner in this form.
+    /// <summary>
+    /// AddOwnerOf = typeof(X) shares the existing property of X instead of registering a new
+    /// one. Only WPF has AddOwner in this form.
+    /// </summary>
     private static void ApplyAddOwner(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         FrameworkElementPropertyOptions options,
@@ -595,9 +607,11 @@ internal static class FrameworkElementInspectorHelper
         }
     }
 
-    // What can reach a member with a given modifier, as a set: 1 = derived types in other
-    // assemblies, 2 = other types in this assembly, 4 = derived types in this assembly,
-    // 8 = everything else.
+    /// <summary>
+    /// What can reach a member with a given modifier, as a set: 1 = derived types in other
+    /// assemblies, 2 = other types in this assembly, 4 = derived types in this assembly,
+    /// 8 = everything else.
+    /// </summary>
     private static int GetAccessibilityDomain(string modifier)
         => modifier switch
         {
@@ -609,9 +623,11 @@ internal static class FrameworkElementInspectorHelper
             _ => 1 | 2 | 4 | 8,
         };
 
-    // C# only accepts an accessor modifier that is more restrictive than the property
-    // (CS0273). The Get and Set methods of an attached property are separate methods, so
-    // the rule does not apply to them.
+    /// <summary>
+    /// C# only accepts an accessor modifier that is more restrictive than the property
+    /// (CS0273). The Get and Set methods of an attached property are separate methods, so
+    /// the rule does not apply to them.
+    /// </summary>
     private static void DropSetterModifierThatIsNotMoreRestrictive(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         FrameworkElementPropertyOptions options)
@@ -640,8 +656,10 @@ internal static class FrameworkElementInspectorHelper
             "the setter of a property has to be more restrictive than the property, which AccessModifier sets");
     }
 
-    // Metadata that is created with callbacks or flags takes a default value, and null is
-    // not a value of a value type: registering it throws when the class is first used.
+    /// <summary>
+    /// Metadata that is created with callbacks or flags takes a default value, and null is
+    /// not a value of a value type: registering it throws when the class is first used.
+    /// </summary>
     private static object? UseTypeDefaultWhereNullIsInvalid(
         object? defaultValue,
         ITypeSymbol? typeSymbol,
@@ -654,8 +672,10 @@ internal static class FrameworkElementInspectorHelper
             ? $"default({type})"
             : defaultValue;
 
-    // The type as the generated code writes it: with global:: and its namespace, or as written
-    // when it cannot be resolved. The default value is worked out from the short name.
+    /// <summary>
+    /// The type as the generated code writes it: with global:: and its namespace, or as written
+    /// when it cannot be resolved. The default value is worked out from the short name.
+    /// </summary>
     private static string GetQualifiedTypeName(
         ITypeSymbol? typeSymbol,
         string typeName)
@@ -667,12 +687,14 @@ internal static class FrameworkElementInspectorHelper
         => SyntaxFacts.IsValidIdentifier(name) &&
            SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None;
 
-    // AddOwner with metadata is an override of the metadata, which WPF only allows for an
-    // owner that derives from DependencyObject; for any other owner it throws when the class
-    // is first used. A static class, or a class without a base class, is not one.
-    // DependencyProperty.Register with metadata throws for an owner that is not a
-    // DependencyObject, such as a static class. An attached property is what such a class
-    // can own; without metadata Register works, so only that case is reported.
+    /// <summary>
+    /// AddOwner with metadata is an override of the metadata, which WPF only allows for an
+    /// owner that derives from DependencyObject; for any other owner it throws when the class
+    /// is first used. A static class, or a class without a base class, is not one.
+    /// DependencyProperty.Register with metadata throws for an owner that is not a
+    /// DependencyObject, such as a static class. An attached property is what such a class
+    /// can own; without metadata Register works, so only that case is reported.
+    /// </summary>
     private static void NoteDependencyPropertyWithMetadataInAStaticClass(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         XamlPlatform xamlPlatform)
@@ -740,9 +762,11 @@ internal static class FrameworkElementInspectorHelper
                 propertyToGenerate.IgnoredOptions.Append(new IgnoredOption(option, reason)).ToArray()),
         };
 
-    // MetadataType asks for a metadata class. FrameworkPropertyMetadata is what the generator
-    // picks as soon as a flag is set, so it is expressed as the flag None. PropertyMetadata
-    // and UIPropertyMetadata are passed on, unless an option is set that they cannot carry.
+    /// <summary>
+    /// MetadataType asks for a metadata class. FrameworkPropertyMetadata is what the generator
+    /// picks as soon as a flag is set, so it is expressed as the flag None. PropertyMetadata
+    /// and UIPropertyMetadata are passed on, unless an option is set that they cannot carry.
+    /// </summary>
     private static string? ResolveMetadataType(
         FrameworkElementPropertyOptions options,
         XamlPlatform xamlPlatform,
@@ -803,8 +827,10 @@ internal static class FrameworkElementInspectorHelper
         }
     }
 
-    // IsReadOnly = true registers a read-only dependency property with a key. Only WPF has
-    // them. The setter writes through the key and is private unless stated otherwise.
+    /// <summary>
+    /// IsReadOnly = true registers a read-only dependency property with a key. Only WPF has
+    /// them. The setter writes through the key and is private unless stated otherwise.
+    /// </summary>
     private static void ApplyReadOnlyKey(
         ref BaseFrameworkElementPropertyToGenerate propertyToGenerate,
         FrameworkElementPropertyOptions options,
@@ -849,21 +875,27 @@ internal static class FrameworkElementInspectorHelper
         }
     }
 
-    // Only WPF has a coerce callback.
+    /// <summary>
+    /// Only WPF has a coerce callback.
+    /// </summary>
     private static bool HasGenerateCoerceHook(
         FrameworkElementPropertyOptions options,
         XamlPlatform xamlPlatform)
         => xamlPlatform == XamlPlatform.Wpf &&
            options.GenerateCoerceHook;
 
-    // The generated static callback that is registered with the property system and
-    // calls the typed Coerce{Name} partial method.
+    /// <summary>
+    /// The generated static callback that is registered with the property system and
+    /// calls the typed Coerce{Name} partial method.
+    /// </summary>
     private static string GetGeneratedCoerceValueCallbackName(
         string propertyName)
         => $"Coerce{propertyName}PropertyCallback";
 
-    // The generated static callback that is registered with the property system and
-    // calls the typed On{Name}Changed partial method.
+    /// <summary>
+    /// The generated static callback that is registered with the property system and
+    /// calls the typed On{Name}Changed partial method.
+    /// </summary>
     private static string GetGeneratedPropertyChangedCallbackName(
         string propertyName)
         => $"On{propertyName}PropertyChangedCallback";

@@ -60,7 +60,9 @@ internal static class FrameworkElementInspector
         };
     }
 
-    // The names the dependency or styled partial properties of the class generate.
+    /// <summary>
+    /// The names the dependency or styled partial properties of the class generate.
+    /// </summary>
     private static HashSet<string> AddPartialPropertyNames(
         XamlPlatform xamlPlatform,
         INamedTypeSymbol classSymbol,

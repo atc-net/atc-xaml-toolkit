@@ -47,9 +47,11 @@ internal static class PropertyChangedRaiseInspector
         return true;
     }
 
-    // A method of the class or a non-toolkit base that takes the event args wins overload resolution over the
-    // toolkit's, so a raise through it would reach the user's method instead of the event; it is not visible to a
-    // derived class when private, which cannot call it either. Either way the by-name call stays.
+    /// <summary>
+    /// A method of the class or a non-toolkit base that takes the event args wins overload resolution over the
+    /// toolkit's, so a raise through it would reach the user's method instead of the event; it is not visible to a
+    /// derived class when private, which cannot call it either. Either way the by-name call stays.
+    /// </summary>
     private static bool DeclaresAnOnPropertyChangedThatTakesEventArgs(
         INamedTypeSymbol type)
     {

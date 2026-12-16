@@ -10,9 +10,11 @@ public partial class PersonViewModel : ViewModelBase
             validateAllPropertiesOnInit: false);
     }
 
-    // A partial property: the generator writes its implementation, which keeps the value in the
-    // backing field of the property (the field keyword). The validation attributes are on the
-    // property itself, where the validator reads them.
+    /// <summary>
+    /// A partial property: the generator writes its implementation, which keeps the value in the
+    /// backing field of the property (the field keyword). The validation attributes are on the
+    /// property itself, where the validator reads them.
+    /// </summary>
     [ObservableProperty]
     [Required(ErrorMessage = "First name is required")]
     [MinLength(2, ErrorMessage = "First name must be at least 2 characters long")]
@@ -43,7 +45,9 @@ public partial class PersonViewModel : ViewModelBase
     [ComputedProperty]
     public string FullName => $"{FirstName} {LastName}";
 
-    // Error message properties for UI binding
+    /// <summary>
+    /// Error message properties for UI binding
+    /// </summary>
     public string FirstNameError
         => GetErrors(nameof(FirstName)).Cast<string>().FirstOrDefault() ?? string.Empty;
 
@@ -59,9 +63,12 @@ public partial class PersonViewModel : ViewModelBase
     public string ThePropertyError
         => GetErrors(nameof(TheProperty)).Cast<string>().FirstOrDefault() ?? string.Empty;
 
-    // x:Bind re-reads a property only when PropertyChanged names it, and a WinUI
-    // command re-reads CanExecute only when it raises CanExecuteChanged.
-    // Both are refreshed here whenever the validation errors change.
+    /// <summary>
+    /// x:Bind re-reads a property only when PropertyChanged names it, and a WinUI
+    /// command re-reads CanExecute only when it raises CanExecuteChanged.
+    /// Both are refreshed here whenever the validation errors change.
+    /// </summary>
+    /// <param name="propertyName">The name of the property whose validation errors changed.</param>
     protected override void OnErrorsChanged(string propertyName)
     {
         base.OnErrorsChanged(propertyName);

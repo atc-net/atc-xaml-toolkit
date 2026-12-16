@@ -36,8 +36,11 @@ public sealed class NullableIntToStringValueConverterTests
     public void ConvertBack_Typed_TextThatIsNotAWholeNumber_GivesNull()
         => Assert.Null(NullableIntToStringValueConverter.Instance.ConvertBack("12a", parameter: null, CultureInfo.InvariantCulture));
 
-    // Text that is not a whole number is a binding error, so the binding leaves the source as it is and shows
-    // the error. Before, the characters other than digits and '-' were dropped, so "12.5" became 125.
+    /// <summary>
+    /// Text that is not a whole number is a binding error, so the binding leaves the source as it is and shows
+    /// the error. Before, the characters other than digits and '-' were dropped, so "12.5" became 125.
+    /// </summary>
+    /// <param name="input">The text to convert back, which is not a whole number.</param>
     [Theory]
     [InlineData("12.5")]
     [InlineData("1e3")]
@@ -108,7 +111,9 @@ public sealed class NullableIntToStringValueConverterTests
             Assert.False(global::Avalonia.Controls.DataValidationErrors.GetHasErrors(textBox));
         });
 
-    // Shows a TextBox bound two-way, updating on every change, to a nullable int through the converter.
+    /// <summary>
+    /// Shows a TextBox bound two-way, updating on every change, to a nullable int through the converter.
+    /// </summary>
     private static void RunWithBoundTextBox(
         Action<global::Avalonia.Controls.TextBox, NullableIntSource> test)
         => HeadlessRunner.Run(() =>

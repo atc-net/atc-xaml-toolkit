@@ -12,7 +12,9 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
     private readonly string[] inlineCollections = ["TextBlock", "RichTextBlock", "Paragraph", "Run", "Span", "Bold", "Italic", "Underline", "Hyperlink", "InlineUIContainer", "AnchoredBlock"];
     private readonly string[] inlineTypes = ["Paragraph", "Run", "Span", "InlineUIContainer", "AnchoredBlock", "Figure", "Floater", "Hyperlink", "Bold", "Italic", "Underline", "LineBreak"];
 
-    // Types whose names end with the name of an inline type without being one.
+    /// <summary>
+    /// Types whose names end with the name of an inline type without being one.
+    /// </summary>
     private static readonly string[] NotInlineTypes = ["TimeSpan"];
 
     public ElementDocumentProcessor(
@@ -377,9 +379,11 @@ internal sealed class ElementDocumentProcessor : IDocumentProcessor
         return indentService.GetIndentString(xmlReader.Depth, options.AttributeIndentation);
     }
 
-    // True for the type itself ("Run", "ui:Run"), for a type named after it as derived types
-    // are ("SelectableTextBlock"), and for their property elements ("TextBlock.Inlines") -
-    // not for other types whose name merely contains it ("RunButton", "TextBlockHost").
+    /// <summary>
+    /// True for the type itself ("Run", "ui:Run"), for a type named after it as derived types
+    /// are ("SelectableTextBlock"), and for their property elements ("TextBlock.Inlines") -
+    /// not for other types whose name merely contains it ("RunButton", "TextBlockHost").
+    /// </summary>
     private static bool IsNameOfType(
         string elementName,
         string typeName)

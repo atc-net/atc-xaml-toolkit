@@ -36,8 +36,12 @@ internal static class StaThreadRunner
         failure?.Throw();
     }
 
-    // Shows the content in a window, so it is loaded and visible.
-    // The window is not activated, so tests must not depend on it having the keyboard focus.
+    /// <summary>
+    /// Shows the content in a window, so it is loaded and visible.
+    /// The window is not activated, so tests must not depend on it having the keyboard focus.
+    /// </summary>
+    /// <param name="content">The element shown as the content of the window.</param>
+    /// <returns>The shown window.</returns>
     public static Window ShowInWindow(UIElement content)
     {
         var window = new Window

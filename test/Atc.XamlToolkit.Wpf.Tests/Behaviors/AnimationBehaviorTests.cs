@@ -70,7 +70,10 @@ public sealed class AnimationBehaviorTests
             }
         });
 
-    // A transform a Style sets is frozen, so it cannot be animated: the behavior animates transforms of its own.
+    /// <summary>
+    /// A transform a Style sets is frozen, so it cannot be animated: the behavior animates transforms of its own.
+    /// </summary>
+    /// <param name="animationType">The animation the behavior plays, which changes a transform of the type the element has.</param>
     [Theory]
     [InlineData(Atc.XamlToolkit.Behaviors.AnimationType.ScaleIn)]
     [InlineData(Atc.XamlToolkit.Behaviors.AnimationType.SlideInFromLeft)]
@@ -127,7 +130,13 @@ public sealed class AnimationBehaviorTests
             Assert.True(group.Children[1].HasAnimatedProperties);
         });
 
-    // The size is not known before the first layout; the scale is centred when it is.
+    /// <summary>
+    /// The size is not known before the first layout; the scale is centred when it is.
+    /// </summary>
+    /// <param name="originX">The X of the element's <c>RenderTransformOrigin</c>.</param>
+    /// <param name="originY">The Y of the element's <c>RenderTransformOrigin</c>.</param>
+    /// <param name="expectedCenterX">The <c>CenterX</c> of the scale that puts its centre in the middle of the 100 wide element.</param>
+    /// <param name="expectedCenterY">The <c>CenterY</c> of the scale that puts its centre in the middle of the 40 high element.</param>
     [Theory]
     [InlineData(0.0, 0.0, 50.0, 20.0)]
     [InlineData(0.5, 0.5, 0.0, 0.0)]
@@ -168,7 +177,9 @@ public sealed class AnimationBehaviorTests
             }
         });
 
-    // The behavior's group: its scale first and its translation last.
+    /// <summary>
+    /// The behavior's group: its scale first and its translation last.
+    /// </summary>
     private static System.Windows.Media.TransformGroup GetAnimationGroup(
         UIElement element)
     {

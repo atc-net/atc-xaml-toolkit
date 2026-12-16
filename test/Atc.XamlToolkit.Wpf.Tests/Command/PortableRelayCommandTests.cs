@@ -46,7 +46,9 @@ public sealed class PortableRelayCommandTests
         Assert.True(await WaitForAsync(ui, () => button.IsEnabled && !command.IsExecuting), "The button was not enabled after the run.");
     }
 
-    // Asks the UI thread until the condition holds, as the raise is queued there.
+    /// <summary>
+    /// Asks the UI thread until the condition holds, as the raise is queued there.
+    /// </summary>
     private static async Task<bool> WaitForAsync(
         DispatcherThread ui,
         Func<bool> condition)

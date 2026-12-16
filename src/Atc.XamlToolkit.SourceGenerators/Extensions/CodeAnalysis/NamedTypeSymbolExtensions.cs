@@ -124,7 +124,9 @@ internal static class NamedTypeSymbolExtensions
         return types;
     }
 
-    // An override that only declares a set accessor gets its get accessor from the property it overrides.
+    /// <summary>
+    /// An override that only declares a set accessor gets its get accessor from the property it overrides.
+    /// </summary>
     private static IMethodSymbol? GetGetMethod(IPropertySymbol propertySymbol)
     {
         for (var property = propertySymbol; property is not null; property = property.OverriddenProperty)
@@ -180,7 +182,9 @@ internal static class NamedTypeSymbolExtensions
         };
     }
 
-    // Public always; internal (and protected internal) when the caller is in the same assembly.
+    /// <summary>
+    /// Public always; internal (and protected internal) when the caller is in the same assembly.
+    /// </summary>
     private static bool IsCallableFromAnotherType(
         IMethodSymbol methodSymbol,
         IAssemblySymbol? accessingAssembly)
@@ -269,7 +273,9 @@ internal static class NamedTypeSymbolExtensions
         };
     }
 
-    // Equals(object) and GetHashCode() overrides cannot be forwarded without 'override'.
+    /// <summary>
+    /// Equals(object) and GetHashCode() overrides cannot be forwarded without 'override'.
+    /// </summary>
     private static bool OverridesObjectMember(IMethodSymbol methodSymbol)
     {
         if (!methodSymbol.IsOverride)
@@ -302,8 +308,10 @@ internal static class NamedTypeSymbolExtensions
         };
     }
 
-    // SymbolDisplay.FormatPrimitive drops the suffix of a decimal or float literal and
-    // writes NaN and the infinities as bare words, none of which compiles.
+    /// <summary>
+    /// SymbolDisplay.FormatPrimitive drops the suffix of a decimal or float literal and
+    /// writes NaN and the infinities as bare words, none of which compiles.
+    /// </summary>
     private static string FormatLiteral(object value)
         => value switch
         {
@@ -578,7 +586,9 @@ internal static class NamedTypeSymbolExtensions
         return false;
     }
 
-    // The generated call passes the property's name, then its old and new value.
+    /// <summary>
+    /// The generated call passes the property's name, then its old and new value.
+    /// </summary>
     private static bool TakesBroadcastArguments(
         IMethodSymbol method,
         ITypeSymbol valueType)
@@ -600,7 +610,9 @@ internal static class NamedTypeSymbolExtensions
            parameterType is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method } ||
            SymbolEqualityComparer.Default.Equals(parameterType, valueType);
 
-    // Like InheritsFrom, but a same-named base class of another library does not count.
+    /// <summary>
+    /// Like InheritsFrom, but a same-named base class of another library does not count.
+    /// </summary>
     private static bool InheritsFromToolkitType(
         this INamedTypeSymbol namedTypeSymbol,
         params string[] baseClassNames)

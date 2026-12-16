@@ -88,8 +88,10 @@ internal static class CommandParameterConverter
             : throw new FormatException($"'{parameter}' is not a value of {enumType.Name}.");
     }
 
-    // A defined value, or for a [Flags] enum a combination of defined values. A combination
-    // is written as names ("Read, Write"); an undefined number is written as digits.
+    /// <summary>
+    /// A defined value, or for a [Flags] enum a combination of defined values. A combination
+    /// is written as names ("Read, Write"); an undefined number is written as digits.
+    /// </summary>
     private static bool IsValueOf(
         Type enumType,
         object value)
@@ -108,7 +110,9 @@ internal static class CommandParameterConverter
         return text.Length > 0 && !char.IsDigit(text[0]) && text[0] != '-';
     }
 
-    // The type converter of a type that is neither an enum nor IConvertible, when it reads text.
+    /// <summary>
+    /// The type converter of a type that is neither an enum nor IConvertible, when it reads text.
+    /// </summary>
     private static TypeConverter? GetTextConverter(Type targetType)
     {
         if (targetType.IsEnum ||

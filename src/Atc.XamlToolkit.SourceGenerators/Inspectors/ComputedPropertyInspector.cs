@@ -68,8 +68,10 @@ internal static class ComputedPropertyInspector
         return result;
     }
 
-    // A computed property that reads another computed property also depends on
-    // everything that one depends on, otherwise it would never be notified.
+    /// <summary>
+    /// A computed property that reads another computed property also depends on
+    /// everything that one depends on, otherwise it would never be notified.
+    /// </summary>
     private static HashSet<string> GetTransitiveDependencies(
         string computedPropertyName,
         List<(string Name, ICollection<string> Dependencies)> directDependencies)

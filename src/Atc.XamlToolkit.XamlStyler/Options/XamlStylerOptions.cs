@@ -181,8 +181,10 @@ public sealed class XamlStylerOptions : IXamlStylerOptions
         return options;
     }
 
-    // A null text or list, or an enum number with no name, deserializes without an error but
-    // fails every file later (NullReferenceException, NotImplementedException).
+    /// <summary>
+    /// A null text or list, or an enum number with no name, deserializes without an error but
+    /// fails every file later (NullReferenceException, NotImplementedException).
+    /// </summary>
     private static void ThrowIfNotUsable(XamlStylerOptions loaded)
     {
         ThrowIfNull(loaded.FirstLineAttributes, "FirstLineAttributes");

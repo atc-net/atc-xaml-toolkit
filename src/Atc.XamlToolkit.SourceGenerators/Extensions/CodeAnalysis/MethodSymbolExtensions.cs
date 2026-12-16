@@ -3,9 +3,11 @@ namespace Atc.XamlToolkit.SourceGenerators.Extensions.CodeAnalysis;
 
 internal static class MethodSymbolExtensions
 {
-    // XML doc elements that only make sense on a method. They are stripped when the
-    // method's docs are copied to a generated property: <param> and <typeparam>
-    // would raise CS1572 / CS1711 there, and <returns> has no meaning on a property.
+    /// <summary>
+    /// XML doc elements that only make sense on a method. They are stripped when the
+    /// method's docs are copied to a generated property: &lt;param&gt; and &lt;typeparam&gt;
+    /// would raise CS1572 / CS1711 there, and &lt;returns&gt; has no meaning on a property.
+    /// </summary>
     private static readonly string[] MethodOnlyDocumentationElements =
     [
         "param",
@@ -13,8 +15,10 @@ internal static class MethodSymbolExtensions
         "returns",
     ];
 
-    // <paramref>/<typeparamref> would raise CS1734 / CS1735 on the generated property,
-    // so they are rewritten to <c>name</c>.
+    /// <summary>
+    /// &lt;paramref&gt;/&lt;typeparamref&gt; would raise CS1734 / CS1735 on the generated property,
+    /// so they are rewritten to &lt;c&gt;name&lt;/c&gt;.
+    /// </summary>
     private static readonly Regex ParameterReferenceRegex = new(
         """<(?:paramref|typeparamref)\s+name\s*=\s*["'](?<name>[^"']*)["']\s*/>""",
         RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,

@@ -56,8 +56,14 @@ internal abstract class CommandBuilderBase : BuilderBase
         AppendDisposeCommandsMethod(builder, relayCommandsToGenerate, disposeCommands);
     }
 
-    // Returns the namespaces the generated command code refers to by simple names. The portable commands
-    // use no platform type, so they need no platform namespace.
+    /// <summary>
+    /// Returns the namespaces the generated command code refers to by simple names. The portable commands
+    /// use no platform type, so they need no platform namespace.
+    /// </summary>
+    /// <param name="xamlPlatform">The platform the commands are generated for.</param>
+    /// <param name="usesPortableRelayCommands">Whether the commands are the core package's portable commands.</param>
+    /// <param name="commands">The commands of the class.</param>
+    /// <returns>The namespaces, empty when the class has no commands.</returns>
     public static List<string> GetCommandUsings(
         XamlPlatform xamlPlatform,
         bool usesPortableRelayCommands,
@@ -106,8 +112,12 @@ internal abstract class CommandBuilderBase : BuilderBase
         return namespaces;
     }
 
-    // Emits a Task-returning adapter for each ValueTask-returning command method,
-    // because the command constructors only accept Task-returning delegates.
+    /// <summary>
+    /// Emits a Task-returning adapter for each ValueTask-returning command method,
+    /// because the command constructors only accept Task-returning delegates.
+    /// </summary>
+    /// <param name="builder">The builder the adapter methods are appended to.</param>
+    /// <param name="commands">The commands of the class, of which those with a ValueTask-returning method get an adapter.</param>
     protected static void AppendValueTaskAdapterMethods(
         CommandBuilderBase builder,
         EquatableArray<RelayCommandToGenerate> commands)
@@ -367,9 +377,11 @@ internal abstract class CommandBuilderBase : BuilderBase
         }
     }
 
-    // All async commands (IRelayCommandAsync) implement IDisposable, and DisposeCommands() disposes them. It is null
-    // without async commands, or when the class declares a member of the name; it overrides or hides the one of a base
-    // class, and calls it.
+    /// <summary>
+    /// All async commands (IRelayCommandAsync) implement IDisposable, and DisposeCommands() disposes them. It is null
+    /// without async commands, or when the class declares a member of the name; it overrides or hides the one of a base
+    /// class, and calls it.
+    /// </summary>
     private static void AppendDisposeCommandsMethod(
         CommandBuilderBase builder,
         EquatableArray<RelayCommandToGenerate> commands,
@@ -1072,8 +1084,10 @@ internal abstract class CommandBuilderBase : BuilderBase
                 : $"{cmd.MethodName}()";
     }
 
-    // The arguments for a command with ParameterValue(s): the values, then the cancellation
-    // token when the method takes one - the command's own token with SupportsCancellation.
+    /// <summary>
+    /// The arguments for a command with ParameterValue(s): the values, then the cancellation
+    /// token when the method takes one - the command's own token with SupportsCancellation.
+    /// </summary>
     private static string GetParameterValueArguments(RelayCommandToGenerate cmd)
     {
         var arguments = cmd.GetParameterValuesAsCommaSeparated();

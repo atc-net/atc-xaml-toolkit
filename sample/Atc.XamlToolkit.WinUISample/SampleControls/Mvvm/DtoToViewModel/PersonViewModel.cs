@@ -17,7 +17,9 @@ public partial class PersonViewModel : ViewModelBase
             }) =>
         PropertyChanged += OnPropertyChangedToError;
 
-    // Error message properties for UI binding
+    /// <summary>
+    /// Error message properties for UI binding
+    /// </summary>
     public string FirstNameError
         => GetErrors(nameof(FirstName)).Cast<string>().FirstOrDefault() ?? string.Empty;
 

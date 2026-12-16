@@ -174,9 +174,13 @@ public sealed class ElementFormattingTests
         result.Should().Contain("<TextBlock><Run Text=\"a\" /> <Run Text=\"b\" /></TextBlock>");
     }
 
-    // A space before an element or a comment that goes on a line of its own is not left at the
-    // end of the line: the line break is shown as the space. A comment is written on a line of
-    // its own, so what follows it is not attached to it either.
+    /// <summary>
+    /// A space before an element or a comment that goes on a line of its own is not left at the
+    /// end of the line: the line break is shown as the space. A comment is written on a line of
+    /// its own, so what follows it is not attached to it either.
+    /// </summary>
+    /// <param name="content">The content of the TextBlock, with a space before an element or a comment that goes on a line of its own.</param>
+    /// <param name="expectedLines">The lines expected inside the root element, separated by '|'.</param>
     [Theory]
     [InlineData("<Button /> <Button />", "    <TextBlock>|        <Button />|        <Button /></TextBlock>")]
     [InlineData("<LineBreak /> <Button />", "    <TextBlock><LineBreak />|        <Button /></TextBlock>")]
@@ -197,8 +201,12 @@ public sealed class ElementFormattingTests
         StyleWith(result).Should().Be(result, "formatting should be idempotent");
     }
 
-    // XAML only collapses spaces, tabs and line breaks. A no-break space is text, also at the
-    // start or end of the text and next to an inline element.
+    /// <summary>
+    /// XAML only collapses spaces, tabs and line breaks. A no-break space is text, also at the
+    /// start or end of the text and next to an inline element.
+    /// </summary>
+    /// <param name="content">The content of the TextBlock, with a no-break space.</param>
+    /// <param name="expectedLines">The lines expected inside the root element, separated by '|'.</param>
     [Theory]
     [InlineData("a\u00A0", "    <TextBlock>a\u00A0</TextBlock>")]
     [InlineData("\u00A0b", "    <TextBlock>\u00A0b</TextBlock>")]
@@ -223,8 +231,11 @@ public sealed class ElementFormattingTests
         StyleWith(result).Should().Be(result, "formatting should be idempotent");
     }
 
-    // Bold, Italic, Underline and Hyperlink derive from Span: their content is text, so a line
-    // break between two of their children would be shown as a space. They are formatted as Span is.
+    /// <summary>
+    /// Bold, Italic, Underline and Hyperlink derive from Span: their content is text, so a line
+    /// break between two of their children would be shown as a space. They are formatted as Span is.
+    /// </summary>
+    /// <returns>The element name, its content and the lines expected inside the root element of each case.</returns>
     public static TheoryData<string, string, string> AdjacentContentInSpanTypes()
     {
         var data = new TheoryData<string, string, string>();
@@ -257,7 +268,9 @@ public sealed class ElementFormattingTests
         XamlContentGuard.FindDifference(xaml, result, new XamlStylerOptions()).Should().BeNull("the content guard should accept the result");
     }
 
-    // The documents of these tests are written with "\n", and the result keeps the line break of the document.
+    /// <summary>
+    /// The documents of these tests are written with "\n", and the result keeps the line break of the document.
+    /// </summary>
     private static string ExpectedDocument(string lines)
         => string.Join(
             "\n",

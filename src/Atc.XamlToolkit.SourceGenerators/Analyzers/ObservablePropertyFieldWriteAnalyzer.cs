@@ -71,9 +71,11 @@ public sealed class ObservablePropertyFieldWriteAnalyzer : DiagnosticAnalyzer
                 fieldReference.Syntax.GetLocation()));
     }
 
-    // An assignment of any kind, an increment or decrement, a ref or out argument, or an element of a deconstruction:
-    // of the field, or of a field or property of it when it is a struct, which changes the field in place
-    // (margin.Left = 4). A method called on a struct field is not looked at: whether it changes the struct is not known.
+    /// <summary>
+    /// An assignment of any kind, an increment or decrement, a ref or out argument, or an element of a deconstruction:
+    /// of the field, or of a field or property of it when it is a struct, which changes the field in place
+    /// (margin.Left = 4). A method called on a struct field is not looked at: whether it changes the struct is not known.
+    /// </summary>
     private static bool IsWrite(IFieldReferenceOperation fieldReference)
     {
         IOperation target = fieldReference;
@@ -105,9 +107,11 @@ public sealed class ObservablePropertyFieldWriteAnalyzer : DiagnosticAnalyzer
         };
     }
 
-    // No binding or subscriber sees an object in its constructor or its object initializer yet, so there is nothing
-    // to notify. A lambda or a local function in a constructor runs later, and another instance is not under
-    // construction.
+    /// <summary>
+    /// No binding or subscriber sees an object in its constructor or its object initializer yet, so there is nothing
+    /// to notify. A lambda or a local function in a constructor runs later, and another instance is not under
+    /// construction.
+    /// </summary>
     private static bool IsOnAnObjectUnderConstruction(
         IFieldReferenceOperation fieldReference,
         ISymbol containingSymbol)

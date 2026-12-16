@@ -147,8 +147,10 @@ internal static class DuplicateMemberHelper
         ISymbol field)
         => SymbolEqualityComparer.Default.Equals(field.ContainingType, classSymbol);
 
-    // The name reported is the one generated twice; a template's member is left out by the name
-    // of the member, which differs when the clash is on, for example, its identifier field.
+    /// <summary>
+    /// The name reported is the one generated twice; a template's member is left out by the name
+    /// of the member, which differs when the clash is on, for example, its identifier field.
+    /// </summary>
     private static DuplicateMemberToReport CreateDuplicate(
         INamedTypeSymbol classSymbol,
         string name,
@@ -182,8 +184,10 @@ internal static class DuplicateMemberHelper
     private static string DescribeKind(ISymbol member)
         => member is IPropertySymbol ? "partial property" : "field";
 
-    // The [UseDependencyPropertyTemplate] attribute that names the template. When it is
-    // listed twice, the second time is the one whose members are left out.
+    /// <summary>
+    /// The [UseDependencyPropertyTemplate] attribute that names the template. When it is
+    /// listed twice, the second time is the one whose members are left out.
+    /// </summary>
     private static DiagnosticLocation? GetTemplateAttributeLocation(
         INamedTypeSymbol classSymbol,
         INamedTypeSymbol templateType)
