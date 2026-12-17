@@ -189,3 +189,19 @@ Instead of `StyleFile(path, forceUtf8Bom: true)`, set `charset = utf-8-bom` in `
 | The text of an inline element in a `TextBlock` or `Paragraph` that holds another inline element, written on one line (`<Bold>3 <Italic>new</Italic> messages</Bold>`) | Split over lines: the text after the start tag and the text after the inner element each went on a line of their own | Stays on the line of the element, with one space where the source had white space. Text written over several lines, and the content of a start tag broken over lines, keep their lines. Files with such content change once when formatted |
 | `Figure`, `Floater` and `TimeSpan` | `Figure` and `Floater` were formatted as blocks, and `TimeSpan` as inline, because its name ends with `Span` | `Figure` and `Floater` are inline, `TimeSpan` is not |
 | A `Settings.XamlStyler` that names a setting by its C# name, for the four settings whose C# name differs from the key | The setting was ignored | It is read, with a note in `XamlStylerSettings.ConfigFileWarnings`. When the file also has the key, the key wins. A key that is no setting is a note there too |
+
+## After the upgrade: partial properties (optional)
+
+Nothing in version 5 asks you to leave attributed fields: both forms are kept. To move a project to C# partial properties, which show the property where it is declared, the toolkit marks the fields that can be one with two info diagnostics that are off by default, `AtcXamlToolkit0041` (`[ObservableProperty]`, C# 14) and `AtcXamlToolkit0042` (`[DependencyProperty]` and `[StyledProperty]`, C# 13). Their fix converts a field, and `dotnet format` runs it over a solution:
+
+```ini
+[*.cs]
+dotnet_diagnostic.AtcXamlToolkit0041.severity = suggestion
+dotnet_diagnostic.AtcXamlToolkit0042.severity = suggestion
+```
+
+```bash
+dotnet format analyzers MyApp.sln --diagnostics AtcXamlToolkit0041 AtcXamlToolkit0042 --severity info
+```
+
+Clear `AtcXamlToolkit0033` first, as the conversion makes every write of a field a set of its property. A field the conversion turns down stays a field and stays reported. See [Converting a project to partial properties](SourceGenerators/ViewModel.md#converting-a-project-to-partial-properties) and [for dependency properties](SourceGenerators/DependencyProperty.md#converting-a-project-to-partial-properties).

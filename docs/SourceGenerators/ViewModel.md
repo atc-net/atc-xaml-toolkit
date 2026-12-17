@@ -168,6 +168,25 @@ Both forms can be used in the same class, and neither is going away: a field is 
 
 To move a field to the partial form, put the caret on it and pick **Convert to partial property** in the light bulb. The documentation, attributes and initializer stay; `PropertyName`, `SetterAccessModifier` and `IsRequired` become the declaration's name, `set` accessor and `required`; an attribute not valid on a property moves to the backing field (`[field: NonSerialized]`); and the field's references become the property. Every write of the field then sets the property, so the refactoring is not offered where that would not compile or would do something else, such as a `ref` to the field, or a write in the constructor of a property with `UseIsDirty` (see [Code fixes](Readme.md#code-fixes)).
 
+#### Converting a project to partial properties
+
+To convert every field of a project or solution at once, turn on `AtcXamlToolkit0041` in `.editorconfig` and run its fix with `dotnet format`:
+
+```ini
+[*.cs]
+dotnet_diagnostic.AtcXamlToolkit0041.severity = suggestion
+```
+
+```bash
+dotnet format analyzers MyApp.sln --diagnostics AtcXamlToolkit0041 --severity info
+```
+
+The rule is off by default, and `dotnet format` fixes only a rule that is on: without the `.editorconfig` line the command changes nothing. Add `AtcXamlToolkit0042` to both to convert the `[DependencyProperty]` and `[StyledProperty]` fields in the same run (see [Converting a project to partial properties](DependencyProperty.md#converting-a-project-to-partial-properties)). The fix is the refactoring above, so the same fields are converted the same way.
+
+- **Clear `AtcXamlToolkit0033` first.** The conversion makes every write of the field a set of the property, as the fix of `AtcXamlToolkit0033` does, so the setter then runs where it did not. Where a write skips the setter on purpose, keep the field: suppress `AtcXamlToolkit0041` on it (`#pragma warning disable AtcXamlToolkit0041`), and `dotnet format` leaves it alone.
+- **What stays a field.** A field the refactoring is not offered for, such as a `ref` to it or a callback string that names it, is left as it is and stays reported: what is reported after the run is what to convert by hand, or keep as a field.
+- **Seeing what is left.** A build does not print an info message. To list the fields left on the command line, set the rule to `warning` and build (`warning AtcXamlToolkit0041: 'count' can be the partial property 'Count'`); the IDE shows them at `suggestion` too. Remove the line when the project is done.
+
 ### 🔔 Notifying Other Properties
 
 ```csharp
