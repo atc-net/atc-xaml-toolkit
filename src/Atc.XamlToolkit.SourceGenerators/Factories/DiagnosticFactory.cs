@@ -619,6 +619,41 @@ internal static class DiagnosticFactory
             helpLinkUri: HelpLinkUri,
             description: "The setter the generator writes for an [ObservableProperty] field raises PropertyChanged and runs the change callbacks, the partial hooks, IsDirty, BroadcastOnChange and the validation of the property. The setter of a [DirectProperty] field calls SetAndRaise, which tells Avalonia's property system, so bindings, PropertyChanged and the change callback see the new value. Assigning the field, incrementing it, or passing it by ref or out skips all of that, so a binding keeps showing the old value. A constructor and an object initializer may write the field, as no binding or subscriber sees the object yet, and the field of a [DirectProperty] may be passed to SetAndRaise. Set the property instead, or suppress the warning where skipping the setter is intended.");
 
+    /// <summary>
+    /// The analyzer lists it as a supported diagnostic.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor ObservablePropertyFieldCanBePartialPropertyDescriptor =
+        new(
+            id: "AtcXamlToolkit0041",
+            title: "The field can be a partial property",
+            messageFormat: "'{0}' can be the partial property '{1}'",
+            category: "Usage",
+            DiagnosticSeverity.Info,
+            isEnabledByDefault: false,
+            helpLinkUri: HelpLinkUri,
+            description: "The code fix converts the field and every use of it, and refuses where that cannot compile or would change what the code does; a refused field stays reported, so what is left after a run is what to convert by hand or keep as a field. An [ObservableProperty] field is refused when it is readonly or volatile, shares its declaration with another field, is passed by ref, out or in, is a struct changed in place, is written where its own setter runs (its partial hooks or callbacks), is written in a constructor or object initializer while the setter does more than notify, or is named in the text of a toolkit attribute. Clear AtcXamlToolkit0033 first: a write of the field elsewhere becomes a set of the property, as that warning's code fix makes it. Needs C# 14.");
+
+    /// <summary>
+    /// The analyzer lists it as a supported diagnostic.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor FrameworkElementFieldCanBePartialPropertyDescriptor =
+        new(
+            id: "AtcXamlToolkit0042",
+            title: "The field can be a partial property",
+            messageFormat: "'{0}' can be the partial property '{1}'",
+            category: "Usage",
+            DiagnosticSeverity.Info,
+            isEnabledByDefault: false,
+            helpLinkUri: HelpLinkUri,
+            description: "The code fix converts the field and every use of it, and refuses where that cannot compile or would change what the code does; a refused field stays reported, so what is left after a run is what to convert by hand or keep as a field. A [DependencyProperty] or [StyledProperty] field is refused when it has an initializer (the generator ignores it, and a partial property cannot have one), another attribute, IsReadOnly with a setter as accessible as the property, a modifier besides private and readonly, a declaration shared with another field, a use in code (the field never holds the value, so code that reads it reads the default), or is named in the text of a toolkit attribute. A field with GenerateClrAccessors = false is not reported. Needs C# 13.");
+
+    public static Diagnostic CreateFieldCanBePartialProperty(
+        DiagnosticDescriptor descriptor,
+        string fieldName,
+        string propertyName,
+        Location location)
+        => Diagnostic.Create(descriptor, location, fieldName, propertyName);
+
     public static Diagnostic CreateObservablePropertyFieldWritten(
         string fieldName,
         string propertyName,

@@ -22,12 +22,9 @@ namespace Atc.XamlToolkit.SourceGenerators.CodeFixers.Refactorings;
 /// </list>
 /// The field's initializer becomes the property's, which sets the backing field without the setter.
 /// </remarks>
-internal sealed class PartialPropertyConversion
+internal sealed class PartialPropertyConversion : IFieldConversion
 {
-    private readonly DocumentId declarationDocumentId;
-    private readonly TextSpan declarationSpan;
     private readonly PartialPropertyShape shape;
-    private readonly IReadOnlyList<FieldReferenceReplacement> replacements;
 
     private PartialPropertyConversion(
         DocumentId declarationDocumentId,
@@ -35,23 +32,30 @@ internal sealed class PartialPropertyConversion
         PartialPropertyShape shape,
         IReadOnlyList<FieldReferenceReplacement> replacements)
     {
-        this.declarationDocumentId = declarationDocumentId;
-        this.declarationSpan = declarationSpan;
+        DeclarationDocumentId = declarationDocumentId;
+        DeclarationSpan = declarationSpan;
         this.shape = shape;
-        this.replacements = replacements;
+        Replacements = replacements;
     }
 
-    /// <summary>
-    /// Gets the name of the property.
-    /// </summary>
+    /// <inheritdoc />
     public string PropertyName => shape.PropertyName;
+
+    /// <inheritdoc />
+    public DocumentId DeclarationDocumentId { get; }
+
+    /// <inheritdoc />
+    public TextSpan DeclarationSpan { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<FieldReferenceReplacement> Replacements { get; }
 
     /// <summary>
     /// Works out the conversion of the field the declaration declares.
     /// </summary>
     /// <param name="document">The document of the declaration.</param>
     /// <param name="semanticModel">The semantic model of the document.</param>
-    /// <param name="fieldDeclaration">The declaration of one private field.</param>
+    /// <param name="fieldDeclaration">The declaration of one private field, in a file of C# 14 or later.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The conversion; <c>null</c> when the field cannot become a partial property.</returns>
     public static async Task<PartialPropertyConversion?> CreateAsync(
@@ -60,7 +64,8 @@ internal sealed class PartialPropertyConversion
         FieldDeclarationSyntax fieldDeclaration,
         CancellationToken cancellationToken)
     {
-        if (!fieldDeclaration.Modifiers.All(x => x.IsKind(SyntaxKind.PrivateKeyword)) ||
+        if (fieldDeclaration.SyntaxTree.Options is not CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp14 } ||
+            !fieldDeclaration.Modifiers.All(x => x.IsKind(SyntaxKind.PrivateKeyword)) ||
             fieldDeclaration.Declaration.Variables.Count != 1 ||
             semanticModel.GetDeclaredSymbol(fieldDeclaration.Declaration.Variables[0], cancellationToken) is not IFieldSymbol field ||
             GetObservablePropertyAttribute(field, semanticModel.Compilation) is not { } attribute)
@@ -70,15 +75,15 @@ internal sealed class PartialPropertyConversion
 
         var options = ObservablePropertyOptions.Read(attribute);
         var propertyName = ViewModelGeneratorHelper.GetGeneratedPropertyName(field);
-        if (!IsGeneratedFor(field, propertyName, document.Project.Solution) ||
-            IsNamedInCopiedText(field, cancellationToken) ||
+        if (!IsGeneratedFor(field, propertyName) ||
+            CopiedTextNames.NameTheField(field, cancellationToken) ||
             GetShape(semanticModel, fieldDeclaration, field, attribute, options, propertyName, cancellationToken) is not { } shape)
         {
             return null;
         }
 
         var fieldReplacements = await GetReplacementsAsync(
-                document.Project.Solution,
+                document.Project,
                 field,
                 attribute,
                 propertyName,
@@ -91,45 +96,10 @@ internal sealed class PartialPropertyConversion
             : new PartialPropertyConversion(document.Id, fieldDeclaration.Span, shape, fieldReplacements);
     }
 
-    /// <summary>
-    /// Puts the partial property in place of the field, and the property references in place of the field's.
-    /// </summary>
-    /// <param name="solution">The solution the conversion was worked out in.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The solution with the field converted.</returns>
-    public async Task<Solution> ApplyAsync(
-        Solution solution,
-        CancellationToken cancellationToken)
-    {
-        var documentIds = replacements
-            .Select(x => x.DocumentId)
-            .Append(declarationDocumentId)
-            .Distinct();
-
-        foreach (var documentId in documentIds)
-        {
-            var root = await solution.GetDocument(documentId)!.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-            var nodes = replacements
-                .Where(x => x.DocumentId == documentId)
-                .ToDictionary(x => root!.FindNode(x.Span, findInsideTrivia: true, getInnermostNodeForTie: true), x => x.Replacement);
-
-            if (documentId == declarationDocumentId &&
-                root!.FindNode(declarationSpan).FirstAncestorOrSelf<FieldDeclarationSyntax>() is { } fieldDeclaration)
-            {
-                nodes.Add(fieldDeclaration, fieldDeclaration);
-            }
-
-            var newRoot = root!.ReplaceNodes(
-                nodes.Keys,
-                (original, rewritten) => rewritten is FieldDeclarationSyntax field && original == nodes[original]
-                    ? PartialPropertyDeclarations.Create(field, shape)
-                    : nodes[original]);
-
-            solution = solution.WithDocumentSyntaxRoot(documentId, newRoot);
-        }
-
-        return solution;
-    }
+    /// <inheritdoc />
+    public PropertyDeclarationSyntax CreateDeclaration(
+        FieldDeclarationSyntax field)
+        => PartialPropertyDeclarations.Create(field, shape);
 
     private static AttributeData? GetObservablePropertyAttribute(
         IFieldSymbol field,
@@ -142,58 +112,18 @@ internal sealed class PartialPropertyConversion
     }
 
     /// <summary>
-    /// The generator made the property: it is in a generated file, not one of the project's. It does not when it
-    /// leaves the field out, for a name clash, a framework-element attribute beside it or a class it does not handle.
+    /// The generator made the property, with a setter: it is in a generated file, not one of the project's. It does not
+    /// when it leaves the field out, for a framework-element attribute beside it or a class it does not handle.
     /// </summary>
     private static bool IsGeneratedFor(
         IFieldSymbol field,
-        string propertyName,
-        Solution solution)
+        string propertyName)
         => ViewModelGeneratorHelper.GetFrameworkElementPropertyAttributeName(field) is null &&
+           ToolkitGeneratedCode.HasGeneratedInstanceProperty(field, propertyName) &&
            field.ContainingType
                .GetMembers(propertyName)
                .OfType<IPropertySymbol>()
-               .Any(x => x is { IsStatic: false, SetMethod: not null } &&
-                         x.Locations.All(location => location.SourceTree is { } tree &&
-                                                     solution.GetDocument(tree) is null or SourceGeneratedDocument));
-
-    /// <summary>
-    /// A toolkit attribute of the class names the field in a string: the generators copy such text into the code they
-    /// write (the callbacks of an <c>[ObservableProperty]</c>, the <c>CanExecute</c> of a <c>[RelayCommand]</c>), where
-    /// a partial property has no field of that name. A <c>nameof</c> is a reference, which the conversion updates.
-    /// </summary>
-    private static bool IsNamedInCopiedText(
-        IFieldSymbol field,
-        CancellationToken cancellationToken)
-    {
-        var type = field.ContainingType;
-        var attributes = type
-            .GetAttributes()
-            .Concat(type.GetMembers().SelectMany(x => x.GetAttributes()));
-
-        foreach (var attribute in attributes)
-        {
-            if (attribute.GetToolkitAttributeName() is not null &&
-                attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken) is AttributeSyntax { ArgumentList: { } argumentList } &&
-                argumentList
-                    .DescendantTokens()
-                    .Any(x => x.Kind() is SyntaxKind.StringLiteralToken or SyntaxKind.SingleLineRawStringLiteralToken or SyntaxKind.MultiLineRawStringLiteralToken &&
-                              NamesTheField(x.ValueText, field.Name)))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool NamesTheField(
-        string text,
-        string fieldName)
-        => SyntaxFactory
-            .ParseTokens(text)
-            .Any(x => x.IsKind(SyntaxKind.IdentifierToken) &&
-                      string.Equals(x.ValueText, fieldName, StringComparison.Ordinal));
+               .Any(x => x.SetMethod is not null);
 
     /// <summary>
     /// The setter does more than raise <c>PropertyChanged</c>: what a constructor that sets the property would run on
@@ -269,20 +199,23 @@ internal sealed class PartialPropertyConversion
     }
 
     private static async Task<IReadOnlyList<FieldReferenceReplacement>?> GetReplacementsAsync(
-        Solution solution,
+        Project project,
         IFieldSymbol field,
         AttributeData attribute,
         string propertyName,
         bool doesMoreThanNotify,
         CancellationToken cancellationToken)
     {
-        var references = await SymbolFinder.FindReferencesAsync(field, solution, cancellationToken).ConfigureAwait(false);
+        var references = await SymbolFinder.FindReferencesAsync(field, project.Solution, cancellationToken).ConfigureAwait(false);
         var fieldReplacements = new List<FieldReferenceReplacement>();
 
-        foreach (var location in references.SelectMany(x => x.Locations))
+        // A reference of a field of a project with two target frameworks is found for the field of each.
+        foreach (var location in references.SelectMany(x => x.Locations).Distinct())
         {
             // The generated setter writes the field; the generator writes the implementation of the property instead.
-            if (location.Document is SourceGeneratedDocument)
+            // A file of a project with two target frameworks is a document of each: the copy in the other project is the
+            // same reference, which that project's conversion of the field converts.
+            if (location.Document is SourceGeneratedDocument || location.Document.Project.Id != project.Id)
             {
                 continue;
             }

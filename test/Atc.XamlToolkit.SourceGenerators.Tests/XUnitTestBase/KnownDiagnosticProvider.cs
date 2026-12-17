@@ -23,5 +23,5 @@ internal sealed class KnownDiagnosticProvider(ImmutableArray<Diagnostic> diagnos
     public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(
         Project project,
         CancellationToken cancellationToken)
-        => Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
+        => Task.FromResult(diagnostics.Where(x => x.Location.SourceTree is { } tree && project.GetDocument(tree) is not null));
 }

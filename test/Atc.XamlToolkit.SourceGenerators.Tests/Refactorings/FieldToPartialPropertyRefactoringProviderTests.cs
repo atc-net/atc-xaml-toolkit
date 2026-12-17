@@ -4,7 +4,7 @@ namespace Atc.XamlToolkit.SourceGenerators.Tests.Refactorings;
 /// The refactoring turns an <c>[ObservableProperty]</c> field into a partial property and every reference to the field
 /// into the property, where that compiles and does what the code did.
 /// </summary>
-public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringProviderTests : GeneratorTestBase
+public sealed partial class FieldToPartialPropertyRefactoringProviderTests : GeneratorTestBase
 {
     /// <summary>
     /// A file that makes the test project an Avalonia one, whose package has the commands a <c>[RelayCommand]</c>
@@ -222,7 +222,7 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
         string field,
         string members)
     {
-        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(
+        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<FieldToPartialPropertyRefactoringProvider>(
             ViewModel(field, members));
 
         titles.Should().BeEmpty();
@@ -243,6 +243,24 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
         var fixedSources = await ApplyAsync(source);
 
         fixedSources.Should().Equal(expectedSource);
+    }
+
+    /// <summary>
+    /// A nested class reaches the private field of the class it is in; its use becomes the property too.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
+    [Fact]
+    public async Task Convert_UsesThePropertyInANestedClass()
+    {
+        var fixedSources = await ApplyAsync(
+            ViewModel(
+                "[ObservableProperty]\n    private string $$name = string.Empty;",
+                "public sealed class Reader\n    {\n        public string Read(TestViewModel outer) => outer.name;\n    }"));
+
+        fixedSources.Should().Equal(
+            ViewModel(
+                "[ObservableProperty]\n    public partial string Name { get; set; } = string.Empty;",
+                "public sealed class Reader\n    {\n        public string Read(TestViewModel outer) => outer.Name;\n    }"));
     }
 
     /// <summary>
@@ -280,7 +298,7 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
         string field,
         bool isOffered)
     {
-        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(
+        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<FieldToPartialPropertyRefactoringProvider>(
             $$"""
               using System.ComponentModel.DataAnnotations;
 
@@ -306,7 +324,7 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
     [Fact]
     public async Task Convert_OfAFieldACommandNamesInAString_IsNotOffered()
     {
-        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(
+        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<FieldToPartialPropertyRefactoringProvider>(
             ViewModel(
                 "[ObservableProperty]\n    private bool $$canSave;",
                 "[RelayCommand(CanExecute = \"canSave\")]\n    private void Save()\n    {\n    }"),
@@ -368,7 +386,7 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
         string field,
         LanguageVersion languageVersion)
     {
-        var titles = await CodeActionTestRunner.GetRefactoringTitlesForLanguageVersionAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(
+        var titles = await CodeActionTestRunner.GetRefactoringTitlesForLanguageVersionAsync<FieldToPartialPropertyRefactoringProvider>(
             languageVersion,
             ViewModel(field));
 
@@ -378,7 +396,7 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
     [Fact]
     public async Task Convert_HasATitleThatNamesTheProperty()
     {
-        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(
+        var titles = await CodeActionTestRunner.GetRefactoringTitlesAsync<FieldToPartialPropertyRefactoringProvider>(
             ViewModel("[ObservableProperty]\n    private string $$name = string.Empty;"));
 
         titles.Should().Equal("Convert to partial property 'Name'");
@@ -390,7 +408,7 @@ public sealed partial class ObservablePropertyFieldToPartialPropertyRefactoringP
     /// </summary>
     private static async Task<string[]> ApplyAsync(params string[] sources)
     {
-        var fixedSources = await CodeActionTestRunner.ApplyRefactoringAsync<ObservablePropertyFieldToPartialPropertyRefactoringProvider>(sources);
+        var fixedSources = await CodeActionTestRunner.ApplyRefactoringAsync<FieldToPartialPropertyRefactoringProvider>(sources);
 
         var (diagnostics, errors) = await RunAnalyzerAfterGeneratorsAsync<ObservablePropertyFieldWriteAnalyzer>(fixedSources);
         errors.Should().BeEmpty();

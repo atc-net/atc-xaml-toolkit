@@ -43,6 +43,68 @@ internal static class PartialPropertyDeclarations
             .WithSemicolonToken(field.SemicolonToken);
     }
 
+    /// <summary>
+    /// The partial property declaration of a <c>[DependencyProperty]</c> or <c>[StyledProperty]</c> field:
+    /// <c>internal new partial T Name { get; private set; }</c>, with the field's attribute without the options the
+    /// declaration states.
+    /// </summary>
+    /// <param name="field">The field declaration, with one variable, one attribute and no initializer.</param>
+    /// <param name="shape">What the property looks like.</param>
+    /// <returns>The property declaration.</returns>
+    public static PropertyDeclarationSyntax Create(
+        FieldDeclarationSyntax field,
+        DependencyPropertyShape shape)
+    {
+        var space = SyntaxFactory.TriviaList(SyntaxFactory.Space);
+        var firstToken = field.Modifiers.Count > 0
+            ? field.Modifiers[0]
+            : field.Declaration.Type.GetFirstToken();
+        var modifiers = ParseModifiers(shape.AccessModifier).ToList();
+
+        if (shape.IsNew)
+        {
+            modifiers.Add(SyntaxFactory.Token(default, SyntaxKind.NewKeyword, space));
+        }
+
+        modifiers.Add(SyntaxFactory.Token(default, SyntaxKind.PartialKeyword, space));
+        modifiers[0] = modifiers[0].WithLeadingTrivia(firstToken.LeadingTrivia);
+
+        var semicolon = SyntaxFactory.Token(default, SyntaxKind.SemicolonToken, space);
+        var accessors = new List<AccessorDeclarationSyntax>
+        {
+            SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration).WithSemicolonToken(semicolon),
+        };
+
+        if (shape.SetterKeyword is { } setterKeyword)
+        {
+            accessors.Add(
+                SyntaxFactory.AccessorDeclaration(SyntaxKind.SetAccessorDeclaration)
+                    .WithModifiers(SyntaxFactory.TokenList(ParseModifiers(setterKeyword.Substring(0, setterKeyword.Length - "set".Length))))
+                    .WithSemicolonToken(semicolon));
+        }
+
+        var list = field.AttributeLists[0];
+        var attributeList = list.WithAttributes(
+            SyntaxFactory.SingletonSeparatedList(WithoutFieldOptions(list.Attributes[0], shape.ArgumentIndexesToRemove)));
+
+        return SyntaxFactory.PropertyDeclaration(
+            SyntaxFactory.SingletonList(attributeList),
+            SyntaxFactory.TokenList(modifiers),
+            field.Declaration.Type.WithoutLeadingTrivia().WithTrailingTrivia(SyntaxFactory.Space),
+            explicitInterfaceSpecifier: null,
+            SyntaxFactory.Identifier(default, shape.PropertyName, space),
+            SyntaxFactory.AccessorList(
+                SyntaxFactory.Token(default, SyntaxKind.OpenBraceToken, space),
+                SyntaxFactory.List(accessors),
+                SyntaxFactory.Token(SyntaxKind.CloseBraceToken).WithTrailingTrivia(field.SemicolonToken.TrailingTrivia)));
+    }
+
+    private static IEnumerable<SyntaxToken> ParseModifiers(string modifiers)
+        => SyntaxFactory
+            .ParseTokens(modifiers)
+            .Where(x => !x.IsKind(SyntaxKind.EndOfFileToken))
+            .Select(x => x.WithLeadingTrivia().WithTrailingTrivia(SyntaxFactory.Space));
+
     private static SyntaxTokenList CreateModifiers(
         SyntaxTriviaList leadingTrivia,
         bool isRequired)
