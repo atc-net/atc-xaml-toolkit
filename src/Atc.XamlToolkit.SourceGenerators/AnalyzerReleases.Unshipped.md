@@ -16,3 +16,5 @@ AtcXamlToolkit0037 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0038 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0039 | Usage | Warning | DiagnosticFactory
 AtcXamlToolkit0040 | Usage | Error | DiagnosticFactory
+AtcXamlToolkit0041 | Usage | Disabled | PartialPropertyCandidateAnalyzer
+AtcXamlToolkit0042 | Usage | Disabled | PartialPropertyCandidateAnalyzer

@@ -620,6 +620,87 @@ public abstract class GeneratorTestBase
     }
 
     /// <summary>
+    /// Runs the three generators and then the analyzer as <see cref="RunAnalyzerAfterGeneratorsAsync{TAnalyzer}"/> does,
+    /// with the analyzer's rules that are off by default turned on, as a project's <c>.editorconfig</c> turns them on.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer type.</typeparam>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The analyzer's diagnostics, and the compile errors of the compilation it ran on.</returns>
+    internal static Task<(ImmutableArray<Diagnostic> Diagnostics, IReadOnlyList<string> Errors)> RunRulesOffByDefaultAfterGeneratorsAsync<TAnalyzer>(
+        params string[] inputCodes)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        => RunAnalyzerOnCompilationAfterGeneratorsAsync<TAnalyzer>(CreateCompilation(inputCodes), enableRulesOffByDefault: true);
+
+    /// <summary>
+    /// Runs the three generators and then the analyzer with its rules that are off by default turned on, with the input
+    /// parsed as a C# version.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer type.</typeparam>
+    /// <param name="languageVersion">The C# version of the input.</param>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The analyzer's diagnostics, and the compile errors of the compilation it ran on.</returns>
+    internal static Task<(ImmutableArray<Diagnostic> Diagnostics, IReadOnlyList<string> Errors)> RunRulesOffByDefaultAfterGeneratorsForLanguageVersionAsync<TAnalyzer>(
+        LanguageVersion languageVersion,
+        params string[] inputCodes)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        var compilation = CreateCompilation(inputCodes);
+        var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(languageVersion);
+        var syntaxTrees = compilation.SyntaxTrees
+            .Select(x => x.WithRootAndOptions(x.GetRoot(), parseOptions))
+            .ToList();
+
+        return RunAnalyzerOnCompilationAfterGeneratorsAsync<TAnalyzer>(
+            compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(syntaxTrees),
+            enableRulesOffByDefault: true);
+    }
+
+    /// <summary>
+    /// Runs the three generators and then the analyzer with its rules that are off by default turned on, in the Avalonia
+    /// consumer compilation of <see cref="CreateAvaloniaConsumerCompilation"/>, with the real Avalonia.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer type.</typeparam>
+    /// <param name="inputCodes">Source files to compile.</param>
+    /// <returns>The analyzer's diagnostics, and the compile errors of the compilation it ran on.</returns>
+    internal static Task<(ImmutableArray<Diagnostic> Diagnostics, IReadOnlyList<string> Errors)> RunRulesOffByDefaultAfterGeneratorsForAvaloniaConsumerAsync<TAnalyzer>(
+        params string[] inputCodes)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        => RunAnalyzerOnCompilationAfterGeneratorsAsync<TAnalyzer>(CreateAvaloniaConsumerCompilation(inputCodes), enableRulesOffByDefault: true);
+
+    private static async Task<(ImmutableArray<Diagnostic> Diagnostics, IReadOnlyList<string> Errors)> RunAnalyzerOnCompilationAfterGeneratorsAsync<TAnalyzer>(
+        Compilation compilation,
+        bool enableRulesOffByDefault)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        var analyzer = new TAnalyzer();
+
+        if (enableRulesOffByDefault)
+        {
+            var rulesOffByDefault = analyzer.SupportedDiagnostics
+                .Where(x => !x.IsEnabledByDefault)
+                .Select(x => new KeyValuePair<string, ReportDiagnostic>(x.Id, ReportDiagnostic.Info));
+            compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(rulesOffByDefault));
+        }
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [new ViewModelGenerator().AsSourceGenerator(), new FrameworkElementGenerator().AsSourceGenerator(), new ObservableDtoViewModelGenerator().AsSourceGenerator()],
+            parseOptions: compilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions);
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
+
+        var errors = outputCompilation
+            .GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(x => x.Severity == DiagnosticSeverity.Error)
+            .Select(x => $"{x.Id} {x.GetMessage(System.Globalization.CultureInfo.InvariantCulture)} @ {x.Location.GetLineSpan()}")
+            .ToList();
+
+        var diagnostics = await outputCompilation
+            .WithAnalyzers([analyzer])
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        return (diagnostics, errors);
+    }
+
+    /// <summary>
     /// Runs the three generators in the Avalonia consumer compilation of <see cref="CreateAvaloniaConsumerCompilation"/>,
     /// with the real Avalonia, then the analyzer on the compilation they return, as
     /// <see cref="RunAnalyzerAfterGeneratorsAsync{TAnalyzer}"/> does with platform stubs.

@@ -45,13 +45,31 @@ internal static class CodeActionTestRunner
     /// <typeparam name="TRefactoring">The refactoring provider.</typeparam>
     /// <param name="sources">The C# sources of the consumer project; the first marks the caret with <see cref="Caret"/>.</param>
     /// <returns>The sources after the refactoring, in the order given, without the caret.</returns>
-    public static async Task<string[]> ApplyRefactoringAsync<TRefactoring>(
+    public static Task<string[]> ApplyRefactoringAsync<TRefactoring>(
         params string[] sources)
+        where TRefactoring : CodeRefactoringProvider, new()
+        => ApplyRefactoringAsync<TRefactoring>(GeneratorTestBase.CreateCompilation, sources);
+
+    /// <summary>
+    /// Applies the one refactoring the provider offers at the caret, in an Avalonia consumer project with the real
+    /// Avalonia (<see cref="GeneratorTestBase.CreateAvaloniaConsumerCompilation"/>).
+    /// </summary>
+    /// <typeparam name="TRefactoring">The refactoring provider.</typeparam>
+    /// <param name="sources">The C# sources of the consumer project; the first marks the caret with <see cref="Caret"/>.</param>
+    /// <returns>The sources after the refactoring, in the order given, without the caret.</returns>
+    public static Task<string[]> ApplyRefactoringForAvaloniaConsumerAsync<TRefactoring>(
+        params string[] sources)
+        where TRefactoring : CodeRefactoringProvider, new()
+        => ApplyRefactoringAsync<TRefactoring>(GeneratorTestBase.CreateAvaloniaConsumerCompilation, sources);
+
+    private static async Task<string[]> ApplyRefactoringAsync<TRefactoring>(
+        Func<string[], Compilation> createCompilation,
+        string[] sources)
         where TRefactoring : CodeRefactoringProvider, new()
     {
         var (sourcesWithoutCaret, caret) = TakeCaret(sources);
         using var workspace = new AdhocWorkspace();
-        var project = CreateProject(workspace, sourcesWithoutCaret);
+        var project = CreateProject(workspace, createCompilation(sourcesWithoutCaret));
         await AssertCompilesAsync(project);
 
         var action = (await GetRefactoringsAsync<TRefactoring>(project, caret)).Should().ContainSingle().Which;
@@ -143,7 +161,24 @@ internal static class CodeActionTestRunner
     /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
     /// <param name="sources">The C# sources of the consumer project.</param>
     /// <returns>The sources after the fix, in the order given.</returns>
-    public static async Task<string[]> ApplyFixAllInDocumentAsync<TAnalyzer, TCodeFix>(
+    public static Task<string[]> ApplyFixAllInDocumentAsync<TAnalyzer, TCodeFix>(
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+        => ApplyFixAllAsync<TAnalyzer, TCodeFix>(FixAllScope.Document, sources);
+
+    /// <summary>
+    /// Applies the code fix to every diagnostic in the scope at once, with the provider's Fix All, as the IDE's "Fix all
+    /// occurrences in" does: the fix of the first diagnostic with one gives the equivalence key, and the Fix All gets every
+    /// id the provider fixes. <see cref="ApplyFixAllAsDotnetFormatAsync{TAnalyzer, TCodeFix}(string, string[])"/> runs it as <c>dotnet format</c> does.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="scope">The scope: the document of the first diagnostic with a fix, its project or the solution.</param>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The sources after the fix, in the order given.</returns>
+    public static async Task<string[]> ApplyFixAllAsync<TAnalyzer, TCodeFix>(
+        FixAllScope scope,
         params string[] sources)
         where TAnalyzer : DiagnosticAnalyzer, new()
         where TCodeFix : CodeFixProvider, new()
@@ -174,7 +209,7 @@ internal static class CodeActionTestRunner
         var fixAllContext = new FixAllContext(
             project.GetDocument(firstDiagnostic!.Location.SourceTree)!,
             codeFix,
-            FixAllScope.Document,
+            scope,
             firstAction!.EquivalenceKey,
             codeFix.FixableDiagnosticIds,
             new KnownDiagnosticProvider(diagnostics),
@@ -235,13 +270,19 @@ internal static class CodeActionTestRunner
     private static Project CreateProject(
         AdhocWorkspace workspace,
         Compilation compilation)
+        => AddProject(workspace.CurrentSolution, compilation, "TestProject");
+
+    private static Project AddProject(
+        Solution solution,
+        Compilation compilation,
+        string name)
     {
         var projectId = ProjectId.CreateNewId();
-        var solution = workspace.CurrentSolution.AddProject(
+        solution = solution.AddProject(
             ProjectInfo.Create(
                 projectId,
                 VersionStamp.Default,
-                name: "TestProject",
+                name: name,
                 assemblyName: compilation.AssemblyName!,
                 LanguageNames.CSharp,
                 compilationOptions: compilation.Options,
@@ -264,6 +305,93 @@ internal static class CodeActionTestRunner
     /// <summary>
     /// The input compiles with the generated code, which the workspace makes.
     /// </summary>
+    /// <summary>
+    /// Applies the Fix All of one diagnostic id to the solution as <c>dotnet format analyzers --diagnostics</c> does: it
+    /// asks the fix of the first diagnostic of the solution, of any id, for the equivalence key, which is <c>null</c> when
+    /// that diagnostic has no fix, and gives the Fix All the one id.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="diagnosticId">The id of the run.</param>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The sources after the fix, in the order given.</returns>
+    public static async Task<string[]> ApplyFixAllAsDotnetFormatAsync<TAnalyzer, TCodeFix>(
+        string diagnosticId,
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+        => (await ApplyFixAllInProjectsAsDotnetFormatAsync<TAnalyzer, TCodeFix>(diagnosticId, projectCount: 1, sources))[0];
+
+    /// <summary>
+    /// Like <see cref="ApplyFixAllAsDotnetFormatAsync{TAnalyzer, TCodeFix}(string, string[])"/>, in two projects that hold the same files, as a project with two
+    /// target frameworks has them: each file is a document of both, linked by its path.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
+    /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
+    /// <param name="diagnosticId">The id of the run.</param>
+    /// <param name="sources">The C# sources of the consumer project.</param>
+    /// <returns>The sources of each project after the fix, in the order given.</returns>
+    public static Task<IReadOnlyList<string[]>> ApplyFixAllAsDotnetFormatInTwoTargetsAsync<TAnalyzer, TCodeFix>(
+        string diagnosticId,
+        params string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+        => ApplyFixAllInProjectsAsDotnetFormatAsync<TAnalyzer, TCodeFix>(diagnosticId, projectCount: 2, sources);
+
+    private static async Task<IReadOnlyList<string[]>> ApplyFixAllInProjectsAsDotnetFormatAsync<TAnalyzer, TCodeFix>(
+        string diagnosticId,
+        int projectCount,
+        string[] sources)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TCodeFix : CodeFixProvider, new()
+    {
+        using var workspace = new AdhocWorkspace();
+        var compilation = GeneratorTestBase.CreateCompilation(sources);
+        var solution = workspace.CurrentSolution;
+        var projectIds = new List<ProjectId>();
+
+        for (var i = 0; i < projectCount; i++)
+        {
+            var project = AddProject(solution, compilation, $"TestProject{i}");
+            solution = project.Solution;
+            projectIds.Add(project.Id);
+        }
+
+        var diagnostics = new List<Diagnostic>();
+
+        foreach (var projectId in projectIds)
+        {
+            diagnostics.AddRange(await GetDiagnosticsAsync<TAnalyzer>(solution.GetProject(projectId)!));
+        }
+
+        var first = diagnostics.Should().NotBeEmpty().And.Subject.First();
+        var document = solution.GetDocument(first.Location.SourceTree)!;
+        var codeFix = new TCodeFix();
+        var actions = await GetCodeFixesAsync(codeFix, document.Project, first);
+
+        var fixAllContext = new FixAllContext(
+            document,
+            codeFix,
+            FixAllScope.Solution,
+            actions.Count > 0 ? actions[0].EquivalenceKey : null,
+            [diagnosticId],
+            new KnownDiagnosticProvider([.. diagnostics]),
+            TestContext.Current.CancellationToken);
+
+        var fixAllAction = await codeFix.GetFixAllProvider()!.GetFixAsync(fixAllContext);
+        fixAllAction.Should().NotBeNull("dotnet format converts nothing for the id when the provider returns no Fix All action");
+        var fixedSolution = await ApplyAsync(fixAllAction!);
+
+        var result = new List<string[]>();
+
+        foreach (var projectId in projectIds)
+        {
+            result.Add(await GetSourcesAsync(fixedSolution.GetProject(projectId)!, sources.Length));
+        }
+
+        return result;
+    }
+
     private static async Task<Compilation> AssertCompilesAsync(Project project)
     {
         var compilation = (await project.GetCompilationAsync(TestContext.Current.CancellationToken))!;
@@ -278,13 +406,25 @@ internal static class CodeActionTestRunner
         return compilation;
     }
 
+    /// <summary>
+    /// The analyzer's diagnostics, its rules that are off by default turned on, as a project that turns them on in its
+    /// <c>.editorconfig</c> has them.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyzer.</typeparam>
+    /// <param name="project">The project, which compiles.</param>
+    /// <returns>The diagnostics, by file and position.</returns>
     private static async Task<ImmutableArray<Diagnostic>> GetDiagnosticsAsync<TAnalyzer>(
         Project project)
         where TAnalyzer : DiagnosticAnalyzer, new()
     {
         var compilation = await AssertCompilesAsync(project);
+        var analyzer = new TAnalyzer();
+        var rulesOffByDefault = analyzer.SupportedDiagnostics
+            .Where(x => !x.IsEnabledByDefault)
+            .Select(x => new KeyValuePair<string, ReportDiagnostic>(x.Id, ReportDiagnostic.Info));
         var diagnostics = await compilation
-            .WithAnalyzers([new TAnalyzer()])
+            .WithOptions(compilation.Options.WithSpecificDiagnosticOptions(compilation.Options.SpecificDiagnosticOptions.SetItems(rulesOffByDefault)))
+            .WithAnalyzers([analyzer])
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
 
         return
@@ -322,11 +462,16 @@ internal static class CodeActionTestRunner
         return operations.OfType<ApplyChangesOperation>().Should().ContainSingle().Which.ChangedSolution;
     }
 
-    private static async Task<string[]> GetSourcesAsync(
+    private static Task<string[]> GetSourcesAsync(
         Solution solution,
         int count)
+        => GetSourcesAsync(solution.Projects.Single(), count);
+
+    private static async Task<string[]> GetSourcesAsync(
+        Project project,
+        int count)
     {
-        var documents = solution.Projects.Single().Documents.ToList();
+        var documents = project.Documents.ToList();
         var sources = new string[count];
 
         for (var i = 0; i < count; i++)

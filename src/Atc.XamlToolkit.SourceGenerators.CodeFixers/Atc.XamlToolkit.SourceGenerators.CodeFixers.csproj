@@ -24,4 +24,8 @@
     <ProjectReference Include="..\Atc.XamlToolkit.SourceGenerators\Atc.XamlToolkit.SourceGenerators.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Atc.XamlToolkit.SourceGenerators.Tests" />
+  </ItemGroup>
+
 </Project>
