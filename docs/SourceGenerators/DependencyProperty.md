@@ -171,6 +171,32 @@ What the generator can implement: a partial instance property with a `get` acces
 
 Both forms can be used in the same class: a field is shorter, a partial property shows the property where it is declared, so Go to Definition, a search for its name and the attributes that act on the property all find it there.
 
+To move a field to the partial form, put the caret on it and pick **Convert to partial property** in the light bulb. The declaration is what the generator makes of the field, so the generated code stays the same: `[DependencyProperty(IsReadOnly = true)] private double percentage;` becomes `[DependencyProperty(IsReadOnly = true)] public partial double Percentage { get; private set; }`. `PropertyName`, `AccessModifier` and `SetterAccessModifier` become the declaration's name, accessibility and `set` accessor (narrowed in a sealed class as the generator does), a `readonly` field gives `{ get; }`, a base class property of the name gives `new`, and a `<see cref="..."/>` to the field becomes the property. The doc comments stay on the declaration. The field is a marker the generated code never reads, so the refactoring is not offered where converting it would change something:
+
+- **An initializer.** The generator ignores it, and a partial property cannot have one. Moving it to `DefaultValueExpression` could change the default, and for a collection would share one instance between every control, so it is yours to decide: a `DefaultValue`, or a value set in the constructor.
+- **Another attribute.** It does nothing on the field, and would start to act on the property (`[Browsable]`, serialization).
+- **Code that uses the field.** It reads the field, which is never set, not the property. Use the property there first.
+- **`IsReadOnly = true` with a `set` accessor as accessible as the property** (`SetterAccessModifier = PropertyAccessModifier.Public`), which a partial property cannot have (`AtcXamlToolkit0013`).
+- **`GenerateClrAccessors = false`**, which has no property to declare; a modifier besides `private` and `readonly`; two fields in one declaration; an attribute with a target (`[field: DependencyProperty]`); and a field whose name a toolkit attribute gives as text, such as a callback string.
+
+### Converting a project to partial properties
+
+To convert every field of a project or solution at once, turn on `AtcXamlToolkit0042` in `.editorconfig` and run its fix with `dotnet format`:
+
+```ini
+[*.cs]
+dotnet_diagnostic.AtcXamlToolkit0042.severity = suggestion
+```
+
+```bash
+dotnet format analyzers MyApp.sln --diagnostics AtcXamlToolkit0042 --severity info
+```
+
+The rule is off by default, and `dotnet format` fixes only a rule that is on: without the `.editorconfig` line the command changes nothing. Add `AtcXamlToolkit0041` to both to convert the `[ObservableProperty]` fields in the same run (see [Converting a project to partial properties](ViewModel.md#converting-a-project-to-partial-properties)). The fix is the refactoring above. `[AttachedProperty]` and `[DirectProperty]` fields are not reported.
+
+- **What stays a field.** A field the refactoring is not offered for, such as one with an initializer, is left as it is and stays reported: what is reported after the run is what to convert by hand, or keep as a field. To keep a field out of the run, suppress `AtcXamlToolkit0042` on it (`#pragma warning disable AtcXamlToolkit0042`).
+- **Seeing what is left.** A build does not print an info message. To list the fields left on the command line, set the rule to `warning` and build (`warning AtcXamlToolkit0042: 'items' can be the partial property 'Items'`); the IDE shows them at `suggestion` too. Remove the line when the project is done.
+
 ---
 
 ## 🔧 Platform-Specific Considerations
