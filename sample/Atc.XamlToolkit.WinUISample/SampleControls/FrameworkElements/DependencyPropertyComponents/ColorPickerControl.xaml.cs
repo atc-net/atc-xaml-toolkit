@@ -15,7 +15,7 @@ public sealed partial class ColorPickerControl
     private Windows.UI.Color selectedColor;
 
     [DependencyProperty(PropertyChangedCallback = nameof(OnColorComponentChanged))]
-    private byte red;
+    public partial byte Red { get; set; }
 
     [DependencyProperty(PropertyChangedCallback = nameof(OnColorComponentChanged))]
     private byte green;

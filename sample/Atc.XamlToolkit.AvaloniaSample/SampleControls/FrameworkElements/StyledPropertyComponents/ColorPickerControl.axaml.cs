@@ -15,7 +15,7 @@ public partial class ColorPickerControl : UserControl
     private Color selectedColor;
 
     [StyledProperty(PropertyChangedCallback = nameof(OnColorComponentChanged))]
-    private byte red;
+    public partial byte Red { get; set; }
 
     [StyledProperty(PropertyChangedCallback = nameof(OnColorComponentChanged))]
     private byte green;
