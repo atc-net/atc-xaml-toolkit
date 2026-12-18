@@ -70,6 +70,8 @@ public sealed class DependencyPropertyFieldToPartialPropertyTests : GeneratorTes
             { "[DependencyProperty(IsReadOnly = true)]\n    private double $$percentage;", "[DependencyProperty(IsReadOnly = true)]\n    public partial double Percentage { get; private set; }" },
             { "[DependencyProperty(IsReadOnly = true)]\n    private readonly bool $$isAtMaximum;", "[DependencyProperty(IsReadOnly = true)]\n    public partial bool IsAtMaximum { get; }" },
             { "[DependencyProperty(PropertyName = \"State\", SetterAccessModifier = PropertyAccessModifier.Private)]\n    private int $$stateValue;", "[DependencyProperty]\n    public partial int State { get; private set; }" },
+            { "[DependencyProperty(Category = \"rows\", Description = \"The rows property\")]\n    private int $$rows;", "[DependencyProperty(Category = \"rows\", Description = \"The rows property\")]\n    public partial int Rows { get; set; }" },
+            { "[DependencyProperty(Description = \"The spacing between rows\")]\n    public partial int Spacing { get; set; }\n\n    [DependencyProperty]\n    private int $$rows;", "[DependencyProperty(Description = \"The spacing between rows\")]\n    public partial int Spacing { get; set; }\n\n    [DependencyProperty]\n    public partial int Rows { get; set; }" },
         };
 
     /// <summary>
@@ -89,6 +91,7 @@ public sealed class DependencyPropertyFieldToPartialPropertyTests : GeneratorTes
             "[DependencyProperty]\n    private int $$first, second;",
             "[field: DependencyProperty]\n    private int $$count;",
             "[DependencyProperty]\n    private int $$count;\n\n    [DependencyProperty]\n    private int _count;",
+            "[DependencyProperty]\n    private string $$caption;\n\n    [DependencyProperty(DefaultValueExpression = \"nameof(caption)\")]\n    private string title;",
         };
 
     [Theory]
