@@ -303,12 +303,11 @@ internal static class CodeActionTestRunner
     }
 
     /// <summary>
-    /// The input compiles with the generated code, which the workspace makes.
-    /// </summary>
-    /// <summary>
     /// Applies the Fix All of one diagnostic id to the solution as <c>dotnet format analyzers --diagnostics</c> does: it
     /// asks the fix of the first diagnostic of the solution, of any id, for the equivalence key, which is <c>null</c> when
-    /// that diagnostic has no fix, and gives the Fix All the one id.
+    /// that diagnostic has no fix, and gives the Fix All the one id. It runs the fix once for each project, as
+    /// <c>dotnet format</c> gathers the code fixes of every project, each with the diagnostics found before the first run,
+    /// and fails when a run gets no Fix All action, for which <c>dotnet format</c> prints "Unable to fix".
     /// </summary>
     /// <typeparam name="TAnalyzer">The analyzer that reports the diagnostics.</typeparam>
     /// <typeparam name="TCodeFix">The code fix provider.</typeparam>
@@ -357,36 +356,46 @@ internal static class CodeActionTestRunner
             projectIds.Add(project.Id);
         }
 
-        var diagnostics = new List<Diagnostic>();
+        var diagnosticsByProject = new Dictionary<Project, ImmutableArray<Diagnostic>>();
 
         foreach (var projectId in projectIds)
         {
-            diagnostics.AddRange(await GetDiagnosticsAsync<TAnalyzer>(solution.GetProject(projectId)!));
+            var project = solution.GetProject(projectId)!;
+            diagnosticsByProject.Add(project, await GetDiagnosticsAsync<TAnalyzer>(project));
         }
 
-        var first = diagnostics.Should().NotBeEmpty().And.Subject.First();
-        var document = solution.GetDocument(first.Location.SourceTree)!;
-        var codeFix = new TCodeFix();
-        var actions = await GetCodeFixesAsync(codeFix, document.Project, first);
+        var first = diagnosticsByProject.Values.SelectMany(x => x).Should().NotBeEmpty().And.Subject.First();
+        var diagnosticProvider = new DotnetFormatDiagnosticProvider(diagnosticsByProject);
 
-        var fixAllContext = new FixAllContext(
-            document,
-            codeFix,
-            FixAllScope.Solution,
-            actions.Count > 0 ? actions[0].EquivalenceKey : null,
-            [diagnosticId],
-            new KnownDiagnosticProvider([.. diagnostics]),
-            TestContext.Current.CancellationToken);
+        foreach (var codeFix in projectIds.Select(_ => new TCodeFix()))
+        {
+            // A run does nothing when the solution no longer has the syntax tree of the first diagnostic: a run before changed its file.
+            if (solution.GetDocument(first.Location.SourceTree) is not { } document)
+            {
+                continue;
+            }
 
-        var fixAllAction = await codeFix.GetFixAllProvider()!.GetFixAsync(fixAllContext);
-        fixAllAction.Should().NotBeNull("dotnet format converts nothing for the id when the provider returns no Fix All action");
-        var fixedSolution = await ApplyAsync(fixAllAction!);
+            var actions = await GetCodeFixesAsync(codeFix, document.Project, first);
+
+            var fixAllContext = new FixAllContext(
+                document,
+                codeFix,
+                FixAllScope.Solution,
+                actions.Count > 0 ? actions[0].EquivalenceKey : null,
+                [diagnosticId],
+                diagnosticProvider,
+                TestContext.Current.CancellationToken);
+
+            var fixAllAction = await codeFix.GetFixAllProvider()!.GetFixAsync(fixAllContext);
+            fixAllAction.Should().NotBeNull("dotnet format prints \"Unable to fix\" when the provider returns no Fix All action");
+            solution = await ApplyAsync(fixAllAction!);
+        }
 
         var result = new List<string[]>();
 
         foreach (var projectId in projectIds)
         {
-            result.Add(await GetSourcesAsync(fixedSolution.GetProject(projectId)!, sources.Length));
+            result.Add(await GetSourcesAsync(solution.GetProject(projectId)!, sources.Length));
         }
 
         return result;
