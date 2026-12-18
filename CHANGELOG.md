@@ -4,6 +4,87 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.3.0...v5.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* a method of the class with a hook's name and two parameters of the property's type that is not partial now clashes with the hook's declaration (CS0111), and the old-value local of a broadcasting setter is __oldValue instead of oldValue.
+* IRelayCommandAsync has three new members, and RelayCommandAsyncBase and RelayCommandAsyncBase<T> have an abstract CreateCancelCommand(). The generated cancel command is disabled while no run can be cancelled.
+* [NotifyPropertyChangedFor], [NotifyCanExecuteChangedFor] or [NotifyDataErrorInfo] on a field without [ObservableProperty] did nothing, without a warning; it is now reported as AtcXamlToolkit0032 at the attribute, and its arguments are not checked (no 0005, 0006 or 0009 there). The messages of AtcXamlToolkit0005, 0006, 0009 and 0014 name the member without the word "field".
+* an attribute that does not resolve (a missing using, another library's attribute of the same name) generates and reports nothing, also next to one that resolves; the compiler's own error says what is wrong. A global using alias declared in another file now works for the diagnostics as well.
+* after a slide or scale, RenderTransform is a TransformGroup: the behavior's ScaleTransform is its first child and its TranslateTransform its last.
+* BindingErrorTraceListener.StartTrace() no longer shows a message box per binding error. Call StartTrace(SourceLevels.Error, TraceOptions.None, showMessageBoxOnError: true) to keep the dialog while debugging, or subscribe to BindingErrorOccurred.
+* on WinUI and Avalonia, a key whose command can execute no longer reaches a child control such as a TextBox. Return false from CanExecute to leave a key to the child.
+* the Avalonia FocusBehavior no longer makes an element focusable or a tab stop. Set Focusable="True" on a Border or a panel that should take focus.
+* the WinUI DispatcherQueueExtensions.InvokeIfRequired returns bool instead of void. Source that calls it compiles unchanged, but has to be compiled again.
+* XamlStylerService.StyleFile is removed; use XamlFileFormatter.FormatFile(path, write: true), and charset = utf-8-bom in .editorconfig instead of forceUtf8Bom. new XamlStylerOptions(path), XamlStylerOptions.FromConfigFile and XamlStylerOptions.FindConfigFile are removed; use XamlStylerOptions.Parse(File.ReadAllText(path)) and XamlStylerSettingsResolver.FindConfigFile(startPath, searchToDriveRoot). LineEnding.Auto is renamed LineEnding.Preserve, and StyleDocument keeps the document's line break. XamlLanguageOptions and the second parameter of the XamlStylerService constructor are removed; NameSelector, AttributeSelector, MarkupExtensionParser and the parser's argument and value types are internal.
+* add `using Atc.XamlToolkit;` where WeakAction, WeakFunc, IExecuteWithObject, IExecuteWithObjectAndResult or IErrorHandler is named, and replace a full name such as Atc.XamlToolkit.Command.IErrorHandler. The protected fields of RelayCommandBase, RelayCommandBase<T>, RelayCommandAsyncBase and RelayCommandAsyncBase<T> are private; a derived sync command uses HasCanExecute.
+
+### refactor
+
+* give the XAML styler one way to format files and load settings, and make its port leftovers internal ([40af8ff](https://github.com/atc-net/atc-xaml-toolkit/commit/40af8ff083a4525ca87f573fd645f5cb1bdcfef7))
+* move the weak delegates and IErrorHandler to Atc.XamlToolkit, and make the command base fields private ([9d8bc08](https://github.com/atc-net/atc-xaml-toolkit/commit/9d8bc08eb8aa054d7859a41cf4a6da8e04f3948b))
+
+
+### New features
+
+* add [DirectProperty] for Avalonia direct properties ([dbdd12b](https://github.com/atc-net/atc-xaml-toolkit/commit/dbdd12b3dacca93753210eaafac40e151a1bd2a3))
+* add a code-fix assembly with a fix that sets the property and a refactoring to a partial property ([f3205a1](https://github.com/atc-net/atc-xaml-toolkit/commit/f3205a1b3408205cba38eb1f43b238d26a791eea))
+* add CanBeCanceled, IsCancellationRequested and a cancel command to the async commands ([13074a7](https://github.com/atc-net/atc-xaml-toolkit/commit/13074a77adc1c4e17a546d5732a6fe448702067f))
+* add CommandErrorHandler.Default for the async commands given no error handler ([2241ad5](https://github.com/atc-net/atc-xaml-toolkit/commit/2241ad54c4efd030d6c6b5f0d998202b10f815c9))
+* add HandledEventsToo and MarkAsHandled to EventToCommandBehavior ([b059d2e](https://github.com/atc-net/atc-xaml-toolkit/commit/b059d2ece0bff50ce94d386d10dc43cb7929cadf))
+* add Interaction&lt;TInput, TOutput&gt; for questions a view model asks its view ([8588a07](https://github.com/atc-net/atc-xaml-toolkit/commit/8588a076c6dbcf4a502a47a32e00e0c479eadf1f))
+* add portable relay commands for view-model libraries without a platform package ([41b1461](https://github.com/atc-net/atc-xaml-toolkit/commit/41b1461e63fe92c59be4febe70ea11b9216e0cfb))
+* add request messages that return a typed answer over the messenger ([d1a07db](https://github.com/atc-net/atc-xaml-toolkit/commit/d1a07db32e731ffbeefc756e7dc0b465138e4ee1))
+* add the registration options to the Avalonia styled and attached property attributes ([e3852bf](https://github.com/atc-net/atc-xaml-toolkit/commit/e3852bf77be4fefd3ef52b521d8397bf01af0a3e))
+* add WindowCloser for Avalonia and WinUI, so a dialog view model can close its window ([98356e4](https://github.com/atc-net/atc-xaml-toolkit/commit/98356e44e9c1184c5d02e771ee3810b46624184f))
+* add x:Bind functions to the WinUI multi-bool converters, and one XAML namespace for the toolkit ([1ef2003](https://github.com/atc-net/atc-xaml-toolkit/commit/1ef2003f743a412d4ada71b6bae1716deced4078))
+* allow [NotifyDataErrorInfo] on a class to validate its members with a validation attribute ([841f210](https://github.com/atc-net/atc-xaml-toolkit/commit/841f210d0ccb0de63543ae968dd3f077b9227023))
+* convert fields to partial properties across a solution with dotnet format ([e9a4d9d](https://github.com/atc-net/atc-xaml-toolkit/commit/e9a4d9d70798251a17e57b7c133bd3178e275f10))
+* implement [DependencyProperty] and [StyledProperty] partial properties ([85706ec](https://github.com/atc-net/atc-xaml-toolkit/commit/85706ec0e7fbc52bac00f9f53e79be185786a03b))
+* implement [ObservableProperty] partial properties ([aa37fa6](https://github.com/atc-net/atc-xaml-toolkit/commit/aa37fa6025b8709b9c4cde27c87841551f2899ba))
+* let EventToCommandBehavior take any event on every platform and convert its event args ([c3077bf](https://github.com/atc-net/atc-xaml-toolkit/commit/c3077bf41218e44191cdb9f25176b4e49287c2e6))
+* make Command the content property of EventToCommandBehavior on WPF and Avalonia ([e8ccc08](https://github.com/atc-net/atc-xaml-toolkit/commit/e8ccc0801098cb7c981ab9d2116b09389c48b5f2))
+* pass the old and the new value to the partial hooks of [ObservableProperty] ([6f8e292](https://github.com/atc-net/atc-xaml-toolkit/commit/6f8e292872dc207ffdd09d37165a30c1bb737dba))
+* report [RelayCommand] arguments the generated code cannot use ([b51857d](https://github.com/atc-net/atc-xaml-toolkit/commit/b51857d9e1a1efe49e433740e4a35530526c9d0e))
+* report a WPF default value that is not of the property type ([23bf017](https://github.com/atc-net/atc-xaml-toolkit/commit/23bf0170306d3eb2f0905450c472c3b4bc5bdcea))
+* report Settings.XamlStyler keys that are no setting, and read settings written with their C# names ([b173c04](https://github.com/atc-net/atc-xaml-toolkit/commit/b173c040e22f92c21f419d395fa3ab221206343f))
+* report whether the WinUI InvokeIfRequired ran or queued the action ([b664593](https://github.com/atc-net/atc-xaml-toolkit/commit/b664593fce45153ce057cd2a6b1dc432e8b3b42e))
+* suppress the compiler's warnings on the toolkit's marker fields ([7357b3d](https://github.com/atc-net/atc-xaml-toolkit/commit/7357b3d25e202ffddf4f654ae9ad65f183ae9f0e))
+* warn when code writes the field of an [ObservableProperty] ([65ff391](https://github.com/atc-net/atc-xaml-toolkit/commit/65ff39127046f01af45cc796ac0cb202d63d619b))
+
+
+### Bug fixes
+
+* catch three generated-name clashes: cancel commands, aliased attributes of another library, and the Avalonia subscription field ([0143ae6](https://github.com/atc-net/atc-xaml-toolkit/commit/0143ae682b5cdf260fb1e72f87a6c9d129a68965))
+* convert a field whose name is a word in a display text of a toolkit attribute ([7ca79df](https://github.com/atc-net/atc-xaml-toolkit/commit/7ca79df22ef828f5385ef69343d885052266444b))
+* generate command members that hide a base class member with new, and chain DisposeCommands() ([4986bae](https://github.com/atc-net/atc-xaml-toolkit/commit/4986baea51780fa03eb32e75ae2dcf22535b835d))
+* give a derived class's DisposeCommands() override the accessibility of the one the generators make in its base class ([a9dbc36](https://github.com/atc-net/atc-xaml-toolkit/commit/a9dbc36d04c6d770bda4e250ad1e5d4c6656d5ff))
+* give every dotnet format run of the partial-property Fix All an action ([8190a57](https://github.com/atc-net/atc-xaml-toolkit/commit/8190a57e0e67b84e3ad322595d1eb9dee91051a7))
+* keep an element that follows text in inline content on its line, and treat Figure and Floater as inline ([39946c6](https://github.com/atc-net/atc-xaml-toolkit/commit/39946c638139bd0b566432bf6aeb75427bef7c8a))
+* keep the element's own RenderTransform when AnimationBehavior slides or scales it ([83976e7](https://github.com/atc-net/atc-xaml-toolkit/commit/83976e77548846b1dfc58077a46bcadae5b1cdb2))
+* keep the one-line text of an inline element on its line in the XAML styler ([dfae29e](https://github.com/atc-net/atc-xaml-toolkit/commit/dfae29ef853e19978866c62a1a2e92442f18d9aa))
+* leave the DefaultValueExpression hint out of the AtcXamlToolkit0040 message of a DefaultValueExpression ([40db30f](https://github.com/atc-net/atc-xaml-toolkit/commit/40db30f80d69958e46527ebc6318f62c7171c714))
+* let the WinUI and Avalonia KeyboardNavigationBehavior see a key before child controls, as on WPF ([ebee431](https://github.com/atc-net/atc-xaml-toolkit/commit/ebee431c036db20019de64e261deebfabb3c2364))
+* let ViewModelBase read Messenger.Default when it first uses its messenger ([27deea6](https://github.com/atc-net/atc-xaml-toolkit/commit/27deea69bd8294ea1e7c7c8657b0cfbbdf970456))
+* make AnimationBehavior fade the same way on WPF, WinUI and Avalonia ([f1a2b27](https://github.com/atc-net/atc-xaml-toolkit/commit/f1a2b27ef5428faee7ce76cf2ba1b3b423fabe5e))
+* maximize the WPF main window by its actual size, and exit WinUI with ApplicationExitCode ([885b17f](https://github.com/atc-net/atc-xaml-toolkit/commit/885b17f77d074cbea4e0035bf1b407ecc54d938b))
+* name each property in ErrorsChanged from ClearAllErrors and ValidateAllProperties, so bindings drop errors that went ([5d83868](https://github.com/atc-net/atc-xaml-toolkit/commit/5d83868ef98a0e186c1bf64be8b058413cf08dcf))
+* post the deferred focus of the Avalonia FocusBehavior, so an exception in it is not lost ([77261f6](https://github.com/atc-net/atc-xaml-toolkit/commit/77261f6512e3fb409ab99f261d2cf18c2673d182))
+* return the unset value from the converters for null or a value of the wrong type ([098112d](https://github.com/atc-net/atc-xaml-toolkit/commit/098112d62080d1762cc38cb6911fa673ad62f867))
+* stop the Avalonia FocusBehavior from changing Focusable and IsTabStop, and give initial focus on Loaded ([2b45ea6](https://github.com/atc-net/atc-xaml-toolkit/commit/2b45ea6c22c41efa9486a2334d3b1797a697e35a))
+* turn off the WPF BindingErrorTraceListener message box by default ([b5bada7](https://github.com/atc-net/atc-xaml-toolkit/commit/b5bada7abb6fd38f250f7eda4a3a91e9883a8d61))
+* write XamlStylerService.StyleFile through a temporary file, as XamlFileFormatter does ([fcb0383](https://github.com/atc-net/atc-xaml-toolkit/commit/fcb0383f38cb26ac8df39594c9639c74b665fc58))
+
+
+### Performance improvements
+
+* call the methods of weak delegates through a cached delegate instead of reflection ([9ce3114](https://github.com/atc-net/atc-xaml-toolkit/commit/9ce3114c5cbd5b2200b95cdd74eb8fe89453a335))
+* find the generators' classes by the full names of their attributes ([b3f83a0](https://github.com/atc-net/atc-xaml-toolkit/commit/b3f83a039bb75c9707c36af69d680dee00c17f24))
+* format a file that is already formatted in one pass, without the content check ([1390eef](https://github.com/atc-net/atc-xaml-toolkit/commit/1390eef8b180c2cfdeba43eb0df15ae8d0dd2c74))
+* make a XamlStylerService cheap to create, and let the formatter release its services ([25bf412](https://github.com/atc-net/atc-xaml-toolkit/commit/25bf4129c99e7345c92a4e970037113148be7491))
+
 ## [4.3.0](https://github.com/atc-net/atc-xaml-toolkit/compare/v4.2.0...v4.3.0) (2026-12-12)
 
 
