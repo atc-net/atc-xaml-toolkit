@@ -196,6 +196,8 @@ The rule is off by default, and `dotnet format` fixes only a rule that is on: wi
 
 - **What stays a field.** A field the refactoring is not offered for, such as one with an initializer, is left as it is and stays reported: what is reported after the run is what to convert by hand, or keep as a field. To keep a field out of the run, suppress `AtcXamlToolkit0042` on it (`#pragma warning disable AtcXamlToolkit0042`).
 - **Seeing what is left.** A build does not print an info message. To list the fields left on the command line, set the rule to `warning` and build (`warning AtcXamlToolkit0042: 'items' can be the partial property 'Items'`); the IDE shows them at `suggestion` too. Remove the line when the project is done.
+- **Analyzers see the properties.** A property the generator made was generated code, which analyzers skip; the declaration is the project's own code, so rules that never saw the property can report it after the run, and a project that treats warnings as errors stops there. On a control, CA1721 is likely on a `Value` property, as `DependencyObject` has `GetValue`. A `using Atc.XamlToolkit;` that only `PropertyAccessModifier` needed can become unused (IDE0005).
+- **Build first.** `dotnet format` loads the solution in its default configuration, Debug. Build that first: where a WPF project's Debug output is missing, the XAML pass of the load cannot find the referenced assemblies, and `dotnet format` prints `Msbuild failed when processing the file ...` lines.
 
 ---
 
