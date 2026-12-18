@@ -471,6 +471,40 @@ public sealed class GeneratorTests_InheritedCommands : GeneratorTestBase
     }
 
     /// <summary>
+    /// A base class's DisposeCommands() that the generators make is declared as the one of its own base class lets it
+    /// be, so the override in a class derived from it has the same accessibility.
+    /// </summary>
+    /// <param name="member">The DisposeCommands() of the class at the root of the chain.</param>
+    /// <param name="baseModifiers">The modifiers of the DisposeCommands() the generators make in the base class.</param>
+    /// <param name="modifiers">The modifiers of the DisposeCommands() the generators make in the derived class.</param>
+    [Theory]
+    [InlineData("public virtual void DisposeCommands() { }", "public override", "public override")]
+    [InlineData("protected virtual void DisposeCommands() { }", "protected override", "protected override")]
+    [InlineData("internal virtual void DisposeCommands() { }", "internal override", "internal override")]
+    [InlineData("protected internal virtual void DisposeCommands() { }", "protected internal override", "protected internal override")]
+    [InlineData("private protected virtual void DisposeCommands() { }", "private protected override", "private protected override")]
+    [InlineData("public void DisposeCommands() { }", "public new virtual", "public override")]
+    public void DisposeCommands_OfAClassWhoseBaseClassGetsOneFromTheGenerators_OverridesItWithItsAccessibility(
+        string member,
+        string baseModifiers,
+        string modifiers)
+    {
+        var baseCode = Code(
+            $$"""
+              public abstract partial class RootViewModel : ViewModelBase { {{member}} }
+              public partial class BaseViewModel : RootViewModel { [RelayCommand] private Task Fetch() => Task.CompletedTask; }
+              """);
+        var inputCode = ShapeViewModel("[RelayCommand] private Task Load() => Task.CompletedTask;");
+
+        AssertCompilesWithAllGenerators(baseCode, inputCode);
+
+        AssertDeclaresMethod(GeneratedFor("BaseViewModel", baseCode, inputCode), baseModifiers, "DisposeCommands");
+        var generatedCode = GeneratedFor("ShapeViewModel", baseCode, inputCode);
+        AssertDeclaresMethod(generatedCode, modifiers, "DisposeCommands");
+        Assert.Contains("base.DisposeCommands();", generatedCode, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A sealed override in the chain cannot be overridden again.
     /// </summary>
     [Fact]

@@ -108,13 +108,19 @@ internal sealed class InheritedCommandsInspector
     public DisposeCommandsToGenerate? GetDisposeCommands(
         INamedTypeSymbol classSymbol,
         IReadOnlyCollection<RelayCommandToGenerate> commands)
-    {
-        if (!commands.Any(static x => x.UseTask) ||
-            DeclaresDisposeCommands(classSymbol))
-        {
-            return null;
-        }
+        => !commands.Any(static x => x.UseTask) || DeclaresDisposeCommands(classSymbol)
+            ? null
+            : GetGeneratedDisposeCommands(classSymbol).Method;
 
+    /// <summary>
+    /// Gets how the generators declare <c>DisposeCommands()</c> in a class they make one for. A base class's one that
+    /// the generators make is not in the compilation, so it is worked out the same way, and overridden with its
+    /// accessibility.
+    /// </summary>
+    /// <returns>The accessibility of the method, and the method.</returns>
+    private (string Accessibility, DisposeCommandsToGenerate Method) GetGeneratedDisposeCommands(
+        INamedTypeSymbol classSymbol)
+    {
         var canBeDerivedFrom = !classSymbol.IsSealed && !classSymbol.IsStatic;
 
         for (var type = classSymbol.BaseType; type is not null; type = type.BaseType)
@@ -130,27 +136,27 @@ internal sealed class InheritedCommandsInspector
                 if (member is IMethodSymbol { ReturnsVoid: true, IsStatic: false, IsSealed: false } method &&
                     (method.IsVirtual || method.IsOverride || method.IsAbstract))
                 {
-                    return new DisposeCommandsToGenerate(
-                        GetOverrideAccessModifier(method, classSymbol.ContainingAssembly) + " override",
-                        CallsBase: !method.IsAbstract);
+                    var accessibility = GetOverrideAccessModifier(method, classSymbol.ContainingAssembly);
+                    return (accessibility, new DisposeCommandsToGenerate(accessibility + " override", CallsBase: !method.IsAbstract));
                 }
 
                 // A method that cannot be overridden, or another member of the name, is hidden. Called through the
                 // base class, it does not dispose the commands of this class.
-                return new DisposeCommandsToGenerate(
+                return ("public", new DisposeCommandsToGenerate(
                     canBeDerivedFrom ? "public new virtual" : "public new",
-                    CallsBase: member is IMethodSymbol { ReturnsVoid: true, IsStatic: false, IsAbstract: false });
+                    CallsBase: member is IMethodSymbol { ReturnsVoid: true, IsStatic: false, IsAbstract: false }));
             }
 
             if (GetGeneratedMembers(type).DisposeCommands)
             {
-                return new DisposeCommandsToGenerate("public override", CallsBase: true);
+                var accessibility = GetGeneratedDisposeCommands(type).Accessibility;
+                return (accessibility, new DisposeCommandsToGenerate(accessibility + " override", CallsBase: true));
             }
         }
 
-        return new DisposeCommandsToGenerate(
+        return ("public", new DisposeCommandsToGenerate(
             canBeDerivedFrom ? "public virtual" : "public",
-            CallsBase: false);
+            CallsBase: false));
     }
 
     /// <summary>
