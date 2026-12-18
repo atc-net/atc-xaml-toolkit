@@ -120,6 +120,23 @@ public sealed partial class FieldToPartialPropertyRefactoringProviderTests : Gen
         };
 
     /// <summary>
+    /// A display text of a toolkit attribute is written into the generated code as a string, never as code, so a field
+    /// it names as a word converts: on the field's own attribute, and on another property's.
+    /// </summary>
+    public static TheoryData<string, string> DisplayTextsThatNameTheField
+        => new()
+        {
+            {
+                "[ObservableProperty]\n    [global::Atc.XamlToolkit.Metadata.PropertyDisplay(\"Animate the picture\", \"Motion\", 3)]\n    private bool animate;\n\n    [ObservableProperty]\n    private string $$picture = string.Empty;",
+                "[ObservableProperty]\n    [global::Atc.XamlToolkit.Metadata.PropertyDisplay(\"Animate the picture\", \"Motion\", 3)]\n    private bool animate;\n\n    [ObservableProperty]\n    public partial string Picture { get; set; } = string.Empty;"
+            },
+            {
+                "[ObservableProperty]\n    [global::Atc.XamlToolkit.Metadata.PropertyDisplay(\"The picture\", GroupName = \"picture\", Description = \"The picture shown\")]\n    private string $$picture = string.Empty;",
+                "[ObservableProperty]\n    [global::Atc.XamlToolkit.Metadata.PropertyDisplay(\"The picture\", GroupName = \"picture\", Description = \"The picture shown\")]\n    public partial string Picture { get; set; } = string.Empty;"
+            },
+        };
+
+    /// <summary>
     /// Classes of the other kinds that implement an <c>[ObservableProperty]</c>: a DTO view model and a class with
     /// <c>[INotifyPropertyChanged]</c>.
     /// </summary>
@@ -199,6 +216,7 @@ public sealed partial class FieldToPartialPropertyRefactoringProviderTests : Gen
     [Theory]
     [MemberData(nameof(OptionsOnlyAFieldMayHave))]
     [MemberData(nameof(AttributesNotValidOnAProperty))]
+    [MemberData(nameof(DisplayTextsThatNameTheField))]
     public async Task Convert_WritesTheFieldAsAPartialProperty(
         string field,
         string expectedProperty)

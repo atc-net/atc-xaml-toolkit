@@ -177,7 +177,7 @@ To move a field to the partial form, put the caret on it and pick **Convert to p
 - **Another attribute.** It does nothing on the field, and would start to act on the property (`[Browsable]`, serialization).
 - **Code that uses the field.** It reads the field, which is never set, not the property. Use the property there first.
 - **`IsReadOnly = true` with a `set` accessor as accessible as the property** (`SetterAccessModifier = PropertyAccessModifier.Public`), which a partial property cannot have (`AtcXamlToolkit0013`).
-- **`GenerateClrAccessors = false`**, which has no property to declare; a modifier besides `private` and `readonly`; two fields in one declaration; an attribute with a target (`[field: DependencyProperty]`); and a field whose name a toolkit attribute gives as text, such as a callback string.
+- **`GenerateClrAccessors = false`**, which has no property to declare; a modifier besides `private` and `readonly`; two fields in one declaration; an attribute with a target (`[field: DependencyProperty]`); and a field whose name a toolkit attribute gives in text the generator copies into code, such as a callback string. A display text (`Category`, `Description`) is written into the generated code as a string, so a word in it does not count.
 
 ### Converting a project to partial properties
 
