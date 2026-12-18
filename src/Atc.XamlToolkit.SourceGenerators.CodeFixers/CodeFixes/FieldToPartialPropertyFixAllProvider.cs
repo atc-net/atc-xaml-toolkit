@@ -39,12 +39,10 @@ internal sealed class FieldToPartialPropertyFixAllProvider : FixAllProvider
             return null;
         }
 
+        // dotnet format runs the Fix All of each project that references the package, all with the diagnostics found
+        // before the first run, which a later run does not find in the solution the first changed. With none, the action
+        // changes nothing: no action would be reported as "Unable to fix".
         var diagnostics = await GetDiagnosticsAsync(fixAllContext).ConfigureAwait(false);
-        if (diagnostics.Count == 0)
-        {
-            return null;
-        }
-
         var solution = fixAllContext.Solution;
         return CodeAction.Create(
             "Convert to partial properties",

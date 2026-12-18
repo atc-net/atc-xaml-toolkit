@@ -176,6 +176,49 @@ public sealed class FieldToPartialPropertyCodeFixProviderTests : GeneratorTestBa
     }
 
     /// <summary>
+    /// <c>dotnet format</c> runs the fix of each project that references the package, all with the diagnostics found
+    /// before the first run. Here the first diagnostic is the <c>AtcXamlToolkit0041</c> of <c>name</c>, in a file the run of
+    /// <c>AtcXamlToolkit0042</c> leaves as it was, so the second project's run asks for a Fix All too, and finds none of
+    /// the diagnostics in the changed solution: it gets an action that changes nothing, not "Unable to fix".
+    /// </summary>
+    /// <returns>A <see cref="Task"/> that represents the asynchronous test.</returns>
+    [Fact]
+    public async Task FixAll_AsDotnetFormatRunsItForEachProject_GivesTheLaterRunsAnAction()
+    {
+        const string viewModel =
+            """
+            namespace TestNamespace;
+
+            public partial class PersonViewModel : ViewModelBase
+            {
+                [ObservableProperty]
+                private string name = string.Empty;
+            }
+            """;
+
+        const string control =
+            """
+            namespace TestNamespace;
+
+            public partial class GaugeControl : System.Windows.Controls.UserControl
+            {
+                [DependencyProperty]
+                private double value;
+            }
+            """;
+
+        var projects = await CodeActionTestRunner.ApplyFixAllAsDotnetFormatInTwoTargetsAsync<PartialPropertyCandidateAnalyzer, FieldToPartialPropertyCodeFixProvider>(
+            "AtcXamlToolkit0042",
+            viewModel,
+            control,
+            WpfTypes);
+
+        projects[0][0].Should().Be(viewModel);
+        projects[0][1].Should().Contain("public partial double Value { get; set; }");
+        projects[1].Should().Equal(projects[0]);
+    }
+
+    /// <summary>
     /// A project with two target frameworks is two projects that share their files: a reference in the other's copy of a
     /// file is the same reference, and the field is converted in both copies alike.
     /// </summary>
